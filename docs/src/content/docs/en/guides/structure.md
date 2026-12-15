@@ -1,0 +1,40 @@
+---
+title: Project structure
+description: What a project holds, and how data travels from the database to the screen.
+---
+
+```
+apps/api        the API: NestJS, Prisma and PostgreSQL, on /api/v1
+apps/web        the web app: React, Vite and Tailwind
+apps/mobile     the phone app: Expo (iOS and Android)
+packages/       what the two apps share:
+  api-types     the API's types, generated from apps/api/openapi.json
+  api-client    one function per route, the session, the token refresh
+  shared        what both apps show the same way: dates, money, form checks
+  strings       every word the apps show, in Arabic
+  tokens        colours, fonts and icons
+```
+
+## How data travels
+
+1. **The API owns the rules.** Totals, statuses and permissions are computed there, and the apps
+   show them as they come. Hiding a button is only a convenience: the API decides.
+2. **`pnpm api:types`** writes `apps/api/openapi.json` from the code itself, then its types in
+   `packages/api-types`.
+3. **`packages/api-client`** calls each route with those types, and both apps use it through their
+   stores.
+4. A changed route is followed by `pnpm api:types`, and any call that is no longer right shows up as
+   a type error in both apps. `pnpm verify` refuses the project while `openapi.json` or the types
+   are stale.
+
+## The rules
+
+- **Never copy code between the apps.** What they share goes in `packages/`; what every project
+  needs comes from the `@rawasi` packages.
+- **Arabic first.** Every word is a key in `packages/strings`, layouts use logical sides (start and
+  end, not left and right), money is in halalas, and dates are read in Asia/Riyadh.
+- **Lists are paged by the API:** 20 a page, and 15 in pickers, with search. Nothing is fetched
+  whole and filtered in an app.
+- **`pnpm verify`** at the root before every commit.
+
+Each app has a `CLAUDE.md` with its rules in detail, for you and for coding assistants alike.

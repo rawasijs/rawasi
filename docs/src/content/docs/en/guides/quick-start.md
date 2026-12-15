@@ -1,0 +1,79 @@
+---
+title: Quick start
+description: Create a whole project with an API, a web app and a phone app, and run it on your machine.
+---
+
+## What you need
+
+- Node 24 and pnpm 10 (`npm install -g pnpm`).
+- PostgreSQL 16: from Docker with one command in the project, or installed on your machine.
+- For the phone app: Expo Go on your phone, or an iOS or Android simulator.
+
+## Create the project
+
+```bash
+npm create rawasi@latest acme -- --title "Acme"
+```
+
+- `acme` is the folder, and the scope of the project's packages: `@acme/api`, `@acme/web`,
+  `@acme/mobile` and `@acme/shared`. Change it with `--name`.
+- `--title` is the name people see in the apps.
+- The phone app's store identifier (`sa.acme.app`) comes from the name. Change it in
+  `apps/mobile/app.json` before your first store build: it never changes after that.
+
+## Run it
+
+```bash
+cd acme
+pnpm install
+docker compose up -d                       # PostgreSQL
+cp apps/api/.env.example apps/api/.env
+```
+
+Open `apps/api/.env` and set:
+
+- `JWT_SECRET`: a random string of 32 characters or more, such as the output of
+  `openssl rand -base64 48`.
+- `ADMIN_PASSWORD`: the first administrator's password (their email is `ADMIN_EMAIL`).
+
+Then:
+
+```bash
+pnpm db:migrate && pnpm db:seed            # tables, roles and the first administrator
+pnpm dev:api                               # http://localhost:3000/docs
+pnpm dev:web                               # http://localhost:5173
+pnpm dev:mobile                            # Expo
+```
+
+Sign in to the web app with the administrator's email and password: people, roles and permissions
+already work.
+
+:::tip[The phone app on a real phone]
+A phone can't reach your computer's `localhost`. Copy `apps/mobile/.env.example` to
+`apps/mobile/.env` and set your computer's address on the network:
+`EXPO_PUBLIC_API_URL=http://192.168.x.x:3000/api/v1`.
+:::
+
+## Check everything
+
+```bash
+pnpm verify
+```
+
+It checks the formatting, then every app and package: types, lint, tests and builds.
+
+:::caution[A database for the tests]
+The API's end-to-end tests empty the database you give them before every file. Give them one of
+their own, never your development database:
+
+```bash
+docker compose exec postgres createdb -U app app_test
+DATABASE_URL=postgresql://app:app@127.0.0.1:5432/app_test pnpm verify
+```
+
+:::
+
+## Next
+
+Write your first feature with the [generators](../generators/), and get to know the
+[project structure](../structure/).

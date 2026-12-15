@@ -8,6 +8,9 @@ write on their own.
 > رواسي: الجبال الثابتة التي تثبّت الأرض. أساس ثابت لمشاريعك: ابدأ مشروعاً كاملاً بأمر واحد، وولّد
 > كل ميزة من جدولها إلى شاشة الجوال.
 
+**Documentation:** [العربية](https://rawasijs.github.io/rawasi/) ·
+[English](https://rawasijs.github.io/rawasi/en/)
+
 ## Quick start
 
 ```bash

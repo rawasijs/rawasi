@@ -1,0 +1,8 @@
+/*
+ * Code reads left to right, on the Arabic pages too: without this, a long line in a right-to-left
+ * page scrolls from its end, and its start (the command itself) is out of sight.
+ */
+.expressive-code pre {
+  direction: ltr;
+  text-align: left;
+}

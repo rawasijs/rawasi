@@ -1,0 +1,16 @@
+{
+  "name": "rawasi-docs",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Rawasi's documentation site, in Arabic and English (Starlight on GitHub Pages)",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.43.3",
+    "astro": "^7.5.2"
+  }
+}

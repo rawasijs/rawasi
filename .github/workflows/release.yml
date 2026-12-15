@@ -56,8 +56,23 @@ jobs:
           version: pnpm changeset version
           title: 'chore: version packages'
           commit: 'chore: version packages'
+          # One release page per version, below, not one per package.
+          createGithubReleases: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # An npm automation token that can publish to the rawasi organization.
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: true
+      # Every package shares the version: one GitHub release for it, once it is all on npm (a failed
+      # publish stops the job before this step). Its notes are the version's changelog entry.
+      - name: GitHub release
+        run: |
+          version=$(node -p "require('./packages/shared/package.json').version")
+          if ! gh release view "v$version" >/dev/null 2>&1; then
+            awk -v head="## $version" '$0 == head { on = 1; next } /^## / { on = 0 } on' \
+              packages/shared/CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+            gh release create "v$version" --title "Rawasi $version" --target "$GITHUB_SHA" \
+              --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

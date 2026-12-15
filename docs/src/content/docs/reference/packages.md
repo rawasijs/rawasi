@@ -1,0 +1,86 @@
+---
+title: الحزم
+description: حزم رواسي على npm، مقسّمة حسب الاستخدام. ثبّت ما يحتاجه مشروعك فقط.
+---
+
+كل حزمة مستقلة، تقدر تستخدمها في أي مشروع حتى بدون القالب. كلها تحمل نفس رقم الإصدار، وتفاصيل كل
+واحدة وأمثلتها في صفحتها على GitHub وnpm.
+
+```bash
+pnpm add @rawasi/shared
+```
+
+## الأساسيات
+
+- [`@rawasi/shared`](https://github.com/rawasijs/rawasi/tree/main/packages/shared): المبالغ، والتواريخ
+  بتوقيت الرياض، والهجري، والنص العربي، والجوال السعودي، وباركود زاتكا، والصلاحيات، وعقد الأخطاء
+  والقوائم. تعمل في كل مكان.
+- [`@rawasi/server`](https://github.com/rawasijs/rawasi/tree/main/packages/server): روابط خارجية آمنة،
+  وأسرار مشفّرة، وتوكنات، ورموز TOTP، وفحص أنواع الملفات.
+
+## NestJS
+
+- [`@rawasi/nest-common`](https://github.com/rawasijs/rawasi/tree/main/packages/nest-common): تهيئة
+  التطبيق، ومرشّح الأخطاء بالعربي والإنجليزي، والتحقق، والتقسيم إلى صفحات، وOpenAPI، والصحة.
+- [`@rawasi/nest-auth`](https://github.com/rawasijs/rawasi/tree/main/packages/nest-auth): حرّاس
+  الصلاحيات، وJWT أو مفاتيح API، وتدوير توكن التجديد، والرموز المؤقتة.
+- [`@rawasi/nest-jobs`](https://github.com/rawasijs/rawasi/tree/main/packages/nest-jobs): المهام
+  الخلفية والجدولة على BullMQ.
+- [`@rawasi/nest-approvals`](https://github.com/rawasijs/rawasi/tree/main/packages/nest-approvals)
+  و[`@rawasi/nest-whatsapp`](https://github.com/rawasijs/rawasi/tree/main/packages/nest-whatsapp):
+  وحدات جاهزة للموافقات ولصندوق محادثات واتساب.
+
+## الأعمال
+
+- [`@rawasi/accounting`](https://github.com/rawasijs/rawasi/tree/main/packages/accounting): الضريبة
+  لكل بند، والكوبونات، والدفعات، وأعمار الديون، والقيد المزدوج.
+- [`@rawasi/invoicing`](https://github.com/rawasijs/rawasi/tree/main/packages/invoicing): الفواتير
+  الضريبية السعودية: الترقيم، والمجاميع، وباركود زاتكا، وHTML وPDF بلغتين.
+- [`@rawasi/approvals`](https://github.com/rawasijs/rawasi/tree/main/packages/approvals): موافقات
+  بعدة خطوات مع التفويض.
+- [`@rawasi/spreadsheets`](https://github.com/rawasijs/rawasi/tree/main/packages/spreadsheets): CSV
+  آمن، وفحص الاستيراد، وملفات Excel.
+
+## الرسائل والتكاملات
+
+- [`@rawasi/notify`](https://github.com/rawasijs/rawasi/tree/main/packages/notify): إيميل، ورسائل
+  نصية (Unifonic وTaqnyat وMsegat)، وواتساب، وإشعارات، بالعربي والإنجليزي.
+- [`@rawasi/whatsapp`](https://github.com/rawasijs/rawasi/tree/main/packages/whatsapp): واجهة
+  WhatsApp Cloud.
+- [`@rawasi/webhooks`](https://github.com/rawasijs/rawasi/tree/main/packages/webhooks): webhooks
+  صادرة موقّعة مع إعادة المحاولة.
+- [`@rawasi/ai`](https://github.com/rawasijs/rawasi/tree/main/packages/ai)
+  و[`@rawasi/mcp`](https://github.com/rawasijs/rawasi/tree/main/packages/mcp): نماذج الذكاء الاصطناعي
+  وحلقة المساعد، وكل مسار في الواجهة البرمجية أداة MCP.
+
+## البنية التحتية
+
+- [`@rawasi/audit`](https://github.com/rawasijs/rawasi/tree/main/packages/audit): سجل النشاط مع الفروق
+  وإخفاء الأسرار.
+- [`@rawasi/events`](https://github.com/rawasijs/rawasi/tree/main/packages/events): الأحداث
+  وصندوق الصادر (outbox).
+- [`@rawasi/cache`](https://github.com/rawasijs/rawasi/tree/main/packages/cache): ذاكرة Redis المؤقتة
+  والأقفال.
+- [`@rawasi/settings`](https://github.com/rawasijs/rawasi/tree/main/packages/settings): الإعدادات
+  ومفاتيح الميزات.
+- [`@rawasi/storage`](https://github.com/rawasijs/rawasi/tree/main/packages/storage): تخزين الملفات
+  محلياً أو على S3.
+- [`@rawasi/pdf`](https://github.com/rawasijs/rawasi/tree/main/packages/pdf): تحويل HTML إلى PDF.
+
+## الواجهات
+
+- [`@rawasi/http`](https://github.com/rawasijs/rawasi/tree/main/packages/http): عميل HTTP للمتصفح
+  وReact Native.
+- [`@rawasi/react-hooks`](https://github.com/rawasijs/rawasi/tree/main/packages/react-hooks): حالة
+  القوائم في الرابط، والمنتقيات، وإخفاء ما لا يملك المستخدم صلاحيته.
+
+## الأدوات
+
+- [`create-rawasi`](https://github.com/rawasijs/rawasi/tree/main/packages/create-app)
+  و[`@rawasi/make`](https://github.com/rawasijs/rawasi/tree/main/packages/make): إنشاء المشروع،
+  ثم توليد ميزاته.
+- [`@rawasi/sync-rules`](https://github.com/rawasijs/rawasi/tree/main/packages/sync-rules): مزامنة
+  قواعد المشاريع من مستودع مشترك.
+- [`@rawasi/tsconfig`](https://github.com/rawasijs/rawasi/tree/main/packages/tsconfig)
+  و[`@rawasi/eslint-config`](https://github.com/rawasijs/rawasi/tree/main/packages/eslint-config):
+  إعدادات TypeScript وESLint المشتركة.

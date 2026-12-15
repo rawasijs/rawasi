@@ -1,0 +1,84 @@
+---
+title: Generators
+description: Write a whole feature, from its table to its screens on the web and the phone, with its tests.
+---
+
+The `rawasi` command in a project writes a feature in the same shape as the starter's own `users`
+module. What it writes compiles and passes its own tests as it is; then you add your business rules.
+
+## A module: `make:module`
+
+```bash
+cd apps/api
+pnpm rawasi make:module customers --fields "name:string phone:mobile email:string?" --label-ar "العملاء"
+pnpm rawasi make:module invoices --fields "number:string amount:money dueDate:date? status:enum:draft|sent|paid customerId:ref:customers" --label-ar "الفواتير"
+pnpm db:migrate
+pnpm -w api:types
+```
+
+It writes the Prisma model and its migration, the repository, service and controller, the DTOs,
+the permissions (`invoices:view|create|update|delete`), the module registration, a picker route
+(`/lookup`: 15 a page, with search), a service spec and an end-to-end spec.
+
+| Type           | Becomes                                     |
+| -------------- | ------------------------------------------- |
+| `string`       | short text, searched                        |
+| `text`         | long text                                   |
+| `int`          | a whole number                              |
+| `money`        | an amount in halalas (an integer, no float) |
+| `boolean`      | yes or no                                   |
+| `date`         | a civil date, `YYYY-MM-DD`                  |
+| `datetime`     | an instant, in UTC                          |
+| `uuid`         | an id you can filter by                     |
+| `mobile`       | a Saudi mobile, stored as `+966…`           |
+| `ref:<module>` | a relation to another module (foreign key)  |
+| `enum:a\|b\|c` | a fixed list of values                      |
+
+A `?` after the type makes the field optional. Make the module a ref points at first (`customers`
+before `invoices`).
+
+## Its screens: `make:page`
+
+```bash
+pnpm -w rawasi make:page invoices --labels-ar "number=رقم الفاتورة, amount=المبلغ, status=الحالة, status.draft=مسودة, status.sent=مرسلة, status.paid=مدفوعة, customerId=العميل"
+```
+
+It reads the API's own document (`apps/api/openapi.json`) and writes:
+
+- the types and calls, the form's checks in `packages/shared` (one copy for both apps) with their
+  test, and the Arabic words;
+- **on the web:** a page with search, a filter, paging, the form to add and change, and delete; its
+  route, menu link and test;
+- **on the phone:** the list and form screens, their store, a test and a link under «المزيد».
+
+Each field gets its control: text, numbers, money in riyals, yes or no, dates, a fixed list, a
+Saudi mobile, and a picker that searches the other module for a ref. What a person may not do is
+not shown to them.
+
+Labels you don't give stay in English in `packages/strings/src/ar.ts`, and the command lists them.
+The pages are the start of the feature's screens: change them freely, the generator never touches
+them again.
+
+## Background jobs: `make:job`
+
+```bash
+pnpm rawasi make:job send-receipt --module invoices --data "invoiceId:uuid"
+pnpm rawasi make:job release-deposits --module invoices --cron "0 * * * *"
+```
+
+Long work (an email after a payment, a nightly clean-up) is a job, never done inside the request.
+Jobs run in process in development and tests, and on Redis in production (`JOBS_DRIVER=bullmq`).
+
+## Taking a module out: `remove:module`
+
+```bash
+pnpm rawasi remove:module invoices
+```
+
+It writes a new migration that drops its table (old migrations are never edited), and refuses while
+anything still points at it.
+
+:::note[The `rawasi:` markers]
+The starter has comments like `// rawasi:modules` and `// rawasi:routes`. The generators add their
+lines above them: keep them.
+:::

@@ -13,3 +13,6 @@ dump.rdb
 .expo/
 test-results/
 playwright-report/
+
+# Astro (the docs site)
+.astro

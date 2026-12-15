@@ -82,6 +82,13 @@ and `_pnpm-workspace.yaml` names: npm drops dotted files from a published packag
 workspace file there would take the starter's apps out of this workspace, and the CLI renames
 them.
 
+## Docs site
+
+`docs/` is the documentation site (Starlight): Arabic at the root, English under `en/`, published on
+GitHub Pages by `.github/workflows/docs.yml` (https://rawasijs.github.io/rawasi/). A change to how a
+project starts, generates its features or deploys updates its page, in both languages, in the same
+change. `pnpm --filter rawasi-docs dev` to look at it.
+
 ## The contract (decided — do not drift)
 
 - **Errors:** codes `SCREAMING_SNAKE_CASE`, added and never renamed. Body:

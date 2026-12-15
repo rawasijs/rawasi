@@ -5,3 +5,5 @@ packages:
   # The starter create-app copies: a monorepo whose apps and packages are tested here as members.
   - templates/monorepo/apps/*
   - templates/monorepo/packages/*
+  # The documentation site (Starlight), deployed to GitHub Pages.
+  - docs

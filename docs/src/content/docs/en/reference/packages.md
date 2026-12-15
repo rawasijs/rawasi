@@ -1,0 +1,86 @@
+---
+title: Packages
+description: The Rawasi packages on npm, grouped by use. Install only what your project needs.
+---
+
+Each package stands on its own: use it in any project, with or without the starter. They all share
+one version number, and each one's details and examples are on its page on GitHub and npm.
+
+```bash
+pnpm add @rawasi/shared
+```
+
+## Basics
+
+- [`@rawasi/shared`](https://github.com/rawasijs/rawasi/tree/main/packages/shared): money, dates in
+  Riyadh, Hijri, Arabic text, Saudi mobiles, ZATCA QR codes, permissions, and the error and list
+  contracts. Runs everywhere.
+- [`@rawasi/server`](https://github.com/rawasijs/rawasi/tree/main/packages/server): safe outgoing
+  URLs, encrypted secrets, tokens, TOTP codes and file type checks.
+
+## NestJS
+
+- [`@rawasi/nest-common`](https://github.com/rawasijs/rawasi/tree/main/packages/nest-common): app
+  setup, the error filter in Arabic and English, validation, paging, OpenAPI and health.
+- [`@rawasi/nest-auth`](https://github.com/rawasijs/rawasi/tree/main/packages/nest-auth): permission
+  guards, JWT or API keys, refresh token rotation and one-time codes.
+- [`@rawasi/nest-jobs`](https://github.com/rawasijs/rawasi/tree/main/packages/nest-jobs): background
+  jobs and schedules on BullMQ.
+- [`@rawasi/nest-approvals`](https://github.com/rawasijs/rawasi/tree/main/packages/nest-approvals) and
+  [`@rawasi/nest-whatsapp`](https://github.com/rawasijs/rawasi/tree/main/packages/nest-whatsapp):
+  ready modules for approvals and a WhatsApp inbox.
+
+## Business
+
+- [`@rawasi/accounting`](https://github.com/rawasijs/rawasi/tree/main/packages/accounting): VAT per
+  line, coupons, payments, aging and double entry.
+- [`@rawasi/invoicing`](https://github.com/rawasijs/rawasi/tree/main/packages/invoicing): Saudi tax
+  invoices: numbering, totals, ZATCA QR codes, bilingual HTML and PDF.
+- [`@rawasi/approvals`](https://github.com/rawasijs/rawasi/tree/main/packages/approvals): multi-step
+  approvals with delegation.
+- [`@rawasi/spreadsheets`](https://github.com/rawasijs/rawasi/tree/main/packages/spreadsheets): safe
+  CSV, import checks and Excel files.
+
+## Messages and integrations
+
+- [`@rawasi/notify`](https://github.com/rawasijs/rawasi/tree/main/packages/notify): email, SMS
+  (Unifonic, Taqnyat, Msegat), WhatsApp, push and in-app, in Arabic and English.
+- [`@rawasi/whatsapp`](https://github.com/rawasijs/rawasi/tree/main/packages/whatsapp): the WhatsApp
+  Cloud API.
+- [`@rawasi/webhooks`](https://github.com/rawasijs/rawasi/tree/main/packages/webhooks): signed
+  outgoing webhooks with retries.
+- [`@rawasi/ai`](https://github.com/rawasijs/rawasi/tree/main/packages/ai) and
+  [`@rawasi/mcp`](https://github.com/rawasijs/rawasi/tree/main/packages/mcp): AI models and the
+  assistant loop; every API route an MCP tool.
+
+## Infrastructure
+
+- [`@rawasi/audit`](https://github.com/rawasijs/rawasi/tree/main/packages/audit): activity logs with
+  field diffs and secrets redacted.
+- [`@rawasi/events`](https://github.com/rawasijs/rawasi/tree/main/packages/events): events and the
+  transactional outbox.
+- [`@rawasi/cache`](https://github.com/rawasijs/rawasi/tree/main/packages/cache): Redis cache and
+  locks.
+- [`@rawasi/settings`](https://github.com/rawasijs/rawasi/tree/main/packages/settings): settings and
+  feature flags.
+- [`@rawasi/storage`](https://github.com/rawasijs/rawasi/tree/main/packages/storage): file storage on
+  disk or S3.
+- [`@rawasi/pdf`](https://github.com/rawasijs/rawasi/tree/main/packages/pdf): HTML to PDF.
+
+## Frontend
+
+- [`@rawasi/http`](https://github.com/rawasijs/rawasi/tree/main/packages/http): the HTTP client for
+  the browser and React Native.
+- [`@rawasi/react-hooks`](https://github.com/rawasijs/rawasi/tree/main/packages/react-hooks): list
+  state in the URL, pickers, and hiding what a person may not do.
+
+## Tools
+
+- [`create-rawasi`](https://github.com/rawasijs/rawasi/tree/main/packages/create-app) and
+  [`@rawasi/make`](https://github.com/rawasijs/rawasi/tree/main/packages/make): start a project, then
+  generate its features.
+- [`@rawasi/sync-rules`](https://github.com/rawasijs/rawasi/tree/main/packages/sync-rules): keep
+  project rules in step with a shared repository.
+- [`@rawasi/tsconfig`](https://github.com/rawasijs/rawasi/tree/main/packages/tsconfig) and
+  [`@rawasi/eslint-config`](https://github.com/rawasijs/rawasi/tree/main/packages/eslint-config):
+  shared TypeScript and ESLint presets.

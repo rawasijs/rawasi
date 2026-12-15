@@ -1,0 +1,40 @@
+---
+title: رواسي
+description: أساس ثابت لتطبيقات NestJS وReact وExpo المصنوعة للسعودية والعالم العربي.
+template: splash
+hero:
+  tagline: أساس ثابت لمشاريعك. ابدأ مشروعاً كاملاً بأمر واحد، وولّد كل ميزة من جدولها إلى شاشة الجوال.
+  actions:
+    - text: ابدأ الآن
+      link: /rawasi/guides/quick-start/
+      icon: left-arrow
+    - text: المستودع على GitHub
+      link: https://github.com/rawasijs/rawasi
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+```bash
+npm create rawasi@latest acme
+```
+
+<CardGrid stagger>
+  <Card title="مشروع يعمل من أول دقيقة" icon="rocket">
+    واجهة برمجية بـ NestJS وPrisma، وتطبيق ويب بـ React، وتطبيق جوال بـ Expo. تسجيل الدخول والأشخاص
+    والأدوار والصلاحيات تعمل من البداية، بالعربي ومن اليمين لليسار، مع الاختبارات والـ CI.
+  </Card>
+  <Card title="مولّدات من الجدول إلى الشاشة" icon="pencil">
+    `make:module` يكتب الوحدة كاملة بنموذجها وطبقاتها وصلاحياتها واختباراتها، و`make:page` يكتب
+    شاشاتها في الويب والجوال. ما يكتبانه يُترجم وينجح في اختباراته.
+  </Card>
+  <Card title="أعمال سعودية جاهزة" icon="star">
+    المبالغ بالهللة مع ضريبة 15%، والفواتير الضريبية وباركود زاتكا، والتاريخ الهجري، وأرقام الجوال
+    والعنوان الوطني، ومزوّدو الرسائل في السعودية، وواتساب.
+  </Card>
+  <Card title="عقد واحد في كل مشروع" icon="setting">
+    نفس شكل الأخطاء والقوائم ومفاتيح الصلاحيات والتواريخ في كل مشروع مبني على رواسي: ما تتعلمه مرة
+    ينفعك في كلها.
+  </Card>
+</CardGrid>

@@ -1,0 +1,40 @@
+---
+title: Rawasi
+description: The foundation for NestJS, React and Expo apps made for Saudi Arabia and the Arabic world.
+template: splash
+hero:
+  tagline: A firm foundation for your projects. Start a whole project with one command, and generate each feature from its table to its phone screen.
+  actions:
+    - text: Get started
+      link: /rawasi/en/guides/quick-start/
+      icon: right-arrow
+    - text: GitHub
+      link: https://github.com/rawasijs/rawasi
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+```bash
+npm create rawasi@latest acme
+```
+
+<CardGrid stagger>
+  <Card title="A working project from the first minute" icon="rocket">
+    A NestJS + Prisma API, a React web app and an Expo phone app. Sign-in, people, roles and
+    permissions work from the start, in Arabic and right to left, with tests and CI.
+  </Card>
+  <Card title="Generators, from table to screen" icon="pencil">
+    `make:module` writes a whole module with its model, layers, permissions and tests; `make:page`
+    writes its screens on the web and the phone. What they write compiles and passes its tests.
+  </Card>
+  <Card title="Saudi business built in" icon="star">
+    Money in halalas with 15% VAT, ZATCA tax invoices and QR codes, Hijri dates, Saudi mobiles and
+    national addresses, Saudi SMS providers and WhatsApp.
+  </Card>
+  <Card title="One contract in every project" icon="setting">
+    The same errors, lists, permission keys and dates in every project built on Rawasi: what you
+    learn once works in all of them.
+  </Card>
+</CardGrid>

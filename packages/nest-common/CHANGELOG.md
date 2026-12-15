@@ -1,5 +1,11 @@
 # @rawasi/nest-common
 
+## 0.17.0
+
+### Patch Changes
+
+- @rawasi/shared@0.17.0
+
 ## 0.16.0
 
 ### Minor Changes

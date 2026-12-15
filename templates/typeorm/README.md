@@ -16,6 +16,7 @@ entities describe exactly the same schema (`src/__tests__/stores.int.test.ts`).
 | `whatsapp`                | —                               | `WhatsAppMessageEntity`                                          | `TypeOrmWhatsAppMessages`                                |
 | `shared` `formatSequence` | —                               | `SequenceEntity`                                                 | `TypeOrmSequences`                                       |
 | `accounting`              | —                               | `LedgerAccountEntity`, `JournalEntryEntity`, `JournalLineEntity` | `TypeOrmLedger`                                          |
+| `zatca`                   | `ZatcaUnitStore`                | `ZatcaUnitEntity` / `zatca-units`                                | `TypeOrmZatcaUnitStore`                                  |
 
 ## Use it
 

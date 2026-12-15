@@ -26,7 +26,11 @@ export default defineConfig({
         {
           label: 'ابنِ',
           translations: { en: 'Build' },
-          items: [{ slug: 'guides/generators' }, { slug: 'guides/contract' }],
+          items: [
+            { slug: 'guides/generators' },
+            { slug: 'guides/contract' },
+            { slug: 'guides/zatca' },
+          ],
         },
         {
           label: 'انشر',

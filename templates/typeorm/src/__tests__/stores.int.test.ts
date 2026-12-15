@@ -8,6 +8,7 @@ import { LogSender, Notifier } from '@rawasi/notify';
 import { defineSetting, parsers, Settings } from '@rawasi/settings';
 import { dispatchDelivery } from '@rawasi/webhooks';
 import { parseWebhook } from '@rawasi/whatsapp';
+import { ZatcaUnit } from '@rawasi/zatca';
 import {
   LedgerAccountEntity,
   LedgerEntryError,
@@ -28,6 +29,7 @@ import {
   TypeOrmSettingsStore,
   TypeOrmWebhookStore,
   TypeOrmWhatsAppMessages,
+  TypeOrmZatcaUnitStore,
   WebhookDeliveryEntity,
   WebhookEndpointEntity,
 } from '../index';
@@ -52,7 +54,7 @@ afterAll(() => ds.destroy());
 
 beforeEach(async () => {
   await ds.query(
-    'TRUNCATE audit_logs, notifications, notification_deliveries, outbox_events, settings, webhook_deliveries, webhook_endpoints, refresh_tokens, otp_challenges, approval_requests, whatsapp_messages, sequences, journal_lines, journal_entries, ledger_accounts CASCADE',
+    'TRUNCATE audit_logs, notifications, notification_deliveries, outbox_events, settings, webhook_deliveries, webhook_endpoints, refresh_tokens, otp_challenges, approval_requests, whatsapp_messages, sequences, journal_lines, journal_entries, ledger_accounts, zatca_units CASCADE',
   );
 });
 
@@ -445,5 +447,41 @@ describe('ledger', () => {
     ).rejects.toBeInstanceOf(LedgerEntryError);
     const tb = await ledger.trialBalance('2027-01-01');
     expect(tb).toMatchObject({ totalDebit: 11500, totalCredit: 11500, balanced: true });
+  });
+});
+
+describe('zatca units', () => {
+  const seller = {
+    name: 'Maximum Speed Tech Supply LTD',
+    vatNumber: '399999999900003',
+    crNumber: '1010010000',
+    address: {
+      street: 'Prince Sultan',
+      buildingNumber: '2322',
+      additionalNumber: '1234',
+      district: 'Al-Murabba',
+      city: 'Riyadh',
+      postalCode: '23333',
+      country: 'SA',
+    },
+  };
+
+  it('keeps each unit’s record, and replaces it on save', async () => {
+    const store = new TypeOrmZatcaUnitStore(ds);
+    expect(await store.load('acct-1')).toBeNull();
+    const unit = new ZatcaUnit({
+      id: 'acct-1',
+      store,
+      secrets: { seal: (s) => s, open: (s) => s },
+      now: () => now,
+    });
+    await unit.configure({ unit: { serial: 'till-01', location: 'RRRD2929' } }, seller);
+    await expect(unit.state(seller)).resolves.toMatchObject({
+      environment: 'sandbox',
+      unit: { serial: 'till-01', location: 'RRRD2929' },
+    });
+    await store.save('acct-1', { environment: 'simulation', connected: false });
+    expect(await store.load('acct-1')).toEqual({ environment: 'simulation', connected: false });
+    expect(await store.load('acct-2')).toBeNull();
   });
 });

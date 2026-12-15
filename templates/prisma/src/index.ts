@@ -9,3 +9,4 @@ export * from './approvals.repository';
 export * from './whatsapp.repository';
 export * from './sequences.repository';
 export * from './ledger.repository';
+export * from './zatca.repository';

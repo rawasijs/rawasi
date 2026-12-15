@@ -1,0 +1,54 @@
+{
+  "name": "@rawasi/zatca",
+  "version": "0.16.0",
+  "description": "ZATCA e-invoicing phase 2 (Fatoora): the solution unit's key and CSR, onboarding with the OTP and the compliance checks, UBL 2.1 invoices, credit and debit notes signed (XAdES) with the nine-tag QR, clearance and reporting, sandbox, simulation and production.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rawasijs/rawasi.git",
+    "directory": "packages/zatca"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm,cjs --dts --clean",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "sandbox-check": "node scripts/sandbox-check.mjs"
+  },
+  "dependencies": {
+    "@rawasi/shared": "workspace:^"
+  },
+  "devDependencies": {
+    "@rawasi/server": "workspace:^",
+    "@rawasi/tsconfig": "workspace:*",
+    "@types/node": "^24.0.0",
+    "tsup": "^9.0.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

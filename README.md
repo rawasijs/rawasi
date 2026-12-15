@@ -75,6 +75,8 @@ Install only what a project needs. Every package is released with the same versi
   entry.
 - [`@rawasi/invoicing`](packages/invoicing): Saudi tax invoices: numbering, totals, ZATCA QR,
   bilingual HTML and PDF.
+- [`@rawasi/zatca`](packages/zatca): ZATCA e-invoicing phase 2: onboarding with the OTP, signed
+  UBL invoices and notes, clearance and reporting, sandbox to production.
 - [`@rawasi/approvals`](packages/approvals): multi-step approvals with delegation.
 - [`@rawasi/spreadsheets`](packages/spreadsheets): safe CSV, import checks, Excel files.
 

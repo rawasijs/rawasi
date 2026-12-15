@@ -22,6 +22,7 @@
     "@rawasi/shared": "workspace:^",
     "@rawasi/webhooks": "workspace:^",
     "@rawasi/whatsapp": "workspace:^",
+    "@rawasi/zatca": "workspace:^",
     "@prisma/client": "~6.19.3"
   },
   "devDependencies": {

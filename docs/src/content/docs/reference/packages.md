@@ -39,6 +39,9 @@ pnpm add @rawasi/shared
   لكل بند، والكوبونات، والدفعات، وأعمار الديون، والقيد المزدوج.
 - [`@rawasi/invoicing`](https://github.com/rawasijs/rawasi/tree/main/packages/invoicing): الفواتير
   الضريبية السعودية: الترقيم، والمجاميع، وباركود زاتكا، وHTML وPDF بلغتين.
+- [`@rawasi/zatca`](https://github.com/rawasijs/rawasi/tree/main/packages/zatca): الفوترة الإلكترونية
+  (زاتكا المرحلة الثانية): الربط برمز التحقق، وتوقيع الفواتير والإشعارات، والاعتماد والإبلاغ، من بيئة
+  المحاكاة إلى الإنتاج.
 - [`@rawasi/approvals`](https://github.com/rawasijs/rawasi/tree/main/packages/approvals): موافقات
   بعدة خطوات مع التفويض.
 - [`@rawasi/spreadsheets`](https://github.com/rawasijs/rawasi/tree/main/packages/spreadsheets): CSV

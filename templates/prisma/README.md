@@ -15,6 +15,7 @@ each repository is tested here against PostgreSQL (`src/__tests__/stores.int.tes
 | `whatsapp`                | —                               | `WhatsAppMessage`                              | `PrismaWhatsAppMessages` (dedup, statuses forward only) |
 | `shared` `formatSequence` | —                               | `Sequence`                                     | `PrismaSequences` (atomic numbers)                      |
 | `accounting`              | —                               | `LedgerAccount`, `JournalEntry`, `JournalLine` | `PrismaLedger`                                          |
+| `zatca`                   | `ZatcaUnitStore`                | `ZatcaUnitRow`                                 | `PrismaZatcaUnitStore`                                  |
 
 ## Use it
 

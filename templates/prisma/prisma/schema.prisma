@@ -259,3 +259,12 @@ model JournalLine {
   @@index([accountId])
   @@map("journal_lines")
 }
+
+// @rawasi/zatca — ZatcaUnitStore: one row per solution unit (EGS), its key and secrets sealed
+model ZatcaUnitRow {
+  id        String   @id
+  record    Json
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("zatca_units")
+}

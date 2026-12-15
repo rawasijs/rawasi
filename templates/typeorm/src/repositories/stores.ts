@@ -11,6 +11,7 @@ import type {
   SendReceipt,
 } from '@rawasi/notify';
 import type { SettingsStore } from '@rawasi/settings';
+import type { ZatcaUnitRecord, ZatcaUnitStore } from '@rawasi/zatca';
 import {
   asJson,
   AuditLogEntity,
@@ -20,6 +21,7 @@ import {
   OutboxEventEntity,
   RefreshTokenEntity,
   SettingEntity,
+  ZatcaUnitEntity,
 } from '../entities';
 
 /** Every repository takes the DataSource, and each write accepts a transaction's EntityManager. */
@@ -321,5 +323,19 @@ export class TypeOrmOtpStore implements OtpStore {
       .createQueryBuilder('o')
       .where('o.destination = :destination AND o.created_at >= :since', { destination, since })
       .getCount();
+  }
+}
+
+/** Implements `@rawasi/zatca`'s unit store: one row per solution unit, its secrets already sealed. */
+export class TypeOrmZatcaUnitStore implements ZatcaUnitStore {
+  constructor(private readonly ds: DataSource) {}
+
+  async load(unitId: string): Promise<ZatcaUnitRecord | null> {
+    const row = await this.ds.manager.findOne(ZatcaUnitEntity, { where: { id: unitId } });
+    return row ? row.record : null;
+  }
+
+  async save(unitId: string, record: ZatcaUnitRecord): Promise<void> {
+    await this.ds.manager.upsert(ZatcaUnitEntity, { id: unitId, record }, ['id']);
   }
 }

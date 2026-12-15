@@ -21,6 +21,7 @@
     "@rawasi/shared": "workspace:^",
     "@rawasi/webhooks": "workspace:^",
     "@rawasi/whatsapp": "workspace:^",
+    "@rawasi/zatca": "workspace:^",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "typeorm": "~0.3.31"

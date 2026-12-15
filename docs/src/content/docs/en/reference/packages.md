@@ -39,6 +39,9 @@ pnpm add @rawasi/shared
   line, coupons, payments, aging and double entry.
 - [`@rawasi/invoicing`](https://github.com/rawasijs/rawasi/tree/main/packages/invoicing): Saudi tax
   invoices: numbering, totals, ZATCA QR codes, bilingual HTML and PDF.
+- [`@rawasi/zatca`](https://github.com/rawasijs/rawasi/tree/main/packages/zatca): ZATCA
+  e-invoicing phase 2: onboarding with the OTP, signed invoices and notes, clearance and reporting,
+  sandbox to production.
 - [`@rawasi/approvals`](https://github.com/rawasijs/rawasi/tree/main/packages/approvals): multi-step
   approvals with delegation.
 - [`@rawasi/spreadsheets`](https://github.com/rawasijs/rawasi/tree/main/packages/spreadsheets): safe

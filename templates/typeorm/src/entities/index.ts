@@ -9,6 +9,7 @@ export * from './approval-request.entity';
 export * from './whatsapp-message.entity';
 export * from './sequence.entity';
 export * from './ledger.entity';
+export * from './zatca-unit.entity';
 
 import { ApprovalRequestEntity } from './approval-request.entity';
 import { AuditLogEntity } from './audit-log.entity';
@@ -20,6 +21,7 @@ import { SequenceEntity } from './sequence.entity';
 import { SettingEntity } from './setting.entity';
 import { WebhookDeliveryEntity, WebhookEndpointEntity } from './webhook.entity';
 import { WhatsAppMessageEntity } from './whatsapp-message.entity';
+import { ZatcaUnitEntity } from './zatca-unit.entity';
 
 /** Every template entity, for the DataSource `entities` list. */
 export const TEMPLATE_ENTITIES = [
@@ -38,4 +40,5 @@ export const TEMPLATE_ENTITIES = [
   LedgerAccountEntity,
   JournalEntryEntity,
   JournalLineEntity,
+  ZatcaUnitEntity,
 ];

@@ -1,0 +1,1131 @@
+{
+  "paths": {
+    "/api/v1/users/lookup": {
+      "get": {
+        "operationId": "Users_lookup",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 15,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeIds",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated ids to include first",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data", "meta"],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/UserLookupDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": ["total", "page", "limit", "totalPages"],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Pick a person: 15 per page, search, includeIds",
+        "tags": ["users"],
+        "x-permissions": {
+          "all": ["users:view"]
+        }
+      }
+    },
+    "/api/v1/customers": {
+      "get": {
+        "operationId": "Customers_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data", "meta"],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CustomerResponseDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": ["total", "page", "limit", "totalPages"],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "List customers",
+        "tags": ["customers"],
+        "x-permissions": {
+          "all": ["customers:view"]
+        }
+      },
+      "post": {
+        "operationId": "Customers_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCustomerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Add to customers",
+        "tags": ["customers"],
+        "x-permissions": {
+          "all": ["customers:create"]
+        }
+      }
+    },
+    "/api/v1/customers/lookup": {
+      "get": {
+        "operationId": "Customers_lookup",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 15,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeIds",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated ids to include first",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data", "meta"],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CustomerOptionDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": ["total", "page", "limit", "totalPages"],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Pick one of the customers: 15 per page, search, includeIds",
+        "tags": ["customers"],
+        "x-permissions": {
+          "all": ["customers:view"]
+        }
+      }
+    },
+    "/api/v1/customers/{id}": {
+      "get": {
+        "operationId": "Customers_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "One of the customers",
+        "tags": ["customers"],
+        "x-permissions": {
+          "all": ["customers:view"]
+        }
+      },
+      "patch": {
+        "operationId": "Customers_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCustomerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Change one of the customers",
+        "tags": ["customers"],
+        "x-permissions": {
+          "all": ["customers:update"]
+        }
+      },
+      "delete": {
+        "operationId": "Customers_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Delete one of the customers",
+        "tags": ["customers"],
+        "x-permissions": {
+          "all": ["customers:delete"]
+        }
+      }
+    },
+    "/api/v1/invoices": {
+      "get": {
+        "operationId": "Invoices_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "isPaid",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["draft", "sent", "paid"]
+            }
+          },
+          {
+            "name": "customerId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data", "meta"],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/InvoiceResponseDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": ["total", "page", "limit", "totalPages"],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "List invoices",
+        "tags": ["invoices"],
+        "x-permissions": {
+          "all": ["invoices:view"]
+        }
+      },
+      "post": {
+        "operationId": "Invoices_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInvoiceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Add to invoices",
+        "tags": ["invoices"],
+        "x-permissions": {
+          "all": ["invoices:create"]
+        }
+      }
+    },
+    "/api/v1/invoices/lookup": {
+      "get": {
+        "operationId": "Invoices_lookup",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 15,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeIds",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated ids to include first",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data", "meta"],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/InvoiceOptionDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": ["total", "page", "limit", "totalPages"],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Pick one of the invoices: 15 per page, search, includeIds",
+        "tags": ["invoices"],
+        "x-permissions": {
+          "all": ["invoices:view"]
+        }
+      }
+    },
+    "/api/v1/invoices/{id}": {
+      "get": {
+        "operationId": "Invoices_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "One of the invoices",
+        "tags": ["invoices"],
+        "x-permissions": {
+          "all": ["invoices:view"]
+        }
+      },
+      "patch": {
+        "operationId": "Invoices_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateInvoiceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Change one of the invoices",
+        "tags": ["invoices"],
+        "x-permissions": {
+          "all": ["invoices:update"]
+        }
+      },
+      "delete": {
+        "operationId": "Invoices_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Delete one of the invoices",
+        "tags": ["invoices"],
+        "x-permissions": {
+          "all": ["invoices:delete"]
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CreateCustomerDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "A name"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+966551234567",
+            "description": "A Saudi mobile; 0551234567 and other local forms are stored as +966551234567",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "A name",
+            "nullable": true
+          }
+        },
+        "required": ["name"]
+      },
+      "CreateInvoiceDto": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "A name"
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 14950,
+            "description": "Halalas (14950 = 149.50 SAR)"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-01-15",
+            "nullable": true
+          },
+          "isPaid": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["draft", "sent", "paid"]
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 5000,
+            "nullable": true
+          },
+          "count": {
+            "type": "integer",
+            "example": 3,
+            "nullable": true
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": ["number", "amount", "isPaid", "status", "customerId"]
+      },
+      "CustomerOptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "description": "Its name"
+          }
+        },
+        "required": ["id", "label"]
+      },
+      "CustomerResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "A name"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+966551234567",
+            "description": "A Saudi mobile; 0551234567 and other local forms are stored as +966551234567",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "A name",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": ["id", "name", "createdAt", "updatedAt"]
+      },
+      "InvoiceOptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "description": "Its number"
+          }
+        },
+        "required": ["id", "label"]
+      },
+      "InvoiceResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "A name"
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 14950,
+            "description": "Halalas (14950 = 149.50 SAR)"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-01-15",
+            "nullable": true
+          },
+          "isPaid": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["draft", "sent", "paid"]
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 5000,
+            "nullable": true
+          },
+          "count": {
+            "type": "integer",
+            "example": 3,
+            "nullable": true
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "amount",
+          "isPaid",
+          "status",
+          "customerId",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "UpdateCustomerDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "A name"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+966551234567",
+            "description": "A Saudi mobile; 0551234567 and other local forms are stored as +966551234567",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "A name",
+            "nullable": true
+          }
+        }
+      },
+      "UpdateInvoiceDto": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "A name"
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 14950,
+            "description": "Halalas (14950 = 149.50 SAR)"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-01-15",
+            "nullable": true
+          },
+          "isPaid": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["draft", "sent", "paid"]
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 5000,
+            "nullable": true
+          },
+          "count": {
+            "type": "integer",
+            "example": 3,
+            "nullable": true
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "UserLookupDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "name", "email"]
+      }
+    }
+  }
+}

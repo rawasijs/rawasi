@@ -1,0 +1,105 @@
+import { useCan } from '@rawasi/react-hooks';
+import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { api } from '@/api/client';
+import { keys } from '@/api/keys';
+import { Icon, type IconName } from '@/components/Icon';
+import { PageHeader } from '@/components/Layout';
+import { useSession } from '@/features/auth/useSession';
+
+/** The first page: who is signed in, and the places their permissions open. */
+export function HomePage() {
+  const { t } = useTranslation();
+  const { can } = useCan();
+  const { user } = useSession();
+  return (
+    <>
+      <PageHeader
+        title={t('home.greeting', { name: user?.name ?? '' })}
+        subtitle={t('home.subtitle')}
+      />
+      <div className="flex flex-wrap gap-4">
+        {can('users:view') && <UsersCard />}
+        {can('roles:view') && <RolesCard />}
+      </div>
+    </>
+  );
+}
+
+/** One call per card: the list's first row is enough to read its total. */
+function UsersCard() {
+  const { t } = useTranslation();
+  const q = useQuery({
+    queryKey: [...keys.users, { limit: 1 }],
+    queryFn: () => api.users.list({ limit: 1 }),
+  });
+  return (
+    <PlaceCard
+      to="/users"
+      icon="users"
+      title={t('home.users')}
+      text={t('home.usersText')}
+      count={q.data ? t('home.people', { count: q.data.meta.total }) : undefined}
+    />
+  );
+}
+
+function RolesCard() {
+  const { t } = useTranslation();
+  const q = useQuery({
+    queryKey: [...keys.roles, { limit: 1 }],
+    queryFn: () => api.roles.list({ limit: 1 }),
+  });
+  return (
+    <PlaceCard
+      to="/roles"
+      icon="roles"
+      title={t('home.roles')}
+      text={t('home.rolesText')}
+      count={q.data ? t('home.roleCount', { count: q.data.meta.total }) : undefined}
+    />
+  );
+}
+
+function PlaceCard({
+  to,
+  icon,
+  title,
+  text,
+  count,
+}: {
+  to: string;
+  icon: IconName;
+  title: string;
+  text: string;
+  count?: string;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Link
+      to={to}
+      className="flex min-w-0 flex-[1_1_280px] flex-col gap-3 rounded-[14px] border border-line bg-surface p-5 text-ink no-underline hover:border-brand-muted"
+    >
+      <span className="flex items-center gap-3">
+        <span
+          aria-hidden="true"
+          className="flex size-10 items-center justify-center rounded-xl bg-brand-soft text-brand"
+        >
+          <Icon name={icon} />
+        </span>
+        <span className="font-display text-lg font-semibold">{title}</span>
+      </span>
+      <span className="text-muted">{text}</span>
+      <span className="flex items-center justify-between gap-2 text-[13px]">
+        <span className="num font-semibold text-ink-2" aria-live="polite">
+          {count ?? t('common.loading')}
+        </span>
+        <span className="flex items-center gap-1 font-semibold text-brand">
+          {t('home.open')}
+          <Icon name="forward" size={16} />
+        </span>
+      </span>
+    </Link>
+  );
+}

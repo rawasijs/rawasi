@@ -1,0 +1,5 @@
+{
+  "extends": "@rawasi/tsconfig/library.json",
+  "compilerOptions": { "noEmit": true, "lib": ["ES2023", "DOM"], "jsx": "react-jsx", "types": [] },
+  "include": ["src", "*.config.ts"]
+}

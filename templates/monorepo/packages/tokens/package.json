@@ -1,0 +1,25 @@
+{
+  "name": "@starter/tokens",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Colours, fonts, corners and icons, for the web (theme.css, <svg>) and the phone (TypeScript)",
+  "exports": {
+    ".": "./src/index.ts",
+    "./theme.css": "./theme.css"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "verify": "pnpm typecheck && pnpm lint && pnpm test"
+  },
+  "devDependencies": {
+    "@rawasi/eslint-config": "workspace:*",
+    "@rawasi/tsconfig": "workspace:*",
+    "@types/node": "^24.0.0",
+    "eslint": "^10.17.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

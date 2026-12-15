@@ -1,0 +1,39 @@
+{
+  "name": "app",
+  "private": true,
+  "description": "",
+  "scripts": {
+    "dev:api": "pnpm --filter @starter/api dev",
+    "dev:web": "pnpm --filter @starter/web dev",
+    "dev:mobile": "pnpm --filter @starter/mobile dev",
+    "db:migrate": "pnpm --filter @starter/api db:migrate",
+    "db:seed": "pnpm --filter @starter/api db:seed",
+    "api:types": "pnpm --filter @starter/api openapi:export && pnpm --filter @starter/api-types generate",
+    "format": "prettier --write .",
+    "verify": "prettier --check . && pnpm -r --workspace-concurrency=1 verify"
+  },
+  "devDependencies": {
+    "@rawasi/make": "workspace:^",
+    "prettier": "^3.10.2"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "packageManager": "pnpm@10.28.0",
+  "pnpm": {
+    "overrides": {
+      "deepmerge-ts@<8": "^8.0.2",
+      "effect@<3.22.1": "^3.22.1"
+    },
+    "onlyBuiltDependencies": [
+      "@nestjs/core",
+      "@prisma/client",
+      "@prisma/engines",
+      "@swc/core",
+      "esbuild",
+      "msgpackr-extract",
+      "prisma"
+    ],
+    "ignoredBuiltDependencies": ["@parcel/watcher", "@scarf/scarf"]
+  }
+}

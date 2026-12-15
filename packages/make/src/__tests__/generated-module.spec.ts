@@ -1,0 +1,327 @@
+import { execFileSync } from 'node:child_process';
+import {
+  cpSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, join, resolve } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { makeJob, makeModule } from '../index';
+
+/**
+ * The real check: a module with every field type, generated into a copy of the starter, must
+ * compile, lint and pass its own tests. With MAKE_TEST_DATABASE_URL (an empty database) it also
+ * migrates, finds no drift between the migration and the model, and runs the generated e2e spec.
+ */
+const STARTER = resolve(__dirname, '../../../../templates/monorepo/apps/api');
+const DB = process.env.MAKE_TEST_DATABASE_URL;
+const FIELDS =
+  'number:string notes:text? quantity:int amount:money dueDate:date paidAt:datetime? isPaid:boolean customerId:uuid? discount:money? startsOn:date?';
+
+/** Terminal colour codes (ESC [ … m). */
+const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
+
+describe('a generated module', () => {
+  let root: string;
+  let relateCustomer: () => void;
+  // Colours off and stripped: CI colours its output, and a match on "5 passed" must not depend on it.
+  const run = (bin: string, args: string[], env: Record<string, string> = {}) =>
+    // Prettier is the monorepo's: its config and ignore file at the root, run from there.
+    execFileSync(
+      join(root, bin === 'prettier' ? '../../node_modules/.bin' : 'node_modules/.bin', bin),
+      args,
+      {
+        cwd: bin === 'prettier' ? join(root, '../..') : root,
+        env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0', ...env },
+        encoding: 'utf8',
+        stdio: 'pipe',
+      },
+    ).replace(ANSI, '');
+
+  beforeAll(async () => {
+    // A project as create-app makes it: the API in apps/api, Prettier and its config at the root.
+    const project = join(mkdtempSync(join(tmpdir(), 'make-')), 'app');
+    root = join(project, 'apps/api');
+    const skip = new Set(['node_modules', 'dist', 'generated', 'coverage']);
+    cpSync(STARTER, root, { recursive: true, filter: (src) => !skip.has(basename(src)) });
+    symlinkSync(join(STARTER, 'node_modules'), join(root, 'node_modules'), 'dir');
+    for (const f of ['.prettierrc.json', '.prettierignore'])
+      cpSync(join(STARTER, '../..', f), join(project, f));
+    symlinkSync(join(STARTER, '../../../../node_modules'), join(project, 'node_modules'), 'dir');
+    await makeModule({
+      root,
+      resource: 'invoice-items',
+      fields: FIELDS,
+      labelAr: 'بنود الفواتير',
+      now: new Date('2027-01-02T03:04:05Z'),
+    });
+    // A second module with no datetime field, made in the same second as the first.
+    await makeModule({
+      root,
+      resource: 'customers',
+      fields: 'name:string phone:mobile? isActive:boolean',
+      now: new Date('2027-01-02T03:04:05Z'),
+    });
+    // A chain of real relations: a lease's unit belongs to a property (its e2e spec has to make
+    // both), and a lease may name a manager from the starter's own users table.
+    await makeModule({
+      root,
+      resource: 'properties',
+      fields: 'name:string city:string',
+      now: new Date('2027-01-02T03:05:00Z'),
+    });
+    await makeModule({
+      root,
+      resource: 'units',
+      fields:
+        'propertyId:ref:properties label:string kind:enum:apartment|shop|office isCommercial:boolean',
+      now: new Date('2027-01-02T03:05:01Z'),
+    });
+    await makeModule({
+      root,
+      resource: 'leases',
+      fields:
+        'unitId:ref:units managerId:ref:users? startDate:date rent:money status:enum:draft|active|ended?',
+      now: new Date('2027-01-02T03:05:02Z'),
+    });
+    // A module pointing at itself (a tree), and one pointing twice at the starter's users: both
+    // need named relations in Prisma.
+    await makeModule({
+      root,
+      resource: 'categories',
+      fields: 'name:string parentId:ref:categories?',
+      now: new Date('2027-01-02T03:05:03Z'),
+    });
+    await makeModule({
+      root,
+      resource: 'tasks',
+      fields: 'title:string openedById:ref:users assigneeId:ref:users? categoryId:ref:categories?',
+      now: new Date('2027-01-02T03:05:04Z'),
+    });
+    await makeJob({
+      root,
+      name: 'send-receipt',
+      module: 'invoice-items',
+      data: 'itemId:uuid amount:money note:string?',
+    });
+    await makeJob({ root, name: 'release-deposits', module: 'invoice-items', cron: '0 * * * *' });
+    // What a project does next: turn a uuid field into a real relation (the generated code must
+    // still compile). The foreign key's own migration is the project's, so the e2e run below
+    // checks drift before this edit.
+    relateCustomer = () => {
+      const schemaPath = join(root, 'prisma/schema.prisma');
+      const schema = readFileSync(schemaPath, 'utf8')
+        .replace(
+          /(\n {2}customerId +String\? +@map\("customer_id"\) @db\.Uuid)/,
+          '$1\n  customer   Customer? @relation(fields: [customerId], references: [id])',
+        )
+        .replace(/(model Customer \{\n)/, '$1  invoiceItems InvoiceItem[]\n');
+      writeFileSync(schemaPath, schema);
+      run('prisma', ['generate'], { DATABASE_URL: DB ?? 'postgresql://x@localhost/x' });
+    };
+    run('prisma', ['generate'], { DATABASE_URL: DB ?? 'postgresql://x@localhost/x' });
+  });
+  afterAll(() => rmSync(join(root, '../../..'), { recursive: true, force: true }));
+
+  it('registers the module and its permissions', () => {
+    expect(readFileSync(join(root, 'src/app.module.ts'), 'utf8')).toMatch(
+      /InvoiceItemsModule,\n\s+CustomersModule,\n\s+PropertiesModule,\n\s+UnitsModule,\n\s+LeasesModule,\n\s+CategoriesModule,\n\s+TasksModule,\n\s+\/\/ rawasi:modules/,
+    );
+    const perms = readFileSync(join(root, 'src/common/permissions.ts'), 'utf8');
+    expect(perms).toContain("resource: 'invoice-items'");
+    expect(perms).toContain("label: { ar: 'بنود الفواتير', en: 'Invoice items' }");
+    expect(perms).toContain("delete: 'invoice-items:delete'");
+    expect(
+      readFileSync(
+        join(root, 'prisma/migrations/20270102030405_invoice_items/migration.sql'),
+        'utf8',
+      ),
+    ).toContain('CREATE TABLE "invoice_items"');
+  });
+
+  it('gives each migration a later time than the last, even in the same second', () => {
+    const dirs = readdirSync(join(root, 'prisma/migrations')).filter((d) => /^\d{14}_/.test(d));
+    expect(dirs.slice(-7, -5)).toEqual([
+      '20270102030405_invoice_items',
+      '20270102030406_customers',
+    ]);
+  });
+
+  it('adds jobs: registered in the module, the scheduled one in schedules.ts', () => {
+    const mod = readFileSync(
+      join(root, 'src/modules/invoice-items/invoice-items.module.ts'),
+      'utf8',
+    );
+    expect(mod).toMatch(/providers: \[\s+ReleaseDepositsHandler,\s+SendReceiptHandler,/);
+    const schedules = readFileSync(join(root, 'src/jobs/schedules.ts'), 'utf8');
+    expect(schedules).toContain("{ job: RELEASE_DEPOSITS, cron: '0 * * * *' }");
+    expect(schedules).not.toContain('SEND_RECEIPT');
+  });
+
+  it('refuses a job twice, in a missing module, or with a bad cron', async () => {
+    await expect(makeJob({ root, name: 'send-receipt', module: 'invoice-items' })).rejects.toThrow(
+      /already exists/,
+    );
+    await expect(makeJob({ root, name: 'x', module: 'nope' })).rejects.toThrow(
+      /make the module first/,
+    );
+    await expect(
+      makeJob({ root, name: 'y', module: 'invoice-items', cron: 'every day' }),
+    ).rejects.toThrow(/not a cron/);
+    await expect(
+      makeJob({ root, name: 'z', module: 'invoice-items', data: 'at:datetime' }),
+    ).rejects.toThrow(/JSON/);
+    await expect(
+      makeJob({ root, name: 'w', module: 'invoice-items', data: 'id2:uuid', cron: '0 3 * * *' }),
+    ).rejects.toThrow(/no payload/);
+    await expect(
+      makeJob({ root, name: 'v', module: 'invoice-items', data: 'phone:mobile' }),
+    ).rejects.toThrow(/never personal data/);
+    await expect(
+      makeJob({ root, name: 'u', module: 'invoice-items', data: 'unitId:ref:units' }),
+    ).rejects.toThrow(/use uuid/);
+  });
+
+  it('refuses to make it twice', async () => {
+    await expect(makeModule({ root, resource: 'invoice-items', now: new Date(0) })).rejects.toThrow(
+      /already exists/,
+    );
+  });
+
+  it('compiles and lints', () => {
+    expect(() => run('tsc', ['--noEmit'])).not.toThrow();
+    expect(() => run('eslint', ['src', 'test'])).not.toThrow();
+    expect(() => run('prettier', ['--check', 'apps/api/src', 'apps/api/test'])).not.toThrow();
+  });
+
+  it('passes its own service spec', () => {
+    const out = run('vitest', ['run', '--project', 'unit', 'src/modules/invoice-items']);
+    // The list, the picker, create, update, 404s, delete, foreign keys and a missing ref.
+    expect(out).toMatch(/11 passed/);
+  });
+
+  it('relates refs both ways in the schema, with foreign keys in the migrations', () => {
+    const schema = readFileSync(join(root, 'prisma/schema.prisma'), 'utf8');
+    expect(schema).toMatch(
+      /property +Property +@relation\(fields: \[propertyId\], references: \[id\], onDelete: Restrict\)/,
+    );
+    expect(schema).toMatch(/manager +User\? +@relation\(fields: \[managerId\]/);
+    expect(schema).toMatch(/model Property \{[\s\S]*?\n {2}units +Unit\[\]/);
+    expect(schema).toMatch(/model User \{[\s\S]*?\n {2}leases +Lease\[\]/);
+    const sql = readFileSync(
+      join(root, 'prisma/migrations/20270102030502_leases/migration.sql'),
+      'utf8',
+    );
+    expect(sql).toContain('FOREIGN KEY ("unit_id") REFERENCES "units"("id") ON DELETE RESTRICT');
+    expect(sql).toContain('FOREIGN KEY ("manager_id") REFERENCES "users"("id") ON DELETE RESTRICT');
+  });
+
+  it('makes enums: a Postgres type, the values in the module, checked on input', () => {
+    const sql = readFileSync(
+      join(root, 'prisma/migrations/20270102030501_units/migration.sql'),
+      'utf8',
+    );
+    expect(sql).toContain(`CREATE TYPE "UnitKind" AS ENUM ('apartment', 'shop', 'office');`);
+    expect(sql).toContain('"kind" "UnitKind" NOT NULL');
+    expect(readFileSync(join(root, 'src/modules/units/units.enums.ts'), 'utf8')).toContain(
+      "export const UNIT_KIND_VALUES = ['apartment', 'shop', 'office'] as const;",
+    );
+    const dto = readFileSync(join(root, 'src/modules/units/dto/create-unit.dto.ts'), 'utf8');
+    expect(dto).toContain('@IsIn(UNIT_KIND_VALUES)');
+    // The lease spec builds a unit, and a unit needs a kind: the fixture takes the first value.
+    expect(readFileSync(join(root, 'test/e2e/leases.e2e-spec.ts'), 'utf8')).toContain(
+      "kind: 'apartment'",
+    );
+  });
+
+  it('names the relations a module pointing at itself, or twice at one model, needs', () => {
+    const schema = readFileSync(join(root, 'prisma/schema.prisma'), 'utf8');
+    expect(schema).toMatch(
+      /parent +Category\? +@relation\("CategoryParent", fields: \[parentId\], references: \[id\], onDelete: Restrict\)/,
+    );
+    expect(schema).toMatch(
+      /model Category \{[\s\S]*?\n {2}categoriesByParent +Category\[\] +@relation\("CategoryParent"\)/,
+    );
+    expect(schema).toMatch(/openedBy +User +@relation\("TaskOpenedBy", fields: \[openedById\]/);
+    expect(schema).toMatch(
+      /model User \{[\s\S]*?\n {2}tasksByOpenedBy +Task\[\] +@relation\("TaskOpenedBy"\)/,
+    );
+    expect(schema).toMatch(
+      /model User \{[\s\S]*?\n {2}tasksByAssignee +Task\[\] +@relation\("TaskAssignee"\)/,
+    );
+    // One ref to categories: no name needed.
+    expect(schema).toMatch(/model Category \{[\s\S]*?\n {2}tasks +Task\[\]\n/);
+  });
+
+  it('refuses a required ref to its own module', async () => {
+    await expect(
+      makeModule({ root, resource: 'folders', fields: 'parentId:ref:folders', now: new Date(0) }),
+    ).rejects.toThrow(/must be optional/);
+  });
+
+  it('refuses a ref to a module that does not exist yet', async () => {
+    await expect(
+      makeModule({ root, resource: 'tickets', fields: 'unitId:ref:rooms', now: new Date(0) }),
+    ).rejects.toThrow(/make that module first/);
+  });
+
+  it.runIf(DB)('migrates without drift and passes its e2e spec', () => {
+    const env = { DATABASE_URL: DB!, APP_TEMPLATE_DATABASE_URL: DB! };
+    // A fresh, empty schema in the throwaway database, then every migration.
+    execFileSync(
+      join(root, 'node_modules/.bin/prisma'),
+      ['db', 'execute', '--stdin', '--url', DB!],
+      {
+        cwd: root,
+        input: 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;',
+        stdio: ['pipe', 'pipe', 'pipe'],
+      },
+    );
+    run('prisma', ['migrate', 'deploy'], env);
+    // No difference between what the migrations built and what the schema describes.
+    run(
+      'prisma',
+      [
+        'migrate',
+        'diff',
+        '--from-url',
+        DB!,
+        '--to-schema-datamodel',
+        'prisma/schema.prisma',
+        '--exit-code',
+      ],
+      env,
+    );
+    const out = run(
+      'vitest',
+      [
+        'run',
+        '--project',
+        'e2e',
+        ...[
+          'invoice-items',
+          'customers',
+          'properties',
+          'units',
+          'leases',
+          'categories',
+          'tasks',
+        ].map((m) => `test/e2e/${m}.e2e-spec.ts`),
+      ],
+      env,
+    );
+    expect(out).toMatch(/Test Files {2}7 passed/);
+    expect(out).not.toMatch(/failed/);
+  });
+
+  // Last: it changes the schema the e2e run above migrated.
+  it('still compiles once a uuid field becomes a relation', () => {
+    relateCustomer();
+    expect(() => run('tsc', ['--noEmit'])).not.toThrow();
+  });
+});

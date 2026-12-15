@@ -1,0 +1,69 @@
+# app
+
+Started from `create-rawasi` on the `rawasijs/rawasi` packages: an API, a web app and a
+phone app in one pnpm monorepo, with sign-in, people, roles and permissions already working in
+all three. The rules are in `CLAUDE.md` (the root, then each app's own).
+
+```
+apps/
+├── api/       NestJS + Prisma + PostgreSQL: every rule and every write, /api/v1
+├── web/       the web app (React, Vite, Tailwind)
+└── mobile/    the phone app (Expo, iOS and Android)
+packages/
+├── api-types/   the API's types, generated from apps/api/openapi.json
+├── api-client/  one function per route, the session, the token refresh
+├── shared/      what both apps show the same way: dates, statuses, list filters, error messages
+├── strings/     every word, in Arabic
+└── tokens/      colours, fonts, corners, icons
+```
+
+## Start
+
+```bash
+pnpm install
+docker compose up -d                       # PostgreSQL for the API (or any PostgreSQL 16)
+cp apps/api/.env.example apps/api/.env     # set JWT_SECRET, ADMIN_EMAIL and ADMIN_PASSWORD
+pnpm db:migrate && pnpm db:seed            # the tables, the two roles, the first administrator
+pnpm dev:api                               # http://localhost:3000/api/v1, Swagger at /docs
+pnpm dev:web                               # http://localhost:5173, /api sent to :3000
+pnpm dev:mobile                            # Expo: scan with Expo Go (EXPO_PUBLIC_API_URL)
+```
+
+Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The name people see is `app.name` in
+`packages/strings/src/ar.ts`, `<title>` in `apps/web/index.html` and `expo.name` in
+`apps/mobile/app.json` (with the phone app's `bundleIdentifier` and `package`: set yours before the
+first store build, they never change after it).
+
+## Adding a feature
+
+1. **The API:** `cd apps/api && pnpm rawasi make:module invoices --fields "…"` writes the whole
+   module (model, migration, layers, permissions, tests); `pnpm db:migrate`, then its rules.
+2. **The contract:** `pnpm api:types` (needs the database) writes `apps/api/openapi.json` and the
+   types both apps use. `pnpm verify` fails until it is run after a change to a route.
+3. **The screens:** `pnpm rawasi make:page invoices --labels-ar "number=رقم الفاتورة, …"` reads
+   that document and writes the calls (`packages/api-client`), the form's checks
+   (`packages/shared`), the words (`packages/strings`), the web page
+   (`apps/web/src/features/invoices`, with its route, menu link and test) and the phone's list and
+   form (`apps/mobile/src/app/invoices`, with their hooks, slice, test and a link under «المزيد»).
+   The words it was not given stay in English until written; the command lists them.
+4. **Then by hand:** the pages are the feature's own from here, the generator never touches them
+   again. A new route gets its function in `packages/api-client/src/endpoints.ts`; every word goes
+   in `packages/strings`, every colour in `packages/tokens`.
+
+## Checks
+
+```bash
+pnpm verify                                # formatting, then every app and package
+pnpm --filter @starter/web e2e             # the web app in Chromium, against the running API
+```
+
+The API's e2e tests use `DATABASE_URL` (or `APP_TEMPLATE_DATABASE_URL`): a database of their own,
+emptied before every test file. CI (`.github/workflows/ci.yml`) runs `pnpm verify` and the web
+e2e tests on fresh PostgreSQL databases.
+
+## The @rawasi packages
+
+They come from npm, like every other dependency. To keep them in the repository instead (no
+network for them, or a fork of Rawasi), `pnpm rawasi vendor --from ../rawasi` packs them from a
+built checkout into `vendor/` and points `pnpm.overrides` at them; `pnpm rawasi vendor --off` goes
+back.

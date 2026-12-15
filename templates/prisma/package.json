@@ -1,0 +1,34 @@
+{
+  "name": "@rawasi/template-prisma",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Copy into a Prisma project: the tables and repositories every @rawasi store port needs. Tested here against PostgreSQL.",
+  "type": "module",
+  "scripts": {
+    "generate": "prisma generate",
+    "typecheck": "prisma generate >/dev/null && tsc --noEmit",
+    "test": "DATABASE_URL=${PRISMA_TEMPLATE_DATABASE_URL:-$DATABASE_URL} sh -c \"prisma generate >/dev/null && prisma db push --skip-generate >/dev/null && vitest run\""
+  },
+  "dependencies": {
+    "@rawasi/accounting": "workspace:^",
+    "@rawasi/approvals": "workspace:^",
+    "@rawasi/audit": "workspace:^",
+    "@rawasi/events": "workspace:^",
+    "@rawasi/nest-approvals": "workspace:^",
+    "@rawasi/nest-auth": "workspace:^",
+    "@rawasi/nest-whatsapp": "workspace:^",
+    "@rawasi/notify": "workspace:^",
+    "@rawasi/settings": "workspace:^",
+    "@rawasi/shared": "workspace:^",
+    "@rawasi/webhooks": "workspace:^",
+    "@rawasi/whatsapp": "workspace:^",
+    "@prisma/client": "~6.19.3"
+  },
+  "devDependencies": {
+    "@rawasi/tsconfig": "workspace:*",
+    "@types/node": "^24.0.0",
+    "prisma": "~6.19.3",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

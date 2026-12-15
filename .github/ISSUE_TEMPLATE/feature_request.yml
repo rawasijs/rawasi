@@ -1,0 +1,13 @@
+name: Feature
+description: Something Rawasi could do for every project built on it.
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What projects need, and where they write it on their own today
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How it could look (an API, a command, an option)

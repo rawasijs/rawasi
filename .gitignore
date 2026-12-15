@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.DS_Store
+dump.rdb
+
+# Generated (prisma generate, expo, the web build) and the browser tests' output
+**/src/generated/
+.expo/
+test-results/
+playwright-report/

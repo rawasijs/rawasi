@@ -1,0 +1,7 @@
+/* TanStack Query keys: a change invalidates the lists it shows up in. */
+export const keys = {
+  users: ['users'] as const,
+  roles: ['roles'] as const,
+  permissions: ['roles', 'permissions'] as const,
+  // rawasi:keys — `pnpm rawasi make:page` adds each page's key above this line
+};

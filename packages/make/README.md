@@ -1,0 +1,70 @@
+# @rawasi/make
+
+The `rawasi` command in a project made by
+[`create-rawasi`](https://github.com/rawasijs/rawasi/tree/main/packages/create-app): it writes a
+feature from its table to its phone screen, in the same shape as the starter's own `users`, and
+everything it writes compiles and passes its own tests.
+
+## A module
+
+```bash
+cd apps/api
+pnpm rawasi make:module customers --fields "name:string phone:mobile email:string?" --label-ar "العملاء"
+pnpm rawasi make:module invoices --fields "number:string amount:money dueDate:date? status:enum:draft|sent|paid customerId:ref:customers" --label-ar "الفواتير"
+pnpm db:migrate
+pnpm -w api:types    # openapi.json and the types the web and phone apps call it with
+```
+
+Model and migration, repository, service, controller, DTOs, permissions, module registration, a
+picker route when the module has a name to show (`/lookup`: 15 at a time, search, the chosen ones
+first), a service spec and an e2e spec.
+
+Field types: `string` (searched), `text`, `int`, `money` (halalas), `boolean`, `date`
+(`YYYY-MM-DD`), `datetime`, `uuid`, `mobile` (a Saudi mobile, stored as `+966…`),
+`ref:<module>` (a foreign key) and `enum:a|b|c`; `?` makes a field optional.
+
+## Its screens
+
+```bash
+pnpm -w rawasi make:page customers --labels-ar "name=الاسم, phone=الجوال, email=البريد"
+pnpm -w rawasi make:page invoices --labels-ar "number=رقم الفاتورة, amount=المبلغ, status=الحالة, status.draft=مسودة, status.sent=مرسلة, status.paid=مدفوعة, customerId=العميل"
+```
+
+Read from the API's own document (`apps/api/openapi.json`): the types and the client's routes; the
+form's checks in `packages/shared` (the two apps use the same ones), with a test; the Arabic words;
+in `apps/web` a page with search, a filter, paging, the form and delete, its route, menu link and
+test; in `apps/mobile` the list and form screens, their hooks and store slice, a test and a link
+under «المزيد». Each field gets its control: text, numbers, money in riyals, yes/no, dates, a fixed
+list, a Saudi mobile, a picker for a ref. What a person may not do is not shown to them. Labels
+not given stay in English in `packages/strings/src/ar.ts`, and the command lists them. The pages
+are the start of the feature's screens: change them freely, the generator never touches them
+again.
+
+## Background jobs
+
+Background work is a job (run in process in development and tests, and on Redis with
+`JOBS_DRIVER=bullmq` in production):
+
+```bash
+pnpm rawasi make:job send-receipt --module invoices --data "invoiceId:uuid"
+pnpm rawasi make:job release-deposits --module invoices --cron "0 * * * *"
+```
+
+## Taking a module back out
+
+A new migration drops its table (committed migrations are never edited); it refuses while
+anything still points at it:
+
+```bash
+pnpm rawasi remove:module invoices
+```
+
+## Packages in the repository
+
+`pnpm rawasi vendor --from ../rawasi` packs the `@rawasi` packages the project uses from a built
+checkout into `vendor/` and points `pnpm.overrides` at them; `pnpm rawasi vendor --off` goes back
+to npm.
+
+---
+
+Part of [Rawasi](https://github.com/rawasijs/rawasi), the foundation for NestJS, React and Expo apps made for Saudi Arabia and the Arabic world. MIT license.

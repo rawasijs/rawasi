@@ -1,0 +1,251 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { names } from '../names';
+import { parseModels } from '../schema';
+import { insertBefore, MakeError, writeAll } from '../write';
+import { describeResource, type OpenApi, type PageField } from './openapi';
+import {
+  apiClientGroup,
+  apiClientImports,
+  apiTypes,
+  humanize,
+  navEntry,
+  sharedForm,
+  sharedFormTest,
+  stringsSection,
+  typeNames,
+  type PageNames,
+} from './render-shared';
+import { webForm, webKey, webLink, webPage, webRoute, webTest } from './render-web';
+import {
+  mobileFormHook,
+  mobileFormScreen,
+  mobileFormTest,
+  mobileLink,
+  mobileListHook,
+  mobileListScreen,
+  mobileScreens,
+  mobileSlice,
+  mobileStoreExport,
+} from './render-mobile';
+
+export { describeResource, type OpenApi, type PageField, type PageSpec } from './openapi';
+
+/** The marker comments the monorepo starter carries where a page's code is added. */
+export const PAGE_MARKERS = {
+  types: 'rawasi:types',
+  imports: 'rawasi:imports',
+  endpoints: 'rawasi:endpoints',
+  forms: 'rawasi:forms',
+  nav: 'rawasi:nav',
+  pages: 'rawasi:pages',
+  routes: 'rawasi:routes',
+  links: 'rawasi:links',
+  keys: 'rawasi:keys',
+  slices: 'rawasi:slices',
+  screens: 'rawasi:screens',
+} as const;
+
+export interface MakePageOptions {
+  /** The monorepo's root: the folder with `apps/` and `packages/`. */
+  root: string;
+  /** The module's resource: plural, kebab-case (`invoices`). */
+  resource: string;
+  singular?: string;
+  /** The page's title in Arabic (default: the module's name in the permission catalog). */
+  labelAr?: string;
+  /** Labels in Arabic: `"number=رقم الفاتورة, status=الحالة, status.draft=مسودة"`. */
+  labelsAr?: string;
+}
+
+export interface PageMade {
+  /** Files written or changed, relative to the root. */
+  written: string[];
+  /** Strings left in English, to write in Arabic (`invoices.fields.number`). */
+  untranslated: string[];
+  /** Fields the page cannot show (objects, lists). */
+  skipped: string[];
+}
+
+const FILES = {
+  openapi: 'apps/api/openapi.json',
+  schema: 'apps/api/prisma/schema.prisma',
+  permissions: 'apps/api/src/common/permissions.ts',
+  types: 'packages/api-types/src/index.ts',
+  client: 'packages/api-client/src/endpoints.ts',
+  clientPackage: 'packages/api-client/package.json',
+  shared: 'packages/shared/src/index.ts',
+  strings: 'packages/strings/src/ar.ts',
+  router: 'apps/web/src/app/router.tsx',
+  sidebar: 'apps/web/src/layout/Sidebar.tsx',
+  keys: 'apps/web/src/api/keys.ts',
+  store: 'apps/mobile/src/store/index.ts',
+  layout: 'apps/mobile/src/app/_layout.tsx',
+  more: 'apps/mobile/src/app/(tabs)/more.tsx',
+} as const;
+
+/** `"a=b, c.d=e"` → a map; a label may hold spaces, never a comma. */
+export function parseLabels(text: string | undefined): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const part of (text ?? '').split(',')) {
+    const at = part.indexOf('=');
+    if (at < 0) {
+      if (part.trim()) throw new MakeError(`"${part.trim()}" must look like field=label`);
+      continue;
+    }
+    out.set(part.slice(0, at).trim(), part.slice(at + 1).trim());
+  }
+  return out;
+}
+
+/** The module each id field points at, by its Prisma relation (`openedById` → `users`). */
+export function refTargets(schema: string, model: string): Map<string, string> {
+  const models = parseModels(schema);
+  const table = new Map(models.map((m) => [m.name, m.table]));
+  const out = new Map<string, string>();
+  for (const f of models.find((m) => m.name === model)?.fields ?? []) {
+    const relation = /@relation\(([^)]*)\)/.exec(f.attrs)?.[1];
+    const ids = relation && /fields:\s*\[([^\]]+)\]/.exec(relation)?.[1];
+    const target = table.get(f.type);
+    if (!ids || !target) continue;
+    for (const id of ids.split(',')) out.set(id.trim(), target.replace(/_/g, '-'));
+  }
+  return out;
+}
+
+/** The Arabic name the module's permission catalog entry gives it, if any. */
+function catalogTitle(permissions: string, resource: string): string | undefined {
+  const m = new RegExp(`resource: '${resource}',\\s*label: \\{ ar: '((?:[^'\\\\]|\\\\.)*)'`).exec(
+    permissions,
+  );
+  return m?.[1]?.replace(/\\'/g, "'");
+}
+
+/**
+ * Writes a module's screens into a monorepo made by `create-rawasi`, from the API's own
+ * document (`apps/api/openapi.json`): the types and the client's routes, the form's logic (shared
+ * by both apps, with a test), the Arabic words, the web page (list, search, filter, paging, form,
+ * delete, test) with its route, menu link and query key, and the phone's list and form screens
+ * with their hooks, slice, test and link under «المزيد». Refuses to overwrite anything; one
+ * missing marker leaves the project untouched.
+ */
+export async function makePage(o: MakePageOptions): Promise<PageMade> {
+  const path = (f: string) => join(o.root, f);
+  const read = (f: string) => readFileSync(path(f), 'utf8');
+  for (const f of Object.values(FILES))
+    if (f !== FILES.schema && f !== FILES.permissions && !existsSync(path(f)))
+      throw new MakeError(
+        `${f} not found: run this in a monorepo made by create-rawasi (and after pnpm api:types)`,
+      );
+
+  const base = names(o.resource, o.singular);
+  const scope = (JSON.parse(read(FILES.clientPackage)) as { name: string }).name.replace(
+    /\/api-client$/,
+    '',
+  );
+  const p: PageNames = {
+    kebab: base.kebab,
+    camel: base.camel,
+    pascal: base.pascal,
+    model: base.model,
+    modelCamel: base.modelCamel,
+    scope,
+  };
+  const schema = existsSync(path(FILES.schema)) ? read(FILES.schema) : '';
+  const spec = describeResource(
+    JSON.parse(read(FILES.openapi)) as OpenApi,
+    p.kebab,
+    refTargets(schema, p.model),
+  );
+  const t = typeNames(p);
+
+  const featureDir = `apps/web/src/features/${p.kebab}`;
+  if (existsSync(path(featureDir))) throw new MakeError(`${featureDir} already exists`);
+  if (existsSync(path(`apps/mobile/src/app/${p.kebab}`)))
+    throw new MakeError(`apps/mobile/src/app/${p.kebab} already exists`);
+  const client = read(FILES.client);
+  if (new RegExp(`^\\s{4}${p.camel}: \\{`, 'm').test(client))
+    throw new MakeError(`${FILES.client} already has ${p.camel}`);
+  const types = read(FILES.types);
+  for (const name of [t.row, t.create, t.update, t.query])
+    if (new RegExp(`^export (type|interface) ${name}\\b`, 'm').test(types))
+      throw new MakeError(`${FILES.types} already has ${name}: rename the page with --singular`);
+
+  const permissions = existsSync(path(FILES.permissions)) ? read(FILES.permissions) : '';
+  const title = o.labelAr ?? catalogTitle(permissions, p.kebab) ?? humanize(p.camel);
+  const labels = parseLabels(o.labelsAr);
+  // The list's filter may be no field of the form (users' isActive): it is named all the same.
+  const named: PageField[] = [
+    ...spec.fields,
+    ...(spec.filter && !spec.fields.some((f) => f.name === spec.filter!.name)
+      ? [
+          {
+            name: spec.filter.name,
+            kind: spec.filter.kind,
+            optional: true,
+            nullable: false,
+            values: spec.filter.values,
+          } satisfies PageField,
+        ]
+      : []),
+  ];
+  const untranslated = [
+    ...named.filter((f) => !labels.has(f.name)).map((f) => `${p.camel}.fields.${f.name}`),
+    ...named.flatMap((f) =>
+      (f.values ?? [])
+        .filter((v) => !labels.has(`${f.name}.${v}`))
+        .map((v) => `${p.camel}.values.${f.name}.${v}`),
+    ),
+  ];
+  const editable = spec.schemas.create !== undefined;
+
+  // Every edit is prepared before anything is written.
+  const edit = (file: string, ...steps: [marker: string, text: string][]) =>
+    steps.reduce(
+      (content, [marker, text]) => insertBefore(content, marker, text, file),
+      read(file),
+    );
+  const out: Record<string, string> = {
+    [FILES.types]: edit(FILES.types, [PAGE_MARKERS.types, apiTypes(spec, p)]),
+    [FILES.client]: edit(
+      FILES.client,
+      [PAGE_MARKERS.imports, apiClientImports(spec, p)],
+      [PAGE_MARKERS.endpoints, apiClientGroup(spec, p)],
+    ),
+    [FILES.strings]: edit(
+      FILES.strings,
+      [PAGE_MARKERS.nav, navEntry(p, title)],
+      [PAGE_MARKERS.pages, stringsSection({ ...spec, fields: named }, p, title, labels)],
+    ),
+    [FILES.router]: edit(FILES.router, [PAGE_MARKERS.routes, webRoute(p)]),
+    [FILES.sidebar]: edit(FILES.sidebar, [PAGE_MARKERS.links, webLink(spec, p)]),
+    [FILES.keys]: edit(FILES.keys, [PAGE_MARKERS.keys, webKey(p)]),
+    [FILES.store]: edit(FILES.store, [PAGE_MARKERS.slices, mobileStoreExport(p)]),
+    [FILES.layout]: edit(FILES.layout, [
+      PAGE_MARKERS.screens,
+      editable ? mobileScreens(p) : mobileScreens(p).split('\n')[0]! + '\n',
+    ]),
+    [FILES.more]: edit(FILES.more, [PAGE_MARKERS.links, mobileLink(spec, p)]),
+    [`${featureDir}/${p.pascal}Page.tsx`]: webPage(spec, p),
+    [`${featureDir}/${p.pascal}Page.test.tsx`]: webTest(spec, p),
+    [`apps/mobile/src/store/slices/${p.kebab}.slice.ts`]: mobileSlice(spec, p),
+    [`apps/mobile/src/hooks/use${p.pascal}Data.ts`]: mobileListHook(spec, p),
+    [`apps/mobile/src/app/${p.kebab}/index.tsx`]: mobileListScreen(spec, p),
+  };
+  if (editable) {
+    Object.assign(out, {
+      [FILES.shared]: edit(FILES.shared, [
+        PAGE_MARKERS.forms,
+        `export * from './forms/${p.kebab}';\n`,
+      ]),
+      [`packages/shared/src/forms/${p.kebab}.ts`]: sharedForm(spec, p),
+      [`packages/shared/src/forms/${p.kebab}.test.ts`]: sharedFormTest(spec, p),
+      [`${featureDir}/${p.model}Form.tsx`]: webForm(spec, p),
+      [`apps/mobile/src/hooks/use${p.model}FormData.ts`]: mobileFormHook(spec, p),
+      [`apps/mobile/src/hooks/use${p.model}FormData.test.tsx`]: mobileFormTest(spec, p),
+      [`apps/mobile/src/app/${p.kebab}/form.tsx`]: mobileFormScreen(spec, p),
+    });
+  }
+  await writeAll(o.root, out);
+  return { written: Object.keys(out), untranslated, skipped: spec.skipped };
+}

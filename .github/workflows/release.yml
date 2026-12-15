@@ -1,0 +1,63 @@
+name: Release
+
+# On main: opens a "Version packages" PR from pending changesets; merging it publishes the new
+# versions to npm, with provenance (each tarball signed as built here, from this commit).
+on:
+  push:
+    branches: [main]
+
+concurrency: release-${{ github.ref }}
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: templates
+          POSTGRES_PASSWORD: templates
+          POSTGRES_DB: templates_prisma
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U templates" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+      - run: PGPASSWORD=templates psql -h 127.0.0.1 -U templates -d templates_prisma -c 'CREATE DATABASE templates_typeorm' -c 'CREATE DATABASE app_template' -c 'CREATE DATABASE make_test'
+      - run: pnpm verify
+        env:
+          # The PDF tests render with a real Chrome; the runner image ships one here.
+          PDF_CHROMIUM_PATH: /usr/bin/google-chrome
+          PRISMA_TEMPLATE_DATABASE_URL: postgresql://templates:templates@127.0.0.1:5432/templates_prisma
+          TYPEORM_TEMPLATE_DATABASE_URL: postgresql://templates:templates@127.0.0.1:5432/templates_typeorm
+          APP_TEMPLATE_DATABASE_URL: postgresql://templates:templates@127.0.0.1:5432/app_template
+          MAKE_TEST_DATABASE_URL: postgresql://templates:templates@127.0.0.1:5432/make_test
+          REDIS_URL: redis://127.0.0.1:6379
+      - uses: changesets/action@v1
+        with:
+          publish: pnpm release
+          version: pnpm changeset version
+          title: 'chore: version packages'
+          commit: 'chore: version packages'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # An npm automation token that can publish to the rawasi organization.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: true

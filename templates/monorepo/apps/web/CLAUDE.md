@@ -1,0 +1,53 @@
+# apps/web — CLAUDE.md
+
+The web app: React 19, Vite, React Router (data router, a chunk per page), TanStack Query,
+react-hook-form + zod, Tailwind 4, i18next with Arabic only. The root `CLAUDE.md` covers the
+monorepo; this file covers the web app. Commands run in `apps/web`.
+
+```
+src/
+├── api/          # client.ts (the session in localStorage, the shared client), keys.ts (query keys)
+├── app/          # router.tsx (every route), queryClient.ts
+├── components/   # UI: Button, Field/Input, Panel, Dialog/ConfirmDialog, Combobox, Filters, …
+├── features/<area>/  # one folder per screen, with its forms and its *.test.tsx
+├── layout/       # AppShell, Sidebar (the menu: a link per page, shown by permission)
+├── lib/errors.ts # error messages in the person's language (messageFor from @starter/shared)
+├── i18n/         # i18next with the copy from @starter/strings
+└── styles/       # index.css: Tailwind with the colours from @starter/tokens/theme.css
+e2e/              # admin.spec.ts (Playwright, against the real API)
+```
+
+- **From the packages, not copied:** types from `@starter/api-types`, calls through `api` (the
+  shared `@starter/api-client`, made in `api/client.ts`), helpers from `@starter/shared`, words
+  from `@starter/strings`, colours and icons from `@starter/tokens`. Something the phone needs too
+  goes in a package, not here.
+- **A new page:** `features/<area>/<Area>Page.tsx`, its route in `app/router.tsx`, its link in
+  `layout/Sidebar.tsx` with the permission that opens it, its words in `@starter/strings`. For an
+  API module, `pnpm rawasi make:page <resource>` writes all of it from `apps/api/openapi.json` (the
+  list, its filter and paging, the form, delete, a test); the page is then yours to change. Keep
+  the `rawasi:` marker comments: the generator adds its lines above them.
+- **Calls** go through `api` with their `keys`; screens never call `fetch`. One call per view:
+  when a screen needs more, the API's response grows (list rows carry their figures), never a call
+  per row.
+- **Lists** keep page, search and filters in the address (`useListState`) and ask the API to
+  filter; entity pickers use `Combobox` on a `/lookup` route (15, `search`, `includeIds`).
+- **Forms:** react-hook-form + zod; the API's field errors (`fieldError`) show under their field.
+- **Text** is a key in `@starter/strings`; an API error is shown by its `errors[].code`
+  (`errors.<CODE>`), never by its message text. Dates through the `@starter/shared` formatters.
+- **Permissions:** `useCan()` hides what the API would refuse; the API still decides.
+- **RTL:** logical classes only (`ms-`, `pe-`, `start-`, `text-start`); no raw colours (tokens).
+- **Tests:** component tests beside the code (`*.test.tsx`, Vitest + Testing Library); the
+  administrator's journey in `e2e/` against the real API (CI runs it on the built app).
+
+## Commands
+
+```bash
+pnpm dev        # http://localhost:5173, /api sent to the API (API_ORIGIN, default :3000)
+pnpm verify     # typecheck, lint, component tests, build
+pnpm e2e        # the browser journey, against the running API (ADMIN_EMAIL, ADMIN_PASSWORD)
+```
+
+`pnpm build` writes static files to `dist`: serve them with `/api` sent to the API on the same
+origin (or set `VITE_API_URL`, see `.env.example`), and every other path answered with
+`index.html`. The access token is kept in memory only; the refresh token (spent on each use) in
+the browser's storage, so a reload keeps the session.

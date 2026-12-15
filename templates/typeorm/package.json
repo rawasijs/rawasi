@@ -1,0 +1,36 @@
+{
+  "name": "@rawasi/template-typeorm",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Copy into a TypeORM project: entities, one migration per table and repositories for every @rawasi store port. Tested here against PostgreSQL.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "DATABASE_URL=${TYPEORM_TEMPLATE_DATABASE_URL:-$DATABASE_URL} vitest run"
+  },
+  "dependencies": {
+    "@rawasi/accounting": "workspace:^",
+    "@rawasi/approvals": "workspace:^",
+    "@rawasi/audit": "workspace:^",
+    "@rawasi/events": "workspace:^",
+    "@rawasi/nest-approvals": "workspace:^",
+    "@rawasi/nest-auth": "workspace:^",
+    "@rawasi/nest-whatsapp": "workspace:^",
+    "@rawasi/notify": "workspace:^",
+    "@rawasi/settings": "workspace:^",
+    "@rawasi/shared": "workspace:^",
+    "@rawasi/webhooks": "workspace:^",
+    "@rawasi/whatsapp": "workspace:^",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "typeorm": "~0.3.31"
+  },
+  "devDependencies": {
+    "@rawasi/tsconfig": "workspace:*",
+    "@swc/core": "^1.16.30",
+    "@types/node": "^24.0.0",
+    "typescript": "~6.0.3",
+    "unplugin-swc": "^2.0.0",
+    "vitest": "^5.1.2"
+  }
+}

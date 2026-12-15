@@ -1,0 +1,12 @@
+dist
+coverage
+pnpm-lock.yaml
+vendor
+# Generated: the API's document and client, the apps' types
+apps/api/openapi.json
+apps/api/src/generated
+packages/api-types/src/schema.d.ts
+# Tool output
+apps/mobile/.expo
+apps/web/playwright-report
+apps/web/test-results

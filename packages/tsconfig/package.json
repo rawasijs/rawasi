@@ -1,0 +1,17 @@
+{
+  "name": "@rawasi/tsconfig",
+  "version": "0.16.0",
+  "description": "Shared tsconfig presets: base, library, nest, react (Vite), next.",
+  "license": "MIT",
+  "files": [
+    "*.json"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rawasijs/rawasi.git",
+    "directory": "packages/tsconfig"
+  }
+}

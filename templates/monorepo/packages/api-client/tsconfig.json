@@ -1,0 +1,10 @@
+{
+  "extends": "@rawasi/tsconfig/library.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2023", "DOM"],
+    "verbatimModuleSyntax": true,
+    "types": []
+  },
+  "include": ["src"]
+}

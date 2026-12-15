@@ -1,0 +1,27 @@
+name: Bug
+description: Something in a Rawasi package, the starter or a generator does not work as it should.
+body:
+  - type: input
+    id: package
+    attributes:
+      label: Package and version
+      placeholder: '@rawasi/nest-auth 0.16.0'
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: The smallest code or steps that show it
+      render: ts
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Node, NestJS, React or Expo versions

@@ -1,0 +1,50 @@
+# CLAUDE.md
+
+A pnpm monorepo: the API, the web app and the phone app, and the packages they share. Started from
+`create-rawasi`. Each app has its own `CLAUDE.md`: read it before working there.
+
+| Path                  | What                                                                         | Rules                   |
+| --------------------- | ---------------------------------------------------------------------------- | ----------------------- |
+| `apps/api`            | NestJS + Prisma + PostgreSQL, `/api/v1` on :3000. Every rule, every write    | `apps/api/CLAUDE.md`    |
+| `apps/web`            | The web app (React, Vite), :5173                                             | `apps/web/CLAUDE.md`    |
+| `apps/mobile`         | The phone app (Expo, iOS and Android)                                        | `apps/mobile/CLAUDE.md` |
+| `packages/api-types`  | The API's types, generated from `apps/api/openapi.json`; never edited        |                         |
+| `packages/api-client` | `createApi` (one function per route), the session, the token refresh         |                         |
+| `packages/shared`     | What both apps show the same way: dates, statuses, list filters, error words |                         |
+| `packages/strings`    | Every word the apps show, in Arabic                                          |                         |
+| `packages/tokens`     | Colours, fonts, corners, icons: `theme.css` for the web, TypeScript for both |                         |
+
+## Rules for every app and package
+
+- **The API owns the rules.** Totals, statuses, permissions, what is allowed: computed in
+  `apps/api`, shown by the apps as returned. Hiding a button is a convenience; the API decides.
+- **Shared code is never copied.** What every project needs comes from `@rawasi/*` (a gap is
+  fixed in `rawasijs/rawasi`); what the web and the phone share goes in `packages/`. Apps never
+  import each other (lint refuses it). Packages are TypeScript source (`exports` → `src/index.ts`),
+  read by each app's bundler: there is nothing to build.
+- **Types come from the API.** Change a route or a DTO → `pnpm api:types` → fix every call site in
+  web and mobile, in the same change. `pnpm verify` fails while `openapi.json` or the types are
+  stale.
+- **Arabic, right to left:** every word is a key in `packages/strings`; layouts use logical sides
+  (start/end); money is integer halalas; dates are read in Asia/Riyadh.
+- **Lists are paged by the API** (20 a page; pickers 15, with search): never fetch everything and
+  filter in an app.
+- **One lockfile** at the root: `pnpm --filter <package> add <dependency>`, never `npm install`.
+- **`pnpm verify` at the root** (formatting, then every package's typecheck, lint, tests and
+  builds) passes before every commit.
+
+## Commands
+
+```bash
+pnpm install
+docker compose up -d                 # Postgres for the API (or any PostgreSQL 16)
+cp apps/api/.env.example apps/api/.env
+pnpm db:migrate && pnpm db:seed      # tables, roles, the first administrator (ADMIN_EMAIL)
+pnpm dev:api                         # http://localhost:3000/api/v1, Swagger at /docs
+pnpm dev:web                         # http://localhost:5173
+pnpm dev:mobile                      # Expo: the phone app (EXPO_PUBLIC_API_URL)
+pnpm api:types                       # after an API change: openapi.json → packages/api-types
+pnpm rawasi make:page invoices        # a module's screens in both apps, from openapi.json
+pnpm verify                          # everything (the API's e2e tests need DATABASE_URL)
+pnpm rawasi vendor --from ../platform # the @rawasi packages in vendor/, no registry token
+```

@@ -1,0 +1,68 @@
+// One model per table; one migration per table change (`pnpm db:migrate --name <table>`).
+// Tables for more @rawasi stores (audit, notifications, outbox, settings, webhooks, approvals,
+// whatsapp, sequences, ledger) are in platform's templates/prisma: copy the models you need.
+
+generator client {
+  provider = "prisma-client-js"
+  // Generated into the project (not node_modules): import from src/generated/prisma.
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// A set of permission keys (`users:view`) given to people. One role per person.
+model Role {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique
+  description String?
+  permissions String[] @default([])
+  /// The role new people get. Exactly one role should have it.
+  isDefault   Boolean  @default(false) @map("is_default")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  users       User[]
+
+  @@map("roles")
+}
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  /// Stored lowercase; unique.
+  email        String    @unique
+  name         String
+  passwordHash String    @map("password_hash")
+  isActive     Boolean   @default(true) @map("is_active")
+  /// Every permission, everywhere. Give it to as few people as possible.
+  isAdmin      Boolean   @default(false) @map("is_admin")
+  roleId       String?   @map("role_id") @db.Uuid
+  role         Role?     @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  locale       String    @default("ar")
+  lastLoginAt  DateTime? @map("last_login_at") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  refreshTokens RefreshToken[]
+
+  @@index([roleId])
+  @@map("users")
+}
+
+/// @rawasi/nest-auth refresh tokens: only hashes, rotated on every use, a reused one revokes its family.
+model RefreshToken {
+  id        String    @id @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyId  String    @map("family_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([familyId])
+  @@index([userId])
+  @@map("refresh_tokens")
+}

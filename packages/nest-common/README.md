@@ -1,0 +1,33 @@
+# @rawasi/nest-common
+
+Error filter, validation errors, pagination DTOs, `setupApp`, OpenAPI, request ids/context, health, idempotency, rate limit storage, logging, `@IsSaudiMobile`.
+
+```bash
+pnpm add @rawasi/nest-common
+```
+
+```ts
+// main.ts (and the e2e harness, so tests run the same pipeline)
+setupApp(app, { prefix: 'api/v1', corsOrigins: config.corsOrigins });
+SwaggerModule.setup('docs', app, buildOpenApi(app, { title: 'Acme API' }));
+
+// services
+throw AppError.conflict(ERROR_CODES.ALREADY_EXISTS, 'Email is taken', 'email');
+
+// list endpoints
+@Get() @ApiPaginatedResponse(TaskDto)
+list(@Query() q: SearchPaginationQueryDto) { … return paginated(rows, total, q.page, q.limit); }
+```
+
+Every error becomes `{ statusCode, error, message, errors: [{ code, field?, message, meta? }], timestamp, path, requestId }`,
+in Arabic for an Arabic `Accept-Language`. An `AppError` keeps its own code at any status (a 502
+`PAYMENT_PROVIDER_DOWN` stays that code); only unexpected errors become `INTERNAL_ERROR`. Also: `LookupQueryDto` (15 + `includeIds`),
+`createEnvValidator`, `createHealthController({ checks })`, `IdempotencyInterceptor` +
+`RedisIdempotencyStore`, `RedisThrottlerStorage`, `currentContext()`/`currentActor()`,
+`pinoHttpOptions()`, `ListQuery<FilterDto>` (what a service's `list()` takes: a job can pass a
+plain object), and `@IsSaudiMobile()` (any local form in, `+966551234567` out; anything else
+is a field error with the rule `isSaudiMobile`).
+
+---
+
+Part of [Rawasi](https://github.com/rawasijs/rawasi), the foundation for NestJS, React and Expo apps made for Saudi Arabia and the Arabic world. MIT license.

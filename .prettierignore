@@ -1,0 +1,12 @@
+dist
+coverage
+pnpm-lock.yaml
+CHANGELOG.md
+packages/create-app/template
+**/src/generated
+# The starter's generated files and tool output (its own .prettierignore lists them for a project)
+templates/monorepo/apps/api/openapi.json
+templates/monorepo/packages/api-types/src/schema.d.ts
+**/test-results
+**/playwright-report
+**/.expo

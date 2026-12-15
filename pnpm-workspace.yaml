@@ -1,0 +1,7 @@
+packages:
+  - packages/*
+  - templates/prisma
+  - templates/typeorm
+  # The starter create-app copies: a monorepo whose apps and packages are tested here as members.
+  - templates/monorepo/apps/*
+  - templates/monorepo/packages/*

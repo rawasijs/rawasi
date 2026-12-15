@@ -1,0 +1,298 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  ExpoPush,
+  LogSender,
+  MsegatSms,
+  ResendEmail,
+  TaqnyatSms,
+  UnifonicSms,
+  WhatsAppCloud,
+} from '../drivers';
+import { Notifier, type DeliveryRecord } from '../notifier';
+import { maskRecipient, renderEmail, renderText, type NotificationTemplate } from '../templates';
+import { NotifyError } from '../types';
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+const sent = (f: ReturnType<typeof vi.fn>) => {
+  const [url, init] = f.mock.calls[0] as [
+    string,
+    RequestInit & { headers: Record<string, string> },
+  ];
+  return { url, headers: init.headers, body: init.body as string };
+};
+
+describe('SMS drivers', () => {
+  it('Unifonic: form body without the plus, refusal read from the answer', async () => {
+    const f = vi
+      .fn()
+      .mockResolvedValue(json({ success: true, data: { MessageID: 42, Status: 'Sent' } }));
+    const r = await new UnifonicSms({ appSid: 'sid', senderId: 'Brand' }, { fetch: f }).send({
+      to: '+966551234567',
+      body: 'رمزك 1234',
+    });
+    expect(r.providerMessageId).toBe('42');
+    const { url, body } = sent(f);
+    expect(url).toBe('https://el.cloud.unifonic.com/rest/SMS/messages');
+    expect(new URLSearchParams(body).get('Recipient')).toBe('966551234567');
+    const refused = vi.fn().mockResolvedValue(json({ success: 'false', errorCode: 'ER-01' }));
+    await expect(
+      new UnifonicSms({ appSid: 's', senderId: 'b' }, { fetch: refused }).send({
+        to: '+966551234567',
+        body: 'x',
+      }),
+    ).rejects.toMatchObject({ reason: 'refused (ER-01)', retriable: false });
+  });
+  it('Taqnyat: bearer and JSON recipients', async () => {
+    const f = vi.fn().mockResolvedValue(json({ messageId: 7 }));
+    await new TaqnyatSms({ token: 't', sender: 'Brand' }, { fetch: f }).send({
+      to: '+966551234567',
+      body: 'hi',
+    });
+    expect(sent(f).headers.authorization).toBe('Bearer t');
+    expect(JSON.parse(sent(f).body)).toEqual({
+      recipients: ['966551234567'],
+      body: 'hi',
+      sender: 'Brand',
+    });
+  });
+  it('Msegat: code 1 means sent', async () => {
+    const ok = vi.fn().mockResolvedValue(json({ code: '1' }));
+    await expect(
+      new MsegatSms({ userName: 'u', apiKey: 'k', sender: 'B' }, { fetch: ok }).send({
+        to: '+966551234567',
+        body: 'x',
+      }),
+    ).resolves.toEqual({});
+    const bad = vi.fn().mockResolvedValue(json({ code: 'M0002' }));
+    await expect(
+      new MsegatSms({ userName: 'u', apiKey: 'k', sender: 'B' }, { fetch: bad }).send({
+        to: '+966551234567',
+        body: 'x',
+      }),
+    ).rejects.toBeInstanceOf(NotifyError);
+  });
+  it('refuses a number that is not international without calling', async () => {
+    const f = vi.fn();
+    await expect(
+      new TaqnyatSms({ token: 't', sender: 'B' }, { fetch: f }).send({
+        to: '0551234567',
+        body: 'x',
+      }),
+    ).rejects.toMatchObject({ retriable: false });
+    expect(f).not.toHaveBeenCalled();
+  });
+  it('marks 5xx and timeouts retriable, 4xx not', async () => {
+    const s = (f: unknown) =>
+      new TaqnyatSms({ token: 't', sender: 'B' }, { fetch: f as typeof fetch }).send({
+        to: '+966551234567',
+        body: 'x',
+      });
+    await expect(s(vi.fn().mockResolvedValue(json({}, 503)))).rejects.toMatchObject({
+      retriable: true,
+    });
+    await expect(s(vi.fn().mockResolvedValue(json({}, 401)))).rejects.toMatchObject({
+      retriable: false,
+    });
+    await expect(
+      s(vi.fn().mockRejectedValue(Object.assign(new Error('t'), { name: 'TimeoutError' }))),
+    ).rejects.toMatchObject({ reason: 'timeout', retriable: true });
+  });
+});
+
+describe('WhatsApp, email and push drivers', () => {
+  it('WhatsApp Cloud: approved template with body params', async () => {
+    const f = vi.fn().mockResolvedValue(json({ messages: [{ id: 'wamid.1' }] }));
+    const r = await new WhatsAppCloud(
+      { phoneNumberId: '123', accessToken: 'tok', apiVersion: 'v21.0' },
+      { fetch: f },
+    ).send({ to: '+966551234567', template: 'order_ready', language: 'ar', params: ['A-12'] });
+    expect(r.providerMessageId).toBe('wamid.1');
+    expect(sent(f).url).toBe('https://graph.facebook.com/v21.0/123/messages');
+    expect(JSON.parse(sent(f).body)).toMatchObject({
+      to: '966551234567',
+      template: {
+        name: 'order_ready',
+        language: { code: 'ar' },
+        components: [{ type: 'body', parameters: [{ type: 'text', text: 'A-12' }] }],
+      },
+    });
+  });
+  it('Resend: from, to, subject, html and text', async () => {
+    const f = vi.fn().mockResolvedValue(json({ id: 'em_1' }));
+    await new ResendEmail(
+      { apiKey: 're_x', from: 'App <no-reply@example.com>' },
+      { fetch: f },
+    ).send({ to: 'a@example.invalid', subject: 's', html: '<p>h</p>', text: 'h' });
+    expect(JSON.parse(sent(f).body)).toMatchObject({ to: ['a@example.invalid'], subject: 's' });
+  });
+  it('Expo push: one message per token; a ticket error fails', async () => {
+    const f = vi.fn().mockResolvedValue(json({ data: [{ status: 'ok', id: 'x' }] }));
+    await new ExpoPush({}, { fetch: f }).send({
+      tokens: ['ExponentPushToken[a]'],
+      title: 't',
+      body: 'b',
+    });
+    expect(JSON.parse(sent(f).body)).toHaveLength(1);
+    const bad = vi
+      .fn()
+      .mockResolvedValue(
+        json({ data: [{ status: 'error', details: { error: 'DeviceNotRegistered' } }] }),
+      );
+    await expect(
+      new ExpoPush({}, { fetch: bad }).send({ tokens: ['x'], title: 't', body: 'b' }),
+    ).rejects.toMatchObject({ reason: 'DeviceNotRegistered' });
+  });
+});
+
+describe('templates', () => {
+  it('fills values and refuses a missing one', () => {
+    expect(renderText('Hi {{ name }}, code {{code}}', { name: 'Sara', code: 1234 })).toBe(
+      'Hi Sara, code 1234',
+    );
+    expect(() => renderText('{{x}}', {})).toThrow(/missing: x/);
+  });
+  it('builds an RTL email with escaped values', () => {
+    const e = renderEmail(
+      { subject: { ar: 'طلبك {{id}}' }, body: { ar: 'مرحبا {{name}}\n\nشكراً' } },
+      { id: 'A1', name: '<b>سارة</b>' },
+      'ar',
+      { brandName: 'متجر', footer: { ar: 'الرياض' } },
+    );
+    expect(e.subject).toBe('طلبك A1');
+    expect(e.html).toContain('dir="rtl"');
+    expect(e.html).toContain('&lt;b&gt;سارة&lt;/b&gt;');
+    expect(e.text).toBe('مرحبا <b>سارة</b>\n\nشكراً\n\nالرياض');
+  });
+  it('masks addresses for logs', () => {
+    expect(maskRecipient('sara@example.com')).toBe('s***@example.com');
+    expect(maskRecipient('+966551234567')).toBe('+9665*****567');
+  });
+});
+
+describe('Notifier', () => {
+  const template: NotificationTemplate = {
+    key: 'order.ready',
+    email: {
+      subject: { ar: 'طلبك جاهز', en: 'Your order is ready' },
+      body: { ar: 'الطلب {{id}} جاهز', en: 'Order {{id}} is ready' },
+    },
+    sms: { body: { ar: 'الطلب {{id}} جاهز' } },
+    whatsapp: { template: 'order_ready', language: { ar: 'ar', en: 'en_US' }, params: ['id'] },
+    inApp: { title: { ar: 'طلب جاهز' }, body: { ar: '{{id}}' }, link: '/orders/{{id}}' },
+  };
+  const recipient = {
+    userId: 'u1',
+    email: 'sara@example.com',
+    phone: '+966551234567',
+    locale: 'en' as const,
+  };
+
+  it('sends on every channel it can and logs each attempt masked', async () => {
+    const email = new LogSender();
+    const sms = new LogSender();
+    const inApp = { create: vi.fn().mockResolvedValue({ providerMessageId: 'n1' }) };
+    const log: DeliveryRecord[] = [];
+    const n = new Notifier({
+      templates: [template],
+      email,
+      sms,
+      inApp,
+      layout: { brandName: 'Shop' },
+      log: { record: (r) => Promise.resolve(void log.push(r)) },
+    });
+    const out = await n.notify({ templateKey: 'order.ready', recipient, vars: { id: 'A1' } });
+    expect(out.map((r) => `${r.channel}:${r.status}${r.reason ? `:${r.reason}` : ''}`)).toEqual([
+      'email:sent',
+      'sms:sent',
+      'whatsapp:skipped:channel_not_configured',
+      'in_app:sent',
+    ]);
+    expect(email.sent[0]).toMatchObject({ to: 'sara@example.com', subject: 'Your order is ready' });
+    expect(inApp.create).toHaveBeenCalledWith(expect.objectContaining({ link: '/orders/A1' }));
+    expect(log.map((r) => r.recipient)).toContain('+9665*****567');
+  });
+  it('keeps what the notification was about with every attempt', async () => {
+    const log: DeliveryRecord[] = [];
+    const n = new Notifier({
+      templates: [template],
+      sms: new LogSender(),
+      layout: { brandName: 'Shop' },
+      log: { record: (r) => Promise.resolve(void log.push(r)) },
+    });
+    const out = await n.notify({
+      templateKey: 'order.ready',
+      recipient,
+      vars: { id: 'A1' },
+      channels: ['sms'],
+      subject: { type: 'order', id: 'A1' },
+    });
+    expect(out).toMatchObject([
+      { channel: 'sms', status: 'sent', subjectType: 'order', subjectId: 'A1' },
+    ]);
+    expect(log[0]).toMatchObject({ subjectType: 'order', subjectId: 'A1' });
+  });
+
+  it('respects preferences and channel limits', async () => {
+    const sms = new LogSender();
+    const n = new Notifier({
+      templates: [template],
+      sms,
+      email: new LogSender(),
+      layout: { brandName: 'S' },
+      allows: (_u, _k, c) => c !== 'email',
+    });
+    const out = await n.notify({
+      templateKey: 'order.ready',
+      recipient,
+      vars: { id: 'A1' },
+      channels: ['email', 'sms'],
+    });
+    expect(out.map((r) => `${r.channel}:${r.status}`)).toEqual(['email:skipped', 'sms:sent']);
+  });
+  it('keeps going when one channel fails and never throws', async () => {
+    const failing = {
+      provider: 'taqnyat',
+      send: vi.fn().mockRejectedValue(new NotifyError('taqnyat', 'HTTP 503', true)),
+    };
+    const email = new LogSender();
+    const n = new Notifier({
+      templates: [template],
+      sms: failing,
+      email,
+      layout: { brandName: 'S' },
+    });
+    const out = await n.notify({
+      templateKey: 'order.ready',
+      recipient,
+      vars: { id: 'A1' },
+      channels: ['sms', 'email'],
+    });
+    expect(out).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ channel: 'sms', status: 'failed', retriable: true }),
+        expect.objectContaining({ channel: 'email', status: 'sent' }),
+      ]),
+    );
+  });
+  it('skips a channel the person has no address for, and fails a missing template value without retry', async () => {
+    const n = new Notifier({
+      templates: [template],
+      sms: new LogSender(),
+      layout: { brandName: 'S' },
+    });
+    expect(
+      (
+        await n.notify({
+          templateKey: 'order.ready',
+          recipient: { locale: 'ar' },
+          vars: { id: 'A' },
+          channels: ['sms'],
+        })
+      )[0]?.reason,
+    ).toBe('no_address');
+    expect(
+      (await n.notify({ templateKey: 'order.ready', recipient, vars: {}, channels: ['sms'] }))[0],
+    ).toMatchObject({ status: 'failed', retriable: false });
+    await expect(n.notify({ templateKey: 'nope', recipient, vars: {} })).rejects.toThrow(/Unknown/);
+  });
+});

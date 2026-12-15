@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "التطبيق",
+    "slug": "starter",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "starter",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "sa.starter.app",
+      "supportsTablet": true,
+      "config": { "usesNonExemptEncryption": false }
+    },
+    "android": {
+      "package": "sa.starter.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#1D4ED8",
+        "foregroundImage": "./assets/images/adaptive-icon.png"
+      }
+    },
+    "web": { "output": "single", "favicon": "./assets/images/favicon.png" },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F4F6F9",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 120
+        }
+      ],
+      ["expo-localization", { "supportsRTL": true, "forcesRTL": true }],
+      "expo-secure-store",
+      "expo-font",
+      "expo-web-browser"
+    ]
+  }
+}

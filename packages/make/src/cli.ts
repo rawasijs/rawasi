@@ -1,0 +1,237 @@
+import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { parseArgs } from 'node:util';
+import { FIELD_TYPES } from './fields';
+import { makeJob, makeModule, MakeError, makePage, removeModule, vendor, vendorOff } from './index';
+
+const HELP = `rawasi make:module <resource> … | rawasi make:job <name> --module <module> … | rawasi remove:module <resource>
+
+rawasi make:module <resource> [--fields "<name:type[?]> …"] [--singular <word>] [--label-ar <text>]
+
+Writes a whole feature into this project, in the shape of the users module: Prisma model and
+migration, repository, service, controller, DTOs, permissions (<resource>:view|create|update|delete),
+a service spec and an e2e spec.
+
+  <resource>   plural, kebab-case: invoices, invoice-items
+  --fields     default "name:string"; types: ${FIELD_TYPES.join(', ')}; "?" makes it optional
+               a reference: <name>Id:ref:<module> (propertyId:ref:properties): a foreign key,
+               checked on create and update, and parents made in the e2e spec
+               a fixed list: <name>:enum:a|b|c (kind:enum:apartment|shop|office): a Postgres
+               enum, the values in <module>.enums.ts, @IsIn on input, filterable
+               a Saudi mobile: <name>:mobile (phone:mobile): any local form stored as
+               +966551234567, anything else a 400, searched by its digits
+  --singular   for irregular plurals (people → person)
+  --label-ar   the name in Arabic for the role editor
+
+Example:
+  pnpm rawasi make:module invoices --fields "number:string amount:money dueDate:date? isPaid:boolean customerId:uuid" --label-ar "الفواتير"
+
+rawasi make:job <name> --module <module> [--data "<name:type[?]> …"] [--cron "<cron>"]
+
+Writes a background job into a module: its definition, its handler (registered in the module) and
+a spec; --cron also schedules it (Asia/Riyadh) in src/jobs/schedules.ts.
+
+  <name>     kebab-case, a verb first: send-receipt, release-deposits
+  --data     the payload's fields (ids and small values); no datetime: a payload is JSON
+
+Example:
+  pnpm rawasi make:job send-receipt --module invoices --data "invoiceId:uuid"
+  pnpm rawasi make:job release-deposits --module invoices --cron "0 * * * *"
+
+rawasi remove:module <resource> [--singular <word>]
+
+Takes a module make:module wrote back out: its folder, e2e spec, registration, permissions,
+schedules and model (with its enums), and adds two migrations: one drops its table and data, one
+takes its permission keys off every role. Committed migrations are never edited. Refuses while
+another model points at it or other code still uses it. Read the drop migration before
+pnpm db:migrate.
+
+rawasi make:page <resource> [--label-ar <title>] [--labels-ar "<field>=<label>, …"] [--singular <word>]
+
+In a monorepo made by create-rawasi, after the module exists in apps/api/openapi.json (pnpm
+api:types): the module's screens in both apps, read from the API's document. The types and the
+client's routes, the form's checks (packages/shared, with a test), the Arabic words, the web page
+(list with search, filter and paging, form, delete, test; its route and menu link) and the phone's
+list and form screens (hooks, slice, test, a link under «المزيد»). Each control follows its field:
+text, numbers, money, yes/no, dates, a fixed list, a Saudi mobile, a picker for a ref.
+
+  --label-ar   the page's title (default: the module's Arabic name in the permission catalog)
+  --labels-ar  field labels, and an enum's values: "number=رقم الفاتورة, status.draft=مسودة";
+               the rest stay in English in packages/strings/src/ar.ts until written
+
+Example:
+  pnpm rawasi make:page invoices --labels-ar "number=رقم الفاتورة, amount=المبلغ, dueDate=تاريخ الاستحقاق"
+
+rawasi vendor [--from <platform checkout>] | rawasi vendor --off
+
+Puts the @rawasi packages this project uses (and those they need) in vendor/ and points
+pnpm.overrides at them: installs and CI then need no registry token. --from packs them from a
+built checkout of rawasijs/rawasi; without it they come from the registry. --off goes back.`;
+
+async function main(): Promise<number> {
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      fields: { type: 'string' },
+      singular: { type: 'string' },
+      'label-ar': { type: 'string' },
+      'labels-ar': { type: 'string' },
+      module: { type: 'string' },
+      data: { type: 'string' },
+      cron: { type: 'string' },
+      from: { type: 'string' },
+      off: { type: 'boolean' },
+      help: { type: 'boolean', short: 'h' },
+    },
+  });
+  const [command, resource] = positionals;
+  if (command === 'vendor') {
+    try {
+      if (values.off) {
+        vendorOff(process.cwd());
+        process.stdout.write('Back to the registry. Next: pnpm install\n');
+      } else {
+        const files = vendor({ root: process.cwd(), from: values.from });
+        process.stdout.write(
+          [...files.map((f) => `  vendor/${f}`), '', 'Next: pnpm install', ''].join('\n'),
+        );
+      }
+      return 0;
+    } catch (e) {
+      process.stderr.write(`${e instanceof Error ? e.message : String(e)}\n`);
+      return 1;
+    }
+  }
+  if (command === 'make:page' && resource && !values.help) {
+    try {
+      const made = await makePage({
+        root: monorepoRoot(process.cwd()),
+        resource,
+        singular: values.singular,
+        labelAr: values['label-ar'],
+        labelsAr: values['labels-ar'],
+      });
+      process.stdout.write(
+        [
+          ...made.written.map((f) => `  ${f}`),
+          '',
+          made.skipped.length
+            ? `Left out (objects or lists, not shown on a page): ${made.skipped.join(', ')}`
+            : null,
+          made.untranslated.length
+            ? `Still in English (packages/strings/src/ar.ts): ${made.untranslated.join(', ')}`
+            : null,
+          'Next:',
+          "  pnpm verify                 # the page's tests run with the rest",
+          '',
+        ]
+          .filter((l) => l !== null)
+          .join('\n'),
+      );
+      return 0;
+    } catch (e) {
+      process.stderr.write(`${e instanceof Error ? e.message : String(e)}\n`);
+      return 1;
+    }
+  }
+  const known =
+    command === 'make:module' ||
+    command === 'remove:module' ||
+    (command === 'make:job' && values.module);
+  if (values.help || !known || !resource) {
+    process.stdout.write(`${HELP}\n`);
+    return values.help ? 0 : 1;
+  }
+  try {
+    if (command === 'remove:module') {
+      const done = await removeModule({
+        root: process.cwd(),
+        resource,
+        singular: values.singular,
+        now: new Date(),
+      });
+      process.stdout.write(
+        [
+          ...done.removed.map((f) => `  removed  ${f}`),
+          ...done.changed.map((f) => `  changed  ${f}`),
+          '',
+          `${done.dropMigration} drops the table and its data when it runs. Read it, then:`,
+          '  pnpm db:migrate',
+          '  pnpm verify',
+          '',
+        ].join('\n'),
+      );
+      return 0;
+    }
+    if (command === 'make:job') {
+      const written = await makeJob({
+        root: process.cwd(),
+        name: resource,
+        module: values.module!,
+        data: values.data,
+        cron: values.cron,
+      });
+      process.stdout.write(
+        [
+          ...written.map((f) => `  ${f}`),
+          '',
+          'Next: write the work in the handler, then enqueue it:',
+          '  @Inject(JOB_QUEUE) private readonly jobs: JobQueue',
+          `  await this.jobs.enqueue(${resource.replace(/-/g, '_').toUpperCase()}, { … })`,
+          '',
+        ].join('\n'),
+      );
+      return 0;
+    }
+    const written = await makeModule({
+      root: process.cwd(),
+      resource,
+      fields: values.fields,
+      singular: values.singular,
+      labelAr: values['label-ar'],
+      now: new Date(),
+    });
+    // In a monorepo (the starter's apps/api), the web and phone apps type their calls from the
+    // API's document: the new routes reach them through the root's api:types.
+    const monorepo = existsSync(join(process.cwd(), '../../pnpm-workspace.yaml'));
+    const web = monorepo && existsSync(join(process.cwd(), '../web/src/app/router.tsx'));
+    process.stdout.write(
+      [
+        ...written.map((f) => `  ${f}`),
+        '',
+        'Next:',
+        '  pnpm db:migrate             # applies the new migration and regenerates the client',
+        monorepo
+          ? '  pnpm -w api:types           # openapi.json and the types the web and phone apps use'
+          : null,
+        web
+          ? `  pnpm -w rawasi make:page ${resource}   # its screens in the web and phone apps`
+          : null,
+        '  pnpm verify                 # the new service spec and e2e spec run with the rest',
+        values['label-ar'] ? null : '  (add the Arabic label in src/common/permissions.ts)',
+        '',
+      ]
+        .filter((l) => l !== null)
+        .join('\n'),
+    );
+    return 0;
+  } catch (e) {
+    if (e instanceof MakeError || e instanceof Error) {
+      process.stderr.write(`${e.message}\n`);
+      return 1;
+    }
+    throw e;
+  }
+}
+
+void main().then((code) => {
+  process.exitCode = code;
+});
+
+/** The monorepo around `dir`: the nearest folder above with apps/ and packages/ beside pnpm-workspace.yaml. */
+function monorepoRoot(dir: string): string {
+  for (let d = dir; ; d = dirname(d)) {
+    if (existsSync(join(d, 'pnpm-workspace.yaml')) && existsSync(join(d, 'apps'))) return d;
+    if (dirname(d) === d) return dir;
+  }
+}

@@ -1,0 +1,48 @@
+import { createHttpClient, type HttpClient } from '@rawasi/http';
+import type { Locale } from '@rawasi/shared';
+import type { Session } from '@starter/api-types';
+import { createApi } from './endpoints';
+import type { SessionStore } from './session';
+
+export interface ClientOptions {
+  /** `/api/v1` on the web app's own origin, or the API's full address from the phone. */
+  baseUrl: string;
+  session: SessionStore;
+  locale: Locale;
+  /**
+   * Runs refreshes one at a time where several copies of the app share one stored token (the
+   * web's tabs take turns through a browser lock). One JavaScript context needs none.
+   */
+  inTurn?: <T>(work: () => Promise<T>) => Promise<T>;
+  fetch?: typeof fetch;
+}
+
+/**
+ * The API as the apps call it: requests carry the access token, a 401 buys a new one from the
+ * stored refresh token (spent on use, so one refresh at a time), and a session that cannot be
+ * renewed ends.
+ */
+export function createClient(o: ClientOptions) {
+  const inTurn = o.inTurn ?? (<T>(work: () => Promise<T>) => work());
+
+  /** A new access token from the stored refresh token, or null when the session is over. */
+  const refresh = (): Promise<string | null> =>
+    inTurn(async () => {
+      const refreshToken = o.session.refreshToken();
+      if (!refreshToken) return null;
+      const fresh = await http.post<Session>('auth/refresh', { refreshToken }, { skipAuth: true });
+      o.session.start(fresh);
+      return fresh.accessToken;
+    });
+
+  const http: HttpClient = createHttpClient({
+    baseUrl: o.baseUrl,
+    getAccessToken: () => o.session.get().accessToken,
+    refresh,
+    onSessionExpired: () => o.session.end(),
+    getLocale: () => o.locale,
+    fetch: o.fetch,
+  });
+
+  return { http, refresh, api: createApi(http) };
+}

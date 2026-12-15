@@ -1,0 +1,261 @@
+// Tables for the @rawasi store ports. Copy the models you use into your schema.prisma,
+// then `prisma migrate dev --name <table>` (one migration per table).
+// Money is halalas in BigInt; repositories convert to number at the edge.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// @rawasi/audit — AuditStore
+model AuditLog {
+  id          String   @id @db.Uuid
+  entityType  String   @map("entity_type")
+  entityId    String   @map("entity_id")
+  action      String
+  description String?
+  changes     Json     @default("[]")
+  snapshot    Json?
+  actorType   String   @map("actor_type")
+  actorId     String   @map("actor_id")
+  onBehalfOf  String?  @map("on_behalf_of")
+  scopeId     String?  @map("scope_id")
+  requestId   String?  @map("request_id")
+  ip          String?
+  metadata    Json?
+  at          DateTime @db.Timestamptz(3)
+
+  @@index([entityType, entityId, at])
+  @@index([scopeId, at])
+  @@map("audit_logs")
+}
+
+// @rawasi/notify — InAppStore (the bell)
+model Notification {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @map("user_id")
+  templateKey String    @map("template_key")
+  title       String
+  body        String
+  link        String?
+  data        Json?
+  readAt      DateTime? @map("read_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}
+
+// @rawasi/notify — DeliveryLog (addresses masked)
+model NotificationDelivery {
+  id                String   @id @default(uuid()) @db.Uuid
+  channel           String
+  templateKey       String   @map("template_key")
+  recipient         String
+  provider          String
+  status            String
+  reason            String?
+  retriable         Boolean?
+  providerMessageId String?  @map("provider_message_id")
+  at                DateTime @db.Timestamptz(3)
+  /// What it was about (NotifyInput.subject): `booking` and its id.
+  subjectType       String?  @map("subject_type")
+  subjectId         String?  @map("subject_id")
+
+  @@index([at])
+  @@index([subjectType, subjectId])
+  @@map("notification_deliveries")
+}
+
+// @rawasi/events — OutboxStore
+model OutboxEvent {
+  id            String    @id @db.Uuid
+  name          String
+  payload       Json
+  aggregateId   String?   @map("aggregate_id")
+  createdAt     DateTime  @map("created_at") @db.Timestamptz(3)
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime? @map("next_attempt_at") @db.Timestamptz(3)
+  status        String    @default("pending")
+  lastError     String?   @map("last_error")
+  lockedUntil   DateTime? @map("locked_until") @db.Timestamptz(3)
+
+  @@index([status, nextAttemptAt])
+  @@map("outbox_events")
+}
+
+// @rawasi/settings — SettingsStore. scope '' = the whole platform.
+model Setting {
+  key       String
+  scope     String   @default("")
+  value     String
+  updatedBy String?  @map("updated_by")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@id([key, scope])
+  @@map("settings")
+}
+
+// @rawasi/webhooks — endpoints and WebhookStore deliveries
+model WebhookEndpoint {
+  id                  String            @id @default(uuid()) @db.Uuid
+  scopeId             String?           @map("scope_id")
+  url                 String
+  secretSealed        String            @map("secret_sealed")
+  events              String[]
+  paused              Boolean           @default(false)
+  pausedReason        String?           @map("paused_reason")
+  consecutiveFailures Int               @default(0) @map("consecutive_failures")
+  createdBy           String            @map("created_by")
+  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  deliveries          WebhookDelivery[]
+
+  @@index([scopeId])
+  @@map("webhook_endpoints")
+}
+
+model WebhookDelivery {
+  id             String          @id @default(uuid()) @db.Uuid
+  endpointId     String          @map("endpoint_id") @db.Uuid
+  endpoint       WebhookEndpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  event          String
+  data           Json
+  scopeId        String?         @map("scope_id")
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  attempts       Int             @default(0)
+  nextAttemptAt  DateTime?       @map("next_attempt_at") @db.Timestamptz(3)
+  status         String          @default("retrying")
+  lastStatusCode Int?            @map("last_status_code")
+  lastError      String?         @map("last_error")
+  durationMs     Int?            @map("duration_ms")
+
+  @@index([status, nextAttemptAt])
+  @@index([endpointId, createdAt])
+  @@map("webhook_deliveries")
+}
+
+// @rawasi/nest-auth — RefreshTokenStore
+model RefreshToken {
+  id        String    @id @db.Uuid
+  userId    String    @map("user_id")
+  familyId  String    @map("family_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([familyId])
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+// @rawasi/nest-auth — OtpStore
+model OtpChallenge {
+  id          String    @id @db.Uuid
+  destination String
+  purpose     String
+  codeHash    String    @map("code_hash")
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+  attempts    Int       @default(0)
+  consumedAt  DateTime? @map("consumed_at") @db.Timestamptz(3)
+  createdAt   DateTime  @map("created_at") @db.Timestamptz(3)
+
+  @@index([destination, purpose, createdAt])
+  @@map("otp_challenges")
+}
+
+// @rawasi/approvals — requests (steps and decisions as JSON; version for safe concurrent decisions)
+model ApprovalRequestRow {
+  id          String    @id @db.Uuid
+  subjectType String    @map("subject_type")
+  subjectId   String    @map("subject_id")
+  requesterId String    @map("requester_id")
+  steps       Json
+  currentStep Int       @map("current_step")
+  status      String
+  decisions   Json      @default("[]")
+  version     Int       @default(0)
+  createdAt   DateTime  @map("created_at") @db.Timestamptz(3)
+  closedAt    DateTime? @map("closed_at") @db.Timestamptz(3)
+  /// The current step's approvers (`user:<id>`, `role:<id>`, `perm:<key>`); empty once decided.
+  currentApprovers String[] @default([]) @map("current_approvers")
+
+  @@index([status])
+  @@index([subjectType, subjectId])
+  @@index([currentApprovers], type: Gin)
+  @@map("approval_requests")
+}
+
+// @rawasi/whatsapp — messages in and out (deduplicated by WhatsApp's id)
+model WhatsAppMessage {
+  id            String   @id @default(uuid()) @db.Uuid
+  phoneNumberId String   @map("phone_number_id")
+  waMessageId   String   @unique @map("wa_message_id")
+  direction     String
+  contact       String
+  contactName   String?  @map("contact_name")
+  type          String
+  text          String?
+  media         Json?
+  status        String?
+  error         Json?
+  at            DateTime @db.Timestamptz(3)
+
+  @@index([contact, at])
+  @@map("whatsapp_messages")
+}
+
+// @rawasi/shared formatSequence — atomic counters (INV-2026-000123)
+model Sequence {
+  name   String
+  period String @default("")
+  value  BigInt @default(0)
+
+  @@id([name, period])
+  @@map("sequences")
+}
+
+// @rawasi/accounting — double-entry ledger
+model LedgerAccount {
+  id       String          @id @default(uuid()) @db.Uuid
+  code     String          @unique
+  name     String
+  type     String
+  parentId String?         @map("parent_id") @db.Uuid
+  lines    JournalLine[]
+
+  @@map("ledger_accounts")
+}
+
+model JournalEntry {
+  id         String        @id @default(uuid()) @db.Uuid
+  date       DateTime      @db.Date
+  memo       String?
+  reference  String?
+  reversalOf String?       @unique @map("reversal_of") @db.Uuid
+  createdBy  String        @map("created_by")
+  postedAt   DateTime      @default(now()) @map("posted_at") @db.Timestamptz(3)
+  lines      JournalLine[]
+
+  @@index([date])
+  @@map("journal_entries")
+}
+
+model JournalLine {
+  id        String        @id @default(uuid()) @db.Uuid
+  entryId   String        @map("entry_id") @db.Uuid
+  entry     JournalEntry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  accountId String        @map("account_id") @db.Uuid
+  account   LedgerAccount @relation(fields: [accountId], references: [id])
+  debit     BigInt        @default(0)
+  credit    BigInt        @default(0)
+  memo      String?
+
+  @@index([accountId])
+  @@map("journal_lines")
+}

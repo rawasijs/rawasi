@@ -1,0 +1,12 @@
+{
+  "extends": "@rawasi/tsconfig/library.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "strictPropertyInitialization": false,
+    "isolatedModules": false,
+    "types": ["node"]
+  },
+  "include": ["src", "*.config.ts"]
+}

@@ -1,0 +1,46 @@
+import {
+  businessToday,
+  formatCivilDate,
+  formatDate,
+  formatMoney,
+  formatSaudiMobile,
+  toHalalas,
+} from '@rawasi/shared';
+import { LOCALE } from './locale';
+
+/** Halalas as the screens show them: 3,500 or 3,500.50, no currency (the label says ر.س). */
+export const money = (halalas: number | null | undefined) =>
+  formatMoney(halalas, LOCALE, { showCurrency: false, trimWhole: true });
+
+/** What a person typed (Arabic digits, commas and spaces allowed) in halalas, or null. */
+export const parseSar = (text: string) => {
+  const value = toHalalas(text);
+  return value === null || value < 0 ? null : value;
+};
+
+/** Halalas as a form shows them for editing: 3500 or 3500.5, no separators. */
+export const sarInput = (halalas: number | null | undefined) =>
+  halalas === null || halalas === undefined ? '' : String(halalas / 100);
+
+/** A civil date (YYYY-MM-DD): 1 ديسمبر 2026, or 1 ديسمبر without the year. */
+export const civilDate = (date: string | null | undefined, withYear = true) =>
+  formatCivilDate(date, LOCALE, withYear ? undefined : { day: 'numeric', month: 'long' });
+
+/** An instant (ISO), read in Riyadh: 1 ديسمبر 2026, or 1 ديسمبر without the year. */
+export const instantDate = (iso: string | null | undefined, withYear = true) =>
+  formatDate(iso, LOCALE, withYear ? undefined : { day: 'numeric', month: 'long' });
+
+/** 055 123 4567: how a Saudi reads a mobile. */
+export const mobile = (e164: string | null | undefined) => (e164 ? formatSaudiMobile(e164) : '—');
+
+/** The business day in Riyadh (YYYY-MM-DD). */
+export const today = (now = new Date()) => businessToday(now);
+
+/** Two letters for the avatar: the first of the first two words («ال» left out: السبيعي → س). */
+export const initialsOf = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => (w.startsWith('ال') && w.length > 2 ? w[2] : w[0]))
+    .join('');

@@ -1,0 +1,21 @@
+# syntax=docker/dockerfile:1
+# The API image, built from the repository root (the lockfile and vendor/, if any, are there):
+#   docker build -f apps/api/Dockerfile -t api .
+#   docker run --env-file apps/api/.env -p 3000:3000 api
+FROM node:24-alpine AS build
+WORKDIR /repo
+RUN corepack enable
+COPY . .
+RUN pnpm install --frozen-lockfile --filter @starter/api... \
+ && pnpm --filter @starter/api build \
+ && pnpm --filter @starter/api deploy --prod --legacy /app
+
+FROM node:24-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+# dist/, prisma/ (migrations), package.json and the production node_modules (pnpm deploy).
+COPY --from=build /app ./
+USER node
+EXPOSE 3000
+# Migrations run as a separate step before start: `pnpm db:deploy` (prisma migrate deploy).
+CMD ["node", "dist/main.js"]

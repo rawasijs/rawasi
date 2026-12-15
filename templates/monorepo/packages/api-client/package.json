@@ -1,0 +1,28 @@
+{
+  "name": "@starter/api-client",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The API as the web and mobile apps call it: one function per route, the session, the token refresh",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "verify": "pnpm typecheck && pnpm lint && pnpm test"
+  },
+  "dependencies": {
+    "@rawasi/http": "workspace:^",
+    "@rawasi/shared": "workspace:^",
+    "@starter/api-types": "workspace:*"
+  },
+  "devDependencies": {
+    "@rawasi/eslint-config": "workspace:*",
+    "@rawasi/tsconfig": "workspace:*",
+    "eslint": "^10.17.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

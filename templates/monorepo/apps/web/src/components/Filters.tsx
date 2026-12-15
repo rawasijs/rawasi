@@ -1,0 +1,73 @@
+import { useEffect, useState } from 'react';
+import { useDebouncedValue } from '@rawasi/react-hooks';
+import { useTranslation } from 'react-i18next';
+import { Icon } from './Icon';
+
+/** Pills that switch a list's filter; the chosen one is pressed. */
+export function FilterTabs<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(o.value)}
+            className={`min-h-11 rounded-full border px-3.5 font-semibold ${on ? 'border-brand bg-brand text-white' : 'border-line-strong bg-surface text-ink-2 hover:bg-sunken'}`}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A search box that asks the server as you type (300 ms after the last key). */
+export function SearchBox({
+  value,
+  onSearch,
+  placeholder,
+  className = '',
+}: {
+  value: string;
+  onSearch: (search: string) => void;
+  placeholder: string;
+  className?: string;
+}) {
+  const { t } = useTranslation();
+  const [text, setText] = useState(value);
+  const debounced = useDebouncedValue(text, 300);
+  useEffect(() => {
+    if (debounced !== value) onSearch(debounced);
+    // Only the typed text drives the search; the URL value only seeds it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debounced]);
+  return (
+    <label
+      className={`flex min-h-11 min-w-0 flex-[1_1_260px] items-center gap-2 rounded-[10px] border border-line-strong bg-surface px-3 text-faint ${className}`}
+    >
+      <Icon name="search" size={18} />
+      <span className="sr-only">{t('common.search')}</span>
+      <input
+        type="search"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder={placeholder}
+        className="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-faint"
+      />
+    </label>
+  );
+}

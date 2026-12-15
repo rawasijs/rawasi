@@ -1,0 +1,117 @@
+# apps/api — CLAUDE.md
+
+The API every app talks to: NestJS + Prisma + PostgreSQL, started from `create-rawasi`. It owns
+every rule and every write. The root `CLAUDE.md` covers the monorepo; this file covers the API.
+Commands run in `apps/api`. The shared code (errors, pagination, auth guards, passwords, money,
+dates, Arabic text) comes from the `@rawasi/*` packages: use them, never copy them. A gap there is
+fixed in `rawasijs/rawasi`, not here.
+
+## Structure
+
+```
+src/
+├── main.ts  app.module.ts  bootstrap.ts   # bootstrap.ts is shared by main.ts and the e2e tests
+├── config/        # env.ts: every setting, validated at start (never process.env in a feature)
+├── database/      # PrismaService (one client), health checks
+├── common/        # permissions.ts (the catalog), error-codes.ts, clock.ts
+└── modules/<feature>/
+    ├── <feature>.module.ts  <feature>.controller.ts  <feature>.service.ts  <feature>.repository.ts
+    ├── interfaces/   # I<Feature>Service + token, I<Feature>Repository + token
+    ├── dto/          # Create/Update/Filter + <Feature>ResponseDto
+    └── tests/        # <feature>.service.spec.ts (repository mocked through its interface)
+test/e2e/          # <feature>.e2e-spec.ts: the real app on a real database
+prisma/            # schema.prisma, one migration per table, seed.ts (idempotent)
+```
+
+`users` and `roles` are the reference modules. **Start every new feature with the generator**,
+then add its business rules:
+
+```bash
+pnpm rawasi make:module invoices --fields "number:string amount:money dueDate:date? isPaid:boolean customerId:uuid" --label-ar "الفواتير"
+pnpm db:migrate
+```
+
+It writes the Prisma model and its migration, repository, service, controller, DTOs, the
+permissions (`invoices:view|create|update|delete`), the module registration, a picker route
+(`GET /invoices/lookup`: 15 a page, `search`, `includeIds` first, labelled by the first `string`
+field, else the first `mobile`) when it has one, a service spec and an e2e spec. Then
+`pnpm api:types`, and `pnpm rawasi make:page invoices` writes its screens in both apps.
+
+Types: `string` (searched), `text`, `int`, `money` (halalas), `boolean`, `date`
+(`YYYY-MM-DD`), `datetime`, `uuid` (filterable), `mobile` (a Saudi mobile: `0551234567` and other
+local forms are stored as `+966551234567`, anything else is a 400, searched by its digits), `ref`
+and `enum` (below); `?` makes a field optional.
+
+A field pointing at another module's record is a **ref**: `propertyId:ref:properties`. It becomes
+a real relation (a foreign key; the parent gets the reverse list), the service answers 400 with
+the field when the record does not exist, deleting a record others point at answers 409, and the
+e2e spec makes the parents (and theirs) before it runs. Make the parent module first. Two refs
+to one module (`openedById:ref:users assigneeId:ref:users?`) and a ref to the module itself
+(`parentId:ref:categories?`, always optional) get named relations, and reverse lists named after
+the field (`tasksByOpenedBy`, `categoriesByParent`).
+
+A field with a fixed list of values is an **enum**: `kind:enum:apartment|shop|office` (lowercase
+snake_case values). It becomes a Postgres enum (`UnitKind`), its values live in
+`<module>.enums.ts` (`UNIT_KIND_VALUES` and the `UnitKind` type: import them, never retype the
+list), input is checked with `@IsIn`, and lists filter on it. Adding a value later is a migration
+(`ALTER TYPE "UnitKind" ADD VALUE 'warehouse'`) plus the value in the enums file. Keep the `rawasi:`
+comments in `app.module.ts`, `common/permissions.ts` and `jobs/schedules.ts`: they mark where it
+adds code.
+
+**Background work** (an email after a booking, a nightly clean-up) is a job, never work done
+inside the request:
+
+```bash
+pnpm rawasi make:job send-receipt --module invoices --data "invoiceId:uuid"
+pnpm rawasi make:job release-deposits --module invoices --cron "0 * * * *"
+```
+
+It writes the job definition, its handler (registered in the module) and a spec; `--cron` adds
+the schedule to `jobs/schedules.ts`. Enqueue with `@Inject(JOB_QUEUE) jobs: JobQueue` →
+`jobs.enqueue(SEND_RECEIPT, { invoiceId })`. Payloads carry ids, never whole records or
+secrets. Throw to retry; throw `PermanentJobError` when retrying cannot help. Production runs
+`JOBS_DRIVER=bullmq` with `REDIS_URL`; development and tests run them in process (`inline`).
+
+**Taking a module back out** (made by mistake, or no longer wanted):
+
+```bash
+pnpm rawasi remove:module invoices
+```
+
+It removes the folder, the e2e spec, the registration, the permissions, the module's schedules
+and its model (with its enums and the reverse lists on other models), and adds two migrations: one
+drops the table and its data, one takes its keys off every role. Committed migrations are never
+edited. It refuses while another model points at it or other code still uses it. Read the drop
+migration before `pnpm db:migrate`.
+
+## Rules
+
+- **Layers:** controller (HTTP only) → service (rules, transactions) → repository (all Prisma).
+  A service never touches Prisma except `prisma.$transaction`, passing `tx` to the repository.
+  Inject through interface tokens.
+- **Every route names a permission:** `@RequirePermissions('<resource>:<action>')`, the key
+  listed in `common/permissions.ts` first. The guard refuses a route without one. `@Public()`
+  and `@SkipPermissionCheck()` only with a reason.
+- **Errors:** `AppError` from `common/error-codes.ts` with a code from `ERROR_CODES`
+  (SCREAMING_SNAKE_CASE, added, never renamed). Clients branch on `errors[].code`.
+- **Lists:** filter DTOs extend `SearchPaginationQueryDto`; answer `paginated(rows, total, page, limit)`
+  with a stable order (ending in `id`). Dropdowns use `LookupQueryDto` (15, `search`, `includeIds`).
+- **Money** in integer halalas (`@rawasi/shared`), **dates** as UTC instants, shown in Asia/Riyadh.
+- **Time** through `CLOCK`, never `new Date()` in a service.
+- **Migrations:** one per table change, never edit a committed one.
+- **Swagger** on every route (`@ApiOperation`, responses): it is the apps' contract (`pnpm -w api:types`).
+- **Tests:** a service spec for every service; an e2e spec for every route (200, 401, 403, 400,
+  404 and the edge cases). No `console.*`, no `any`.
+
+## Commands
+
+```bash
+cp .env.example .env              # then set DATABASE_URL, JWT_SECRET, ADMIN_*
+pnpm db:migrate && pnpm db:seed   # tables, the Administrator and Viewer roles, the first admin
+pnpm dev                          # http://localhost:3000/api/v1, Swagger at /docs
+pnpm verify                       # typecheck, lint, unit + e2e tests (needs DATABASE_URL)
+pnpm -w api:types                 # after changing a route or a DTO: openapi.json and the apps' types
+```
+
+`test/e2e/openapi.e2e-spec.ts` fails while `openapi.json` is not the API's own document: the web
+and phone apps type every call from it.

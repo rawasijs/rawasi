@@ -1,0 +1,4 @@
+# The apps (the API, the web app, the phone app) and the packages they share; one lockfile.
+packages:
+  - apps/*
+  - packages/*

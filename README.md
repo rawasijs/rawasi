@@ -1,0 +1,126 @@
+# Rawasi · رواسي
+
+The foundation for NestJS, React and Expo apps made for Saudi Arabia and the Arabic world: a
+project starter where sign-in, people and permissions already work, generators that write a
+feature from its table to its phone screen, and the packages such projects would otherwise each
+write on their own.
+
+> رواسي: الجبال الثابتة التي تثبّت الأرض. أساس ثابت لمشاريعك: ابدأ مشروعاً كاملاً بأمر واحد، وولّد
+> كل ميزة من جدولها إلى شاشة الجوال.
+
+## Quick start
+
+```bash
+npm create rawasi@latest acme            # an API, a web app and a phone app
+cd acme && pnpm install
+docker compose up -d                     # PostgreSQL
+cp apps/api/.env.example apps/api/.env   # then set JWT_SECRET and ADMIN_PASSWORD in it
+pnpm db:migrate && pnpm db:seed && pnpm dev:api
+```
+
+Then a feature, from its table to its screens:
+
+```bash
+cd apps/api
+pnpm rawasi make:module invoices --fields "number:string amount:money dueDate:date status:enum:draft|paid"
+pnpm db:migrate && pnpm -w api:types
+pnpm -w rawasi make:page invoices        # its list and form, on the web and the phone
+```
+
+## What you get
+
+- **A working project from the first minute** ([`create-rawasi`](packages/create-app)): a NestJS +
+  Prisma API, a React web app and an Expo phone app with sign-in, people, roles and permissions,
+  Arabic and right to left, tests and CI.
+- **Generators** ([`@rawasi/make`](packages/make)): a whole module (model, migration, layers,
+  permissions, unit and e2e tests), its screens in both apps, background jobs. What they write
+  compiles and passes its own tests.
+- **Saudi business built in:** money in halalas with 15% VAT, ZATCA tax invoices and QR codes,
+  Hijri dates, Saudi mobiles and national addresses, Saudi SMS providers, WhatsApp.
+- **One contract everywhere:** the same error body, list shape, permission keys
+  (`resource:action`) and dates (read in Asia/Riyadh) in every project built on it.
+- **Your database, your ORM:** no package imports Prisma or TypeORM. Anything that stores data
+  takes a small store interface; [`templates/`](templates) has the tables and repositories ready
+  for both.
+
+## Packages
+
+Install only what a project needs. Every package is released with the same version number.
+
+**Basics**
+
+- [`@rawasi/shared`](packages/shared): money, dates in Riyadh, Hijri, Arabic text, Saudi mobiles,
+  ZATCA QR, permissions, the error and list contracts. Runs everywhere.
+- [`@rawasi/server`](packages/server): safe outgoing URLs, encrypted secrets, tokens, TOTP, file
+  type checks.
+
+**NestJS**
+
+- [`@rawasi/nest-common`](packages/nest-common): app setup, the error filter in Arabic and
+  English, validation, pagination, OpenAPI, health, idempotency, logging.
+- [`@rawasi/nest-auth`](packages/nest-auth): permission guards, JWT or API keys, refresh token
+  rotation, one-time codes.
+- [`@rawasi/nest-jobs`](packages/nest-jobs): background jobs and schedules on BullMQ.
+- [`@rawasi/nest-approvals`](packages/nest-approvals), [`@rawasi/nest-whatsapp`](packages/nest-whatsapp):
+  ready modules for approvals and a WhatsApp inbox.
+
+**Business**
+
+- [`@rawasi/accounting`](packages/accounting): VAT per line, coupons, payments, aging, double
+  entry.
+- [`@rawasi/invoicing`](packages/invoicing): Saudi tax invoices: numbering, totals, ZATCA QR,
+  bilingual HTML and PDF.
+- [`@rawasi/approvals`](packages/approvals): multi-step approvals with delegation.
+- [`@rawasi/spreadsheets`](packages/spreadsheets): safe CSV, import checks, Excel files.
+
+**Messages and integrations**
+
+- [`@rawasi/notify`](packages/notify): email, SMS (Unifonic, Taqnyat, Msegat), WhatsApp, push and
+  in-app, in Arabic and English.
+- [`@rawasi/whatsapp`](packages/whatsapp): the WhatsApp Cloud API.
+- [`@rawasi/webhooks`](packages/webhooks): signed outgoing webhooks with retries.
+- [`@rawasi/ai`](packages/ai), [`@rawasi/mcp`](packages/mcp): AI models and the assistant loop;
+  every API route an MCP tool.
+
+**Infrastructure**
+
+- [`@rawasi/audit`](packages/audit), [`@rawasi/events`](packages/events),
+  [`@rawasi/cache`](packages/cache), [`@rawasi/settings`](packages/settings),
+  [`@rawasi/storage`](packages/storage), [`@rawasi/pdf`](packages/pdf): activity logs, events and
+  the outbox, Redis cache and locks, settings and feature flags, file storage, HTML to PDF.
+
+**Frontend**
+
+- [`@rawasi/http`](packages/http): the HTTP client for the browser and React Native.
+- [`@rawasi/react-hooks`](packages/react-hooks): list state in the URL, pickers, permission
+  gating.
+
+**Tools**
+
+- [`create-rawasi`](packages/create-app), [`@rawasi/make`](packages/make): start a project, then
+  generate its features.
+- [`@rawasi/sync-rules`](packages/sync-rules): keep project rules in step with a shared kit.
+- [`@rawasi/tsconfig`](packages/tsconfig), [`@rawasi/eslint-config`](packages/eslint-config):
+  shared presets.
+
+## The contract
+
+Every package and every project built on Rawasi keeps to it:
+
+- **Errors:** `{ statusCode, error, message, errors: [{ code, field?, message }], requestId }`,
+  with codes in `SCREAMING_SNAKE_CASE`, never renamed.
+- **Lists:** `{ data, meta: { total, page, limit, totalPages } }`, 20 a page; pickers 15, with
+  search.
+- **Money:** integer halalas, VAT-inclusive at 15%. Never a float.
+- **Permissions:** `resource:action`, checked on every route, failing closed.
+- **Dates:** instants in UTC, read in Asia/Riyadh; Gregorian calendar and Latin digits in Arabic
+  too.
+
+## Contributing
+
+Issues and pull requests are welcome in Arabic or English: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Report security problems privately, as [SECURITY.md](SECURITY.md) describes.
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,8 @@
+{
+  "extends": "@rawasi/tsconfig/nest.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "types": ["node"]
+  },
+  "include": ["src", "test", "prisma", "vitest.config.mts"]
+}

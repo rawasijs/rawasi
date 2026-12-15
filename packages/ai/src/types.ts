@@ -1,0 +1,56 @@
+export type ContentBlock =
+  | { type: 'text'; text: string }
+  | { type: 'tool_use'; id: string; name: string; input: Record<string, unknown> }
+  | { type: 'tool_result'; toolUseId: string; content: string; isError?: boolean };
+
+export interface AiMessage {
+  role: 'user' | 'assistant';
+  content: ContentBlock[];
+}
+
+export interface AiTool {
+  name: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+}
+
+export interface ModelRequest {
+  system?: string;
+  messages: AiMessage[];
+  tools?: AiTool[];
+  maxTokens?: number;
+}
+
+export interface Usage {
+  inputTokens: number;
+  outputTokens: number;
+}
+
+export interface ModelResponse {
+  content: ContentBlock[];
+  stopReason: 'end' | 'tool_use' | 'max_tokens' | 'other';
+  usage: Usage;
+}
+
+/** Any model behind one port; the provider, address, model and key are settings, not code. */
+export interface AiModel {
+  complete(request: ModelRequest): Promise<ModelResponse>;
+}
+
+/** The provider refused or failed the call. Map to `AI_PROVIDER_ERROR`; never show `detail` verbatim to end users. */
+export class AiProviderError extends Error {
+  constructor(
+    readonly status: number | null,
+    readonly detail: string,
+  ) {
+    super(`AI provider error${status ? ` (${status})` : ''}`);
+    this.name = 'AiProviderError';
+  }
+}
+
+export const textOf = (blocks: readonly ContentBlock[]): string =>
+  blocks
+    .filter((b): b is Extract<ContentBlock, { type: 'text' }> => b.type === 'text')
+    .map((b) => b.text)
+    .join('\n')
+    .trim();

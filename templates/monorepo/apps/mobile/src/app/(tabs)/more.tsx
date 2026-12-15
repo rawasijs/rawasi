@@ -1,0 +1,92 @@
+import { StyleSheet, View } from 'react-native';
+import Constants from 'expo-constants';
+import { router, type Href } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import {
+  Avatar,
+  Card,
+  Divider,
+  Icon,
+  ListRow,
+  ScreenHeader,
+  ScrollScreen,
+  TabScreen,
+  Text,
+  type IconName,
+} from '@/components/common';
+import { useMoreData } from '@/hooks/useMoreData';
+import { colors, radii, space } from '@/theme';
+
+/** Who is signed in, the app's other places (those their permissions open), and signing out. */
+export default function MoreScreen() {
+  const { t } = useTranslation();
+  const m = useMoreData();
+  const links: { href: Href; label: string; icon: IconName; permission: string }[] = [
+    // rawasi:links — `pnpm rawasi make:page` adds each page's link above this line
+  ];
+  const places = links.filter((l) => m.can(l.permission));
+  return (
+    <TabScreen>
+      <ScrollScreen>
+        <ScreenHeader title={t('mobile.more.title')} />
+        {m.user ? (
+          <Card style={styles.me}>
+            <Avatar name={m.user.name} size={52} />
+            <View style={styles.flex}>
+              <Text weight="semibold" start>
+                {m.user.name}
+              </Text>
+              <Text variant="small" color="muted" start>
+                {m.user.email}
+              </Text>
+              <Text variant="caption" color="faint" start>
+                {m.user.role?.name ?? t('users.noRole')}
+              </Text>
+            </View>
+          </Card>
+        ) : null}
+        {places.length > 0 && (
+          <View style={styles.list}>
+            {places.map((l, i) => (
+              <View key={l.label}>
+                {i > 0 && <Divider />}
+                <ListRow onPress={() => router.push(l.href)} accessibilityLabel={l.label}>
+                  <View style={styles.row}>
+                    <Icon name={l.icon} color="brand" />
+                    <Text weight="medium">{l.label}</Text>
+                  </View>
+                </ListRow>
+              </View>
+            ))}
+          </View>
+        )}
+        <View style={styles.list}>
+          <ListRow onPress={m.signOut} accessibilityLabel={t('nav.signOut')} chevron={false}>
+            <View style={styles.row}>
+              <Icon name="logout" color="danger" />
+              <Text weight="medium" color="danger">
+                {t('nav.signOut')}
+              </Text>
+            </View>
+          </ListRow>
+        </View>
+        <Text variant="caption" color="faint" center>
+          {t('mobile.more.version', { version: Constants.expoConfig?.version ?? '' })}
+        </Text>
+      </ScrollScreen>
+    </TabScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  me: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  flex: { flex: 1, minWidth: 0 },
+  list: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.line,
+    overflow: 'hidden',
+  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+});

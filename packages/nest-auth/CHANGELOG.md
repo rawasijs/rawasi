@@ -1,0 +1,23 @@
+# @rawasi/nest-auth
+
+## 0.16.0
+
+### Minor Changes
+
+- First release as Rawasi, public on npm under the MIT license.
+  
+  **Breaking, for projects that used these packages before:** the packages are `@rawasi/*`; the
+  starter's CLI is `create-rawasi` (`npm create rawasi@latest my-app`); the generator's command is
+  `rawasi` (`pnpm rawasi make:module …`, `make:page`, `make:job`, `remove:module`, `vendor`), and
+  the marker comments it writes at are `// rawasi:…`. Rename the imports, the scripts and the marker
+  comments to move a project over.
+  
+  Installs need no registry token or `.npmrc`: the starter's Dockerfile and CI no longer take one,
+  and `rawasi vendor` stays for keeping the packages in a repository instead.
+
+### Patch Changes
+
+- Updated dependencies
+  - @rawasi/nest-common@0.16.0
+  - @rawasi/server@0.16.0
+  - @rawasi/shared@0.16.0

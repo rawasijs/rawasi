@@ -1,0 +1,17 @@
+node_modules
+dist
+.env
+coverage
+*.tsbuildinfo
+
+# The API
+apps/api/src/generated
+
+# The web app
+apps/web/playwright-report
+apps/web/test-results
+
+# The phone app (native folders come from `expo prebuild`)
+apps/mobile/.expo
+apps/mobile/ios
+apps/mobile/android

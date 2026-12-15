@@ -1,0 +1,25 @@
+{
+  "name": "@starter/api-types",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The API's request and response types, generated from apps/api/openapi.json (never edited by hand)",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "openapi-typescript ../../apps/api/openapi.json -o src/schema.d.ts --default-non-nullable=false",
+    "check": "openapi-typescript ../../apps/api/openapi.json -o src/schema.d.ts --default-non-nullable=false --check",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "pnpm check",
+    "verify": "pnpm check && pnpm typecheck && pnpm lint"
+  },
+  "devDependencies": {
+    "@rawasi/eslint-config": "workspace:*",
+    "@rawasi/tsconfig": "workspace:*",
+    "eslint": "^10.17.0",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "~6.0.3"
+  }
+}

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   ExpoPush,
+  FourJawalySms,
   LogSender,
   MsegatSms,
   ResendEmail,
@@ -96,6 +97,137 @@ describe('SMS drivers', () => {
     await expect(
       s(vi.fn().mockRejectedValue(Object.assign(new Error('t'), { name: 'TimeoutError' }))),
     ).rejects.toMatchObject({ reason: 'timeout', retriable: true });
+  });
+});
+
+describe('4Jawaly', () => {
+  const config = { apiKey: 'k3yAbCdEf123456', apiSecret: 's3cretGhIjK789012', sender: 'MyStore' };
+  const otp = { to: '+966501234567', body: 'رمز الدخول: 482913، صالح 5 دقائق.' };
+  const SENT = {
+    job_id: '5fe7523a-9d19-11ed-9d34-0242a377a9c7',
+    inserted_numbers: 1,
+    error_numbers: [],
+    code: 200,
+    message: 'api.success_operation',
+  };
+  const call = (f: ReturnType<typeof vi.fn>, index = 0) =>
+    f.mock.calls[index] as [string, RequestInit & { headers: Record<string, string> }];
+
+  it('posts JSON with the key pair in a Basic header and the number without its plus', async () => {
+    const f = vi.fn().mockResolvedValue(json(SENT));
+    const r = await new FourJawalySms(config, { fetch: f }).send(otp);
+    expect(r.providerMessageId).toBe(SENT.job_id);
+    const [url, init] = call(f);
+    expect(url).toBe('https://api-sms.4jawaly.com/api/v1/account/area/sms/send');
+    expect(init.method).toBe('POST');
+    expect(init.headers.authorization).toBe(
+      `Basic ${Buffer.from('k3yAbCdEf123456:s3cretGhIjK789012').toString('base64')}`,
+    );
+    expect(init.headers['user-agent']).toBeTruthy();
+    expect(JSON.parse(init.body as string)).toEqual({
+      messages: [{ text: otp.body, numbers: ['966501234567'], sender: 'MyStore' }],
+    });
+    expect(url).not.toContain(config.apiKey);
+  });
+
+  it('finds the job id where the documented answer puts it, inside the message', async () => {
+    const f = vi.fn().mockResolvedValue(
+      json({
+        inserted_numbers: 1,
+        message: { job_id: 'job-in-message' },
+        error_numbers: [],
+        code: 200,
+      }),
+    );
+    await expect(new FourJawalySms(config, { fetch: f }).send(otp)).resolves.toEqual({
+      providerMessageId: 'job-in-message',
+    });
+  });
+
+  it('keeps 4Jawaly’s own words when it refuses the number, with HTTP 200', async () => {
+    const f = vi.fn().mockResolvedValue(
+      json({
+        inserted_numbers: 0,
+        error_numbers: [
+          { number: '966501234567', error: 'Number does not match the provided country.' },
+        ],
+        code: 200,
+        message: 'api.success_operation',
+      }),
+    );
+    await expect(new FourJawalySms(config, { fetch: f }).send(otp)).rejects.toMatchObject({
+      message: '4jawaly: refused (number): Number does not match the provided country.',
+      retriable: false,
+    });
+  });
+
+  it('names refused keys by 4Jawaly’s code and words, never the secret', async () => {
+    const f = vi.fn().mockResolvedValue(json({ code: 401, message: 'Unauthenticated.' }, 401));
+    const failure = new FourJawalySms(config, { fetch: f }).send(otp);
+    await expect(failure).rejects.toThrow('4jawaly: refused (code 401): Unauthenticated.');
+    await expect(failure).rejects.not.toThrow(config.apiSecret);
+  });
+
+  it('says when the answer is not JSON, retriable when 4Jawaly is failing', async () => {
+    const f = vi.fn().mockResolvedValue(new Response('<html>Bad gateway</html>', { status: 502 }));
+    await expect(new FourJawalySms(config, { fetch: f }).send(otp)).rejects.toMatchObject({
+      reason: 'HTTP 502 without a JSON body',
+      retriable: true,
+    });
+  });
+
+  it('asks nothing of 4Jawaly for a number that is not international', async () => {
+    const f = vi.fn();
+    await expect(
+      new FourJawalySms(config, { fetch: f }).send({ to: '0501234567', body: 'x' }),
+    ).rejects.toThrow('not an international number');
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  describe('the connection test', () => {
+    const senders = (list: unknown[]) =>
+      vi
+        .fn()
+        .mockResolvedValue(
+          json({ code: 200, message: 'api.success_operation', items: { data: list } }),
+        );
+
+    it('passes when the sender is on the account and active, sending nothing', async () => {
+      const f = senders([{ sender_name: 'MyStore', status: 1 }]);
+      await expect(new FourJawalySms(config, { fetch: f }).checkSender()).resolves.toBeUndefined();
+      expect(call(f)[0]).toBe('https://api-sms.4jawaly.com/api/v1/account/area/senders');
+    });
+
+    it('names the account’s senders when the one given is not among them', async () => {
+      const f = senders([{ sender_name: 'Other', status: 1 }]);
+      await expect(new FourJawalySms(config, { fetch: f }).checkSender()).rejects.toThrow(
+        'the keys work, but "MyStore" is not a sender name on this account (it has: Other)',
+      );
+    });
+
+    it('says when the sender is there but not active yet', async () => {
+      const f = senders([{ sender_name: 'mystore', status: 2 }]);
+      await expect(new FourJawalySms(config, { fetch: f }).checkSender()).rejects.toThrow(
+        'is not active yet',
+      );
+    });
+
+    it('fails with 4Jawaly’s words when the keys are refused', async () => {
+      const f = vi.fn().mockResolvedValue(json({ code: 401, message: 'Unauthenticated.' }, 401));
+      await expect(new FourJawalySms(config, { fetch: f }).checkSender()).rejects.toThrow(
+        'Unauthenticated.',
+      );
+    });
+
+    it('asks again by GET when the list does not take a POST', async () => {
+      const f = vi
+        .fn()
+        .mockResolvedValueOnce(json({ message: 'Method not allowed' }, 405))
+        .mockResolvedValueOnce(json({ code: 200, data: [{ sender_name: 'MyStore', status: 1 }] }));
+      await expect(new FourJawalySms(config, { fetch: f }).checkSender()).resolves.toBeUndefined();
+      expect(call(f, 1)[1].method).toBe('GET');
+      expect(call(f, 1)[1].body).toBeUndefined();
+    });
   });
 });
 

@@ -32,6 +32,9 @@ pnpm add @rawasi/shared
 
 ## Business
 
+- [`@rawasi/payments`](https://github.com/rawasijs/rawasi/tree/main/packages/payments): payment
+  gateways behind one port: HyperPay (mada, Visa, Mastercard) checkout, status, refunds and
+  encrypted webhooks.
 - [`@rawasi/accounting`](https://github.com/rawasijs/rawasi/tree/main/packages/accounting): VAT per
   line, coupons, payments, aging and double entry.
 - [`@rawasi/invoicing`](https://github.com/rawasijs/rawasi/tree/main/packages/invoicing): Saudi tax
@@ -44,7 +47,7 @@ pnpm add @rawasi/shared
 ## Messages and integrations
 
 - [`@rawasi/notify`](https://github.com/rawasijs/rawasi/tree/main/packages/notify): email, SMS
-  (Unifonic, Taqnyat, Msegat), WhatsApp, push and in-app, in Arabic and English.
+  (Unifonic, 4Jawaly, Taqnyat, Msegat), WhatsApp, push and in-app, in Arabic and English.
 - [`@rawasi/whatsapp`](https://github.com/rawasijs/rawasi/tree/main/packages/whatsapp): the WhatsApp
   Cloud API.
 - [`@rawasi/webhooks`](https://github.com/rawasijs/rawasi/tree/main/packages/webhooks): signed

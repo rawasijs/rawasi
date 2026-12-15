@@ -7,17 +7,25 @@ export interface DriverHttp {
   timeoutMs?: number;
 }
 
-/** POSTs and turns every failure into a NotifyError: 429 and 5xx retriable, 4xx not. */
-export async function post(
+export interface DriverResponse {
+  status: number;
+  ok: boolean;
+  text: string;
+  /** The body parsed, or null when it is not JSON. */
+  json: unknown;
+}
+
+/** One call. No answer (network, timeout) is a retriable NotifyError; every HTTP answer is returned. */
+export async function request(
   provider: string,
   url: string,
-  init: { headers: Record<string, string>; body: string },
+  init: { method?: 'GET' | 'POST'; headers: Record<string, string>; body?: string },
   http: DriverHttp = {},
-): Promise<{ status: number; json: unknown }> {
+): Promise<DriverResponse> {
   let res: Response;
   try {
     res = await (http.fetch ?? fetch)(url, {
-      method: 'POST',
+      method: init.method ?? 'POST',
       headers: { accept: 'application/json', ...init.headers },
       body: init.body,
       signal: AbortSignal.timeout(http.timeoutMs ?? SEND_TIMEOUT_MS),
@@ -37,14 +45,25 @@ export async function post(
   } catch {
     json = null;
   }
+  return { status: res.status, ok: res.ok, text, json };
+}
+
+/** POSTs and turns every failure into a NotifyError: 429 and 5xx retriable, 4xx not. */
+export async function post(
+  provider: string,
+  url: string,
+  init: { headers: Record<string, string>; body: string },
+  http: DriverHttp = {},
+): Promise<{ status: number; json: unknown }> {
+  const res = await request(provider, url, { method: 'POST', ...init }, http);
   if (!res.ok) {
     throw new NotifyError(
       provider,
-      `HTTP ${res.status}: ${text.slice(0, 200)}`,
+      `HTTP ${res.status}: ${res.text.slice(0, 200)}`,
       res.status === 429 || res.status >= 500,
     );
   }
-  return { status: res.status, json };
+  return { status: res.status, json: res.json };
 }
 
 /** International digits without the plus, as most gateways want. */

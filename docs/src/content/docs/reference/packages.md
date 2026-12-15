@@ -32,6 +32,9 @@ pnpm add @rawasi/shared
 
 ## الأعمال
 
+- [`@rawasi/payments`](https://github.com/rawasijs/rawasi/tree/main/packages/payments): بوابات الدفع
+  من واجهة واحدة: HyperPay (مدى وVisa وMastercard) للدفع، وحالة الدفعة، والاسترداد، والـ webhooks
+  المشفّرة.
 - [`@rawasi/accounting`](https://github.com/rawasijs/rawasi/tree/main/packages/accounting): الضريبة
   لكل بند، والكوبونات، والدفعات، وأعمار الديون، والقيد المزدوج.
 - [`@rawasi/invoicing`](https://github.com/rawasijs/rawasi/tree/main/packages/invoicing): الفواتير
@@ -44,7 +47,7 @@ pnpm add @rawasi/shared
 ## الرسائل والتكاملات
 
 - [`@rawasi/notify`](https://github.com/rawasijs/rawasi/tree/main/packages/notify): إيميل، ورسائل
-  نصية (Unifonic وTaqnyat وMsegat)، وواتساب، وإشعارات، بالعربي والإنجليزي.
+  نصية (Unifonic و4Jawaly وTaqnyat وMsegat)، وواتساب، وإشعارات، بالعربي والإنجليزي.
 - [`@rawasi/whatsapp`](https://github.com/rawasijs/rawasi/tree/main/packages/whatsapp): واجهة
   WhatsApp Cloud.
 - [`@rawasi/webhooks`](https://github.com/rawasijs/rawasi/tree/main/packages/webhooks): webhooks

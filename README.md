@@ -69,6 +69,8 @@ Install only what a project needs. Every package is released with the same versi
 
 **Business**
 
+- [`@rawasi/payments`](packages/payments): payment gateways behind one port: HyperPay (mada,
+  Visa, Mastercard) checkout, status, refunds and encrypted webhooks.
 - [`@rawasi/accounting`](packages/accounting): VAT per line, coupons, payments, aging, double
   entry.
 - [`@rawasi/invoicing`](packages/invoicing): Saudi tax invoices: numbering, totals, ZATCA QR,
@@ -78,8 +80,8 @@ Install only what a project needs. Every package is released with the same versi
 
 **Messages and integrations**
 
-- [`@rawasi/notify`](packages/notify): email, SMS (Unifonic, Taqnyat, Msegat), WhatsApp, push and
-  in-app, in Arabic and English.
+- [`@rawasi/notify`](packages/notify): email, SMS (Unifonic, 4Jawaly, Taqnyat, Msegat), WhatsApp,
+  push and in-app, in Arabic and English.
 - [`@rawasi/whatsapp`](packages/whatsapp): the WhatsApp Cloud API.
 - [`@rawasi/webhooks`](packages/webhooks): signed outgoing webhooks with retries.
 - [`@rawasi/ai`](packages/ai), [`@rawasi/mcp`](packages/mcp): AI models and the assistant loop;

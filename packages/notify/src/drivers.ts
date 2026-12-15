@@ -1,4 +1,4 @@
-import { digitsOnly, post, type DriverHttp } from './http';
+import { digitsOnly, post, request, type DriverHttp, type DriverResponse } from './http';
 import {
   NotifyError,
   type EmailMessage,
@@ -118,6 +118,145 @@ export class MsegatSms implements SmsSender {
       throw new NotifyError(this.provider, `refused (code ${code ?? 'none'})`, false);
     return {};
   }
+}
+
+/** What 4Jawaly answers. Its documented examples are loose, so every part is optional. */
+interface FourJawalyAnswer {
+  code?: number | string;
+  message?: string | { job_id?: unknown } | null;
+  job_id?: unknown;
+  messages?: { job_id?: unknown; message?: { job_id?: unknown } }[] | null;
+  inserted_numbers?: number;
+  error_numbers?: { number?: string; error?: string }[] | null;
+}
+
+interface FourJawalySender {
+  sender_name?: unknown;
+  status?: unknown;
+}
+
+/**
+ * 4Jawaly: the account's API key and secret as Basic auth, JSON
+ * `{ messages: [{ text, numbers, sender }] }`. A refused number comes back with HTTP 200, in
+ * `error_numbers`, and 4Jawaly's own words go into the error ("Number does not match the provided
+ * country.").
+ */
+export class FourJawalySms implements SmsSender {
+  readonly provider = '4jawaly';
+  constructor(
+    private readonly config: { apiKey: string; apiSecret: string; sender: string; apiUrl?: string },
+    private readonly http: DriverHttp = {},
+  ) {}
+
+  private get base(): string {
+    return (this.config.apiUrl ?? 'https://api-sms.4jawaly.com/api/v1/account/area').replace(
+      /\/$/,
+      '',
+    );
+  }
+
+  async send(m: SmsMessage): Promise<SendReceipt> {
+    const to = digitsOnly(m.to, this.provider);
+    const res = await this.call('POST', '/sms/send', {
+      messages: [{ text: m.body.normalize('NFC'), numbers: [to], sender: this.config.sender }],
+    });
+    const a = this.answer(res);
+    const refused = (a.error_numbers ?? []).find(
+      (e) => !e.number || e.number.replace(/^\+/, '') === to,
+    );
+    const code = Number(a.code ?? res.status);
+    if (!res.ok || code !== 200 || refused || a.inserted_numbers === 0) {
+      const words = refused?.error ?? (typeof a.message === 'string' ? a.message : '');
+      throw new NotifyError(
+        this.provider,
+        `refused (${code === 200 ? 'number' : `code ${code}`}): ${words || 'no reason given'}`,
+        res.status === 429 || res.status >= 500,
+      );
+    }
+    const id =
+      a.job_id ??
+      (typeof a.message === 'object' ? a.message?.job_id : undefined) ??
+      a.messages?.[0]?.job_id ??
+      a.messages?.[0]?.message?.job_id;
+    return { providerMessageId: str(id) };
+  }
+
+  /**
+   * A settings page's "test the connection": reads the account's sender names, which proves the
+   * key pair and that the sender is approved and active, without sending (or paying for) a message.
+   */
+  async checkSender(): Promise<void> {
+    let res = await this.call('POST', '/senders', {});
+    // Should the senders list answer only to GET, ask that way rather than call the keys wrong.
+    if (res.status === 405) res = await this.call('GET', '/senders');
+    const a = this.answer(res);
+    const code = Number(a.code ?? res.status);
+    if (!res.ok || code !== 200) {
+      throw new NotifyError(
+        this.provider,
+        `refused (code ${code}): ${(typeof a.message === 'string' ? a.message : '') || 'no reason given'}`,
+        res.status === 429 || res.status >= 500,
+      );
+    }
+    const senders = sendersIn(a);
+    // The keys work, but no list it could read: say nothing rather than guess at the sender.
+    if (senders.length === 0) return;
+    const wanted = this.config.sender.trim().toLowerCase();
+    const found = senders.find((s) => String(s.sender_name).trim().toLowerCase() === wanted);
+    if (!found) {
+      const names = senders.map((s) => String(s.sender_name)).join(', ');
+      throw new NotifyError(
+        this.provider,
+        `the keys work, but "${this.config.sender}" is not a sender name on this account (it has: ${names})`,
+        false,
+      );
+    }
+    if (found.status !== undefined && Number(found.status) !== 1) {
+      throw new NotifyError(
+        this.provider,
+        `the keys work, but the sender name "${this.config.sender}" is not active yet`,
+        false,
+      );
+    }
+  }
+
+  private call(method: 'GET' | 'POST', path: string, payload?: unknown): Promise<DriverResponse> {
+    return request(
+      this.provider,
+      `${this.base}${path}`,
+      {
+        method,
+        headers: {
+          // In a header, never in a URL a proxy or a log would keep.
+          authorization: `Basic ${Buffer.from(`${this.config.apiKey}:${this.config.apiSecret}`).toString('base64')}`,
+          'content-type': 'application/json',
+          // 4Jawaly refuses a request without one; a generic name that says nothing about the sender.
+          'user-agent': 'rawasi-notify',
+        },
+        ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
+      },
+      this.http,
+    );
+  }
+
+  private answer(res: DriverResponse): FourJawalyAnswer {
+    if (typeof res.json !== 'object' || res.json === null) {
+      throw new NotifyError(
+        this.provider,
+        `HTTP ${res.status} without a JSON body`,
+        res.status === 429 || res.status >= 500,
+      );
+    }
+    return res.json;
+  }
+}
+
+/** Every object that names a sender, wherever the answer nests its list (`items.data`, `data`). */
+function sendersIn(value: unknown, depth = 0): FourJawalySender[] {
+  if (depth > 4 || typeof value !== 'object' || value === null) return [];
+  if (Array.isArray(value)) return value.flatMap((v) => sendersIn(v, depth + 1));
+  if ('sender_name' in value) return [value];
+  return Object.values(value).flatMap((v) => sendersIn(v, depth + 1));
 }
 
 /** WhatsApp Cloud API: an approved template to one number. */

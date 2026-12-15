@@ -10,7 +10,7 @@ pnpm add @rawasi/notify
 const notifier = new Notifier({
   templates: [orderReady], // email/sms/whatsapp/push/inApp, ar + en
   email: new ResendEmail({ apiKey, from }), // or SmtpEmail
-  sms: new UnifonicSms({ appSid, senderId }), // or TaqnyatSms, MsegatSms
+  sms: new UnifonicSms({ appSid, senderId }), // or FourJawalySms, TaqnyatSms, MsegatSms
   whatsapp: new WhatsAppCloud({ phoneNumberId, accessToken, apiVersion: 'v21.0' }),
   push: new ExpoPush(),
   inApp: notificationsRepository,
@@ -29,6 +29,16 @@ await deliveryLogRepository.forSubject('order', order.id, 10); // what was sent 
 
 One channel failing never stops the others or throws; every attempt is logged with the address
 masked. `LogSender` stands in for every provider in development.
+
+A sign-in code by SMS, with `OtpChallenges` from `@rawasi/nest-auth` (the code goes to the
+sender, never to a log):
+
+```ts
+const sms = new FourJawalySms({ apiKey, apiSecret, sender: 'MyBrand' }); // the approved sender name
+await sms.checkSender(); // a settings page's "test the connection": keys and sender, nothing sent
+const issued = await otp.issue(phone, 'login', new Date());
+if (issued.ok) await sms.send({ to: phone, body: `رمز الدخول: ${issued.code}` });
+```
 
 ---
 

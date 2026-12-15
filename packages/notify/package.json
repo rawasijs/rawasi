@@ -1,7 +1,7 @@
 {
   "name": "@rawasi/notify",
   "version": "0.16.0",
-  "description": "Messages to people on every channel: email (Resend, SMTP), SMS (Unifonic, Taqnyat, Msegat), WhatsApp Cloud templates, Expo push and in-app; bilingual templates, per-person preferences, masked delivery logs.",
+  "description": "Messages to people on every channel: email (Resend, SMTP), SMS (Unifonic, 4Jawaly, Taqnyat, Msegat), WhatsApp Cloud templates, Expo push and in-app; bilingual templates, per-person preferences, masked delivery logs.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,

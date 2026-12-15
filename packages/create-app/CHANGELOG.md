@@ -1,5 +1,11 @@
 # create-rawasi
 
+## 0.17.0
+
+### Patch Changes
+
+- @rawasi/make@0.17.0
+
 ## 0.16.0
 
 ### Minor Changes

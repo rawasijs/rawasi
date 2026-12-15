@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/payments",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "description": "Payment gateways behind one port: checkout, asking what became of a payment, refunds and verified webhooks, in halalas. HyperPay (mada, Visa, Mastercard) with its card form drawn on your own page.",
   "license": "MIT",
   "type": "module",

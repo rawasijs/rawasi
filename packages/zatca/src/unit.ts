@@ -18,7 +18,7 @@ import type { NationalAddress, ZatcaDocument, ZatcaSeller } from './ubl';
  * The signing code's version. A test run counts for the version it ran on, so a change to how
  * documents are built or signed asks for a new run before the next environment opens.
  */
-export const ZATCA_IMPLEMENTATION_VERSION = '2026-12-15.1';
+export const ZATCA_IMPLEMENTATION_VERSION = '2026-12-15.2';
 
 export interface ZatcaUnitDetails {
   /** The branch name, or in a VAT group the member's TIN. */

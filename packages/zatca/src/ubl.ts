@@ -32,6 +32,11 @@ export interface ZatcaParty {
   /** Commercial registration: the seller's other identifier (BR-KSA-08). */
   crNumber?: string | null;
   address: NationalAddress | null;
+  /**
+   * The buyer's other identifier, by ZATCA's scheme: `NAT` a citizen's national ID (required with
+   * `VATEX-SA-EDU` and `VATEX-SA-HEA`), `IQA` an iqama, `TIN`, `CRN`, `PAS` a passport.
+   */
+  identification?: { scheme: string; id: string } | null;
 }
 
 export interface ZatcaSeller extends ZatcaParty {
@@ -40,13 +45,68 @@ export interface ZatcaSeller extends ZatcaParty {
   address: NationalAddress;
 }
 
+/** UNCL 5305: `S` standard rated, `Z` zero rated, `E` exempt, `O` out of scope. */
+export const ZATCA_VAT_CATEGORIES = ['S', 'Z', 'E', 'O'] as const;
+export type ZatcaVatCategory = (typeof ZATCA_VAT_CATEGORIES)[number];
+export type ZatcaUntaxedCategory = Exclude<ZatcaVatCategory, 'S'>;
+
+/**
+ * ZATCA's reasons for a line that carries no VAT: each code's category and the text a document
+ * carries with it. `VATEX-SA-OOS` takes its reason as free text.
+ */
+export const ZATCA_EXEMPTION_REASONS: Record<
+  string,
+  { category: ZatcaUntaxedCategory; text: string | null }
+> = {
+  'VATEX-SA-29': {
+    category: 'E',
+    text: 'Financial services mentioned in Article 29 of the VAT Regulations',
+  },
+  'VATEX-SA-29-7': {
+    category: 'E',
+    text: 'Life insurance services mentioned in Article 29 of the VAT Regulations',
+  },
+  'VATEX-SA-30': {
+    category: 'E',
+    text: 'Real estate transactions mentioned in Article 30 of the VAT Regulations',
+  },
+  'VATEX-SA-32': { category: 'Z', text: 'Export of goods' },
+  'VATEX-SA-33': { category: 'Z', text: 'Export of services' },
+  'VATEX-SA-34-1': { category: 'Z', text: 'The international transport of Goods' },
+  'VATEX-SA-34-2': { category: 'Z', text: 'international transport of passengers' },
+  'VATEX-SA-34-3': {
+    category: 'Z',
+    text: 'services directly connected and incidental to a Supply of international passenger transport',
+  },
+  'VATEX-SA-34-4': { category: 'Z', text: 'Supply of a qualifying means of transport' },
+  'VATEX-SA-34-5': {
+    category: 'Z',
+    text: 'Any services relating to Goods or passenger transportation, as defined in article twenty five of these Regulations',
+  },
+  'VATEX-SA-35': { category: 'Z', text: 'Medicines and medical equipment' },
+  'VATEX-SA-36': { category: 'Z', text: 'Qualifying metals' },
+  'VATEX-SA-EDU': { category: 'Z', text: 'Private education to citizen' },
+  'VATEX-SA-HEA': { category: 'Z', text: 'Private healthcare to citizen' },
+  'VATEX-SA-MLTRY': { category: 'Z', text: 'supply of qualified military goods' },
+  'VATEX-SA-OOS': { category: 'O', text: null },
+};
+
+/** Why a category carries no VAT: ZATCA's code, and its text (free text for `VATEX-SA-OOS`). */
+export interface ZatcaExemption {
+  code: string;
+  /** Left out: ZATCA's own text for the code. Required for `VATEX-SA-OOS` and codes not listed. */
+  reason?: string;
+}
+
 export interface ZatcaLine {
   name: string;
   quantity: number;
   /** Halalas, VAT excluded. */
   net: number;
-  /** Per cent: the standard rate, 15. */
+  /** Per cent: 15 when standard rated, 0 otherwise. */
   vatRate: number;
+  /** `S` when left out. Lines of `Z`, `E` or `O` need the document's `exemptions` for it. */
+  vatCategory?: ZatcaVatCategory;
 }
 
 export type ZatcaDocumentKind = 'INVOICE' | 'CREDIT_NOTE' | 'DEBIT_NOTE';
@@ -74,6 +134,11 @@ export interface ZatcaDocument {
   /** UNTDID 4461: `ZATCA_PAYMENT_MEANS`. */
   paymentMeans: string;
   lines: ZatcaLine[];
+  /**
+   * Why each untaxed category on the lines carries no VAT, one reason per category: a document's
+   * exempt lines share one reason, so lines with two different reasons go on two documents.
+   */
+  exemptions?: Partial<Record<ZatcaUntaxedCategory, ZatcaExemption>>;
   /** Halalas: the VAT the document charges, and what it comes to with it. */
   vatTotal: number;
   grandTotal: number;
@@ -106,19 +171,69 @@ function vatOf(net: number, rate: number): number {
   return Number((scaled * 2n + 10_000n) / 20_000n);
 }
 
+const categoryOf = (line: Pick<ZatcaLine, 'vatCategory'>): ZatcaVatCategory =>
+  line.vatCategory ?? 'S';
+
+/** The lines by category, in the order the document lists them: S, Z, E, O. */
+function byCategory<T extends Pick<ZatcaLine, 'vatCategory'>>(
+  lines: T[],
+): [ZatcaVatCategory, T[]][] {
+  return ZATCA_VAT_CATEGORIES.map(
+    (category) =>
+      [category, lines.filter((line) => categoryOf(line) === category)] as [ZatcaVatCategory, T[]],
+  ).filter(([, members]) => members.length > 0);
+}
+
 /**
- * The totals ZATCA checks a document against, in halalas: the lines' sum, the VAT on it at the
- * rate (half up), and the two together. Use them for `vatTotal` and `grandTotal`, and print the
- * same figures on the invoice.
+ * The totals ZATCA checks a document against, in halalas: the lines' sum, the VAT on the
+ * standard-rated ones at their rate (half up), and the two together. Use them for `vatTotal` and
+ * `grandTotal`, and print the same figures on the invoice.
  */
-export function zatcaTotals(lines: Pick<ZatcaLine, 'net' | 'vatRate'>[]): {
+export function zatcaTotals(lines: Pick<ZatcaLine, 'net' | 'vatRate' | 'vatCategory'>[]): {
   net: number;
   vatTotal: number;
   grandTotal: number;
 } {
   const net = lines.reduce((sum, line) => sum + line.net, 0);
-  const vatTotal = vatOf(net, lines[0]?.vatRate ?? 0);
+  const standard = lines.filter((line) => categoryOf(line) === 'S');
+  const taxable = standard.reduce((sum, line) => sum + line.net, 0);
+  const vatTotal = standard.length > 0 ? vatOf(taxable, standard[0]!.vatRate) : 0;
   return { net, vatTotal, grandTotal: net + vatTotal };
+}
+
+/** The reason a document gives for an untaxed category, its text filled in from ZATCA's list. */
+function exemptionOf(
+  doc: ZatcaDocument,
+  category: ZatcaUntaxedCategory,
+): { code: string; reason: string } {
+  const exemption = doc.exemptions?.[category];
+  if (!exemption) {
+    throw new ZatcaError(
+      'ZATCA_DOCUMENT_INVALID',
+      `Lines of VAT category ${category} need the reason: exemptions.${category} with ZATCA's code.`,
+      { category },
+    );
+  }
+  // ZATCA takes a code outside its list with a warning (BR-KSA-CL-04): refused here instead.
+  const known = ZATCA_EXEMPTION_REASONS[exemption.code];
+  if (!known || known.category !== category) {
+    throw new ZatcaError(
+      'ZATCA_DOCUMENT_INVALID',
+      known
+        ? `${exemption.code} is a reason for category ${known.category}, not ${category}.`
+        : `${exemption.code} is not one of ZATCA's exemption reason codes.`,
+      { category, code: exemption.code },
+    );
+  }
+  const reason = exemption.reason?.trim() || known.text;
+  if (!reason) {
+    throw new ZatcaError(
+      'ZATCA_DOCUMENT_INVALID',
+      `${exemption.code} takes its reason as text: exemptions.${category}.reason.`,
+      { category, code: exemption.code },
+    );
+  }
+  return { code: exemption.code, reason };
 }
 
 type Child = string | El | null | false | undefined;
@@ -179,11 +294,20 @@ function address(value: NationalAddress): El {
 }
 
 function party(value: ZatcaParty, seller: boolean): El {
+  const identification = seller
+    ? value.crNumber
+      ? { scheme: 'CRN', id: value.crNumber }
+      : null
+    : (value.identification ?? null);
   return el(
     'cac:Party',
     null,
-    seller && value.crNumber
-      ? el('cac:PartyIdentification', null, el('cbc:ID', { schemeID: 'CRN' }, value.crNumber))
+    identification
+      ? el(
+          'cac:PartyIdentification',
+          null,
+          el('cbc:ID', { schemeID: identification.scheme }, identification.id),
+        )
       : null,
     value.address ? address(value.address) : null,
     value.vatNumber
@@ -198,12 +322,20 @@ function party(value: ZatcaParty, seller: boolean): El {
   );
 }
 
-function taxCategory(tag: string, rate: number, scheme: boolean): El {
+function taxCategory(
+  tag: string,
+  category: ZatcaVatCategory,
+  rate: number,
+  scheme: boolean,
+  exemption: { code: string; reason: string } | null = null,
+): El {
   return el(
     tag,
     null,
-    el('cbc:ID', scheme ? { schemeID: 'UN/ECE 5305', schemeAgencyID: '6' } : null, 'S'),
+    el('cbc:ID', scheme ? { schemeID: 'UN/ECE 5305', schemeAgencyID: '6' } : null, category),
     el('cbc:Percent', null, rate.toFixed(2)),
+    exemption ? el('cbc:TaxExemptionReasonCode', null, exemption.code) : null,
+    exemption ? el('cbc:TaxExemptionReason', null, exemption.reason) : null,
     el(
       'cac:TaxScheme',
       null,
@@ -219,20 +351,57 @@ function unitPrice(net: number, quantity: number): string {
 }
 
 /**
- * Lines at the standard rate only, all at one rate: zero-rated, exempt and out-of-scope lines need
- * their own tax categories and exemption reasons, which this builder does not write yet. Refused
- * here rather than signed wrong.
+ * What would be signed wrong is refused here: standard-rated lines at one rate above zero, every
+ * other category at zero with its reason, and no VAT without a standard-rated line.
  */
 function assertSupported(doc: ZatcaDocument): void {
   if (doc.lines.length === 0) {
     throw new ZatcaError('ZATCA_DOCUMENT_INVALID', 'A document needs at least one line.');
   }
-  const rates = new Set(doc.lines.map((line) => line.vatRate));
-  const [rate] = rates;
-  if (rates.size !== 1 || !(rate! > 0)) {
+  for (const line of doc.lines) {
+    if (!ZATCA_VAT_CATEGORIES.includes(categoryOf(line))) {
+      throw new ZatcaError(
+        'ZATCA_DOCUMENT_INVALID',
+        `Unknown VAT category: ${String(line.vatCategory)}.`,
+      );
+    }
+  }
+  const standardRates = new Set(
+    doc.lines.filter((line) => categoryOf(line) === 'S').map((line) => line.vatRate),
+  );
+  const [rate] = standardRates;
+  if (standardRates.size > 1 || (rate !== undefined && !(rate > 0))) {
     throw new ZatcaError(
       'ZATCA_DOCUMENT_INVALID',
-      'Every line must carry the same standard VAT rate: zero-rated, exempt and out-of-scope lines are not supported yet.',
+      'Standard-rated lines carry one VAT rate above zero; a line without VAT goes in category Z, E or O.',
+    );
+  }
+  if (doc.lines.some((line) => categoryOf(line) !== 'S' && line.vatRate !== 0)) {
+    throw new ZatcaError(
+      'ZATCA_DOCUMENT_INVALID',
+      'Lines of category Z, E or O carry a VAT rate of 0.',
+    );
+  }
+  if (rate === undefined && doc.vatTotal !== 0) {
+    throw new ZatcaError(
+      'ZATCA_DOCUMENT_INVALID',
+      'A document with no standard-rated line charges no VAT.',
+    );
+  }
+  for (const [category] of byCategory(doc.lines)) {
+    if (category !== 'S') exemptionOf(doc, category);
+  }
+  // BR-KSA-49: education and healthcare to a citizen name the buyer by national ID.
+  const citizenOnly = doc.exemptions?.Z?.code;
+  if (
+    (citizenOnly === 'VATEX-SA-EDU' || citizenOnly === 'VATEX-SA-HEA') &&
+    doc.lines.some((line) => categoryOf(line) === 'Z') &&
+    doc.buyer?.identification?.scheme !== 'NAT'
+  ) {
+    throw new ZatcaError(
+      'ZATCA_DOCUMENT_INVALID',
+      `${citizenOnly} is for a citizen: the buyer needs identification with scheme NAT (the national ID).`,
+      { code: citizenOnly },
     );
   }
 }
@@ -245,7 +414,6 @@ export function buildUbl(doc: ZatcaDocument): string {
   assertSupported(doc);
   const currency = money(doc.currency);
   const net = doc.lines.reduce((sum, line) => sum + line.net, 0);
-  const rate = doc.lines[0]!.vatRate;
   const note = doc.kind !== 'INVOICE';
   const typeCode = doc.kind === 'CREDIT_NOTE' ? '381' : doc.kind === 'DEBIT_NOTE' ? '383' : '388';
 
@@ -320,12 +488,24 @@ export function buildUbl(doc: ZatcaDocument): string {
       'cac:TaxTotal',
       null,
       el('cbc:TaxAmount', currency, amount(doc.vatTotal)),
-      el(
-        'cac:TaxSubtotal',
-        null,
-        el('cbc:TaxableAmount', currency, amount(net)),
-        el('cbc:TaxAmount', currency, amount(doc.vatTotal)),
-        taxCategory('cac:TaxCategory', rate, true),
+      ...byCategory(doc.lines).map(([category, members]) =>
+        el(
+          'cac:TaxSubtotal',
+          null,
+          el(
+            'cbc:TaxableAmount',
+            currency,
+            amount(members.reduce((sum, line) => sum + line.net, 0)),
+          ),
+          el('cbc:TaxAmount', currency, amount(category === 'S' ? doc.vatTotal : 0)),
+          taxCategory(
+            'cac:TaxCategory',
+            category,
+            members[0]!.vatRate,
+            true,
+            category === 'S' ? null : exemptionOf(doc, category),
+          ),
+        ),
       ),
     ),
     el(
@@ -359,7 +539,7 @@ export function buildUbl(doc: ZatcaDocument): string {
           'cac:Item',
           null,
           el('cbc:Name', null, line.name),
-          taxCategory('cac:ClassifiedTaxCategory', line.vatRate, false),
+          taxCategory('cac:ClassifiedTaxCategory', categoryOf(line), line.vatRate, false),
         ),
         el('cac:Price', null, el('cbc:PriceAmount', currency, unitPrice(line.net, line.quantity))),
       );

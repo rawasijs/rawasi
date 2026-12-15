@@ -82,7 +82,40 @@ const sent = await unit.submit({ type, submission: submissionOf({ xml, invoiceHa
   correction.
 - **No answer:** the job tries again, 12 times over a day.
 
-## What this version does not do yet
+## VAT categories
 
-Documents are standard-rated only (15%). Zero-rated, exempt and out-of-scope lines (residential
-rent, for example) are refused with `ZATCA_DOCUMENT_INVALID` rather than signed wrong.
+A line is standard rated (`S`, 15%) unless it says otherwise. The other categories carry a rate
+of 0:
+
+- `Z`: zero rated.
+- `E`: exempt.
+- `O`: out of scope.
+
+Each untaxed category on a document needs one reason: ZATCA's code from `ZATCA_EXEMPTION_REASONS`,
+whose text is filled in. A residential lease, which is exempt:
+
+```ts
+const lines = [
+  { name: 'Residential rent', quantity: 1, net: 300_000, vatRate: 0, vatCategory: 'E' },
+];
+const { vatTotal, grandTotal } = zatcaTotals(lines); // VAT only on standard-rated lines
+const doc = { ...rest, lines, exemptions: { E: { code: 'VATEX-SA-30' } }, vatTotal, grandTotal };
+```
+
+- **`VATEX-SA-OOS` (out of scope):** its reason is text you write.
+- **Private education and healthcare to a citizen (`VATEX-SA-EDU`, `VATEX-SA-HEA`):** they need
+  the buyer's national ID, `buyer.identification: { scheme: 'NAT', id }`. ZATCA refuses them
+  without it (rule BR-KSA-49).
+- **One reason per category:** a document's exempt lines share one reason, so lines with two
+  different reasons go on two documents.
+
+The package refuses, with `ZATCA_DOCUMENT_INVALID`, a code outside ZATCA's list, a rate that does
+not fit its category, and a missing reason. ZATCA itself only warns about an unknown code.
+
+Every category was tried on ZATCA's developer portal:
+
+- **A simplified document** with all four categories was reported.
+- **A standard residential rent invoice** and its credit note were cleared.
+- **An education invoice to a citizen** was reported.
+
+All of them with no error and no warning.

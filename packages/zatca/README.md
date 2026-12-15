@@ -107,9 +107,25 @@ standard one is handed over only after it is cleared.
 `ZATCA_TEST_FIRST`, `ZATCA_COMPLIANCE_FAILED` or `ZATCA_NOT_LIVE`) and details in `meta`. Add these
 codes to the project's own.
 
-**VAT categories.** The document builder writes standard-rated lines only (15%, one rate). It
-refuses zero-rated, exempt and out-of-scope lines with `ZATCA_DOCUMENT_INVALID` rather than sign
-them wrong.
+**VAT categories.** A line is standard rated (`S`, 15%) unless it says otherwise: `Z` zero
+rated, `E` exempt or `O` out of scope, at a rate of 0. Each untaxed category on a document needs
+one reason: ZATCA's code from `ZATCA_EXEMPTION_REASONS`, whose text is filled in. A residential
+lease, which is exempt, looks like this:
+
+```ts
+const lines = [{ name: 'إيجار سكني', quantity: 1, net: 300_000, vatRate: 0, vatCategory: 'E' }];
+const { vatTotal, grandTotal } = zatcaTotals(lines); // VAT only on standard-rated lines
+const doc = { ...rest, lines, exemptions: { E: { code: 'VATEX-SA-30' } }, vatTotal, grandTotal };
+```
+
+- `VATEX-SA-OOS` takes its reason as text.
+- Education and healthcare to a citizen (`VATEX-SA-EDU`, `VATEX-SA-HEA`) need the buyer's
+  national ID: `buyer.identification: { scheme: 'NAT', id }`.
+- A document's exempt lines share one reason, so lines with two different reasons go on two
+  documents.
+
+The builder refuses, with `ZATCA_DOCUMENT_INVALID`, a code outside ZATCA's list, a rate that does
+not fit its category, and a missing reason. ZATCA itself would only warn about the first.
 
 **Checking the whole path against ZATCA:**
 
@@ -117,8 +133,8 @@ them wrong.
 pnpm --filter @rawasi/zatca build && pnpm --filter @rawasi/zatca sandbox-check
 ```
 
-This connects a unit on the developer portal, using ZATCA's own sample taxpayer, then clears and
-reports the six samples. Run it before releasing any change to how documents are built or signed,
+This connects a unit on the developer portal, using ZATCA's own sample taxpayer. It then clears
+and reports the six samples, and documents in every VAT category. Run it before releasing any change to how documents are built or signed,
 and bump `ZATCA_IMPLEMENTATION_VERSION` with that change.
 
 ---

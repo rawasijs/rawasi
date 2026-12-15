@@ -110,11 +110,11 @@ describe('what the builder refuses rather than signing wrong', () => {
     expect(() => buildUbl({ ...base(), lines: [] })).toThrow(ZatcaError);
   });
 
-  it('zero-rated, exempt or mixed rates, which it cannot write yet', () => {
+  it('a standard-rated line without a rate, or two standard rates', () => {
     const doc = base();
     expect(() =>
       buildUbl({ ...doc, lines: doc.lines.map((line) => ({ ...line, vatRate: 0 })) }),
-    ).toThrow('standard VAT rate');
+    ).toThrow('one VAT rate above zero');
     expect(() =>
       buildUbl({ ...doc, lines: [doc.lines[0]!, { ...doc.lines[1]!, vatRate: 5 }] }),
     ).toThrow(expect.objectContaining({ code: 'ZATCA_DOCUMENT_INVALID' }));

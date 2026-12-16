@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/invoicing",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "description": "Saudi tax invoices: numbering from a sequence, totals with VAT per line, the ZATCA QR as an SVG, a bilingual (Arabic/English) printable HTML document, and its PDF.",
   "license": "MIT",
   "type": "module",

@@ -29,3 +29,9 @@ Breaking, as a 0.x minor may be (no project takes payments through this package 
   content (Moyasar, Tabby, Tamara, Geidea), the gateway is asked, and its answer is the event.
 - `BillingAddress` is now `PaymentAddress`.
 - Merge an event's `reference` into the one you keep, instead of replacing it.
+
+Moyasar may hold a new webhook until its one-time verification code comes back; `verifyWebhook`
+sends the code back as it arrives (the secret token checked first) and keeps it out of the log.
+
+What is sent to Tabby, Tamara, Tap and Geidea is checked against the API schemas they publish
+(`pnpm --filter @rawasi/payments schema-check`, after a build).

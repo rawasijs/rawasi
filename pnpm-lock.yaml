@@ -672,6 +672,12 @@ importers:
       '@types/node':
         specifier: ^24.0.0
         version: 24.19.5
+      ajv:
+        specifier: ^8.20.0
+        version: 8.20.0
+      ajv-formats:
+        specifier: ^3.0.1
+        version: 3.0.1(ajv@8.20.0)
       tsup:
         specifier: ^9.0.0
         version: 9.0.0(@swc/core@1.16.30)(jiti@2.7.0)(postcss@8.5.35)(tsx@4.23.16)(typescript@6.0.3)(yaml@2.9.1)
@@ -681,6 +687,9 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.19.5)(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.3(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
 
   packages/pdf:
     devDependencies:

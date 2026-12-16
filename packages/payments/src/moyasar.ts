@@ -54,7 +54,8 @@ const NOT_ABOUT_PAYING = new Set(['payment_refunded', 'payment_voided']);
  *
  * A checkout has no webhooks of its own; each attempt on it is a payment that carries the
  * checkout's metadata, where this payment's id travels. A webhook's secret token is checked, then
- * the payment is asked for with your key, so what is believed is Moyasar's answer.
+ * the payment is asked for with your key, so what is believed is Moyasar's answer. A new webhook's
+ * one-time verification code is sent back to Moyasar as it arrives.
  */
 export class Moyasar implements PaymentProvider {
   readonly provider = 'moyasar';
@@ -157,6 +158,7 @@ export class Moyasar implements PaymentProvider {
     if (!event || !sameSecret(text(event.secret_token), this.config.webhookSecret)) return null;
     const type = text(event.type) ?? '';
     const data = record(event, 'data');
+    if (type === 'webhook_verification') return this.confirmWebhook(text(event.id), data);
     const moyasarId = text(data.id);
     const paymentId = text(record(data, 'metadata')[MOYASAR_PAYMENT_KEY]);
     // Not about paying, or not a payment made through a checkout made here.
@@ -170,6 +172,40 @@ export class Moyasar implements PaymentProvider {
     }
     // The token travels in the body, so the body is not taken at its word.
     return this.paymentEvent(moyasarId, paymentId);
+  }
+
+  /**
+   * A new webhook may get nothing until its one-time code comes back to Moyasar, and the code is
+   * sent once: it is sent back here, and kept out of the log.
+   */
+  private async confirmWebhook(
+    eventId: string | undefined,
+    data: Record<string, unknown>,
+  ): Promise<PaymentEvent> {
+    const webhookId = text(data.webhook_id);
+    const code = text(data.verification_code);
+    if (webhookId && code) {
+      const { status, ok, body } = await this.call(
+        `/webhooks/${encodeURIComponent(webhookId)}/verify`,
+        { code },
+      );
+      if (!ok) {
+        throw refusal(
+          this.provider,
+          'PAYMENT_PROVIDER_ERROR',
+          'refused the webhook’s verification code: ask Moyasar to resend it',
+          status,
+          body,
+          moyasarSaid,
+        );
+      }
+    }
+    return {
+      eventId: `webhook_verification:${eventId ?? ''}`,
+      eventType: 'webhook_verification',
+      outcome: 'ignored',
+      payload: { id: eventId, type: 'webhook_verification', webhook_id: webhookId },
+    };
   }
 
   private async paymentEvent(

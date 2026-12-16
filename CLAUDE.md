@@ -54,6 +54,10 @@ The PDF tests need a real Chrome: `PDF_CHROMIUM_PATH` (CI sets it; locally the d
 build) runs the whole path against ZATCA's developer portal, every VAT category included. Run it before releasing a change to how
 documents are built or signed, and bump `ZATCA_IMPLEMENTATION_VERSION` with that change.
 
+`@rawasi/payments`' unit tests are offline too; `pnpm --filter @rawasi/payments schema-check` (after
+a build) checks every body sent to Tabby, Tamara, Tap and Geidea against the API schemas they
+publish, with no unknown field. Run it before releasing a change to what a driver sends.
+
 Published to npm, publicly, under `@rawasi` (the starter's CLI as `create-rawasi`, so
 `npm create rawasi` works), from CI with provenance. Nothing needs a registry token to install.
 

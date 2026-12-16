@@ -215,4 +215,37 @@ describe('a Moyasar webhook', () => {
     ).resolves.toMatchObject({ outcome: 'ignored', eventId: 'payment_paid:evt-1' });
     expect(f.calls).toHaveLength(0);
   });
+
+  it('sends a new webhook’s one-time code back, or Moyasar would send it nothing', async () => {
+    const verification = { webhook_id: 'wh-1', verification_code: '482913' };
+    const f = fakeFetch({ body: { id: 'wh-1', verified: true } });
+    const event = await moyasar(f, 'whsec-1').verifyWebhook(
+      hook('webhook_verification', verification),
+      {},
+    );
+    expect(f.calls[0]?.url).toBe('https://api.moyasar.com/v1/webhooks/wh-1/verify');
+    expect(f.json()).toEqual({ code: '482913' });
+    expect(event).toMatchObject({ outcome: 'ignored', eventType: 'webhook_verification' });
+    // The code is spent: it is not kept in the log.
+    expect(JSON.stringify(event)).not.toContain('482913');
+  });
+
+  it('sends no code back for a verification without your token, and fails loudly when Moyasar refuses it', async () => {
+    const verification = { webhook_id: 'wh-1', verification_code: '482913' };
+    const f = fakeFetch();
+    await expect(
+      moyasar(f, 'whsec-1').verifyWebhook(hook('webhook_verification', verification, 'other'), {}),
+    ).resolves.toBeNull();
+    expect(f.calls).toHaveLength(0);
+    await expect(
+      moyasar(
+        fakeFetch({ status: 400, body: { type: 'webhook_verification_expired' } }),
+        'whsec-1',
+      ).verifyWebhook(hook('webhook_verification', verification), {}),
+    ).rejects.toMatchObject({
+      code: 'PAYMENT_PROVIDER_ERROR',
+      message:
+        'moyasar: refused the webhook’s verification code: ask Moyasar to resend it (HTTP 400, webhook_verification_expired)',
+    });
+  });
 });

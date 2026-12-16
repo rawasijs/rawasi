@@ -20,8 +20,9 @@ stays the same.
 
 HyperPay runs in a store project today. The others are built from each gateway's official
 documentation and tested against a stand-in for it, not yet against the gateway's own sandbox.
-PayTabs' return signature matches the example in PayTabs' documentation. Run a payment through a
-gateway's sandbox before you take money with it.
+What is sent to Tabby, Tamara, Tap and Geidea is checked against the API schemas they publish,
+field by field, and PayTabs' return signature matches the example in PayTabs' documentation. Run a
+payment through a gateway's sandbox before you take money with it.
 
 ## The flow, the same for every gateway
 
@@ -80,7 +81,8 @@ webhooks are believed once the signature checks out.
 
 The others do not vouch for the content:
 
-- Moyasar: the secret token travels inside the body.
+- Moyasar: the secret token travels inside the body. When Moyasar sends a new webhook's one-time
+  verification code (sent once, and without it no event arrives), it is sent back for you.
 - Tabby: a fixed header.
 - Tamara: the token (JWT) does not cover the body.
 - Geidea: how its signature is built is not clear in its documentation.

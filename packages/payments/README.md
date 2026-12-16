@@ -19,9 +19,10 @@ pnpm add @rawasi/payments
 | `Tamara`                                 | Tamara's page: split in payments                                        | its token (your notification token), and Tamara is asked |
 
 HyperPay runs in a store project today. The others are built from each gateway's official
-documentation and tested against a stand-in for it, not yet against its own sandbox; PayTabs'
-return signature is pinned to the example in PayTabs' documentation. Run a payment through a
-gateway's sandbox before you take money with it.
+documentation and tested against a stand-in for it, not yet against its own sandbox. What is sent
+to Tabby, Tamara, Tap and Geidea is checked against the API schemas they publish, field by field,
+and PayTabs' return signature is pinned to the example in PayTabs' documentation. Run a payment
+through a gateway's sandbox before you take money with it.
 
 ## The flow, the same for every gateway
 
@@ -78,6 +79,7 @@ new HyperPay({
   test: true, // eu-test.oppwa.com
 });
 new Moyasar({ secretKey, webhookSecret }); // hosted checkouts are turned on per account: ask Moyasar
+// A new Moyasar webhook's one-time verification code is sent back for you as it arrives.
 new Tap({ secretKey }); // the same key signs Tap's webhooks
 new PayTabs({ profileId, serverKey, region: 'sa' }); // secure.paytabs.sa
 new Geidea({ publicKey, apiPassword, region: 'sa' }); // needs `webhookUrl` on every payment

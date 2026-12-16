@@ -107,7 +107,6 @@ export class Tap implements PaymentProvider {
         source: { id: input.method ?? TAP_ALL_METHODS },
         redirect: { url: input.returnUrl },
         ...(input.webhookUrl ? { post: { url: input.webhookUrl } } : {}),
-        metadata: { order_reference: input.orderReference },
       },
       undefined,
       { lang_code: input.locale ?? 'ar' },

@@ -1,37 +1,105 @@
 # @rawasi/payments
 
-Payment gateways behind one port, in halalas: checkout, asking what became of a payment,
-refunds and verified webhooks. HyperPay (mada, Visa, Mastercard) today.
+Saudi payment gateways behind one port, in halalas: a payment page, asking what became of a
+payment, refunds, and webhooks that are verified before anything is believed.
 
 ```bash
 pnpm add @rawasi/payments
 ```
 
+| Gateway                                  | The payer pays on                                                       | A webhook is believed after                              |
+| ---------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------- |
+| `HyperPay`                               | your own page, in HyperPay's card form (mada, Visa, Mastercard)         | it opens with your key (AES-GCM)                         |
+| `Moyasar`                                | Moyasar's page: mada, Visa, Mastercard, Apple Pay, Samsung Pay, STC Pay | its secret token matches, and Moyasar is asked           |
+| `Tap`                                    | Tap's page, with every method the account has                           | its `hashstring` (HMAC with your secret key)             |
+| `PayTabs`                                | PayTabs' page                                                           | its `signature` (HMAC of the body, your server key)      |
+| `Geidea`                                 | Geidea's page                                                           | Geidea is asked for the order                            |
+| `Aps` (Amazon Payment Services, PayFort) | APS' page, reached by posting a signed form                             | its signature (your SHA response phrase)                 |
+| `Tabby`                                  | Tabby's page: pay in four                                               | its secret header matches, and Tabby is asked            |
+| `Tamara`                                 | Tamara's page: split in payments                                        | its token (your notification token), and Tamara is asked |
+
+HyperPay runs in a store project today. The others are built from each gateway's official
+documentation and tested against a stand-in for it, not yet against its own sandbox; PayTabs'
+return signature is pinned to the example in PayTabs' documentation. Run a payment through a
+gateway's sandbox before you take money with it.
+
+## The flow, the same for every gateway
+
 ```ts
-import { HyperPay, amountMatches } from '@rawasi/payments';
+import { Moyasar, amountMatches, type PaymentProvider } from '@rawasi/payments';
 
-const hyperpay = new HyperPay({
-  accessToken: env.HYPERPAY_ACCESS_TOKEN,
-  entities: { mada: env.HYPERPAY_ENTITY_MADA, card: env.HYPERPAY_ENTITY_CARD },
-  webhookKey: env.HYPERPAY_WEBHOOK_KEY, // 64 hex characters, from HyperPay's webhook settings
-  test: env.HYPERPAY_TEST === 'true', // eu-test.oppwa.com
+// Build the provider per request from your settings, so a key changed there takes effect at once.
+const provider: PaymentProvider = new Moyasar({
+  secretKey: env.MOYASAR_SECRET_KEY,
+  webhookSecret: env.MOYASAR_WEBHOOK_SECRET,
 });
 
-// 1. The checkout. Keep `id` and `reference` with your payment row.
-const session = await hyperpay.createPayment({
+// 1. The payment. Keep `id` and `reference` with your payment row.
+const session = await provider.createPayment({
   amount: invoice.total, // halalas, VAT included
-  orderReference: invoice.number, // how it is found in HyperPay's dashboard
-  method: 'mada', // or 'card' (Visa and Mastercard)
-  customer: { email: payer.email },
+  orderReference: invoice.number, // how it is found in the gateway's dashboard
+  description: `Invoice ${invoice.number}`,
+  returnUrl: `https://app.example.com/invoices/${invoice.id}/paid`,
+  webhookUrl: 'https://app.example.com/webhooks/payments', // Tap, PayTabs, Geidea take it here
+  customer: { givenName: 'نورة', surname: 'القحطاني', email: payer.email, phone: payer.mobile },
 });
+
+// 2. Send the payer there: `redirectUrl` for most gateways, `form` for APS (render its hidden
+//    fields and post it), `widget` for HyperPay (its card form on your page, below).
+
+// 3. The payer comes back to `returnUrl`. Coming back proves nothing: ask the gateway.
+const event = await provider.lookup(payment.providerId, payment.reference);
+
+// 4. The gateway's webhook, with the raw body. Null is not the gateway's: answer 401.
+const event = await provider.verifyWebhook(req.rawBody, req.headers);
+if (!event) throw new UnauthorizedException();
+
+// 3 and 4 alike: act once per event.eventId, and only on the amount the payment was for.
+if (event.outcome === 'succeeded' && amountMatches(event, payment)) {
+  await payments.markPaid(payment.id, event.eventId, { ...payment.reference, ...event.reference });
+}
+
+// 5. A refund, whole or part, with your own id for it.
+await provider.refund({ reference: payment.reference, amount: 5_000, refundReference: `RF-${id}` });
 ```
 
-2. Your pay page draws HyperPay's card form, so card data never reaches your server:
+`outcome` is `succeeded` (the money is taken; a payment you refunded later still says so),
+`failed` (declined, cancelled or expired: the payer may start a new payment), `pending` (ask again
+later) or `ignored` (a refund notice or a test ping: answer 200, do nothing). Merge each event's
+`reference` into the one you keep: it carries the ids a refund needs.
+
+## Each gateway's settings
+
+```ts
+new HyperPay({
+  accessToken: env.HYPERPAY_ACCESS_TOKEN,
+  entities: { mada: env.HYPERPAY_ENTITY_MADA, card: env.HYPERPAY_ENTITY_CARD },
+  webhookKey: env.HYPERPAY_WEBHOOK_KEY, // 64 hex characters
+  test: true, // eu-test.oppwa.com
+});
+new Moyasar({ secretKey, webhookSecret }); // hosted checkouts are turned on per account: ask Moyasar
+new Tap({ secretKey }); // the same key signs Tap's webhooks
+new PayTabs({ profileId, serverKey, region: 'sa' }); // secure.paytabs.sa
+new Geidea({ publicKey, apiPassword, region: 'sa' }); // needs `webhookUrl` on every payment
+new Aps({
+  accessCode,
+  merchantIdentifier,
+  requestPhrase,
+  responsePhrase,
+  shaType: 'sha256',
+  test: true,
+});
+new Tabby({ secretKey, merchantCode, region: 'sa', webhookSecret, webhookHeader: 'x-auth-key' });
+new Tamara({ apiToken, notificationToken, test: true });
+```
+
+`method` offers one of a gateway's own methods instead of all of them: HyperPay `mada` (the
+default) or `card`; Moyasar `creditcard`, `applepay`, `stcpay`; Tap a source (`src_sa.mada`);
+PayTabs a payment method (`mada`); APS a payment option (`MADA`).
+
+HyperPay's card form goes on your own pay page:
 
 ```html
-<script>
-  var wpwlOptions = { locale: 'ar' };
-</script>
 <script
   src="{session.widget.scriptUrl}"
   integrity="{session.widget.integrity}"
@@ -44,38 +112,35 @@ const session = await hyperpay.createPayment({
 ></form>
 ```
 
-```ts
-// 3. The payer comes back to the form's action with ?id=<checkout id>. Their return proves
-// nothing: ask HyperPay (at most every HYPERPAY_LOOKUP_SPACING_MS for one checkout).
-const event = await hyperpay.lookup(payment.providerId, payment.reference);
+On HyperPay's test server its own rules apply: `testMode=EXTERNAL`, a 3-D Secure 2 flag, and whole
+riyals, so the amounts it reports are not checked. Ask about one checkout at most every
+`HYPERPAY_LOOKUP_SPACING_MS`.
 
-// 4. HyperPay's webhook, with the raw body. Encrypted with your key: one that does not open is
-// not from HyperPay.
-const event = hyperpay.verifyWebhook(req.rawBody, req.headers);
-if (!event) throw new UnauthorizedException();
+## Buy now, pay later: Tabby and Tamara
 
-// 3 and 4 alike: act once per event.eventId, and only on the amount the payment was for.
-if (event.outcome === 'succeeded' && amountMatches(event, payment)) {
-  await payments.markPaid(payment.id, event.eventId, event.reference); // keep the new reference
-}
+They weigh the payer before they offer to split, so they need more: the payer's name, phone (and
+email for Tabby), the order's `items` (each with a `category` for Tabby), `history` (when the payer
+registered with you and how many orders they paid) and, for Tabby, the `shipping` address. What is
+missing is named at once, as `PAYMENT_DETAILS_MISSING`. Tabby may decline the payer before its
+page: `PAYMENT_DECLINED`, offer another way to pay.
 
-// 5. A refund, whole or part, with your own id for it.
-await hyperpay.refund({ reference: payment.reference, amount: 5_000, refundReference: `RF-${id}` });
-```
+What the payer approves is taken by `lookup`, so it reads `succeeded`: Tabby's payment is captured
+in full, Tamara's order is authorised (Tamara counts it paid then). Tamara captures it, which tells
+it the order was delivered, on its own: turn on auto-capture in Tamara's portal, or Tamara does it
+21 days after authorising. A refund before then cancels the amount instead; the payer gets the same
+back.
 
-`outcome` is `succeeded`, `failed`, `pending` (ask again later) or `ignored` (a refund notice or a
-test ping: answer 200, do nothing). Every failure is a `PaymentError` with a `code` from
-`PAYMENT_ERROR_CODES`; add them to your error codes. `retriable` is true only when no answer came.
-A refund that ends in `REFUND_OUTCOME_UNKNOWN` may have been made: HyperPay has no idempotency
-key, so check its dashboard before sending it again. A token HyperPay refuses is
-`PAYMENT_NOT_CONFIGURED`, never a declined payment.
+## Errors
 
-On the test server the rules are HyperPay's: `testMode=EXTERNAL`, a 3-D Secure 2 flag, and whole
-riyals (its simulator declines a fraction), so the amounts it reports are not checked.
+Every failure is a `PaymentError` with a `code` from `PAYMENT_ERROR_CODES`; add them to your error
+codes. A refused key is `PAYMENT_NOT_CONFIGURED`, never a declined payment. `retriable` is true when
+the same call may be made again: no answer came, or the gateway treats a repeated refund as the
+same one (Tap, Tabby, Tamara, with the same `refundReference`). Elsewhere a refund with no answer
+is `REFUND_OUTCOME_UNKNOWN`: it may have been made, so check the gateway's dashboard before sending
+it again.
 
-`PaymentProvider` is the port: build the provider per request from your settings, so a key
-changed there takes effect at once. `toDecimalAmount` / `fromDecimalAmount` convert minor units in
-each currency's scale (SAR 2 digits, KWD 3) on the digits, never through a float.
+`toDecimalAmount` / `fromDecimalAmount` convert minor units in each currency's scale (SAR 2 digits,
+KWD 3) on the digits, never through a float.
 
 ---
 

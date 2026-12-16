@@ -1,7 +1,7 @@
 {
   "name": "@rawasi/payments",
   "version": "0.17.0",
-  "description": "Payment gateways behind one port: checkout, asking what became of a payment, refunds and verified webhooks, in halalas. HyperPay (mada, Visa, Mastercard) with its card form drawn on your own page.",
+  "description": "Saudi payment gateways behind one port, in halalas: a payment page, asking what became of a payment, refunds and verified webhooks. HyperPay, Moyasar, Tap, PayTabs, Geidea, Amazon Payment Services (PayFort), Tabby and Tamara.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -48,5 +48,6 @@
     "tsup": "^9.0.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
-  }
+  },
+  "keywords": []
 }

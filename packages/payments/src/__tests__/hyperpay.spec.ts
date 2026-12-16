@@ -335,9 +335,11 @@ describe('a HyperPay webhook', () => {
   };
   const receiver = (webhookKey?: string) => hyperpay({ webhookKey }).driver;
 
-  it('opens only with your key, and names the checkout it is about', () => {
+  it('opens only with your key, and names the checkout it is about', async () => {
     const sealed = seal(payment);
-    expect(receiver(key.toString('hex')).verifyWebhook(sealed.raw, sealed.headers)).toMatchObject({
+    expect(
+      await receiver(key.toString('hex')).verifyWebhook(sealed.raw, sealed.headers),
+    ).toMatchObject({
       eventId: 'pay-9:000.000.000',
       paymentId: 'CO1',
       outcome: 'succeeded',
@@ -347,52 +349,58 @@ describe('a HyperPay webhook', () => {
     });
     const wrapped = seal(payment, { wrap: true });
     expect(
-      receiver(key.toString('hex')).verifyWebhook(wrapped.raw.toString(), wrapped.headers),
+      await receiver(key.toString('hex')).verifyWebhook(wrapped.raw.toString(), wrapped.headers),
     ).not.toBeNull();
   });
 
-  it('reads headers in any case, as Node or a proxy may give them', () => {
+  it('reads headers in any case, as Node or a proxy may give them', async () => {
     const sealed = seal(payment);
     const headers = {
       'X-Initialization-Vector': [sealed.headers['x-initialization-vector']],
       'X-Authentication-Tag': sealed.headers['x-authentication-tag'],
     };
-    expect(receiver(key.toString('hex')).verifyWebhook(sealed.raw, headers)?.outcome).toBe(
+    expect((await receiver(key.toString('hex')).verifyWebhook(sealed.raw, headers))?.outcome).toBe(
       'succeeded',
     );
   });
 
-  it('believes nothing without the key, under another key, tampered, or with a cut tag', () => {
+  it('believes nothing without the key, under another key, tampered, or with a cut tag', async () => {
     const sealed = seal(payment);
-    expect(receiver().verifyWebhook(sealed.raw, sealed.headers)).toBeNull();
+    expect(await receiver().verifyWebhook(sealed.raw, sealed.headers)).toBeNull();
     expect(
-      receiver(randomBytes(32).toString('hex')).verifyWebhook(sealed.raw, sealed.headers),
+      await receiver(randomBytes(32).toString('hex')).verifyWebhook(sealed.raw, sealed.headers),
     ).toBeNull();
     const tampered = Buffer.from(
       sealed.raw.toString().replace(/^./, (c) => (c === '0' ? '1' : '0')),
     );
-    expect(receiver(key.toString('hex')).verifyWebhook(tampered, sealed.headers)).toBeNull();
+    expect(await receiver(key.toString('hex')).verifyWebhook(tampered, sealed.headers)).toBeNull();
     const short = seal(payment, { tagBytes: 4 });
-    expect(receiver(key.toString('hex')).verifyWebhook(short.raw, short.headers)).toBeNull();
-    expect(receiver(key.toString('hex')).verifyWebhook(sealed.raw, {})).toBeNull();
-    expect(receiver(key.toString('hex')).verifyWebhook('not hex', sealed.headers)).toBeNull();
+    expect(await receiver(key.toString('hex')).verifyWebhook(short.raw, short.headers)).toBeNull();
+    expect(await receiver(key.toString('hex')).verifyWebhook(sealed.raw, {})).toBeNull();
+    expect(await receiver(key.toString('hex')).verifyWebhook('not hex', sealed.headers)).toBeNull();
   });
 
-  it('believes nothing that opens to something other than an event', () => {
+  it('believes nothing that opens to something other than an event', async () => {
     const sealed = seal(['not', 'an', 'event']);
-    expect(receiver(key.toString('hex')).verifyWebhook(sealed.raw, sealed.headers)).toBeNull();
+    expect(
+      await receiver(key.toString('hex')).verifyWebhook(sealed.raw, sealed.headers),
+    ).toBeNull();
   });
 
-  it('acknowledges a refund or a test ping without acting on it', () => {
+  it('acknowledges a refund or a test ping without acting on it', async () => {
     const sealed = seal({ type: 'PAYMENT', payload: { ...payment.payload, paymentType: 'RF' } });
-    expect(receiver(key.toString('hex')).verifyWebhook(sealed.raw, sealed.headers)).toMatchObject({
+    expect(
+      await receiver(key.toString('hex')).verifyWebhook(sealed.raw, sealed.headers),
+    ).toMatchObject({
       eventId: 'PAYMENT:pay-9',
       outcome: 'ignored',
     });
     const ping = seal({ type: 'TEST' });
-    expect(receiver(key.toString('hex')).verifyWebhook(ping.raw, ping.headers)).toMatchObject({
-      eventId: 'TEST:',
-      outcome: 'ignored',
-    });
+    expect(await receiver(key.toString('hex')).verifyWebhook(ping.raw, ping.headers)).toMatchObject(
+      {
+        eventId: 'TEST:',
+        outcome: 'ignored',
+      },
+    );
   });
 });

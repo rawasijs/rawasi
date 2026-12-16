@@ -32,9 +32,10 @@ pnpm add @rawasi/shared
 
 ## Business
 
-- [`@rawasi/payments`](https://github.com/rawasijs/rawasi/tree/main/packages/payments): payment
-  gateways behind one port: HyperPay (mada, Visa, Mastercard) checkout, status, refunds and
-  encrypted webhooks.
+- [`@rawasi/payments`](https://github.com/rawasijs/rawasi/tree/main/packages/payments): Saudi
+  payment gateways behind one port: HyperPay, Moyasar, Tap, PayTabs, Geidea, APS (PayFort), Tabby
+  and Tamara. Payment pages, status, refunds, and webhooks verified before anything is believed.
+  [The guide](../../guides/payments/).
 - [`@rawasi/accounting`](https://github.com/rawasijs/rawasi/tree/main/packages/accounting): VAT per
   line, coupons, payments, aging and double entry.
 - [`@rawasi/invoicing`](https://github.com/rawasijs/rawasi/tree/main/packages/invoicing): Saudi tax

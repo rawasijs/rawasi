@@ -30,6 +30,7 @@ export default defineConfig({
             { slug: 'guides/generators' },
             { slug: 'guides/contract' },
             { slug: 'guides/zatca' },
+            { slug: 'guides/payments' },
           ],
         },
         {

@@ -1,5 +1,6 @@
 import { createDecipheriv } from 'node:crypto';
 import { DEFAULT_CURRENCY } from '@rawasi/shared';
+import { callProvider, header, isRecord, refusal } from './http';
 import { fromDecimalAmount, majorUnit, toDecimalAmount } from './money';
 import {
   PAYMENT_ERROR_CODES,
@@ -35,9 +36,6 @@ export type HyperPayMethod = keyof typeof HYPERPAY_METHODS;
 
 /** HyperPay answers two status questions a minute about one checkout: ask no more often. */
 export const HYPERPAY_LOOKUP_SPACING_MS = 30_000;
-
-/** How long a call to a provider may take before it counts as no answer. */
-export const PAYMENT_TIMEOUT_MS = 15_000;
 
 export interface HyperPayConfig {
   /** The access token from HyperPay's dashboard. */
@@ -202,7 +200,11 @@ export class HyperPay implements PaymentProvider {
    * the 16-byte tag in headers, the body in hex (or as `encryptedBody`). A body that does not open
    * with your key and its whole tag was not sent by HyperPay.
    */
-  verifyWebhook(rawBody: Buffer | string, headers: WebhookHeaders): PaymentEvent | null {
+  verifyWebhook(rawBody: Buffer | string, headers: WebhookHeaders): Promise<PaymentEvent | null> {
+    return Promise.resolve(this.openWebhook(rawBody, headers));
+  }
+
+  private openWebhook(rawBody: Buffer | string, headers: WebhookHeaders): PaymentEvent | null {
     const key = this.config.webhookKey?.trim() ?? '';
     const iv = header(headers, 'x-initialization-vector');
     const tag = header(headers, 'x-authentication-tag');
@@ -305,46 +307,24 @@ export class HyperPay implements PaymentProvider {
     return toDecimalAmount(Math.max(1, Math.floor(minor / unit)) * unit, currency);
   }
 
-  /**
-   * A POST with a form, or a GET. No answer (network, time, 5xx) throws `noAnswer`; a busy server
-   * (429) or refused credentials (401, 403) throw what they mean whatever was asked.
-   */
+  /** A POST with a form, or a GET, read as OPPWA's body. */
   private async call(
     path: string,
     form?: URLSearchParams,
     noAnswer: PaymentErrorCode = PAYMENT_ERROR_CODES.PAYMENT_PROVIDER_UNREACHABLE,
   ): Promise<{ status: number; ok: boolean; body: OppwaBody }> {
-    let res: Response;
-    try {
-      res = await (this.config.fetch ?? fetch)(`${this.host}${path}`, {
-        method: form ? 'POST' : 'GET',
-        headers: {
-          accept: 'application/json',
-          authorization: `Bearer ${this.config.accessToken}`,
-          ...(form ? { 'content-type': 'application/x-www-form-urlencoded' } : {}),
-        },
-        body: form?.toString(),
-        signal: AbortSignal.timeout(this.config.timeoutMs ?? PAYMENT_TIMEOUT_MS),
-      });
-    } catch (e) {
-      const name = e instanceof Error ? e.name : '';
-      throw new PaymentError(
-        noAnswer,
-        this.provider,
-        name === 'TimeoutError' || name === 'AbortError' ? 'no answer in time' : 'unreachable',
-      );
-    }
-    const parsed: unknown = await res.json().catch(() => null);
-    const body = (isRecord(parsed) ? parsed : {}) as OppwaBody;
-    // Our own credentials refused: never read as what became of a payment.
-    if (res.status === 401 || res.status === 403) {
-      throw this.refused('PAYMENT_NOT_CONFIGURED', 'refused the access token', res.status, body);
-    }
-    // Busy: nothing was done, so it is safe to ask again whatever was asked.
-    if (res.status === 429)
-      throw this.refused('PAYMENT_PROVIDER_UNREACHABLE', 'is busy', 429, body);
-    if (res.status >= 500) throw this.refused(noAnswer, 'failed', res.status, body);
-    return { status: res.status, ok: res.ok, body };
+    const answer = await callProvider(this.provider, this.config, `${this.host}${path}`, {
+      headers: { authorization: `Bearer ${this.config.accessToken}` },
+      form,
+      noAnswer,
+      credentials: 'the access token',
+      said: oppwaSaid,
+    });
+    return {
+      status: answer.status,
+      ok: answer.ok,
+      body: isRecord(answer.body) ? answer.body : {},
+    };
   }
 
   private refused(
@@ -353,22 +333,12 @@ export class HyperPay implements PaymentProvider {
     status: number,
     body: OppwaBody,
   ): PaymentError {
-    const said = [body.result?.code, body.result?.description].filter(Boolean).join(' ');
-    return new PaymentError(
-      code,
-      this.provider,
-      `${what} (HTTP ${status}${said ? `, ${said}` : ''})`,
-    );
+    return refusal(this.provider, code, what, status, body, oppwaSaid);
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function header(headers: WebhookHeaders, name: string): string | undefined {
-  for (const [key, value] of Object.entries(headers)) {
-    if (key.toLowerCase() === name) return Array.isArray(value) ? value[0] : value;
-  }
-  return undefined;
+/** OPPWA's result code and description, for a message. */
+function oppwaSaid(body: unknown): string {
+  const result = isRecord(body) && isRecord(body.result) ? body.result : {};
+  return [result.code, result.description].filter((part) => typeof part === 'string').join(' ');
 }

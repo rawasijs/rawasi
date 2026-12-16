@@ -33,8 +33,8 @@ pnpm add @rawasi/shared
 ## الأعمال
 
 - [`@rawasi/payments`](https://github.com/rawasijs/rawasi/tree/main/packages/payments): بوابات الدفع
-  من واجهة واحدة: HyperPay (مدى وVisa وMastercard) للدفع، وحالة الدفعة، والاسترداد، والـ webhooks
-  المشفّرة.
+  السعودية من واجهة واحدة: HyperPay وميسّر وTap وPayTabs وجيديا وAPS (PayFort) وتابي وتمارا. صفحة
+  الدفع، وحالة الدفعة، والاسترداد، وإشعارات لا تُصدَّق قبل التحقق منها. [الدليل](../../guides/payments/).
 - [`@rawasi/accounting`](https://github.com/rawasijs/rawasi/tree/main/packages/accounting): الضريبة
   لكل بند، والكوبونات، والدفعات، وأعمار الديون، والقيد المزدوج.
 - [`@rawasi/invoicing`](https://github.com/rawasijs/rawasi/tree/main/packages/invoicing): الفواتير

@@ -69,8 +69,9 @@ Install only what a project needs. Every package is released with the same versi
 
 **Business**
 
-- [`@rawasi/payments`](packages/payments): payment gateways behind one port: HyperPay (mada,
-  Visa, Mastercard) checkout, status, refunds and encrypted webhooks.
+- [`@rawasi/payments`](packages/payments): Saudi payment gateways behind one port: HyperPay,
+  Moyasar, Tap, PayTabs, Geidea, APS (PayFort), Tabby and Tamara; payment pages, status, refunds
+  and verified webhooks.
 - [`@rawasi/accounting`](packages/accounting): VAT per line, coupons, payments, aging, double
   entry.
 - [`@rawasi/invoicing`](packages/invoicing): Saudi tax invoices: numbering, totals, ZATCA QR,

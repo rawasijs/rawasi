@@ -1684,6 +1684,635 @@
           ]
         }
       }
+    },
+    "/api/v1/subscriptions/plans": {
+      "get": {
+        "operationId": "Subscriptions_plans",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SubscriptionPlanDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "The plans on sale, with their prices, features and limits",
+        "tags": [
+          "subscriptions"
+        ]
+      }
+    },
+    "/api/v1/subscriptions/mine": {
+      "get": {
+        "operationId": "Subscriptions_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionSummaryDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "My subscription, its plan, the invoice to pay, and my access",
+        "tags": [
+          "subscriptions"
+        ],
+        "x-permissions": {
+          "all": [
+            "subscriptions:view"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "Subscriptions_subscribe",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionPlanChoiceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionResultDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Subscribe: a trial, or the first invoice to pay",
+        "tags": [
+          "subscriptions"
+        ],
+        "x-permissions": {
+          "all": [
+            "subscriptions:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/subscriptions/mine/change": {
+      "post": {
+        "operationId": "Subscriptions_change",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionPlanChoiceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionResultDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Change plan, interval or quantity (dearer now, cheaper at the period’s end)",
+        "tags": [
+          "subscriptions"
+        ],
+        "x-permissions": {
+          "all": [
+            "subscriptions:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/subscriptions/mine/cancel": {
+      "post": {
+        "operationId": "Subscriptions_cancel",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelSubscriptionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Cancel at the period’s end, or at once",
+        "tags": [
+          "subscriptions"
+        ],
+        "x-permissions": {
+          "all": [
+            "subscriptions:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/subscriptions/mine/resume": {
+      "post": {
+        "operationId": "Subscriptions_resume",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Take back a cancellation at the period’s end",
+        "tags": [
+          "subscriptions"
+        ],
+        "x-permissions": {
+          "all": [
+            "subscriptions:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/subscriptions/mine/card": {
+      "delete": {
+        "operationId": "Subscriptions_removeCard",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Forget my kept card: renewals then wait for a payment by link",
+        "tags": [
+          "subscriptions"
+        ],
+        "x-permissions": {
+          "all": [
+            "subscriptions:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/subscriptions/mine/invoices": {
+      "get": {
+        "operationId": "Subscriptions_invoices",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SubscriptionInvoiceDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "My invoices, newest first",
+        "tags": [
+          "subscriptions"
+        ],
+        "x-permissions": {
+          "all": [
+            "subscriptions:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/subscriptions/mine/invoices/{id}/checkout": {
+      "post": {
+        "operationId": "Subscriptions_checkout",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionCheckoutBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionCheckoutDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Pay an invoice on the gateway’s page (the card is kept for renewals)",
+        "tags": [
+          "subscriptions"
+        ],
+        "x-permissions": {
+          "all": [
+            "subscriptions:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/subscriptions/mine/invoices/{id}/confirm": {
+      "post": {
+        "operationId": "Subscriptions_confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionInvoiceDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Back from the gateway: ask it what became of the payment",
+        "tags": [
+          "subscriptions"
+        ],
+        "x-permissions": {
+          "all": [
+            "subscriptions:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/subscriptions/webhook": {
+      "post": {
+        "operationId": "Subscriptions_webhook",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "The payment gateway’s webhook (needs the app created with rawBody)",
+        "tags": [
+          "subscriptions"
+        ]
+      }
+    },
+    "/api/v1/subscriptions": {
+      "get": {
+        "operationId": "Subscriptions_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "incomplete",
+                "trialing",
+                "active",
+                "past_due",
+                "canceled"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SubscriptionDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Every subscription, newest first",
+        "tags": [
+          "subscriptions"
+        ],
+        "x-permissions": {
+          "all": [
+            "subscriptions:manage"
+          ]
+        }
+      }
+    },
+    "/api/v1/subscriptions/invoices/{id}/resolve": {
+      "post": {
+        "operationId": "Subscriptions_resolve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveSubscriptionInvoiceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionInvoiceDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Resolve an invoice set aside after a charge got no answer",
+        "tags": [
+          "subscriptions"
+        ],
+        "x-permissions": {
+          "all": [
+            "subscriptions:manage"
+          ]
+        }
+      }
     }
   },
   "info": {
@@ -2523,6 +3152,580 @@
             "description": "The role new people get (only one role has it)"
           }
         }
+      },
+      "SubscriptionPlanNameDto": {
+        "type": "object",
+        "properties": {
+          "ar": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "ar"
+        ]
+      },
+      "SubscriptionPlanPriceDto": {
+        "type": "object",
+        "properties": {
+          "interval": {
+            "type": "string",
+            "enum": [
+              "month",
+              "year"
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "description": "Halalas for one unit and one period, VAT included"
+          }
+        },
+        "required": [
+          "interval",
+          "amount"
+        ]
+      },
+      "SubscriptionPlanDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/SubscriptionPlanNameDto"
+          },
+          "prices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionPlanPriceDto"
+            }
+          },
+          "trialDays": {
+            "type": "number"
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "limits": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "prices",
+          "trialDays",
+          "features",
+          "limits"
+        ]
+      },
+      "SubscriptionPlanChoiceDto": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "string"
+          },
+          "interval": {
+            "type": "string",
+            "enum": [
+              "month",
+              "year"
+            ]
+          },
+          "quantity": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "plan",
+          "interval",
+          "quantity"
+        ]
+      },
+      "SubscriptionDiscountDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "fixed"
+            ]
+          },
+          "value": {
+            "type": "number",
+            "description": "Basis points for percent, halalas for fixed"
+          },
+          "periodsLeft": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "type",
+          "value",
+          "periodsLeft"
+        ]
+      },
+      "SubscriptionCardDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string"
+          },
+          "brand": {
+            "type": "string"
+          },
+          "last4": {
+            "type": "string"
+          },
+          "expiryMonth": {
+            "type": "number"
+          },
+          "expiryYear": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "provider"
+        ]
+      },
+      "SubscriptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subscriberId": {
+            "type": "string"
+          },
+          "plan": {
+            "type": "string"
+          },
+          "interval": {
+            "type": "string",
+            "enum": [
+              "month",
+              "year"
+            ]
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "incomplete",
+              "trialing",
+              "active",
+              "past_due",
+              "canceled"
+            ]
+          },
+          "anchor": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-31"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-31"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-31",
+            "description": "The renewal date, not included in the period"
+          },
+          "trialEnd": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-31",
+            "nullable": true
+          },
+          "cancelAtPeriodEnd": {
+            "type": "boolean"
+          },
+          "endedOn": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-31",
+            "nullable": true
+          },
+          "failedAttempts": {
+            "type": "number"
+          },
+          "retryOn": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-31",
+            "nullable": true
+          },
+          "pendingChange": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionPlanChoiceDto"
+              }
+            ]
+          },
+          "discount": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionDiscountDto"
+              }
+            ]
+          },
+          "card": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionCardDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "subscriberId",
+          "plan",
+          "interval",
+          "quantity",
+          "status",
+          "anchor",
+          "periodStart",
+          "periodEnd",
+          "trialEnd",
+          "cancelAtPeriodEnd",
+          "endedOn",
+          "failedAttempts",
+          "retryOn",
+          "pendingChange",
+          "discount",
+          "card",
+          "createdAt"
+        ]
+      },
+      "SubscriptionInvoiceLineDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "plan",
+              "unused",
+              "remaining",
+              "discount"
+            ]
+          },
+          "plan": {
+            "type": "string"
+          },
+          "interval": {
+            "type": "string",
+            "enum": [
+              "month",
+              "year"
+            ]
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-31"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-31"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Halalas, VAT included; negative for credits"
+          }
+        },
+        "required": [
+          "kind",
+          "plan",
+          "interval",
+          "quantity",
+          "periodStart",
+          "periodEnd",
+          "amount"
+        ]
+      },
+      "SubscriptionInvoiceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subscriptionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "subscribe",
+              "renewal",
+              "change"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionInvoiceLineDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "vat": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "paid",
+              "void"
+            ]
+          },
+          "attempts": {
+            "type": "number"
+          },
+          "attention": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "subscriptionId",
+          "reason",
+          "lines",
+          "total",
+          "vat",
+          "status",
+          "attempts",
+          "attention",
+          "createdAt",
+          "paidAt"
+        ]
+      },
+      "SubscriptionSummaryDto": {
+        "type": "object",
+        "properties": {
+          "subscription": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionDto"
+              }
+            ]
+          },
+          "plan": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionPlanDto"
+              }
+            ]
+          },
+          "openInvoice": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionInvoiceDto"
+              }
+            ]
+          },
+          "access": {
+            "type": "boolean",
+            "description": "Whether the plan may be used today"
+          }
+        },
+        "required": [
+          "subscription",
+          "plan",
+          "openInvoice",
+          "access"
+        ]
+      },
+      "SubscriptionPlanChoiceBody": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "string",
+            "example": "pro"
+          },
+          "interval": {
+            "type": "string",
+            "enum": [
+              "month",
+              "year"
+            ]
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10000,
+            "default": 1
+          }
+        },
+        "required": [
+          "plan",
+          "interval"
+        ]
+      },
+      "SubscriptionResultDto": {
+        "type": "object",
+        "properties": {
+          "subscription": {
+            "$ref": "#/components/schemas/SubscriptionDto"
+          },
+          "invoice": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionInvoiceDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "subscription",
+          "invoice"
+        ]
+      },
+      "CancelSubscriptionBody": {
+        "type": "object",
+        "properties": {
+          "immediately": {
+            "type": "boolean",
+            "description": "Now, instead of at the period’s end"
+          }
+        }
+      },
+      "SubscriptionCheckoutBody": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "description": "The gateway’s own method: `mada`, `creditcard`"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          }
+        }
+      },
+      "SubscriptionCheckoutFormDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "action",
+          "fields"
+        ]
+      },
+      "SubscriptionCheckoutWidgetDto": {
+        "type": "object",
+        "properties": {
+          "scriptUrl": {
+            "type": "string"
+          },
+          "integrity": {
+            "type": "string",
+            "nullable": true
+          },
+          "brands": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "scriptUrl",
+          "integrity",
+          "brands"
+        ]
+      },
+      "SubscriptionCheckoutDto": {
+        "type": "object",
+        "properties": {
+          "redirectUrl": {
+            "type": "string"
+          },
+          "form": {
+            "$ref": "#/components/schemas/SubscriptionCheckoutFormDto"
+          },
+          "widget": {
+            "$ref": "#/components/schemas/SubscriptionCheckoutWidgetDto"
+          }
+        }
+      },
+      "ResolveSubscriptionInvoiceBody": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "paid",
+              "unpaid"
+            ],
+            "description": "What the gateway’s dashboard says"
+          }
+        },
+        "required": [
+          "outcome"
+        ]
       }
     }
   }

@@ -15,6 +15,7 @@ const LINKS: { to: string; key: NavKey; icon: IconName; permission?: string }[] 
   { to: '/', key: 'home', icon: 'dashboard' },
   { to: '/users', key: 'users', icon: 'users', permission: 'users:view' },
   { to: '/roles', key: 'roles', icon: 'roles', permission: 'roles:view' },
+  { to: '/subscription', key: 'subscription', icon: 'card', permission: 'subscriptions:view' },
   // rawasi:links — `pnpm rawasi make:page` adds each page's link above this line
 ];
 

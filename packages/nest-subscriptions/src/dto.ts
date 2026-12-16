@@ -33,7 +33,7 @@ const CIVIL = { type: String, format: 'date', example: '2027-01-31' } as const;
 
 // ── What comes in ──────────────────────────────────────────────────────────────────────────────
 
-export class PlanChoiceBody {
+export class SubscriptionPlanChoiceBody {
   @ApiProperty({ type: String, example: 'pro' })
   @IsString()
   @Matches(/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/)
@@ -59,7 +59,7 @@ export class CancelSubscriptionBody {
   immediately?: boolean;
 }
 
-export class CheckoutBody {
+export class SubscriptionCheckoutBody {
   @ApiPropertyOptional({
     type: String,
     description: 'The gateway’s own method: `mada`, `creditcard`',
@@ -75,7 +75,7 @@ export class CheckoutBody {
   locale?: 'ar' | 'en';
 }
 
-export class ResolveInvoiceBody {
+export class ResolveSubscriptionInvoiceBody {
   @ApiProperty({ enum: ['paid', 'unpaid'], description: 'What the gateway’s dashboard says' })
   @IsIn(['paid', 'unpaid'])
   outcome!: 'paid' | 'unpaid';
@@ -90,34 +90,34 @@ export class SubscriptionListQuery extends PaginationQueryDto {
 
 // ── What goes out ──────────────────────────────────────────────────────────────────────────────
 
-export class LocalizedNameDto {
+export class SubscriptionPlanNameDto {
   @ApiProperty({ type: String }) ar!: string;
   @ApiPropertyOptional({ type: String, nullable: true }) en?: string | null;
 }
 
-export class PlanPriceDto {
+export class SubscriptionPlanPriceDto {
   @ApiProperty({ enum: INTERVALS }) interval!: Interval;
   @ApiProperty({ type: Number, description: 'Halalas for one unit and one period, VAT included' })
   amount!: number;
 }
 
-export class PlanDto {
+export class SubscriptionPlanDto {
   @ApiProperty({ type: String }) key!: string;
-  @ApiProperty({ type: LocalizedNameDto }) name!: LocalizedNameDto;
-  @ApiProperty({ type: [PlanPriceDto] }) prices!: PlanPriceDto[];
+  @ApiProperty({ type: SubscriptionPlanNameDto }) name!: SubscriptionPlanNameDto;
+  @ApiProperty({ type: [SubscriptionPlanPriceDto] }) prices!: SubscriptionPlanPriceDto[];
   @ApiProperty({ type: Number }) trialDays!: number;
   @ApiProperty({ type: [String] }) features!: string[];
   @ApiProperty({ type: 'object', additionalProperties: { type: 'number' } })
   limits!: Record<string, number>;
 }
 
-export class PlanChoiceDto {
+export class SubscriptionPlanChoiceDto {
   @ApiProperty({ type: String }) plan!: string;
   @ApiProperty({ enum: INTERVALS }) interval!: Interval;
   @ApiProperty({ type: Number }) quantity!: number;
 }
 
-export class DiscountDto {
+export class SubscriptionDiscountDto {
   @ApiProperty({ enum: ['percent', 'fixed'] }) type!: 'percent' | 'fixed';
   @ApiProperty({ type: Number, description: 'Basis points for percent, halalas for fixed' })
   value!: number;
@@ -125,7 +125,7 @@ export class DiscountDto {
 }
 
 /** A kept card, as the payer may see it: never the gateway's ids. */
-export class CardDto {
+export class SubscriptionCardDto {
   @ApiProperty({ type: String }) provider!: string;
   @ApiPropertyOptional({ type: String }) brand?: string;
   @ApiPropertyOptional({ type: String }) last4?: string;
@@ -149,13 +149,15 @@ export class SubscriptionDto {
   @ApiProperty({ ...CIVIL, nullable: true }) endedOn!: string | null;
   @ApiProperty({ type: Number }) failedAttempts!: number;
   @ApiProperty({ ...CIVIL, nullable: true }) retryOn!: string | null;
-  @ApiProperty({ type: PlanChoiceDto, nullable: true }) pendingChange!: PlanChoiceDto | null;
-  @ApiProperty({ type: DiscountDto, nullable: true }) discount!: DiscountDto | null;
-  @ApiProperty({ type: CardDto, nullable: true }) card!: CardDto | null;
+  @ApiProperty({ type: SubscriptionPlanChoiceDto, nullable: true })
+  pendingChange!: SubscriptionPlanChoiceDto | null;
+  @ApiProperty({ type: SubscriptionDiscountDto, nullable: true })
+  discount!: SubscriptionDiscountDto | null;
+  @ApiProperty({ type: SubscriptionCardDto, nullable: true }) card!: SubscriptionCardDto | null;
   @ApiProperty(ISO) createdAt!: string;
 }
 
-export class InvoiceLineDto {
+export class SubscriptionInvoiceLineDto {
   @ApiProperty({ enum: ['plan', 'unused', 'remaining', 'discount'] })
   kind!: 'plan' | 'unused' | 'remaining' | 'discount';
   @ApiProperty({ type: String }) plan!: string;
@@ -167,12 +169,12 @@ export class InvoiceLineDto {
   amount!: number;
 }
 
-export class InvoiceDto {
+export class SubscriptionInvoiceDto {
   @ApiProperty({ type: String, format: 'uuid' }) id!: string;
   @ApiProperty({ type: String, format: 'uuid' }) subscriptionId!: string;
   @ApiProperty({ enum: ['subscribe', 'renewal', 'change'] })
   reason!: 'subscribe' | 'renewal' | 'change';
-  @ApiProperty({ type: [InvoiceLineDto] }) lines!: InvoiceLineDto[];
+  @ApiProperty({ type: [SubscriptionInvoiceLineDto] }) lines!: SubscriptionInvoiceLineDto[];
   @ApiProperty({ type: Number }) total!: number;
   @ApiProperty({ type: Number }) vat!: number;
   @ApiProperty({ enum: ['open', 'paid', 'void'] }) status!: 'open' | 'paid' | 'void';
@@ -184,39 +186,42 @@ export class InvoiceDto {
 
 export class SubscriptionSummaryDto {
   @ApiProperty({ type: SubscriptionDto, nullable: true }) subscription!: SubscriptionDto | null;
-  @ApiProperty({ type: PlanDto, nullable: true }) plan!: PlanDto | null;
-  @ApiProperty({ type: InvoiceDto, nullable: true }) openInvoice!: InvoiceDto | null;
+  @ApiProperty({ type: SubscriptionPlanDto, nullable: true }) plan!: SubscriptionPlanDto | null;
+  @ApiProperty({ type: SubscriptionInvoiceDto, nullable: true })
+  openInvoice!: SubscriptionInvoiceDto | null;
   @ApiProperty({ type: Boolean, description: 'Whether the plan may be used today' })
   access!: boolean;
 }
 
 export class SubscriptionResultDto {
   @ApiProperty({ type: SubscriptionDto }) subscription!: SubscriptionDto;
-  @ApiProperty({ type: InvoiceDto, nullable: true }) invoice!: InvoiceDto | null;
+  @ApiProperty({ type: SubscriptionInvoiceDto, nullable: true })
+  invoice!: SubscriptionInvoiceDto | null;
 }
 
-export class CheckoutFormDto {
+export class SubscriptionCheckoutFormDto {
   @ApiProperty({ type: String }) action!: string;
   @ApiProperty({ type: 'object', additionalProperties: { type: 'string' } })
   fields!: Record<string, string>;
 }
 
-export class CheckoutWidgetDto {
+export class SubscriptionCheckoutWidgetDto {
   @ApiProperty({ type: String }) scriptUrl!: string;
   @ApiProperty({ type: String, nullable: true }) integrity!: string | null;
   @ApiProperty({ type: String }) brands!: string;
 }
 
 /** Where to send the payer: the gateway's page, a form to post, or its card form for your page. */
-export class CheckoutDto {
+export class SubscriptionCheckoutDto {
   @ApiPropertyOptional({ type: String }) redirectUrl?: string;
-  @ApiPropertyOptional({ type: CheckoutFormDto }) form?: CheckoutFormDto;
-  @ApiPropertyOptional({ type: CheckoutWidgetDto }) widget?: CheckoutWidgetDto;
+  @ApiPropertyOptional({ type: SubscriptionCheckoutFormDto }) form?: SubscriptionCheckoutFormDto;
+  @ApiPropertyOptional({ type: SubscriptionCheckoutWidgetDto })
+  widget?: SubscriptionCheckoutWidgetDto;
 }
 
 // ── From what is kept to what is sent ──────────────────────────────────────────────────────────
 
-export function planDto(plan: Plan): PlanDto {
+export function planDto(plan: Plan): SubscriptionPlanDto {
   return {
     key: plan.key,
     name: { ar: plan.name.ar, en: plan.name.en ?? null },
@@ -259,7 +264,7 @@ export function subscriptionDto(s: StoredSubscription): SubscriptionDto {
   };
 }
 
-export function invoiceDto(i: StoredInvoice): InvoiceDto {
+export function invoiceDto(i: StoredInvoice): SubscriptionInvoiceDto {
   return {
     id: i.id,
     subscriptionId: i.subscriptionId,
@@ -275,7 +280,7 @@ export function invoiceDto(i: StoredInvoice): InvoiceDto {
   };
 }
 
-export function checkoutDto(session: PaymentSession): CheckoutDto {
+export function checkoutDto(session: PaymentSession): SubscriptionCheckoutDto {
   return {
     ...(session.redirectUrl ? { redirectUrl: session.redirectUrl } : {}),
     ...(session.form ? { form: session.form } : {}),

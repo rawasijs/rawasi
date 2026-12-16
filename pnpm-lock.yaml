@@ -1066,15 +1066,24 @@ importers:
       '@rawasi/nest-jobs':
         specifier: workspace:^
         version: link:../../../../packages/nest-jobs
+      '@rawasi/nest-subscriptions':
+        specifier: workspace:^
+        version: link:../../../../packages/nest-subscriptions
       '@rawasi/notify':
         specifier: workspace:^
         version: link:../../../../packages/notify
+      '@rawasi/payments':
+        specifier: workspace:^
+        version: link:../../../../packages/payments
       '@rawasi/server':
         specifier: workspace:^
         version: link:../../../../packages/server
       '@rawasi/shared':
         specifier: workspace:^
         version: link:../../../../packages/shared
+      '@rawasi/subscriptions':
+        specifier: workspace:^
+        version: link:../../../../packages/subscriptions
       bullmq:
         specifier: ^5.81.6
         version: 5.81.6
@@ -13578,7 +13587,9 @@ snapshots:
       metro-config: 0.88.2
     transitivePeerDependencies:
       - '@babel/core'
+      - bufferutil
       - supports-color
+      - utf-8-validate
 
   '@react-native/normalize-colors@0.74.89': {}
 

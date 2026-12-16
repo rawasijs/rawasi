@@ -19,15 +19,15 @@ import { BASE_ERROR_CODES, paginated } from '@rawasi/shared';
 import type { RouteAuth } from './auth';
 import {
   CancelSubscriptionBody,
-  CheckoutBody,
-  CheckoutDto,
+  SubscriptionCheckoutBody,
+  SubscriptionCheckoutDto,
   checkoutDto,
-  InvoiceDto,
+  SubscriptionInvoiceDto,
   invoiceDto,
-  PlanChoiceBody,
-  PlanDto,
+  SubscriptionPlanChoiceBody,
+  SubscriptionPlanDto,
   planDto,
-  ResolveInvoiceBody,
+  ResolveSubscriptionInvoiceBody,
   SubscriptionDto,
   subscriptionDto,
   SubscriptionListQuery,
@@ -77,8 +77,8 @@ export function createSubscriptionsController(
     @Get('plans')
     @auth.public()
     @ApiOperation({ summary: 'The plans on sale, with their prices, features and limits' })
-    @ApiOkResponse({ type: [PlanDto] })
-    plans(): PlanDto[] {
+    @ApiOkResponse({ type: [SubscriptionPlanDto] })
+    plans(): SubscriptionPlanDto[] {
       return this.subscriptions.plans().map(planDto);
     }
 
@@ -96,7 +96,7 @@ export function createSubscriptionsController(
     @auth.require(permissions.update)
     @ApiOperation({ summary: 'Subscribe: a trial, or the first invoice to pay' })
     @ApiOkResponse({ type: SubscriptionResultDto })
-    async subscribe(@Req() req: UserRequest, @Body() body: PlanChoiceBody) {
+    async subscribe(@Req() req: UserRequest, @Body() body: SubscriptionPlanChoiceBody) {
       const subscriberId = await this.subscriptions.subscriberOf(req.user);
       return result(await this.subscriptions.subscribe(subscriberId, body));
     }
@@ -108,7 +108,7 @@ export function createSubscriptionsController(
       summary: 'Change plan, interval or quantity (dearer now, cheaper at the period’s end)',
     })
     @ApiOkResponse({ type: SubscriptionResultDto })
-    async change(@Req() req: UserRequest, @Body() body: PlanChoiceBody) {
+    async change(@Req() req: UserRequest, @Body() body: SubscriptionPlanChoiceBody) {
       const subscriberId = await this.subscriptions.subscriberOf(req.user);
       return result(await this.subscriptions.changePlan(subscriberId, body));
     }
@@ -149,7 +149,7 @@ export function createSubscriptionsController(
     @Get('mine/invoices')
     @auth.require(permissions.view)
     @ApiOperation({ summary: 'My invoices, newest first' })
-    @ApiPaginatedResponse(InvoiceDto)
+    @ApiPaginatedResponse(SubscriptionInvoiceDto)
     async invoices(@Req() req: UserRequest, @Query() q: PaginationQueryDto) {
       const subscriberId = await this.subscriptions.subscriberOf(req.user);
       const { data, total } = await this.subscriptions.invoices(subscriberId, q);
@@ -162,11 +162,11 @@ export function createSubscriptionsController(
     @ApiOperation({
       summary: 'Pay an invoice on the gateway’s page (the card is kept for renewals)',
     })
-    @ApiOkResponse({ type: CheckoutDto })
+    @ApiOkResponse({ type: SubscriptionCheckoutDto })
     async checkout(
       @Req() req: UserRequest,
       @Param('id', ParseUUIDPipe) id: string,
-      @Body() body: CheckoutBody,
+      @Body() body: SubscriptionCheckoutBody,
     ) {
       const subscriberId = await this.subscriptions.subscriberOf(req.user);
       return checkoutDto(await this.subscriptions.checkout(subscriberId, id, body));
@@ -176,7 +176,7 @@ export function createSubscriptionsController(
     @auth.require(permissions.update)
     @HttpCode(HttpStatus.OK)
     @ApiOperation({ summary: 'Back from the gateway: ask it what became of the payment' })
-    @ApiOkResponse({ type: InvoiceDto })
+    @ApiOkResponse({ type: SubscriptionInvoiceDto })
     async confirm(@Req() req: UserRequest, @Param('id', ParseUUIDPipe) id: string) {
       const subscriberId = await this.subscriptions.subscriberOf(req.user);
       return invoiceDto(await this.subscriptions.confirm(subscriberId, id));
@@ -210,8 +210,11 @@ export function createSubscriptionsController(
     @auth.require(permissions.manage)
     @HttpCode(HttpStatus.OK)
     @ApiOperation({ summary: 'Resolve an invoice set aside after a charge got no answer' })
-    @ApiOkResponse({ type: InvoiceDto })
-    async resolve(@Param('id', ParseUUIDPipe) id: string, @Body() body: ResolveInvoiceBody) {
+    @ApiOkResponse({ type: SubscriptionInvoiceDto })
+    async resolve(
+      @Param('id', ParseUUIDPipe) id: string,
+      @Body() body: ResolveSubscriptionInvoiceBody,
+    ) {
       return invoiceDto(await this.subscriptions.resolveInvoice(id, body.outcome));
     }
   }

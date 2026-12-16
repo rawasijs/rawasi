@@ -70,6 +70,9 @@ function fromPaymentError(e: PaymentError): AppError {
   if (e.code === 'PAYMENT_DETAILS_MISSING') {
     return AppError.of(HttpStatus.BAD_REQUEST, e.code, e.message);
   }
+  if (e.code === 'PAYMENT_NOT_CONFIGURED') {
+    return AppError.of(HttpStatus.SERVICE_UNAVAILABLE, e.code, 'Payments are not set up yet');
+  }
   if (e.code === 'PAYMENT_DECLINED')
     return AppError.of(HttpStatus.PAYMENT_REQUIRED, e.code, e.message);
   return AppError.of(

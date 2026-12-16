@@ -34,6 +34,14 @@ adds the person. In the e2e tests, `sent(app)` gives what was emailed or texted 
 keep it in memory) and `tokenFor(app, prisma, email)` a session without the sign-in route and its
 rate limit.
 
+`billing` is plans and subscriptions (@rawasi/nest-subscriptions): the plans in
+`modules/billing/plans.ts`, the routes under `/subscriptions` (my subscription and its invoices,
+everyone's for `subscriptions:manage`), payment on the gateway's page (`PAYMENT_DRIVER`: tap,
+paytabs or moyasar; `PAYMENT_GATEWAY` in `payments/`, a stand-in in the e2e tests), the gateway's
+webhook (the app is created with `rawBody`), renewals charged to the kept card by the daily
+`run-renewals` job, and the `send-invoice-due` email. `@RequiresFeature('exports')` guards a route by
+what the plan opens. Who pays is the signed-in person; for an organization, `subscriberOf`.
+
 `users` and `roles` are the reference modules. **Start every new feature with the generator**,
 then add its business rules:
 

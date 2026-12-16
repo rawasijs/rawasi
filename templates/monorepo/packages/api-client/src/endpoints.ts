@@ -2,7 +2,10 @@ import type { HttpClient } from '@rawasi/http';
 import type {
   AcceptedInvitation,
   AcceptInvitation,
+  CancelSubscription,
   ChangePassword,
+  Checkout,
+  CheckoutRequest,
   CreateInvitation,
   CreateRole,
   CreateUser,
@@ -15,15 +18,21 @@ import type {
   LookupQuery,
   LookupRow,
   Me,
+  MySubscription,
   Page,
   PageQuery,
   PermissionGroup,
+  Plan,
+  PlanChoice,
   RecoveryCodes,
   ResetPassword,
   Role,
   RoleOption,
   SearchQuery,
   Session,
+  Subscription,
+  SubscriptionInvoice,
+  SubscriptionResult,
   TwoFactorSetup,
   UpdateRole,
   UpdateUser,
@@ -90,6 +99,26 @@ export function createApi(http: HttpClient) {
       create: (body: CreateRole) => http.post<Role>('roles', body),
       update: (id: string, body: UpdateRole) => http.patch<Role>(`roles/${id}`, body),
       remove: (id: string) => http.delete<void>(`roles/${id}`),
+    },
+    /** My subscription: the plans, subscribing and changing, its invoices and paying them. */
+    subscriptions: {
+      plans: () => http.get<Plan[]>('subscriptions/plans'),
+      mine: () => http.get<MySubscription>('subscriptions/mine'),
+      subscribe: (body: PlanChoice) => http.post<SubscriptionResult>('subscriptions/mine', body),
+      change: (body: PlanChoice) =>
+        http.post<SubscriptionResult>('subscriptions/mine/change', body),
+      cancel: (body: CancelSubscription = {}) =>
+        http.post<Subscription>('subscriptions/mine/cancel', body),
+      resume: () => http.post<Subscription>('subscriptions/mine/resume'),
+      forgetCard: () => http.delete<Subscription>('subscriptions/mine/card'),
+      invoices: (query: PageQuery = {}) =>
+        http.get<Page<SubscriptionInvoice>>('subscriptions/mine/invoices', { query }),
+      /** The gateway's page for an open invoice: send the payer to `redirectUrl`. */
+      checkout: (invoiceId: string, body: CheckoutRequest = {}) =>
+        http.post<Checkout>(`subscriptions/mine/invoices/${invoiceId}/checkout`, body),
+      /** Back from the gateway's page: the API asks it what became of the payment. */
+      confirm: (invoiceId: string) =>
+        http.post<SubscriptionInvoice>(`subscriptions/mine/invoices/${invoiceId}/confirm`),
     },
     // rawasi:endpoints — `pnpm rawasi make:page` adds each page's routes above this line
     /** Any module's picker (`GET /<resource>/lookup`): 15 a page, `search`, `includeIds`. */

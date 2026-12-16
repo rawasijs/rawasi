@@ -14,8 +14,8 @@ const ROLES = [
   },
   {
     name: 'Viewer',
-    description: 'Sees everything, changes nothing',
-    permissions: PERMISSION_KEYS.filter((k) => k.endsWith(':view')),
+    description: 'Sees everything; changes nothing but their own subscription',
+    permissions: [...PERMISSION_KEYS.filter((k) => k.endsWith(':view')), 'subscriptions:update'],
     isDefault: true,
   },
 ];

@@ -145,3 +145,77 @@ model Invitation {
   @@index([invitedById])
   @@map("invitations")
 }
+
+/// @rawasi/nest-subscriptions: a subscriber's subscription (one at a time; an ended one may be
+/// followed by a new one). The state @rawasi/subscriptions works on; civil dates as DATE.
+model Subscription {
+  id                String                @id @db.Uuid
+  /// Who pays: the user's id here (`subscriberOf` in modules/billing for an organization's).
+  subscriberId      String                @map("subscriber_id")
+  plan              String
+  interval          String
+  quantity          Int
+  status            String
+  anchor            DateTime              @db.Date
+  periodStart       DateTime              @map("period_start") @db.Date
+  periodEnd         DateTime              @map("period_end") @db.Date
+  trialEnd          DateTime?             @map("trial_end") @db.Date
+  cancelAtPeriodEnd Boolean               @default(false) @map("cancel_at_period_end")
+  endedOn           DateTime?             @map("ended_on") @db.Date
+  failedAttempts    Int                   @default(0) @map("failed_attempts")
+  retryOn           DateTime?             @map("retry_on") @db.Date
+  pendingChange     Json?                 @map("pending_change")
+  discount          Json?
+  /// The kept card: the gateway's reference, its brand and last four digits, never a card number.
+  card              Json?
+  /// Raised on every save: two saves at once cannot overwrite each other.
+  version           Int                   @default(0)
+  createdAt         DateTime              @map("created_at") @db.Timestamptz(3)
+  invoices          SubscriptionInvoice[]
+
+  @@index([subscriberId, createdAt])
+  @@index([status, periodEnd])
+  @@index([status, retryOn])
+  @@map("subscriptions")
+}
+
+/// A subscription's invoice: its lines (VAT included) and how it is being collected.
+model SubscriptionInvoice {
+  id               String                @id @db.Uuid
+  subscriptionId   String                @map("subscription_id") @db.Uuid
+  subscription     Subscription          @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  subscriberId     String                @map("subscriber_id")
+  reason           String
+  lines            Json
+  /// Halalas, VAT included.
+  total            BigInt
+  vat              BigInt
+  status           String
+  paymentId        String?               @map("payment_id")
+  paymentReference Json?                 @map("payment_reference")
+  attempts         Int                   @default(0)
+  /// Set when a charge got no answer: a person checks the gateway, then resolves the invoice.
+  attention        String?
+  createdAt        DateTime              @map("created_at") @db.Timestamptz(3)
+  paidAt           DateTime?             @map("paid_at") @db.Timestamptz(3)
+  payments         SubscriptionPayment[]
+
+  @@index([subscriptionId, status, createdAt])
+  @@index([subscriberId, createdAt])
+  @@map("subscription_invoices")
+}
+
+/// Every payment made at the gateway for an invoice (a payment page, a kept card's charge), by
+/// the gateway's id: its webhook finds the invoice, and its outcome is acted on once.
+model SubscriptionPayment {
+  id        String              @id
+  invoiceId String              @map("invoice_id") @db.Uuid
+  invoice   SubscriptionInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  kind      String
+  outcome   String
+  reference Json?
+  createdAt DateTime            @map("created_at") @db.Timestamptz(3)
+
+  @@index([invoiceId])
+  @@map("subscription_payments")
+}

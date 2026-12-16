@@ -57,6 +57,8 @@ already work, and so do the account basics:
   phone.
 - **Devices:** «حسابي» lists every device signed in, and signs any of them out at once, not when its
   token runs out.
+- **Subscription:** «اشتراكي» has the plans, payment on the gateway's page with the card kept, and
+  renewals every morning ([the guide](../subscriptions/)). Pick the gateway in `PAYMENT_DRIVER`.
 
 In development, emails land in Mailpit: open http://localhost:8025 to see an invitation's link or a
 reset code. Text messages need a provider (`SMS_DRIVER`: Unifonic, 4Jawaly, Taqnyat or Msegat).

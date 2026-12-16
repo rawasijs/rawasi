@@ -4,9 +4,11 @@ import { JobsModule } from '@rawasi/nest-jobs';
 import { ConfigModule } from './config/config.module';
 import { DatabaseModule } from './database/database.module';
 import { NotifyModule } from './notify/notify.module';
+import { PaymentsModule } from './payments/payments.module';
 import { ENV, type Env } from './config/env';
 import { SCHEDULES } from './jobs/schedules';
 import { AuthModule } from './modules/auth/auth.module';
+import { BillingModule } from './modules/billing/billing.module';
 import { InvitationsModule } from './modules/invitations/invitations.module';
 import { RolesModule } from './modules/roles/roles.module';
 import { UsersModule } from './modules/users/users.module';
@@ -21,6 +23,8 @@ const DEFAULT_RATE_LIMIT = { limit: 300, ttl: 60_000 };
     DatabaseModule,
     // Emails and text messages (`Notifier`): EMAIL_DRIVER and SMS_DRIVER pick the providers.
     NotifyModule,
+    // The payment gateway (PAYMENT_DRIVER), for subscriptions.
+    PaymentsModule,
     // In memory: fine for one instance. Behind several, pass `storage: new RedisThrottlerStorage(redis)`.
     ThrottlerModule.forRoot([DEFAULT_RATE_LIMIT]),
     // Background jobs: inject JOB_QUEUE to enqueue; handlers are providers marked @HandlesJob.
@@ -37,6 +41,8 @@ const DEFAULT_RATE_LIMIT = { limit: 300, ttl: 60_000 };
     UsersModule,
     InvitationsModule,
     RolesModule,
+    // Plans and subscriptions; after AuthModule, so its guard runs after the sign-in's.
+    BillingModule,
     // rawasi:modules — `pnpm rawasi make:module` adds modules above this line
   ],
 })

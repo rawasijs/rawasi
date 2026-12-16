@@ -146,7 +146,11 @@ export function describeResource(
   resource: string,
   refTargets: Map<string, string> = new Map(),
 ): PageSpec {
-  const path = Object.keys(doc.paths).find((p) => p.endsWith(`/${resource}`) && doc.paths[p]!.get);
+  // The module's own list: the shortest path ending in it (`/api/v1/invoices`, not
+  // `/api/v1/subscriptions/mine/invoices`).
+  const path = Object.keys(doc.paths)
+    .filter((p) => p.endsWith(`/${resource}`) && doc.paths[p]!.get)
+    .sort((a, b) => a.split('/').length - b.split('/').length)[0];
   if (!path)
     throw new MakeError(
       `apps/api/openapi.json has no GET …/${resource}: make the module, then pnpm -w api:types`,

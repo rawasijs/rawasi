@@ -74,8 +74,10 @@ PostgreSQL 16). Never run `prisma db push --force-reset` against anything but a 
 `templates/monorepo` is the **starter** every new project begins from: a pnpm monorepo with
 `apps/api` (NestJS 12 + Prisma: sign-in with refresh rotation bound to signed-in devices, people,
 roles and the permission catalog, invitations, password resets by email or SMS, two-step sign-in,
-health, OpenAPI, Docker, unit and e2e tests), `apps/web` (React + Vite: sign-in, my account, people
-and invitations, roles), `apps/mobile` (Expo: sign-in, a forgotten password, people, my account) and
+subscriptions (`modules/billing`: @rawasi/nest-subscriptions with the plans, `PAYMENT_DRIVER`, the
+daily `run-renewals` job), health, OpenAPI, Docker, unit and e2e tests), `apps/web` (React + Vite:
+sign-in, my account, my subscription, people and invitations, roles), `apps/mobile` (Expo: sign-in,
+a forgotten password, people, my account and subscription) and
 `packages/` (api-types, api-client, shared, strings, tokens), all under the `@starter/` scope.
 `create-rawasi` publishes it and renames the scope to the project's. Its apps and packages are
 members of this workspace and are checked like packages: built, typechecked, linted and tested by

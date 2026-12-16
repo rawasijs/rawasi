@@ -18,6 +18,10 @@ const pages: RouteObject[] = [
   { path: 'users', lazy: page(() => import('@/features/users/UsersPage'), 'UsersPage') },
   { path: 'roles', lazy: page(() => import('@/features/roles/RolesPage'), 'RolesPage') },
   { path: 'account', lazy: page(() => import('@/features/account/AccountPage'), 'AccountPage') },
+  {
+    path: 'subscription',
+    lazy: page(() => import('@/features/subscription/SubscriptionPage'), 'SubscriptionPage'),
+  },
   // rawasi:routes — `pnpm rawasi make:page` adds each page's route above this line
   { path: '*', lazy: page(() => import('@/features/NotFoundPage'), 'NotFoundPage') },
 ];

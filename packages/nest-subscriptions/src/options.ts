@@ -157,6 +157,8 @@ export const SUBSCRIPTIONS_ERROR_CODES = {
   PLAN_FEATURE_MISSING: 'PLAN_FEATURE_MISSING',
   /** The invoice is paid or void. */
   INVOICE_NOT_OPEN: 'INVOICE_NOT_OPEN',
-  /** The gateway is not set up, refused or did not answer (its own words are in the log). */
+  /** The gateway refused or did not answer (its own words are in the log). */
   PAYMENT_UNAVAILABLE: 'PAYMENT_UNAVAILABLE',
+  /** No gateway is set up, or it refused the keys (503): @rawasi/payments' own code. */
+  PAYMENT_NOT_CONFIGURED: 'PAYMENT_NOT_CONFIGURED',
 } as const;

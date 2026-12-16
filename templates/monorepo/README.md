@@ -3,7 +3,8 @@
 Started from `create-rawasi` on the `rawasijs/rawasi` packages: an API, a web app and a
 phone app in one pnpm monorepo, with sign-in, people, roles and permissions already working in
 all three, and the account basics: invitations by email, password resets by email or SMS, two-step
-sign-in and the list of signed-in devices. The rules are in `CLAUDE.md` (the root, then each app's own).
+sign-in and the list of signed-in devices. Subscriptions too: plans, «my subscription» paid on the
+payment gateway's page (`PAYMENT_DRIVER`), renewals charged to the kept card every morning. The rules are in `CLAUDE.md` (the root, then each app's own).
 
 ```
 apps/

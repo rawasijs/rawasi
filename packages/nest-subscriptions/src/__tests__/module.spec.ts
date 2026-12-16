@@ -222,7 +222,7 @@ const member = (id: string): Principal => ({
 });
 const users: Record<string, Principal> = {
   ...Object.fromEntries(
-    ['noura', 'sara', 'layla', 'omar', 'reem', 'huda'].map((id) => [id, member(id)]),
+    ['noura', 'sara', 'layla', 'omar', 'reem', 'huda', 'nada'].map((id) => [id, member(id)]),
   ),
   admin: { type: 'user', id: 'admin', userId: 'admin', permissions: ['subscriptions:manage'] },
   guest: { type: 'user', id: 'guest', userId: 'guest', permissions: [] },
@@ -390,6 +390,25 @@ describe('subscribing and paying the first invoice', () => {
     await request(server()).get('/api/subscriptions').set(as('noura')).expect(403);
     const all = await request(server()).get('/api/subscriptions').set(as('admin')).expect(200);
     expect(all.body).toMatchObject({ meta: { total: 1, page: 1 } });
+  });
+
+  it('says so when no gateway is set up', async () => {
+    const { invoice } = await service.subscribe('nada', {
+      plan: 'basic',
+      interval: 'month',
+      quantity: 1,
+    });
+    const refuse = vi
+      .spyOn(gateway, 'createPayment')
+      .mockRejectedValueOnce(new PaymentError('PAYMENT_NOT_CONFIGURED', 'none', 'no key'));
+    const r = await request(server())
+      .post(`/api/subscriptions/mine/invoices/${invoice!.id}/checkout`)
+      .set(as('nada'))
+      .send({})
+      .expect(503);
+    expect(code(r)).toBe('PAYMENT_NOT_CONFIGURED');
+    refuse.mockRestore();
+    await service.cancel('nada', { immediately: true });
   });
 
   it('refuses a webhook that is not the gateway’s', async () => {

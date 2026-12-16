@@ -95,7 +95,8 @@ so the webhook and the daily run can meet on the same subscription safely.
 (`PrismaSubscriptionStore`, `TypeOrmSubscriptionStore`), tested against PostgreSQL.
 
 Codes: `SUBSCRIPTION_EXISTS`, `SUBSCRIPTION_REQUIRED`, `PLAN_FEATURE_MISSING`, `INVOICE_NOT_OPEN`,
-`PAYMENT_UNAVAILABLE`, and the core's (`PLAN_NOT_FOUND`, `SUBSCRIPTION_ENDED`, …).
+`PAYMENT_UNAVAILABLE`, `PAYMENT_NOT_CONFIGURED`, and the core's (`PLAN_NOT_FOUND`,
+`SUBSCRIPTION_ENDED`, …).
 
 ---
 

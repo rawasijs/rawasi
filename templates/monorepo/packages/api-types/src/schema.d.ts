@@ -458,6 +458,211 @@ export interface paths {
         patch: operations["Roles_update"];
         trace?: never;
     };
+    "/api/v1/subscriptions/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The plans on sale, with their prices, features and limits */
+        get: operations["Subscriptions_plans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My subscription, its plan, the invoice to pay, and my access */
+        get: operations["Subscriptions_mine"];
+        put?: never;
+        /** Subscribe: a trial, or the first invoice to pay */
+        post: operations["Subscriptions_subscribe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/mine/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change plan, interval or quantity (dearer now, cheaper at the period’s end) */
+        post: operations["Subscriptions_change"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/mine/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel at the period’s end, or at once */
+        post: operations["Subscriptions_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/mine/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take back a cancellation at the period’s end */
+        post: operations["Subscriptions_resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/mine/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Forget my kept card: renewals then wait for a payment by link */
+        delete: operations["Subscriptions_removeCard"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/mine/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My invoices, newest first */
+        get: operations["Subscriptions_invoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/mine/invoices/{id}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pay an invoice on the gateway’s page (the card is kept for renewals) */
+        post: operations["Subscriptions_checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/mine/invoices/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Back from the gateway: ask it what became of the payment */
+        post: operations["Subscriptions_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The payment gateway’s webhook (needs the app created with rawBody) */
+        post: operations["Subscriptions_webhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every subscription, newest first */
+        get: operations["Subscriptions_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/invoices/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve an invoice set aside after a charge got no answer */
+        post: operations["Subscriptions_resolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -806,6 +1011,186 @@ export interface components {
             permissions?: string[];
             /** @description The role new people get (only one role has it) */
             isDefault?: boolean;
+        };
+        SubscriptionPlanNameDto: {
+            ar: string;
+            en?: string | null;
+        };
+        SubscriptionPlanPriceDto: {
+            /** @enum {string} */
+            interval: "month" | "year";
+            /** @description Halalas for one unit and one period, VAT included */
+            amount: number;
+        };
+        SubscriptionPlanDto: {
+            key: string;
+            name: components["schemas"]["SubscriptionPlanNameDto"];
+            prices: components["schemas"]["SubscriptionPlanPriceDto"][];
+            trialDays: number;
+            features: string[];
+            limits: {
+                [key: string]: number;
+            };
+        };
+        SubscriptionPlanChoiceDto: {
+            plan: string;
+            /** @enum {string} */
+            interval: "month" | "year";
+            quantity: number;
+        };
+        SubscriptionDiscountDto: {
+            /** @enum {string} */
+            type: "percent" | "fixed";
+            /** @description Basis points for percent, halalas for fixed */
+            value: number;
+            periodsLeft: number | null;
+        };
+        SubscriptionCardDto: {
+            provider: string;
+            brand?: string;
+            last4?: string;
+            expiryMonth?: number;
+            expiryYear?: number;
+        };
+        SubscriptionDto: {
+            /** Format: uuid */
+            id: string;
+            subscriberId: string;
+            plan: string;
+            /** @enum {string} */
+            interval: "month" | "year";
+            quantity: number;
+            /** @enum {string} */
+            status: "incomplete" | "trialing" | "active" | "past_due" | "canceled";
+            /**
+             * Format: date
+             * @example 2027-01-31
+             */
+            anchor: string;
+            /**
+             * Format: date
+             * @example 2027-01-31
+             */
+            periodStart: string;
+            /**
+             * Format: date
+             * @description The renewal date, not included in the period
+             * @example 2027-01-31
+             */
+            periodEnd: string;
+            /**
+             * Format: date
+             * @example 2027-01-31
+             */
+            trialEnd: string | null;
+            cancelAtPeriodEnd: boolean;
+            /**
+             * Format: date
+             * @example 2027-01-31
+             */
+            endedOn: string | null;
+            failedAttempts: number;
+            /**
+             * Format: date
+             * @example 2027-01-31
+             */
+            retryOn: string | null;
+            pendingChange: components["schemas"]["SubscriptionPlanChoiceDto"] | null;
+            discount: components["schemas"]["SubscriptionDiscountDto"] | null;
+            card: components["schemas"]["SubscriptionCardDto"] | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        SubscriptionInvoiceLineDto: {
+            /** @enum {string} */
+            kind: "plan" | "unused" | "remaining" | "discount";
+            plan: string;
+            /** @enum {string} */
+            interval: "month" | "year";
+            quantity: number;
+            /**
+             * Format: date
+             * @example 2027-01-31
+             */
+            periodStart: string;
+            /**
+             * Format: date
+             * @example 2027-01-31
+             */
+            periodEnd: string;
+            /** @description Halalas, VAT included; negative for credits */
+            amount: number;
+        };
+        SubscriptionInvoiceDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            subscriptionId: string;
+            /** @enum {string} */
+            reason: "subscribe" | "renewal" | "change";
+            lines: components["schemas"]["SubscriptionInvoiceLineDto"][];
+            total: number;
+            vat: number;
+            /** @enum {string} */
+            status: "open" | "paid" | "void";
+            attempts: number;
+            attention: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            paidAt: string | null;
+        };
+        SubscriptionSummaryDto: {
+            subscription: components["schemas"]["SubscriptionDto"] | null;
+            plan: components["schemas"]["SubscriptionPlanDto"] | null;
+            openInvoice: components["schemas"]["SubscriptionInvoiceDto"] | null;
+            /** @description Whether the plan may be used today */
+            access: boolean;
+        };
+        SubscriptionPlanChoiceBody: {
+            /** @example pro */
+            plan: string;
+            /** @enum {string} */
+            interval: "month" | "year";
+            /** @default 1 */
+            quantity?: number;
+        };
+        SubscriptionResultDto: {
+            subscription: components["schemas"]["SubscriptionDto"];
+            invoice: components["schemas"]["SubscriptionInvoiceDto"] | null;
+        };
+        CancelSubscriptionBody: {
+            /** @description Now, instead of at the period’s end */
+            immediately?: boolean;
+        };
+        SubscriptionCheckoutBody: {
+            /** @description The gateway’s own method: `mada`, `creditcard` */
+            method?: string;
+            /** @enum {string} */
+            locale?: "ar" | "en";
+        };
+        SubscriptionCheckoutFormDto: {
+            action: string;
+            fields: {
+                [key: string]: string;
+            };
+        };
+        SubscriptionCheckoutWidgetDto: {
+            scriptUrl: string;
+            integrity: string | null;
+            brands: string;
+        };
+        SubscriptionCheckoutDto: {
+            redirectUrl?: string;
+            form?: components["schemas"]["SubscriptionCheckoutFormDto"];
+            widget?: components["schemas"]["SubscriptionCheckoutWidgetDto"];
+        };
+        ResolveSubscriptionInvoiceBody: {
+            /**
+             * @description What the gateway’s dashboard says
+             * @enum {string}
+             */
+            outcome: "paid" | "unpaid";
         };
     };
     responses: never;
@@ -1839,6 +2224,300 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    Subscriptions_plans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionPlanDto"][];
+                };
+            };
+        };
+    };
+    Subscriptions_mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionSummaryDto"];
+                };
+            };
+        };
+    };
+    Subscriptions_subscribe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionPlanChoiceBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionResultDto"];
+                };
+            };
+        };
+    };
+    Subscriptions_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionPlanChoiceBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionResultDto"];
+                };
+            };
+        };
+    };
+    Subscriptions_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelSubscriptionBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionDto"];
+                };
+            };
+        };
+    };
+    Subscriptions_resume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionDto"];
+                };
+            };
+        };
+    };
+    Subscriptions_removeCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionDto"];
+                };
+            };
+        };
+    };
+    Subscriptions_invoices: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubscriptionInvoiceDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    Subscriptions_checkout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionCheckoutBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionCheckoutDto"];
+                };
+            };
+        };
+    };
+    Subscriptions_confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionInvoiceDto"];
+                };
+            };
+        };
+    };
+    Subscriptions_webhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Subscriptions_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                status?: "incomplete" | "trialing" | "active" | "past_due" | "canceled";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubscriptionDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    Subscriptions_resolve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveSubscriptionInvoiceBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionInvoiceDto"];
+                };
             };
         };
     };

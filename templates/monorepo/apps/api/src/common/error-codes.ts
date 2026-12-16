@@ -1,5 +1,8 @@
 import { BASE_ERROR_CODES } from '@rawasi/shared';
 import { appErrorFor } from '@rawasi/nest-common';
+import { SUBSCRIPTIONS_ERROR_CODES } from '@rawasi/nest-subscriptions';
+import { PAYMENT_ERROR_CODES } from '@rawasi/payments';
+import { SUBSCRIPTION_ERROR_CODES } from '@rawasi/subscriptions';
 
 /** The app's error codes: added, never renamed. Clients branch on these, never on messages. */
 export const ERROR_CODES = {
@@ -18,6 +21,11 @@ export const ERROR_CODES = {
   ROLE_NAME_TAKEN: 'ROLE_NAME_TAKEN',
   ROLE_IN_USE: 'ROLE_IN_USE',
   UNKNOWN_PERMISSION: 'UNKNOWN_PERMISSION',
+  // Subscriptions: the module's codes, the plans' rules, and what the payment gateway refused.
+  ...SUBSCRIPTIONS_ERROR_CODES,
+  ...SUBSCRIPTION_ERROR_CODES,
+  PAYMENT_DETAILS_MISSING: PAYMENT_ERROR_CODES.PAYMENT_DETAILS_MISSING,
+  PAYMENT_DECLINED: PAYMENT_ERROR_CODES.PAYMENT_DECLINED,
 } as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];

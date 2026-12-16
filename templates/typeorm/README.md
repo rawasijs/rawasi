@@ -4,19 +4,20 @@ Entities, one migration per table, and repositories for every `@rawasi` store po
 TypeORM project. Tested here against PostgreSQL, including a check that the migrations and the
 entities describe exactly the same schema (`src/__tests__/stores.int.test.ts`).
 
-| Package                   | Port                            | Entity / migration                                               | Repository                                               |
-| ------------------------- | ------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------- |
-| `audit`                   | `AuditStore`                    | `AuditLogEntity` / `audit-logs`                                  | `TypeOrmAuditStore`                                      |
-| `notify`                  | `InAppStore`, `DeliveryLog`     | `NotificationEntity`, `NotificationDeliveryEntity`               | `TypeOrmInAppNotifications`, `TypeOrmDeliveryLog`        |
-| `events`                  | `OutboxStore`                   | `OutboxEventEntity`                                              | `TypeOrmOutboxStore`                                     |
-| `settings`                | `SettingsStore`                 | `SettingEntity`                                                  | `TypeOrmSettingsStore`                                   |
-| `webhooks`                | `WebhookStore`                  | `WebhookEndpointEntity`, `WebhookDeliveryEntity`                 | `TypeOrmWebhookStore`                                    |
-| `nest-auth`               | `RefreshTokenStore`, `OtpStore` | `RefreshTokenEntity`, `OtpChallengeEntity`                       | `TypeOrmRefreshTokenStore`, `TypeOrmOtpStore`            |
-| `approvals`               | —                               | `ApprovalRequestEntity`                                          | `TypeOrmApprovalRepository` (`ApprovalStore`, versioned) |
-| `whatsapp`                | —                               | `WhatsAppMessageEntity`                                          | `TypeOrmWhatsAppMessages`                                |
-| `shared` `formatSequence` | —                               | `SequenceEntity`                                                 | `TypeOrmSequences`                                       |
-| `accounting`              | —                               | `LedgerAccountEntity`, `JournalEntryEntity`, `JournalLineEntity` | `TypeOrmLedger`                                          |
-| `zatca`                   | `ZatcaUnitStore`                | `ZatcaUnitEntity` / `zatca-units`                                | `TypeOrmZatcaUnitStore`                                  |
+| Package                   | Port                            | Entity / migration                                                             | Repository                                                |
+| ------------------------- | ------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| `audit`                   | `AuditStore`                    | `AuditLogEntity` / `audit-logs`                                                | `TypeOrmAuditStore`                                       |
+| `notify`                  | `InAppStore`, `DeliveryLog`     | `NotificationEntity`, `NotificationDeliveryEntity`                             | `TypeOrmInAppNotifications`, `TypeOrmDeliveryLog`         |
+| `events`                  | `OutboxStore`                   | `OutboxEventEntity`                                                            | `TypeOrmOutboxStore`                                      |
+| `settings`                | `SettingsStore`                 | `SettingEntity`                                                                | `TypeOrmSettingsStore`                                    |
+| `webhooks`                | `WebhookStore`                  | `WebhookEndpointEntity`, `WebhookDeliveryEntity`                               | `TypeOrmWebhookStore`                                     |
+| `nest-auth`               | `RefreshTokenStore`, `OtpStore` | `RefreshTokenEntity`, `OtpChallengeEntity`                                     | `TypeOrmRefreshTokenStore`, `TypeOrmOtpStore`             |
+| `approvals`               | —                               | `ApprovalRequestEntity`                                                        | `TypeOrmApprovalRepository` (`ApprovalStore`, versioned)  |
+| `whatsapp`                | —                               | `WhatsAppMessageEntity`                                                        | `TypeOrmWhatsAppMessages`                                 |
+| `shared` `formatSequence` | —                               | `SequenceEntity`                                                               | `TypeOrmSequences`                                        |
+| `accounting`              | —                               | `LedgerAccountEntity`, `JournalEntryEntity`, `JournalLineEntity`               | `TypeOrmLedger`                                           |
+| `zatca`                   | `ZatcaUnitStore`                | `ZatcaUnitEntity` / `zatca-units`                                              | `TypeOrmZatcaUnitStore`                                   |
+| `nest-subscriptions`      | `SubscriptionStore`             | `SubscriptionEntity`, `SubscriptionInvoiceEntity`, `SubscriptionPaymentEntity` | `TypeOrmSubscriptionStore` (versioned, each payment once) |
 
 ## Use it
 

@@ -94,13 +94,15 @@ hasAccess(row, today);
 | ------------ | ------------------------------------------------------------ | ------ |
 | `incomplete` | Started without a trial; the first invoice is not paid yet   | no     |
 | `trialing`   | Trying the plan until `trialEnd`                             | yes    |
-| `active`     | Paid for the period                                          | yes    |
+| `active`     | In a period it pays for                                      | yes    |
 | `past_due`   | A renewal's charge failed; tried again 1, 3 and 7 days later | yes    |
 | `canceled`   | Ended on `endedOn` (cancelled, or the last retry failed)     | no     |
 
 A renewal that fails becomes `past_due`, tried again after 1, 3 and 7 days (`retryOn`), then
 canceled: pass your own days as `paymentFailed`'s third argument. A first invoice that fails stays
-`incomplete` for the payer to try again.
+`incomplete` for the payer to try again. A charge the gateway did not take (no answer, nothing
+charged) is not the payer's failure: `paymentDeferred(row, today)` tries it again the next day
+(`dueAction` gives `retry`), keeping the status and counting nothing.
 
 ## Periods
 

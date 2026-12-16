@@ -13,7 +13,7 @@ import { useToast } from '@/components/useToast';
 import { fieldError } from '@/lib/errors';
 import { actionOf, groupState, setGroup, toggleKey } from './permissions';
 
-const KNOWN_ACTIONS = ['view', 'create', 'update', 'delete', 'publish'] as const;
+const KNOWN_ACTIONS = ['view', 'create', 'update', 'delete', 'publish', 'manage'] as const;
 type KnownAction = (typeof KNOWN_ACTIONS)[number];
 const isKnown = (a: string): a is KnownAction => (KNOWN_ACTIONS as readonly string[]).includes(a);
 

@@ -26,6 +26,7 @@ export const ICON_PATHS = {
   mail: 'M4 6h16v12H4zM4 7l8 6 8-6',
   lock: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5zM12 15v2',
   device: 'M3 5h18v11H3zM8 20h8M12 16v4',
+  card: 'M3 6h18v12H3zM3 10h18M7 15h4',
   calendar:
     'M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z',
   // The site's content (the CMS).

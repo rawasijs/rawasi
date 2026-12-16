@@ -6,7 +6,8 @@ import { configureApp, mountDocs } from './bootstrap';
 import { ENV, type Env } from './config/env';
 
 async function main() {
-  const app = await NestFactory.create(AppModule, { bufferLogs: false });
+  // rawBody: payment gateways sign the webhook's body as it came.
+  const app = await NestFactory.create(AppModule, { bufferLogs: false, rawBody: true });
   const env = app.get<Env>(ENV);
   configureApp(app, env);
   mountDocs(app, env);

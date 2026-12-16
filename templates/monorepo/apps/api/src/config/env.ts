@@ -152,6 +152,37 @@ export class Env {
   @MinLength(1)
   SMS_USERNAME?: string;
 
+  /**
+   * The gateway subscriptions are paid through. Tap and PayTabs keep the card on their page, so
+   * renewals are charged to it; with Moyasar each renewal is paid by link. `none` takes no
+   * payments (a plan with trial days still starts).
+   */
+  @IsIn(['none', 'moyasar', 'tap', 'paytabs'])
+  PAYMENT_DRIVER: 'none' | 'moyasar' | 'tap' | 'paytabs' = 'none';
+
+  /** Moyasar's or Tap's secret key (`sk_test_…`, `sk_live_…`); PayTabs' server key. */
+  @ValidateIf((e: Env) => e.PAYMENT_DRIVER !== 'none')
+  @IsString()
+  @MinLength(1)
+  PAYMENT_SECRET_KEY?: string;
+
+  /** Moyasar: the webhooks' secret token, as set in its dashboard (without it none is believed). */
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  PAYMENT_WEBHOOK_SECRET?: string;
+
+  /** PayTabs: the profile id. */
+  @ValidateIf((e: Env) => e.PAYMENT_DRIVER === 'paytabs')
+  @IsString()
+  @MinLength(1)
+  PAYMENT_PROFILE_ID?: string;
+
+  /** This API's public address: Tap and PayTabs send their webhooks to `/api/v1/subscriptions/webhook` there. */
+  @IsOptional()
+  @IsUrl({ require_tld: false, protocols: ['http', 'https'] })
+  API_URL?: string;
+
   /** The public site's address (apps/site): previews and "view on the site" links open there. */
   @IsUrl({ require_tld: false, protocols: ['http', 'https'] })
   SITE_URL = 'http://localhost:5174';

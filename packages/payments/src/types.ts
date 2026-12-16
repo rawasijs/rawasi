@@ -221,6 +221,11 @@ export interface SavedCardChargeInput {
 /** A provider that charges a kept card without the payer present: Moyasar, Tap and PayTabs. */
 export interface SavedCardCharges {
   /**
+   * Whether `createPayment` keeps the card with `saveCard` (Tap, PayTabs). Moyasar keeps it from
+   * its payment form on your page instead (`Moyasar.savedCard`).
+   */
+  readonly keepsCardOnPaymentPage: boolean;
+  /**
    * Charges the card, the payer absent (merchant-initiated). The event is the charge's outcome:
    * `succeeded`; `failed` (declined: the card stays kept; try again another day, or ask the payer
    * for another card); or `pending` (ask with `lookup` later). Its `reference` is what `refund` and

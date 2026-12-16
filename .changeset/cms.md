@@ -19,7 +19,7 @@ Arabic-aware slugs (`slugify`, `isSlug`, `nextFreeSlug`); publishing with schedu
 `@rawasi/server`: `imageSize(bytes)` reads a JPEG's (its EXIF turn included), PNG's, GIF's or
 WebP's width and height from its header.
 
-The starter (`create-rawasi`) gets the CMS in all three places:
+The starter (`create-rawasi`) gets the CMS in three places:
 
 - The API (`modules/cms`): pages and posts (drafts, publishing now or at a time ahead with
   `publish` as a permission of its own, a revision kept at every save and restorable, a save
@@ -37,7 +37,8 @@ The starter (`create-rawasi`) gets the CMS in all three places:
 - The public site (`apps/site`, new): server-rendered with React Router, Arabic at the root and
   English under `/en`, a simple design to make your own: home, pages, the blog with categories
   and tags, posts, search, the contact form, previews, sitemap, RSS and robots.txt, SEO and
-  link-preview tags on every page.
+  link-preview tags on every page. It is one of the apps `create-rawasi` asks about (`--apps`
+  takes `site`; `all` includes it); a project without it keeps the API's CMS and its admin.
 
 New environment variables in the API: `SITE_URL`, `MEDIA_BASE_URL`, `MEDIA_MAX_MB`,
 `STORAGE_DRIVER` (`local` or `s3`), `STORAGE_DIR`, `S3_*`. In production the API refuses

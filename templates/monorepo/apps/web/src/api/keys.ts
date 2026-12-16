@@ -5,6 +5,9 @@ export const keys = {
   permissions: ['roles', 'permissions'] as const,
   invitations: ['invitations'] as const,
   sessions: ['sessions'] as const,
+  subscription: ['subscription'] as const,
+  plans: ['subscription', 'plans'] as const,
+  subscriptionInvoices: ['subscription', 'invoices'] as const,
   cms: {
     pages: ['cms', 'pages'] as const,
     posts: ['cms', 'posts'] as const,

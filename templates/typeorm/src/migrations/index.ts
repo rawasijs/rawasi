@@ -17,6 +17,9 @@ import { WhatsAppMessagesContactName1765700000016 } from './1765700000016-whatsa
 import { ApprovalRequestsCurrentApprovers1765700000017 } from './1765700000017-approval-requests-current-approvers';
 import { NotificationDeliveriesSubject1765700000018 } from './1765700000018-notification-deliveries-subject';
 import { CreateZatcaUnits1765700000019 } from './1765700000019-zatca-units';
+import { CreateSubscriptions1765700000020 } from './1765700000020-subscriptions';
+import { CreateSubscriptionInvoices1765700000021 } from './1765700000021-subscription-invoices';
+import { CreateSubscriptionPayments1765700000022 } from './1765700000022-subscription-payments';
 
 /** In order: parents before children. */
 export const TEMPLATE_MIGRATIONS = [
@@ -39,4 +42,7 @@ export const TEMPLATE_MIGRATIONS = [
   ApprovalRequestsCurrentApprovers1765700000017,
   NotificationDeliveriesSubject1765700000018,
   CreateZatcaUnits1765700000019,
+  CreateSubscriptions1765700000020,
+  CreateSubscriptionInvoices1765700000021,
+  CreateSubscriptionPayments1765700000022,
 ];

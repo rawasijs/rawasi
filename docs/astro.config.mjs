@@ -9,6 +9,13 @@ export default defineConfig({
   integrations: [
     starlight({
       title: { ar: 'رواسي', en: 'Rawasi' },
+      logo: {
+        light: './src/assets/logo.svg',
+        dark: './src/assets/logo-dark.svg',
+        alt: 'Rawasi رواسي',
+        replacesTitle: true,
+      },
+      favicon: '/favicon.svg',
       defaultLocale: 'root',
       locales: {
         root: { label: 'العربية', lang: 'ar', dir: 'rtl' },
@@ -32,6 +39,7 @@ export default defineConfig({
             { slug: 'guides/contract' },
             { slug: 'guides/zatca' },
             { slug: 'guides/payments' },
+            { slug: 'guides/subscriptions' },
           ],
         },
         {

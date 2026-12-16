@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
+import type { INestApplication, Type } from '@nestjs/common';
+import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import type { PrismaClient } from '../../src/generated/prisma';
 import { JOB_QUEUE, type InlineJobQueue } from '@rawasi/nest-jobs';
 import type { EmailMessage, LogSender, SmsMessage } from '@rawasi/notify';
@@ -16,10 +16,22 @@ import { EMAIL_SENDER, SMS_SENDER } from '../../src/notify/notify.module';
 
 export const PASSWORD = 'correct-horse-battery';
 
-/** The real app with the real pipeline (prefix, validation, error filter, guards). */
-export async function createTestApp(): Promise<INestApplication<App>> {
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
-  const app = moduleRef.createNestApplication<INestApplication<App>>({ logger: false });
+/**
+ * The real app with the real pipeline (prefix, validation, error filter, guards). `override`
+ * puts a stand-in in place of what leaves the app (the payment gateway); `modules` adds a test's
+ * own routes.
+ */
+export async function createTestApp(
+  override: (builder: TestingModuleBuilder) => TestingModuleBuilder = (b) => b,
+  modules: Type[] = [],
+): Promise<INestApplication<App>> {
+  const moduleRef = await override(
+    Test.createTestingModule({ imports: [AppModule, ...modules] }),
+  ).compile();
+  const app = moduleRef.createNestApplication<INestApplication<App>>({
+    logger: false,
+    rawBody: true,
+  });
   configureApp(app, app.get<Env>(ENV));
   await app.init();
   return app;

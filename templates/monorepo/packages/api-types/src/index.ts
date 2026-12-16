@@ -26,6 +26,15 @@ export type CreateInvitation = Schemas['CreateInvitationDto'];
 export type InvitationPreview = Schemas['InvitationPreviewDto'];
 export type AcceptInvitation = Schemas['AcceptInvitationDto'];
 export type AcceptedInvitation = Schemas['AcceptedInvitationDto'];
+export type Plan = Schemas['SubscriptionPlanDto'];
+export type MySubscription = Schemas['SubscriptionSummaryDto'];
+export type Subscription = Schemas['SubscriptionDto'];
+export type SubscriptionInvoice = Schemas['SubscriptionInvoiceDto'];
+export type SubscriptionResult = Schemas['SubscriptionResultDto'];
+export type PlanChoice = Schemas['SubscriptionPlanChoiceBody'];
+export type CheckoutRequest = Schemas['SubscriptionCheckoutBody'];
+export type Checkout = Schemas['SubscriptionCheckoutDto'];
+export type CancelSubscription = Schemas['CancelSubscriptionBody'];
 
 // The site's content (the CMS): the admin's shapes, then the public site's.
 export type Block = Schemas['CmsPageDto']['blocks'][number];

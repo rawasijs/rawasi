@@ -4,6 +4,9 @@ description: أساس ثابت لتطبيقات NestJS وReact وExpo المصن
 template: splash
 hero:
   tagline: أساس ثابت لمشاريعك. ابدأ مشروعاً كاملاً بأمر واحد، وولّد كل ميزة من جدولها إلى شاشة الجوال.
+  image:
+    file: ../../assets/mark.svg
+    alt: 'رواسي: ثلاث قمم على أساس واحد'
   actions:
     - text: ابدأ الآن
       link: /rawasi/guides/quick-start/
@@ -17,14 +20,30 @@ hero:
 import { Card, CardGrid } from '@astrojs/starlight/components';
 
 ```bash
-npm create rawasi@latest acme
+npm create rawasi@latest
+```
+
+```text
+◆  Where should the project go?      acme
+◆  The name people see in the apps   أكمي
+◆  Which apps?
+│  ● API + web + phone + site (all four, recommended)
+│  ○ API + web + phone
+│  ○ API + web + site
+│  ○ API + web
+│  ○ API + phone
+│  ○ API only
+◆  Write apps/api/.env with fresh secrets and an administrator’s password?   Yes
+◆  Install the packages now (pnpm install)?                                  Yes
+◆  Start a git repository?                                                   Yes
 ```
 
 <CardGrid stagger>
   <Card title="مشروع يعمل من أول دقيقة" icon="rocket">
-    واجهة برمجية بـ NestJS وPrisma، وتطبيق ويب بـ React، وتطبيق جوال بـ Expo. تسجيل الدخول والأشخاص
-    والأدوار والصلاحيات تعمل من البداية، ومعها دعوة الأشخاص بالبريد واستعادة كلمة المرور والتحقق
-    بخطوتين والأجهزة، بالعربي ومن اليمين لليسار، مع الاختبارات والـ CI.
+    واجهة برمجية بـ NestJS وPrisma، وتطبيق ويب بـ React، وتطبيق جوال بـ Expo، وموقع عام يُدار محتواه
+    من لوحة التحكم. تسجيل الدخول والأشخاص والأدوار والصلاحيات تعمل من البداية، ومعها دعوة الأشخاص
+    بالبريد واستعادة كلمة المرور والتحقق بخطوتين والأجهزة، بالعربي ومن اليمين لليسار، مع الاختبارات
+    والـ CI.
   </Card>
   <Card title="مولّدات من الجدول إلى الشاشة" icon="pencil">
     `make:module` يكتب الوحدة كاملة بنموذجها وطبقاتها وصلاحياتها واختباراتها، و`make:page` يكتب

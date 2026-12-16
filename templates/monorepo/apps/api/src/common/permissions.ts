@@ -18,6 +18,13 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     actions: CRUD_ACTIONS,
     peopleOnly: ['create', 'update', 'delete'],
   },
+  {
+    resource: 'subscriptions',
+    label: { ar: 'الاشتراك', en: 'Subscription' },
+    // view and update: a person's own subscription; manage: everyone's, for those who run the app.
+    actions: ['view', 'update', 'manage'],
+    peopleOnly: ['update', 'manage'],
+  },
   // The site's content (modules/cms): publishing is its own key, so writers can draft and
   // editors decide what goes public.
   {
@@ -85,6 +92,11 @@ export const PERMISSIONS = {
     create: 'roles:create',
     update: 'roles:update',
     delete: 'roles:delete',
+  },
+  subscriptions: {
+    view: 'subscriptions:view',
+    update: 'subscriptions:update',
+    manage: 'subscriptions:manage',
   },
   cmsPages: {
     view: 'cms-pages:view',

@@ -28,6 +28,16 @@ export const TEMPLATES = {
       },
     },
   },
+  invoiceDue: {
+    key: 'billing.invoice-due',
+    email: {
+      subject: { ar: 'فاتورة اشتراكك بانتظار الدفع', en: 'Your subscription invoice is due' },
+      body: {
+        ar: 'فاتورة اشتراكك في {{app}} بمبلغ {{amount}} لم تُدفع بعد.\n\nادفعها من صفحة اشتراكك:\n{{link}}\n\nيبقى اشتراكك يعمل أيامًا قليلة قبل أن يتوقف.',
+        en: 'Your {{app}} subscription invoice of {{amount}} is not paid yet.\n\nPay it on your subscription page:\n{{link}}\n\nYour subscription keeps working for a few days before it stops.',
+      },
+    },
+  },
   cmsMessage: {
     key: 'cms.message',
     email: {

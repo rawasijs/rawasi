@@ -60,6 +60,9 @@ describe('kept card helpers', () => {
     expect(chargesSavedCards(new Tap({ secretKey: 'sk' }))).toBe(true);
     expect(chargesSavedCards(new PayTabs({ profileId: 1, serverKey: 'k' }))).toBe(true);
     expect(chargesSavedCards(new HyperPay({ accessToken: 't', entities: {} }))).toBe(false);
+    expect(new Moyasar({ secretKey: 'sk' }).keepsCardOnPaymentPage).toBe(false);
+    expect(new Tap({ secretKey: 'sk' }).keepsCardOnPaymentPage).toBe(true);
+    expect(new PayTabs({ profileId: 1, serverKey: 'k' }).keepsCardOnPaymentPage).toBe(true);
   });
 
   it('is refused by the providers that keep none, rather than ignored', async () => {

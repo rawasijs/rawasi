@@ -98,6 +98,7 @@ export function payTabsReturnSignature(fields: Record<string, string>, serverKey
  */
 export class PayTabs implements PaymentProvider, SavedCardCharges {
   readonly provider = 'paytabs';
+  readonly keepsCardOnPaymentPage = true;
 
   constructor(private readonly config: PayTabsConfig) {}
 

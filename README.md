@@ -1,3 +1,16 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo-dark.svg">
+    <img src="brand/logo.svg" alt="Rawasi رواسي" width="320">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/create-rawasi"><img src="https://img.shields.io/npm/v/create-rawasi?color=4F46E5&label=create-rawasi" alt="npm"></a>
+  <a href="https://github.com/rawasijs/rawasi/actions/workflows/ci.yml"><img src="https://github.com/rawasijs/rawasi/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-14B8A6" alt="MIT"></a>
+</p>
+
 # Rawasi · رواسي
 
 The foundation for NestJS, React and Expo apps made for Saudi Arabia and the Arabic world: a
@@ -14,10 +27,15 @@ write on their own.
 ## Quick start
 
 ```bash
-npm create rawasi@latest acme            # an API, a web app and a phone app
-cd acme && pnpm install
+npm create rawasi@latest
+```
+
+It asks where the project goes, its name, which apps (API + web + phone, or fewer), and offers to
+write `apps/api/.env` with fresh secrets, install the packages and start a git repository. Then:
+
+```bash
+cd acme
 docker compose up -d                     # PostgreSQL, and Mailpit for emails
-cp apps/api/.env.example apps/api/.env   # then set JWT_SECRET, ENCRYPTION_KEYS and ADMIN_PASSWORD
 pnpm db:migrate && pnpm db:seed && pnpm dev:api
 pnpm dev:web                             # the admin: http://localhost:5173
 pnpm dev:site                            # the public site: http://localhost:5174
@@ -73,6 +91,9 @@ Install only what a project needs. Every package is released with the same versi
 - [`@rawasi/nest-jobs`](packages/nest-jobs): background jobs and schedules on BullMQ.
 - [`@rawasi/nest-approvals`](packages/nest-approvals), [`@rawasi/nest-whatsapp`](packages/nest-whatsapp):
   ready modules for approvals and a WhatsApp inbox.
+- [`@rawasi/nest-subscriptions`](packages/nest-subscriptions): subscriptions as a ready module:
+  plans, my subscription, payment pages with the card kept, daily renewals and retries, webhooks,
+  `@RequiresFeature`.
 
 **Content**
 

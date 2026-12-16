@@ -18,6 +18,10 @@ const pages: RouteObject[] = [
   { path: 'users', lazy: page(() => import('@/features/users/UsersPage'), 'UsersPage') },
   { path: 'roles', lazy: page(() => import('@/features/roles/RolesPage'), 'RolesPage') },
   { path: 'account', lazy: page(() => import('@/features/account/AccountPage'), 'AccountPage') },
+  {
+    path: 'subscription',
+    lazy: page(() => import('@/features/subscription/SubscriptionPage'), 'SubscriptionPage'),
+  },
   // The site's content (the CMS).
   { path: 'cms/pages', lazy: page(() => import('@/features/cms/CmsEntriesPages'), 'CmsPagesPage') },
   {

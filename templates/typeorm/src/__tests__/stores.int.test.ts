@@ -8,6 +8,8 @@ import { LogSender, Notifier } from '@rawasi/notify';
 import { defineSetting, parsers, Settings } from '@rawasi/settings';
 import { dispatchDelivery } from '@rawasi/webhooks';
 import { parseWebhook } from '@rawasi/whatsapp';
+import type { StoredInvoice, StoredSubscription } from '@rawasi/nest-subscriptions';
+import { paymentFailed, renew, subscribe, type Plan } from '@rawasi/subscriptions';
 import { ZatcaUnit } from '@rawasi/zatca';
 import {
   LedgerAccountEntity,
@@ -27,6 +29,7 @@ import {
   TypeOrmRefreshTokenStore,
   TypeOrmSequences,
   TypeOrmSettingsStore,
+  TypeOrmSubscriptionStore,
   TypeOrmWebhookStore,
   TypeOrmWhatsAppMessages,
   TypeOrmZatcaUnitStore,
@@ -54,7 +57,7 @@ afterAll(() => ds.destroy());
 
 beforeEach(async () => {
   await ds.query(
-    'TRUNCATE audit_logs, notifications, notification_deliveries, outbox_events, settings, webhook_deliveries, webhook_endpoints, refresh_tokens, otp_challenges, approval_requests, whatsapp_messages, sequences, journal_lines, journal_entries, ledger_accounts, zatca_units CASCADE',
+    'TRUNCATE audit_logs, notifications, notification_deliveries, outbox_events, settings, webhook_deliveries, webhook_endpoints, refresh_tokens, otp_challenges, approval_requests, whatsapp_messages, sequences, journal_lines, journal_entries, ledger_accounts, zatca_units, subscription_payments, subscription_invoices, subscriptions CASCADE',
   );
 });
 
@@ -483,5 +486,132 @@ describe('zatca units', () => {
     await store.save('acct-1', { environment: 'simulation', connected: false });
     expect(await store.load('acct-1')).toEqual({ environment: 'simulation', connected: false });
     expect(await store.load('acct-2')).toBeNull();
+  });
+});
+
+describe('subscriptions', () => {
+  const plans: Plan[] = [
+    { key: 'basic', name: { ar: 'الأساسية' }, prices: [{ interval: 'month', amount: 9_900 }] },
+  ];
+  const id = (n: number) => `00000000-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`;
+  const started = (n: number, subscriberId: string, today: string) => {
+    const made = subscribe(plans, { plan: 'basic', interval: 'month', quantity: 1 }, { today });
+    const subscription: StoredSubscription = {
+      ...made.subscription,
+      id: id(n),
+      subscriberId,
+      card: null,
+      createdAt: new Date(now.getTime() + n * 1000),
+    };
+    const invoice: StoredInvoice = {
+      id: id(50 + n),
+      subscriptionId: subscription.id,
+      subscriberId,
+      reason: 'subscribe',
+      lines: made.invoice!.lines,
+      total: made.invoice!.total,
+      vat: made.invoice!.vat,
+      status: 'open',
+      paymentId: null,
+      paymentReference: null,
+      attempts: 0,
+      attention: null,
+      createdAt: subscription.createdAt,
+      paidAt: null,
+    };
+    return { subscription, invoice };
+  };
+
+  it('keeps the state with its civil dates and card, saving with a version', async () => {
+    const store = new TypeOrmSubscriptionStore(ds);
+    const { subscription } = started(1, 'noura', '2026-01-31');
+    await store.create(subscription);
+    const loaded = (await store.find(subscription.id))!;
+    expect(loaded).toEqual({ subscription, version: 0 });
+
+    const card = { provider: 'moyasar', reference: { token: 'token_1' }, last4: '1111' };
+    const paid = {
+      ...subscription,
+      status: 'active' as const,
+      card,
+      pendingChange: { plan: 'basic', interval: 'year' as const, quantity: 2 },
+      discount: { type: 'percent' as const, value: 1_000, periodsLeft: null },
+    };
+    expect(await store.save(paid, 0)).toBe(true);
+    expect(await store.save(paid, 0)).toBe(false);
+    expect(await store.findBySubscriber('noura')).toEqual({ subscription: paid, version: 1 });
+    expect(await store.findBySubscriber('sara')).toBeNull();
+
+    const next = { ...started(2, 'noura', '2026-03-01').subscription };
+    await store.create(next);
+    expect((await store.findBySubscriber('noura'))!.subscription.id).toBe(next.id);
+  });
+
+  it('finds what the daily run has to do, page by page', async () => {
+    const store = new TypeOrmSubscriptionStore(ds);
+    const base = started(1, 'a', '2026-01-31').subscription;
+    const active = { ...base, status: 'active' as const };
+    const renewal = renew(plans, active, '2026-02-28').subscription;
+    const failed = paymentFailed(renewal, '2026-02-28');
+    await store.create(active); // its period ends 2026-02-28
+    await store.create({ ...failed, id: id(2), subscriberId: 'b' }); // retried on 2026-03-01
+    await store.create({ ...renewal, id: id(3), subscriberId: 'c', retryOn: '2026-03-01' });
+    await store.create({ ...base, id: id(4), subscriberId: 'd' }); // incomplete
+    await store.create({ ...active, id: id(5), subscriberId: 'e', status: 'canceled' });
+    expect((await store.due('2026-02-27', null, 10)).map((s) => s.id)).toEqual([]);
+    expect((await store.due('2026-02-28', null, 10)).map((s) => s.id)).toEqual([id(1)]);
+    const first = await store.due('2026-03-01', null, 2);
+    expect(first.map((s) => s.id)).toEqual([id(1), id(2)]);
+    expect((await store.due('2026-03-01', id(2), 2)).map((s) => s.id)).toEqual([id(3)]);
+    const page = await store.list({ page: 1, limit: 2, status: 'active' });
+    expect(page.total).toBe(2);
+  });
+
+  it('settles an invoice once, and each payment once', async () => {
+    const store = new TypeOrmSubscriptionStore(ds);
+    const { subscription, invoice } = started(1, 'noura', '2026-01-31');
+    await store.create(subscription);
+    await store.createInvoice(invoice);
+    expect(await store.findInvoice(invoice.id)).toEqual(invoice);
+    expect(await store.openInvoice(subscription.id)).toEqual(invoice);
+
+    const payment = {
+      id: 'pay_1',
+      invoiceId: invoice.id,
+      kind: 'checkout' as const,
+      outcome: 'pending' as const,
+      reference: { paymentId: 'pay_1' },
+      createdAt: now,
+    };
+    expect(await store.addPayment(payment)).toBe(true);
+    expect(await store.addPayment(payment)).toBe(false);
+    expect(await store.findPayment('pay_1')).toEqual(payment);
+    expect(await store.findPayment('pay_2')).toBeNull();
+    expect(await store.settlePayment('pay_1', 'succeeded')).toBe(true);
+    expect(await store.settlePayment('pay_1', 'failed')).toBe(false);
+    expect((await store.findPayment('pay_1'))!.outcome).toBe('succeeded');
+
+    const paid = {
+      ...invoice,
+      status: 'paid' as const,
+      paymentId: 'pay_1',
+      paymentReference: { paymentId: 'pay_1' },
+      paidAt: now,
+    };
+    expect(await store.saveInvoice(paid, 'open')).toBe(true);
+    expect(await store.saveInvoice({ ...paid, status: 'void' }, 'open')).toBe(false);
+    expect(await store.findInvoice(invoice.id)).toEqual(paid);
+    expect(await store.openInvoice(subscription.id)).toBeNull();
+
+    const later = {
+      ...invoice,
+      id: id(60),
+      reason: 'renewal' as const,
+      createdAt: new Date(now.getTime() + 60_000),
+    };
+    await store.createInvoice(later);
+    const mine = await store.invoices('noura', { page: 1, limit: 1 });
+    expect(mine).toEqual({ data: [later], total: 2 });
+    expect((await store.invoices('sara', { page: 1, limit: 10 })).total).toBe(0);
   });
 });

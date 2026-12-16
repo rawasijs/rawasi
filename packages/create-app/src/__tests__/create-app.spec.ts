@@ -11,7 +11,17 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createApp, CreateAppError, mobileIds, pinWorkspaceDeps, scopeOf, skipped } from '../index';
+import {
+  createApp,
+  CreateAppError,
+  mobileIds,
+  nextSteps,
+  parseApps,
+  pinWorkspaceDeps,
+  prepareEnv,
+  scopeOf,
+  skipped,
+} from '../index';
 
 const STARTER = resolve(__dirname, '../../../../templates/monorepo');
 
@@ -181,6 +191,89 @@ describe('createApp', () => {
     expect(readFileSync(join(busy, 'x', 'keep.txt'), 'utf8')).toBe('mine');
   });
 
+  it('keeps only the apps chosen, and what only the left-out ones use goes with them', () => {
+    const target = createApp({
+      targetDir: join(tmp(), 'acme'),
+      templateDir: STARTER,
+      version: '1.0.0',
+      apps: ['api', 'web'],
+    });
+    expect(existsSync(join(target, 'apps/mobile'))).toBe(false);
+    expect(existsSync(join(target, 'apps/site'))).toBe(false);
+    expect(existsSync(join(target, 'apps/web/src/app/router.tsx'))).toBe(true);
+    // The web app still uses every shared package.
+    for (const p of ['api-types', 'api-client', 'shared', 'strings', 'tokens'])
+      expect(existsSync(join(target, 'packages', p)), p).toBe(true);
+    const root = readPkg(join(target, 'package.json'));
+    expect(root.scripts!['dev:mobile']).toBeUndefined();
+    expect(root.scripts!['dev:site']).toBeUndefined();
+    expect(root.scripts!['dev:web']).toBe('pnpm --filter @acme/web dev');
+    const readme = readFileSync(join(target, 'README.md'), 'utf8');
+    expect(readme).not.toMatch(/mobile\/\s+the phone app|pnpm dev:mobile /);
+    expect(readme).not.toMatch(/site\/\s+the public site|pnpm dev:site /);
+    expect(readme).toMatch(/^└── web\//m);
+    expect(readFileSync(join(target, '.github/workflows/ci.yml'), 'utf8')).toContain('web-e2e:');
+  });
+
+  it('keeps the packages the public site uses when it is the only client', () => {
+    const target = createApp({
+      targetDir: join(tmp(), 'acme'),
+      templateDir: STARTER,
+      version: '1.0.0',
+      apps: ['api', 'site'],
+    });
+    expect(readdirSync(join(target, 'apps')).sort()).toEqual(['api', 'site']);
+    for (const p of ['api-types', 'api-client', 'shared', 'strings', 'tokens'])
+      expect(existsSync(join(target, 'packages', p)), p).toBe(true);
+    const site = readPkg(join(target, 'apps/site/package.json'));
+    expect(site.name).toBe('@acme/site');
+    expect(site.dependencies!['@acme/api-client']).toBe('workspace:*');
+    const root = readPkg(join(target, 'package.json'));
+    expect(Object.keys(root.scripts!).filter((k) => k.startsWith('dev:'))).toEqual([
+      'dev:api',
+      'dev:site',
+    ]);
+    const readme = readFileSync(join(target, 'README.md'), 'utf8');
+    expect(readme).toMatch(/^└── site\//m);
+    expect(readme).not.toMatch(/pnpm dev:web |pnpm dev:mobile /);
+    // No web app: no browser tests in CI.
+    expect(readFileSync(join(target, '.github/workflows/ci.yml'), 'utf8')).not.toContain('web-e2e');
+  });
+
+  it('makes an API alone: no client apps, no packages only they use, no browser tests', () => {
+    const target = createApp({
+      targetDir: join(tmp(), 'acme'),
+      templateDir: STARTER,
+      version: '1.0.0',
+      apps: ['api'],
+    });
+    expect(readdirSync(join(target, 'apps'))).toEqual(['api']);
+    expect(readdirSync(join(target, 'packages'))).toEqual(['api-types']);
+    const root = readPkg(join(target, 'package.json'));
+    expect(Object.keys(root.scripts!).filter((k) => k.startsWith('dev:'))).toEqual(['dev:api']);
+    const ci = readFileSync(join(target, '.github/workflows/ci.yml'), 'utf8');
+    expect(ci).toContain('pnpm verify');
+    expect(ci).not.toContain('web-e2e');
+    const readme = readFileSync(join(target, 'README.md'), 'utf8');
+    expect(readme).toMatch(/^└── api-types\//m);
+    expect(readme).not.toContain('pnpm dev:web ');
+    // The title still reaches the API's emails.
+    expect(() =>
+      createApp({ targetDir: join(tmp(), 'b'), templateDir: STARTER, apps: ['api'], title: 'ب' }),
+    ).not.toThrow();
+  });
+
+  it('refuses an app it does not know', () => {
+    expect(() =>
+      createApp({
+        targetDir: join(tmp(), 'x'),
+        templateDir: STARTER,
+        // @ts-expect-error: not an app
+        apps: ['api', 'desktop'],
+      }),
+    ).toThrow(/not an app/);
+  });
+
   it('refuses a bad name and a missing starter', () => {
     expect(() => createApp({ targetDir: join(tmp(), 'Bad Name'), templateDir: STARTER })).toThrow(
       /valid package name/,
@@ -250,5 +343,103 @@ describe('the starter', () => {
     const root = readPkg(resolve(__dirname, '../../../../package.json'));
     const starter = readPkg(join(STARTER, '_package.json'));
     expect(starter.pnpm?.overrides).toEqual(root.pnpm?.overrides);
+  });
+});
+
+describe('parseApps', () => {
+  it('reads all, or names separated by commas, always with the API, in the starter’s order', () => {
+    expect(parseApps('all')).toEqual(['api', 'web', 'mobile', 'site']);
+    expect(parseApps('mobile, web')).toEqual(['api', 'web', 'mobile']);
+    expect(parseApps('site,web')).toEqual(['api', 'web', 'site']);
+    expect(parseApps('web')).toEqual(['api', 'web']);
+    expect(parseApps('API')).toEqual(['api']);
+  });
+
+  it('refuses nothing and an unknown name', () => {
+    expect(() => parseApps(' , ')).toThrow(CreateAppError);
+    expect(() => parseApps('api,desktop')).toThrow(/"desktop" is not an app/);
+  });
+});
+
+describe('prepareEnv', () => {
+  const dirs: string[] = [];
+  afterEach(() => {
+    for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  });
+  const project = (example: string) => {
+    const d = mkdtempSync(join(tmpdir(), 'create-env-'));
+    dirs.push(d);
+    mkdirSync(join(d, 'apps/api'), { recursive: true });
+    writeFileSync(join(d, 'apps/api/.env.example'), example);
+    return d;
+  };
+  const random = (n: number) => Buffer.alloc(n, 7);
+
+  it('writes .env from the example with fresh secrets and the administrator’s password', () => {
+    const d = project(
+      '# a comment\nJWT_SECRET=\nENCRYPTION_KEYS=\nAPP_NAME=x\nADMIN_EMAIL=admin@example.com\nADMIN_PASSWORD=\n',
+    );
+    const made = prepareEnv(d, { random });
+    const env = readFileSync(join(d, 'apps/api/.env'), 'utf8');
+    expect(env).toContain('# a comment\n');
+    expect(env).toContain(`JWT_SECRET=${Buffer.alloc(48, 7).toString('base64url')}\n`);
+    expect(env).toContain(`ENCRYPTION_KEYS=k1:${Buffer.alloc(32, 7).toString('base64')}\n`);
+    expect(env).toContain('APP_NAME=x\n');
+    expect(made).toMatchObject({
+      adminEmail: 'admin@example.com',
+      adminPassword: Buffer.alloc(18, 7).toString('base64url'),
+    });
+    expect(env).toContain(`ADMIN_PASSWORD=${made.adminPassword}\n`);
+  });
+
+  it('takes the administrator’s email given, and makes new secrets each time', () => {
+    const a = project('JWT_SECRET=\nADMIN_EMAIL=admin@example.com\n');
+    const b = project('JWT_SECRET=\nADMIN_EMAIL=admin@example.com\n');
+    expect(prepareEnv(a, { adminEmail: 'me@acme.sa' }).adminEmail).toBe('me@acme.sa');
+    prepareEnv(b);
+    expect(readFileSync(join(a, 'apps/api/.env'), 'utf8')).toContain('ADMIN_EMAIL=me@acme.sa');
+    expect(readFileSync(join(a, 'apps/api/.env'), 'utf8')).not.toBe(
+      readFileSync(join(b, 'apps/api/.env'), 'utf8'),
+    );
+  });
+
+  it('never overwrites an .env, and needs the example', () => {
+    const d = project('JWT_SECRET=\n');
+    writeFileSync(join(d, 'apps/api/.env'), 'mine');
+    expect(() => prepareEnv(d)).toThrow(/already exists/);
+    expect(readFileSync(join(d, 'apps/api/.env'), 'utf8')).toBe('mine');
+    const empty = mkdtempSync(join(tmpdir(), 'create-env-'));
+    dirs.push(empty);
+    expect(() => prepareEnv(empty)).toThrow(CreateAppError);
+  });
+
+  it('works on the starter’s own example', () => {
+    const d = project(readFileSync(join(STARTER, 'apps/api/.env.example'), 'utf8'));
+    const made = prepareEnv(d);
+    const env = readFileSync(join(d, 'apps/api/.env'), 'utf8');
+    expect(env).toMatch(/^JWT_SECRET=.{32,}$/m);
+    expect(env).toMatch(/^ENCRYPTION_KEYS=k1:[A-Za-z0-9+/]{43}=$/m);
+    expect(made.adminEmail).toBe('admin@example.com');
+    expect(made.adminPassword.length).toBeGreaterThanOrEqual(16);
+  });
+});
+
+describe('nextSteps', () => {
+  it('lists the commands for the apps the project has, skipping what is done', () => {
+    expect(nextSteps({ dir: 'acme', apps: ['api', 'web', 'mobile', 'site'] })).toEqual([
+      'cd acme',
+      'pnpm install',
+      expect.stringMatching(/^docker compose up -d/),
+      expect.stringMatching(/^cp apps\/api\/\.env\.example/),
+      'pnpm db:migrate && pnpm db:seed',
+      expect.stringMatching(/^pnpm dev:api /),
+      expect.stringMatching(/^pnpm dev:web /),
+      expect.stringMatching(/^pnpm dev:mobile /),
+      expect.stringMatching(/^pnpm dev:site +# http:\/\/localhost:5174/),
+    ]);
+    const done = nextSteps({ dir: '.', apps: ['api'], installed: true, envReady: true });
+    expect(done).toHaveLength(3);
+    expect(done.join('\n')).not.toMatch(/cd |pnpm install|\.env|dev:web|dev:mobile|dev:site/);
+    expect(nextSteps({ dir: 'a', apps: ['api'], vendored: true })[1]).toMatch(/vendor\//);
   });
 });

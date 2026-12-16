@@ -3,19 +3,20 @@
 Tables and repositories for every `@rawasi` store port, for a Prisma project. Copy what you use;
 each repository is tested here against PostgreSQL (`src/__tests__/stores.int.test.ts`).
 
-| Package                   | Port                            | Model(s)                                       | Repository                                              |
-| ------------------------- | ------------------------------- | ---------------------------------------------- | ------------------------------------------------------- |
-| `audit`                   | `AuditStore`                    | `AuditLog`                                     | `PrismaAuditStore`                                      |
-| `notify`                  | `InAppStore`, `DeliveryLog`     | `Notification`, `NotificationDelivery`         | `PrismaInAppNotifications`, `PrismaDeliveryLog`         |
-| `events`                  | `OutboxStore`                   | `OutboxEvent`                                  | `PrismaOutboxStore`                                     |
-| `settings`                | `SettingsStore`                 | `Setting`                                      | `PrismaSettingsStore`                                   |
-| `webhooks`                | `WebhookStore`                  | `WebhookEndpoint`, `WebhookDelivery`           | `PrismaWebhookStore`                                    |
-| `nest-auth`               | `RefreshTokenStore`, `OtpStore` | `RefreshToken`, `OtpChallenge`                 | `PrismaRefreshTokenStore`, `PrismaOtpStore`             |
-| `approvals`               | —                               | `ApprovalRequestRow`                           | `PrismaApprovalRepository` (`ApprovalStore`, versioned) |
-| `whatsapp`                | —                               | `WhatsAppMessage`                              | `PrismaWhatsAppMessages` (dedup, statuses forward only) |
-| `shared` `formatSequence` | —                               | `Sequence`                                     | `PrismaSequences` (atomic numbers)                      |
-| `accounting`              | —                               | `LedgerAccount`, `JournalEntry`, `JournalLine` | `PrismaLedger`                                          |
-| `zatca`                   | `ZatcaUnitStore`                | `ZatcaUnitRow`                                 | `PrismaZatcaUnitStore`                                  |
+| Package                   | Port                            | Model(s)                                                              | Repository                                               |
+| ------------------------- | ------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------- |
+| `audit`                   | `AuditStore`                    | `AuditLog`                                                            | `PrismaAuditStore`                                       |
+| `notify`                  | `InAppStore`, `DeliveryLog`     | `Notification`, `NotificationDelivery`                                | `PrismaInAppNotifications`, `PrismaDeliveryLog`          |
+| `events`                  | `OutboxStore`                   | `OutboxEvent`                                                         | `PrismaOutboxStore`                                      |
+| `settings`                | `SettingsStore`                 | `Setting`                                                             | `PrismaSettingsStore`                                    |
+| `webhooks`                | `WebhookStore`                  | `WebhookEndpoint`, `WebhookDelivery`                                  | `PrismaWebhookStore`                                     |
+| `nest-auth`               | `RefreshTokenStore`, `OtpStore` | `RefreshToken`, `OtpChallenge`                                        | `PrismaRefreshTokenStore`, `PrismaOtpStore`              |
+| `approvals`               | —                               | `ApprovalRequestRow`                                                  | `PrismaApprovalRepository` (`ApprovalStore`, versioned)  |
+| `whatsapp`                | —                               | `WhatsAppMessage`                                                     | `PrismaWhatsAppMessages` (dedup, statuses forward only)  |
+| `shared` `formatSequence` | —                               | `Sequence`                                                            | `PrismaSequences` (atomic numbers)                       |
+| `accounting`              | —                               | `LedgerAccount`, `JournalEntry`, `JournalLine`                        | `PrismaLedger`                                           |
+| `zatca`                   | `ZatcaUnitStore`                | `ZatcaUnitRow`                                                        | `PrismaZatcaUnitStore`                                   |
+| `nest-subscriptions`      | `SubscriptionStore`             | `SubscriptionRow`, `SubscriptionInvoiceRow`, `SubscriptionPaymentRow` | `PrismaSubscriptionStore` (versioned, each payment once) |
 
 ## Use it
 

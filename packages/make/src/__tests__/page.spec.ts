@@ -106,6 +106,33 @@ describe('describeResource', () => {
     expect(spec.fields.some((f) => f.name === 'lines')).toBe(false);
   });
 
+  it('takes the module’s own list, not a longer route that ends with its name', () => {
+    const doc = clone();
+    const paths = Object.entries(doc.paths);
+    const nested: OpenApi['paths'][string] = {
+      get: {
+        responses: {
+          '200': {
+            content: {
+              'application/json': {
+                schema: {
+                  properties: { data: { items: { $ref: '#/components/schemas/NestedDto' } } },
+                },
+              },
+            },
+          },
+        },
+      },
+    };
+    // Listed first, as a module registered earlier puts it.
+    doc.paths = Object.fromEntries<OpenApi['paths'][string]>([
+      ['/api/v1/subscriptions/mine/invoices', nested],
+      ...paths,
+    ]);
+    const spec = describeResource(doc, 'invoices');
+    expect(spec.schemas.row).toBe(describeResource(DOC, 'invoices').schemas.row);
+  });
+
   it('refuses a module the document does not have', () => {
     expect(() => describeResource(DOC, 'payments')).toThrow(MakeError);
     expect(() => describeResource(DOC, 'payments')).toThrow(/pnpm -w api:types/);

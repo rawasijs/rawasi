@@ -6,7 +6,8 @@ import { findPlan, priceOf, type Interval, type Plan } from './plans';
 /**
  * - `incomplete`: started without a trial, its first invoice not paid yet (no access).
  * - `trialing`: trying the plan until `trialEnd`, nothing charged yet.
- * - `active`: paid for the period.
+ * - `active`: in a period it pays for. A renewal's charge the gateway did not take is tried again
+ *   on `retryOn` (`paymentDeferred`).
  * - `past_due`: a renewal's charge failed; tried again on `retryOn` (access goes on meanwhile).
  * - `canceled`: ended on `endedOn`.
  */
@@ -229,13 +230,16 @@ export function subscribe(
 
 /**
  * What a subscription needs on `today`: `renew` once its period (or trial) has ended, `retry`
- * when a failed charge is due again, else null. Run it daily over the subscriptions.
+ * when a failed or deferred charge is due again, else null. Run it daily over the subscriptions:
+ * the ones due are active or trialing with `periodEnd` on or before `today`, and active or past due
+ * with `retryOn` on or before it.
  */
 export function dueAction(subscription: Subscription, today: string): 'renew' | 'retry' | null {
   civilDate(today, 'today');
   const { status, periodEnd, retryOn } = subscription;
   if ((status === 'active' || status === 'trialing') && today >= periodEnd) return 'renew';
-  if (status === 'past_due' && retryOn !== null && today >= retryOn) return 'retry';
+  const retries = status === 'past_due' || status === 'active';
+  if (retries && retryOn !== null && today >= retryOn) return 'retry';
   return null;
 }
 
@@ -343,6 +347,28 @@ export function paymentFailed<S extends Subscription>(
     failedAttempts,
     retryOn: addCivilDays(today, wait),
   };
+}
+
+/**
+ * The invoice due could not be charged on `today` for a reason of the gateway's, not the payer's
+ * (it did not take the charge): tried again `days` days later (1 by default). No attempt is
+ * counted and the status stays. A first invoice (`incomplete`) is the payer's to pay, so that
+ * one, like a trial, comes back unchanged.
+ */
+export function paymentDeferred<S extends Subscription>(
+  subscription: S,
+  today: string,
+  days = 1,
+): S {
+  civilDate(today, 'today');
+  if (subscription.status === 'canceled') {
+    throw new SubscriptionError('SUBSCRIPTION_ENDED', 'The subscription has ended');
+  }
+  if (!Number.isInteger(days) || days < 1) {
+    throw new RangeError('days must be a whole number of days, 1 or more');
+  }
+  if (subscription.status !== 'active' && subscription.status !== 'past_due') return subscription;
+  return { ...subscription, retryOn: addCivilDays(today, days) };
 }
 
 /**

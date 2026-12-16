@@ -52,8 +52,8 @@ cp apps/api/.env.example apps/api/.env
 pnpm db:migrate && pnpm db:seed      # tables, roles, the first administrator (ADMIN_EMAIL)
 pnpm dev:api                         # http://localhost:3000/api/v1, Swagger at /docs
 pnpm dev:web                         # http://localhost:5173
-pnpm dev:site                        # http://localhost:5174: the public site (API_URL)
 pnpm dev:mobile                      # Expo: the phone app (EXPO_PUBLIC_API_URL)
+pnpm dev:site                        # http://localhost:5174: the public site (API_URL)
 pnpm api:types                       # after an API change: openapi.json → packages/api-types
 pnpm rawasi make:page invoices        # a module's screens in both apps, from openapi.json
 pnpm verify                          # everything (the API's e2e tests need DATABASE_URL)

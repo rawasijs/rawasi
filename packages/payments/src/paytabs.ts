@@ -4,15 +4,18 @@ import {
   callProvider,
   decimalToMinor,
   fullName,
+  fullYear,
   header,
   hmacSha256,
   isRecord,
   jsonObject,
+  lastFour,
   phoneText,
   record,
   refusal,
   requireDetails,
   sameSecret,
+  savedCardIds,
   text,
   type Transport,
 } from './http';
@@ -29,6 +32,9 @@ import {
   type PaymentSession,
   type RefundInput,
   type RefundResult,
+  type SavedCard,
+  type SavedCardChargeInput,
+  type SavedCardCharges,
   type WebhookHeaders,
 } from './types';
 
@@ -85,8 +91,12 @@ export function payTabsReturnSignature(fields: Record<string, string>, serverKey
  * PayTabs' hosted payment page: mada, Visa, Mastercard, Apple Pay and the rest the profile has.
  * Its callbacks carry `signature`: HMAC-SHA256 of the whole body with the server key, so a
  * callback is believed as it comes.
+ *
+ * With `saveCard`, PayTabs tokenises the card, and the paid payment's callback carries it;
+ * `chargeSavedCard` charges it later as a recurring transaction (Recurring mode, turned on by
+ * PayTabs for the profile).
  */
-export class PayTabs implements PaymentProvider {
+export class PayTabs implements PaymentProvider, SavedCardCharges {
   readonly provider = 'paytabs';
 
   constructor(private readonly config: PayTabsConfig) {}
@@ -114,6 +124,8 @@ export class PayTabs implements PaymentProvider {
       ...(customer ? { customer_details: customer } : {}),
       ...(shipping ? { shipping_details: shipping } : {}),
       ...(input.method ? { payment_methods: [input.method] } : {}),
+      // The token's format: 2 is 32 hexadecimal characters.
+      ...(input.saveCard ? { tokenise: 2 } : {}),
     });
     const tranRef = text(isRecord(body) ? body.tran_ref : undefined);
     const url = text(isRecord(body) ? body.redirect_url : undefined);
@@ -186,6 +198,60 @@ export class PayTabs implements PaymentProvider {
     );
   }
 
+  /**
+   * A recurring transaction on the kept card's token, the payer absent. PayTabs does not dedupe a
+   * charge sent twice, so no answer is `CHARGE_OUTCOME_UNKNOWN`: look in the dashboard first.
+   */
+  async chargeSavedCard(input: SavedCardChargeInput): Promise<PaymentEvent> {
+    const { token } = savedCardIds(this.provider, input.card, ['token']);
+    requireDetails(this.provider, [!input.chargeReference.trim() && 'chargeReference']);
+    const currency = (input.currency ?? DEFAULT_CURRENCY).toUpperCase();
+    const { status, ok, body } = await this.call(
+      '/payment/request',
+      {
+        profile_id: this.config.profileId,
+        tran_type: 'sale',
+        tran_class: 'recurring',
+        cart_id: input.chargeReference.slice(0, 64),
+        cart_description: (input.description ?? input.chargeReference).slice(0, 128),
+        cart_currency: currency,
+        cart_amount: toDecimalAmount(input.amount, currency),
+        token,
+      },
+      'CHARGE_OUTCOME_UNKNOWN',
+    );
+    if (ok && isRecord(body) && text(body.tran_ref)) return this.event(body);
+    // An answer that names no transaction refused the charge; no readable answer says nothing.
+    const refused =
+      isRecord(body) && (text(body.code) !== undefined || text(body.message) !== undefined);
+    throw refusal(
+      this.provider,
+      refused ? 'PAYMENT_PROVIDER_ERROR' : 'CHARGE_OUTCOME_UNKNOWN',
+      refused ? 'refused the charge' : 'did not say what became of the charge',
+      status,
+      body,
+      payTabsSaid,
+    );
+  }
+
+  async deleteSavedCard(card: SavedCard): Promise<void> {
+    const { token } = savedCardIds(this.provider, card, ['token']);
+    const { status, ok, body } = await this.call('/payment/token/delete', {
+      profile_id: this.config.profileId,
+      token,
+    });
+    if (!ok || !isRecord(body) || Number(text(body.code) ?? body.code) !== 0) {
+      throw refusal(
+        this.provider,
+        'PAYMENT_PROVIDER_ERROR',
+        'did not delete the token',
+        status,
+        body,
+        payTabsSaid,
+      );
+    }
+  }
+
   verifyWebhook(rawBody: Buffer | string, headers: WebhookHeaders): Promise<PaymentEvent | null> {
     return new Promise((resolve) => resolve(this.readWebhook(rawBody, headers)));
   }
@@ -218,15 +284,31 @@ export class PayTabs implements PaymentProvider {
     // What was taken, once there is a result; what was asked, before.
     const total = decimalToMinor(body.tran_total, text(body.tran_currency)?.toUpperCase());
     const currency = (total ? text(body.tran_currency) : text(body.cart_currency))?.toUpperCase();
+    // No result yet: the payer has not paid.
+    const outcome = status ? payTabsOutcome(status) : 'pending';
+    const token = text(body.token);
+    const card = record(body, 'payment_info');
     return {
       eventId: `${tranRef}:${status || 'none'}`,
       eventType: status,
       paymentId: tranRef,
-      // No result yet: the payer has not paid.
-      outcome: status ? payTabsOutcome(status) : 'pending',
+      outcome,
       amount: total || decimalToMinor(body.cart_amount, currency),
       currency,
       reference: { ...reference, tranRef },
+      // The card tokenised with this payment (`tokenise`), on its first, paid transaction.
+      ...(outcome === 'succeeded' && token && text(body.tran_class)?.toLowerCase() !== 'recurring'
+        ? {
+            savedCard: {
+              provider: this.provider,
+              reference: { token, tranRef },
+              brand: text(card.card_scheme)?.toUpperCase(),
+              last4: lastFour(card.payment_description),
+              expiryMonth: Number(text(card.expiryMonth)) || undefined,
+              expiryYear: fullYear(card.expiryYear),
+            },
+          }
+        : {}),
       payload: body,
     };
   }

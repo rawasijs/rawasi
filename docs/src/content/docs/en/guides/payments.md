@@ -111,6 +111,46 @@ Capturing a Tamara order tells Tamara it was delivered. Turn on auto-capture in 
 Tamara captures it 21 days after authorising. A refund before then cancels the amount from the
 order instead; the payer gets the same back.
 
+## Kept cards: charging without the payer
+
+For a subscription's renewals: the payer agrees once, the gateway keeps the card, and later charges
+need nobody (merchant-initiated, no 3-D Secure). Moyasar, Tap and PayTabs do it, once the gateway
+turns it on for your account (Moyasar's tokenization, Tap's Save Card, PayTabs' Recurring mode).
+Keep the `SavedCard` with the payer: the gateway's ids, never the card's number.
+
+```ts
+// 1. Keep it with a paid payment. Tap and PayTabs: on their page, with saveCard. Tell the payer
+//    on your page that the card will be charged for each renewal.
+await tap.createPayment({ ...input, saveCard: true });
+const event = await tap.lookup(payment.providerId); // or the webhook
+if (event.outcome === 'succeeded' && event.savedCard)
+  await payers.keepCard(payer.id, event.savedCard);
+
+//    Moyasar: its payment form on your own page keeps it (credit_card: { save_card: true }) and
+//    hands your page a token. Check it with Moyasar before keeping it:
+const card = await moyasar.savedCard(tokenFromTheForm); // PAYMENT_DECLINED if not verified
+
+// 2. Charge it, the payer absent.
+if (chargesSavedCards(provider)) {
+  const charge = await provider.chargeSavedCard({
+    card,
+    amount: invoice.total,
+    chargeReference: `${invoice.number}-${attempt}`, // new for each charge
+    returnUrl: 'https://app.example.com/billing', // Moyasar and Tap ask for one
+    customer: payer, // Tap needs the given name and the email or mobile
+  });
+  // succeeded | failed (declined: the card stays; try another day) | pending (lookup later)
+}
+
+// 3. The payer removes the card, or leaves.
+await provider.deleteSavedCard(card);
+```
+
+No answer to a charge: Moyasar and Tap take `chargeReference` as an idempotency key, so send the
+same charge again with it (`PAYMENT_PROVIDER_UNREACHABLE`). PayTabs does not: `CHARGE_OUTCOME_UNKNOWN`,
+check its dashboard before charging again. The other gateways refuse `saveCard` rather than ignore
+it.
+
 ## Errors
 
 Every failure is a `PaymentError` with a `code` from `PAYMENT_ERROR_CODES`. Add these codes to your

@@ -1,13 +1,16 @@
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import { DEFAULT_CURRENCY } from '@rawasi/shared';
 import {
   callProvider,
+  fullYear,
   isRecord,
   jsonObject,
+  lastFour,
   record,
   refusal,
   requireDetails,
   sameSecret,
+  savedCardIds,
   text,
   type Transport,
 } from './http';
@@ -22,6 +25,9 @@ import {
   type PaymentSession,
   type RefundInput,
   type RefundResult,
+  type SavedCard,
+  type SavedCardChargeInput,
+  type SavedCardCharges,
   type WebhookHeaders,
 } from './types';
 
@@ -56,13 +62,24 @@ const NOT_ABOUT_PAYING = new Set(['payment_refunded', 'payment_voided']);
  * checkout's metadata, where this payment's id travels. A webhook's secret token is checked, then
  * the payment is asked for with your key, so what is believed is Moyasar's answer. A new webhook's
  * one-time verification code is sent back to Moyasar as it arrives.
+ *
+ * Cards are kept by Moyasar's payment form on your own page (`credit_card: { save_card: true }`),
+ * not by a hosted checkout: `savedCard` checks the form's token with Moyasar, and
+ * `chargeSavedCard` charges it later without the payer.
  */
-export class Moyasar implements PaymentProvider {
+export class Moyasar implements PaymentProvider, SavedCardCharges {
   readonly provider = 'moyasar';
 
   constructor(private readonly config: MoyasarConfig) {}
 
   async createPayment(input: CreatePaymentInput): Promise<PaymentSession> {
+    if (input.saveCard) {
+      throw new PaymentError(
+        'PAYMENT_NOT_CONFIGURED',
+        this.provider,
+        'keeps a card from its payment form on your page (credit_card.save_card), not from a hosted checkout: pass the form’s token to savedCard()',
+      );
+    }
     requireDetails(this.provider, [!input.returnUrl && 'returnUrl']);
     const id = randomUUID();
     const { status, ok, body } = await this.call('/checkouts', {
@@ -93,8 +110,11 @@ export class Moyasar implements PaymentProvider {
     return { id, reference: { checkoutId }, redirectUrl: url };
   }
 
-  /** The checkout, then the payment that completed it. */
+  /** The checkout, then the payment that completed it; a kept card's charge, by its payment id. */
   async lookup(paymentId: string, reference: PaymentReference = {}): Promise<PaymentEvent> {
+    if (!reference.checkoutId && reference.paymentId) {
+      return this.paymentEvent(reference.paymentId, paymentId, reference);
+    }
     const checkoutId = reference.checkoutId;
     requireDetails(this.provider, [!checkoutId && 'the checkout id from the session’s reference']);
     const { status, ok, body } = await this.call(
@@ -148,6 +168,105 @@ export class Moyasar implements PaymentProvider {
     }
     // A refund is not an object of its own at Moyasar: it is the payment, now refunded.
     return { id: moyasarId, status: 'succeeded' };
+  }
+
+  /**
+   * The card behind a token from Moyasar's payment form, checked with Moyasar: kept only once the
+   * payer has verified it (3-D Secure), else `PAYMENT_DECLINED`: ask them to add it again.
+   */
+  async savedCard(tokenId: string): Promise<SavedCard> {
+    requireDetails(this.provider, [!tokenId.trim() && 'the token from Moyasar’s form']);
+    const { status, ok, body } = await this.call(`/tokens/${encodeURIComponent(tokenId.trim())}`);
+    const state = text(isRecord(body) ? body.status : undefined);
+    if (!ok || !isRecord(body) || !state) {
+      throw refusal(
+        this.provider,
+        'PAYMENT_PROVIDER_ERROR',
+        'did not find the token',
+        status,
+        body,
+        moyasarSaid,
+      );
+    }
+    if (state !== 'active') {
+      throw new PaymentError(
+        'PAYMENT_DECLINED',
+        this.provider,
+        `the card is not verified (its token is ${state}): ask the payer to add it again`,
+      );
+    }
+    return {
+      provider: this.provider,
+      reference: { token: text(body.id) ?? tokenId.trim() },
+      brand: text(body.brand)?.toUpperCase(),
+      last4: text(body.last_four),
+      expiryMonth: Number(text(body.month)) || undefined,
+      expiryYear: fullYear(body.year),
+    };
+  }
+
+  /**
+   * A payment from the kept card's token, without 3-D Secure (Moyasar verified the card when it was
+   * kept). Its id comes from your `chargeReference`, so Moyasar takes the charge once: after no
+   * answer, send it again with the same reference.
+   */
+  async chargeSavedCard(input: SavedCardChargeInput): Promise<PaymentEvent> {
+    const { token } = savedCardIds(this.provider, input.card, ['token']);
+    requireDetails(this.provider, [!input.returnUrl && 'returnUrl']);
+    const id = this.chargeId(input.chargeReference);
+    const { status, ok, body } = await this.call('/payments', {
+      given_id: id,
+      amount: input.amount,
+      currency: (input.currency ?? DEFAULT_CURRENCY).toUpperCase(),
+      description: input.description ?? input.chargeReference,
+      callback_url: input.returnUrl,
+      source: { type: 'token', token },
+      metadata: { order_reference: input.chargeReference, [MOYASAR_PAYMENT_KEY]: id },
+    });
+    if (ok && isRecord(body) && text(body.status)) return this.readPayment(body, id, {});
+    // The same charge sent again: Moyasar already has it under this id.
+    const again = await this.call(`/payments/${encodeURIComponent(id)}`);
+    if (again.ok && isRecord(again.body) && text(again.body.status)) {
+      return this.readPayment(again.body, id, {});
+    }
+    throw refusal(
+      this.provider,
+      'PAYMENT_PROVIDER_ERROR',
+      'refused the charge',
+      status,
+      body,
+      moyasarSaid,
+    );
+  }
+
+  async deleteSavedCard(card: SavedCard): Promise<void> {
+    const { token } = savedCardIds(this.provider, card, ['token']);
+    const { status, ok, body } = await this.call(
+      `/tokens/${encodeURIComponent(token)}`,
+      undefined,
+      undefined,
+      'DELETE',
+    );
+    if (!ok && status !== 404) {
+      throw refusal(
+        this.provider,
+        'PAYMENT_PROVIDER_ERROR',
+        'did not delete the token',
+        status,
+        body,
+        moyasarSaid,
+      );
+    }
+  }
+
+  /** A UUID for Moyasar's `given_id`, the same for the same charge reference on this account. */
+  private chargeId(chargeReference: string): string {
+    requireDetails(this.provider, [!chargeReference.trim() && 'chargeReference']);
+    const hex = createHmac('sha256', this.config.secretKey)
+      .update(`rawasi:charge:${chargeReference}`)
+      .digest('hex');
+    const variant = ((Number.parseInt(hex.charAt(16), 16) & 0x3) | 0x8).toString(16);
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
   }
 
   async verifyWebhook(
@@ -214,8 +333,7 @@ export class Moyasar implements PaymentProvider {
     reference: PaymentReference = {},
   ): Promise<PaymentEvent> {
     const { status, ok, body } = await this.call(`/payments/${encodeURIComponent(moyasarId)}`);
-    const state = text(isRecord(body) ? body.status : undefined);
-    if (!ok || !isRecord(body) || !state) {
+    if (!ok || !isRecord(body) || !text(body.status)) {
       throw refusal(
         this.provider,
         'PAYMENT_PROVIDER_ERROR',
@@ -225,16 +343,40 @@ export class Moyasar implements PaymentProvider {
         moyasarSaid,
       );
     }
+    return this.readPayment(body, paymentId, reference);
+  }
+
+  private readPayment(
+    body: Record<string, unknown>,
+    paymentId: string,
+    reference: PaymentReference,
+  ): PaymentEvent {
+    const moyasarId = text(body.id) ?? paymentId;
+    const state = text(body.status) ?? '';
     const amount = body.amount;
+    const outcome = moyasarOutcome(state);
+    const source = record(body, 'source');
+    const token = text(source.token);
     return {
       eventId: `${moyasarId}:${state}`,
       eventType: state,
       paymentId,
-      outcome: moyasarOutcome(state),
+      outcome,
       // Moyasar counts in minor units already.
       amount: Number.isSafeInteger(amount) ? (amount as number) : undefined,
       currency: text(body.currency)?.toUpperCase(),
       reference: { ...reference, paymentId: moyasarId },
+      // A card kept by the payment form with this payment (`save_card`).
+      ...(outcome === 'succeeded' && token && source.type !== 'token'
+        ? {
+            savedCard: {
+              provider: this.provider,
+              reference: { token },
+              brand: text(source.company)?.toUpperCase(),
+              last4: lastFour(source.number),
+            },
+          }
+        : {}),
       payload: body,
     };
   }
@@ -243,11 +385,13 @@ export class Moyasar implements PaymentProvider {
     path: string,
     json?: unknown,
     noAnswer?: PaymentErrorCode,
+    method?: 'DELETE',
   ): Promise<{ status: number; ok: boolean; body: unknown }> {
     if (!this.config.secretKey) {
       throw new PaymentError('PAYMENT_NOT_CONFIGURED', this.provider, 'needs its secret key');
     }
     return callProvider(this.provider, this.config, `${MOYASAR_API}${path}`, {
+      method,
       // Basic, with the secret key as the user and no password.
       headers: {
         authorization: `Basic ${Buffer.from(`${this.config.secretKey}:`).toString('base64')}`,

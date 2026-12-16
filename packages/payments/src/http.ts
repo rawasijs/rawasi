@@ -4,8 +4,10 @@ import { fromDecimalAmount } from './money';
 import {
   PAYMENT_ERROR_CODES,
   PaymentError,
+  type CreatePaymentInput,
   type PaymentCustomer,
   type PaymentErrorCode,
+  type SavedCard,
   type WebhookHeaders,
 } from './types';
 
@@ -19,7 +21,7 @@ export interface Transport {
 }
 
 export interface CallOptions {
-  method?: 'GET' | 'POST' | 'PUT';
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   headers?: Record<string, string>;
   /** Sent as JSON. */
   json?: unknown;
@@ -213,4 +215,48 @@ export function requireDetails(provider: string, missing: (string | false)[]): v
   if (names.length > 0) {
     throw new PaymentError('PAYMENT_DETAILS_MISSING', provider, `needs ${names.join(', ')}`);
   }
+}
+
+/** A provider that keeps no cards refuses `saveCard` rather than ignore it. */
+export function refuseSaveCard(provider: string, input: CreatePaymentInput): void {
+  if (input.saveCard) {
+    throw new PaymentError('PAYMENT_NOT_CONFIGURED', provider, 'keeps no cards in this package');
+  }
+}
+
+/** The ids a kept card must carry for `provider`; refuses a card kept elsewhere or incomplete. */
+export function savedCardIds<K extends string>(
+  provider: string,
+  card: SavedCard,
+  keys: readonly K[],
+): Record<K, string> {
+  if (card.provider !== provider) {
+    throw new PaymentError(
+      'PAYMENT_DETAILS_MISSING',
+      provider,
+      `the card is kept with ${card.provider}, not here`,
+    );
+  }
+  const missing = keys.filter((key) => !text(card.reference[key]));
+  requireDetails(
+    provider,
+    missing.map((key) => `the kept card’s ${key}`),
+  );
+  return Object.fromEntries(keys.map((key) => [key, card.reference[key] ?? ''])) as Record<
+    K,
+    string
+  >;
+}
+
+/** The last four digits in a masked card number: `4111 11## #### 1111`, `XXXX-XXXX-XXXX-1111`. */
+export function lastFour(masked: unknown): string | undefined {
+  const digits = text(masked)?.replace(/\D/g, '');
+  return digits && digits.length >= 4 ? digits.slice(-4) : undefined;
+}
+
+/** A card's expiry year in four digits: `27` and `2027` alike. */
+export function fullYear(value: unknown): number | undefined {
+  const year = Number(text(value) ?? value);
+  if (!Number.isInteger(year) || year <= 0) return undefined;
+  return year < 100 ? 2000 + year : year;
 }

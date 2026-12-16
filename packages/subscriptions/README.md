@@ -70,6 +70,7 @@ await subscriptions.save({ ...subscription, customerId });
 
 // 2. Every invoice: charge `invoice.total` (VAT included), issue your tax invoice from
 //    `invoice.lines`, then record what happened. A total of zero is already counted as paid.
+//    A renewal charges the card kept with the first payment (@rawasi/payments' chargeSavedCard).
 const paid = await charge(customer, invoice.total);
 await subscriptions.save(paid ? paymentSucceeded(row) : paymentFailed(row, today));
 

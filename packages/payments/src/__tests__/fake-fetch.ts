@@ -28,7 +28,9 @@ export function fakeFetch(...answers: FakeAnswer[]) {
     if (next === undefined) return Promise.reject(new Error(`unexpected call to ${url}`));
     if (next instanceof Error) return Promise.reject(next);
     const text = next.body === undefined ? '' : JSON.stringify(next.body);
-    return Promise.resolve(new Response(text, { status: next.status ?? 200 }));
+    const status = next.status ?? 200;
+    // A 204 has no body at all, as a real server sends it.
+    return Promise.resolve(new Response(status === 204 ? null : text, { status }));
   });
   return {
     fetch: fetchImpl as unknown as typeof fetch,

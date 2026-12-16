@@ -109,6 +109,44 @@ await provider.refund({ reference: payment.reference, amount: 5_000, refundRefer
 تمارا بنفسها بعد 21 يوماً من التفويض. لو استرددت قبل التحصيل، يُلغى المبلغ من الطلب بدل الاسترداد،
 والعميل يرجع له نفس المبلغ.
 
+## حفظ البطاقة والخصم بدون العميل
+
+لتجديد الاشتراكات: يوافق العميل مرة واحدة، فتحفظ البوابة بطاقته، وبعدها تخصم منها بدون حضوره ولا
+رمز تحقق. هذا متاح في ميسر وتاب وPayTabs، وتفعّله البوابة لحسابك (ميسر: tokenization، تاب: Save
+Card، PayTabs: Recurring). احفظ `SavedCard` مع العميل: فيه معرّفات البوابة فقط، وما فيه رقم البطاقة.
+
+```ts
+// 1. احفظها مع أول دفعة. تاب وPayTabs: من صفحتها، بـ saveCard. وقل للعميل في صفحتك إن بطاقته
+//    ستُخصم مع كل تجديد.
+await tap.createPayment({ ...input, saveCard: true });
+const event = await tap.lookup(payment.providerId); // أو من الإشعار
+if (event.outcome === 'succeeded' && event.savedCard)
+  await payers.keepCard(payer.id, event.savedCard);
+
+//    ميسر: نموذج الدفع حقها على صفحتك يحفظها (credit_card: { save_card: true }) ويعطيك توكن.
+//    تحقق منه عند ميسر قبل ما تحفظه:
+const card = await moyasar.savedCard(tokenFromTheForm); // PAYMENT_DECLINED إذا ما تحقق العميل
+
+// 2. اخصم منها بدون العميل
+if (chargesSavedCards(provider)) {
+  const charge = await provider.chargeSavedCard({
+    card,
+    amount: invoice.total,
+    chargeReference: `${invoice.number}-${attempt}`, // جديد لكل خصم
+    returnUrl: 'https://app.example.com/billing', // ميسر وتاب تطلبانه
+    customer: payer, // تاب تحتاج الاسم والإيميل أو الجوال
+  });
+  // succeeded | failed (مرفوض: البطاقة باقية، حاول يوماً آخر) | pending (اسأل بـ lookup لاحقاً)
+}
+
+// 3. العميل حذف البطاقة أو ألغى
+await provider.deleteSavedCard(card);
+```
+
+لو ما وصل رد على الخصم: ميسر وتاب تأخذان `chargeReference` مفتاحاً يمنع التكرار، فأعد نفس الخصم بنفس
+المرجع بأمان (`PAYMENT_PROVIDER_UNREACHABLE`). PayTabs ما تمنع التكرار: يرجع `CHARGE_OUTCOME_UNKNOWN`،
+فراجع لوحتها قبل أي خصم ثاني. وباقي البوابات ترفض `saveCard` بدل ما تتجاهله.
+
 ## الأخطاء
 
 كل فشل يرجع `PaymentError` ومعه `code` من `PAYMENT_ERROR_CODES`. أضف هذي الأكواد لأكواد أخطاء

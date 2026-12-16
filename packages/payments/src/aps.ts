@@ -5,6 +5,7 @@ import {
   isRecord,
   jsonObject,
   refusal,
+  refuseSaveCard,
   requireDetails,
   sameSecret,
   text,
@@ -100,6 +101,7 @@ export class Aps implements PaymentProvider {
   }
 
   private signedForm(input: CreatePaymentInput): PaymentSession {
+    refuseSaveCard(this.provider, input);
     requireDetails(this.provider, [!input.customer?.email?.trim() && 'the payer’s email']);
     this.configured();
     const reference = `${input.orderReference.replace(/[^A-Za-z0-9_.-]/g, '-').slice(0, 31)}-${randomBytes(4).toString('hex')}`;

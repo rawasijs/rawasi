@@ -8,6 +8,7 @@ import {
   jsonObject,
   record,
   refusal,
+  refuseSaveCard,
   requireDetails,
   saudiMobileParts,
   text,
@@ -105,6 +106,7 @@ export class Geidea implements PaymentProvider {
   }
 
   async createPayment(input: CreatePaymentInput): Promise<PaymentSession> {
+    refuseSaveCard(this.provider, input);
     requireDetails(this.provider, [
       !input.webhookUrl && 'webhookUrl: Geidea sends every result there',
     ]);

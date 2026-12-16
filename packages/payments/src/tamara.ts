@@ -9,6 +9,7 @@ import {
   phoneText,
   record,
   refusal,
+  refuseSaveCard,
   requireDetails,
   riyadhDayMonthYear,
   sameSecret,
@@ -89,6 +90,7 @@ export class Tamara implements PaymentProvider {
   }
 
   async createPayment(input: CreatePaymentInput): Promise<PaymentSession> {
+    refuseSaveCard(this.provider, input);
     const customer = input.customer;
     const items = input.items ?? [];
     requireDetails(this.provider, [

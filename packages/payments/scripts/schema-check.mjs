@@ -1,5 +1,6 @@
 // Checks the bodies this package sends against each gateway's own published API schema: Tabby's
-// openapi.yaml, and the OpenAPI that Tamara's, Tap's and Geidea's reference pages carry. Every
+// openapi.yaml, and the OpenAPI that Tamara's, Tap's and Geidea's reference pages carry (Tap's
+// kept-card token and renewal charge too). Every
 // body must validate, and every field in it must be one the schema declares (a misspelled name
 // would pass a schema that allows extra fields, and the gateway would ignore it).
 //
@@ -19,6 +20,7 @@ const SCHEMAS = {
   tamaraCancel: 'https://docs.tamara.co/reference/cancelorder.md',
   tapCharge: 'https://developers.tap.company/reference/create-a-charge.md',
   tapRefund: 'https://developers.tap.company/reference/create-a-refund.md',
+  tapSavedCardToken: 'https://developers.tap.company/reference/create-a-token-from-saved-card.md',
   geideaSession: 'https://docs.geidea.net/reference/create-session-v2-1.md',
   geideaRefund: 'https://docs.geidea.net/reference/refund-1-1.md',
 };
@@ -257,6 +259,38 @@ async function tapBodies(input) {
   return s.sent;
 }
 
+/** The first charge, keeping the card for later. */
+async function tapKeepingBodies(input) {
+  const s = standIn([
+    [
+      'POST /v2/charges',
+      { id: 'chg_1', status: 'INITIATED', transaction: { url: 'https://checkout.tap.company/x' } },
+    ],
+  ]);
+  await new Tap({ secretKey: 'sk', fetch: s.fetch }).createPayment({ ...input, saveCard: true });
+  return s.sent;
+}
+
+/** A renewal: a token from the kept card, then the merchant-initiated charge. */
+async function tapRenewalBodies(input) {
+  const s = standIn([
+    ['POST /v2/tokens', { id: 'tok_1', status: 'ACTIVE' }],
+    ['POST /v2/charges', { id: 'chg_2', status: 'CAPTURED', amount: 224.5, currency: 'SAR' }],
+  ]);
+  await new Tap({ secretKey: 'sk', fetch: s.fetch }).chargeSavedCard({
+    card: {
+      provider: 'tap',
+      reference: { customerId: 'cus_1', cardId: 'card_1', agreementId: 'payment_agreement_1' },
+    },
+    amount: input.amount,
+    chargeReference: `${input.orderReference}-R1`,
+    description: input.description,
+    returnUrl: input.returnUrl,
+    customer: input.customer,
+  });
+  return s.sent;
+}
+
 async function geideaBodies(input) {
   const s = standIn([
     [
@@ -324,6 +358,24 @@ const checks = [
   ],
   ['Tap charge', checker(embedded(pages.tapCharge), '/'), tapBodies, 'POST /v2/charges'],
   ['Tap refund', checker(embedded(pages.tapRefund), '/'), tapBodies, 'POST /v2/refunds'],
+  [
+    'Tap charge keeping the card',
+    checker(embedded(pages.tapCharge), '/'),
+    tapKeepingBodies,
+    'POST /v2/charges',
+  ],
+  [
+    'Tap token from a kept card',
+    checker(embedded(pages.tapSavedCardToken), '/'),
+    tapRenewalBodies,
+    'POST /v2/tokens',
+  ],
+  [
+    'Tap renewal charge',
+    checker(embedded(pages.tapCharge), '/'),
+    tapRenewalBodies,
+    'POST /v2/charges',
+  ],
   [
     'Geidea session',
     checker(embedded(pages.geideaSession), '/payment-intent/api/v2/direct/session'),

@@ -103,6 +103,14 @@ export interface CreatePaymentInput {
   shippingAmount?: number;
   /** The payer's history with you. Tabby and Tamara need it. */
   history?: BuyerHistory;
+  /**
+   * Keep the card, to charge it later without the payer (`chargeSavedCard`: a subscription's
+   * renewals). The payer must agree: say so on your page before sending them. Tap and PayTabs keep
+   * it from their page, once the account has it turned on (Tap's Save Card, PayTabs' Recurring
+   * mode), and the event of the paid payment carries it as `savedCard`. Moyasar keeps it from its
+   * payment form on your own page instead (`Moyasar.savedCard`). The others refuse it.
+   */
+  saveCard?: boolean;
 }
 
 /** A card form the provider draws on your own page, so card data never reaches your server. */
@@ -163,8 +171,74 @@ export interface PaymentEvent {
   currency?: string;
   /** Merge it into the reference you kept: it has what a refund will need. */
   reference?: PaymentReference;
+  /** The card kept with this payment (`saveCard`), once it succeeded: keep it with the payer. */
+  savedCard?: SavedCard;
   /** The provider's body, for your log. It may hold a card's last digits, never its number. */
   payload: Record<string, unknown>;
+}
+
+/**
+ * A card the payer agreed to keep with a provider, to be charged again without them. The
+ * provider's ids, never the card's number: keep it with the payer, in a JSON column. Only the
+ * provider that holds it can charge it.
+ */
+export interface SavedCard {
+  provider: string;
+  /**
+   * The provider's ids for it. Moyasar: the token; Tap: the customer, the card and the payment
+   * agreement; PayTabs: the token and the payment that made it.
+   */
+  reference: Record<string, string>;
+  /** For the payer to recognise it: `VISA`, `MADA`. */
+  brand?: string;
+  /** The card number's last four digits. */
+  last4?: string;
+  expiryMonth?: number;
+  /** Four digits. */
+  expiryYear?: number;
+}
+
+export interface SavedCardChargeInput {
+  card: SavedCard;
+  /** Minor units, VAT included. */
+  amount: number;
+  /** ISO 4217; `SAR` when left out. */
+  currency?: string;
+  /**
+   * Your own id for this charge, new for each charge (an invoice and its attempt): how it is found
+   * in the provider's dashboard. Moyasar and Tap take it as an idempotency key, so after no answer
+   * the charge may be sent again with the same id; PayTabs does not (`CHARGE_OUTCOME_UNKNOWN`).
+   */
+  chargeReference: string;
+  /** What the charge is for, in a few words: `Pro plan, January`. */
+  description?: string;
+  /** The page a payer would come back to. Moyasar and Tap ask for one, though nobody comes. */
+  returnUrl?: string;
+  /** The payer. Tap needs their given name, and their email or Saudi mobile. */
+  customer?: PaymentCustomer;
+}
+
+/** A provider that charges a kept card without the payer present: Moyasar, Tap and PayTabs. */
+export interface SavedCardCharges {
+  /**
+   * Charges the card, the payer absent (merchant-initiated). The event is the charge's outcome:
+   * `succeeded`; `failed` (declined: the card stays kept; try again another day, or ask the payer
+   * for another card); or `pending` (ask with `lookup` later). Its `reference` is what `refund` and
+   * `lookup` take.
+   */
+  chargeSavedCard(input: SavedCardChargeInput): Promise<PaymentEvent>;
+  /** Removes the card at the provider: the payer removed it, or left. One already gone is fine. */
+  deleteSavedCard(card: SavedCard): Promise<void>;
+}
+
+/** Whether `provider` charges kept cards. */
+export function chargesSavedCards(
+  provider: PaymentProvider,
+): provider is PaymentProvider & SavedCardCharges {
+  const charges = provider as Partial<SavedCardCharges>;
+  return (
+    typeof charges.chargeSavedCard === 'function' && typeof charges.deleteSavedCard === 'function'
+  );
 }
 
 export interface RefundInput {
@@ -232,6 +306,11 @@ export const PAYMENT_ERROR_CODES = {
    * before sending it again, never retry it blindly.
    */
   REFUND_OUTCOME_UNKNOWN: 'REFUND_OUTCOME_UNKNOWN',
+  /**
+   * A kept card's charge was sent and no answer came: it may have been taken. Check the provider's
+   * dashboard before charging again, never retry it blindly.
+   */
+  CHARGE_OUTCOME_UNKNOWN: 'CHARGE_OUTCOME_UNKNOWN',
 } as const;
 
 export type PaymentErrorCode = (typeof PAYMENT_ERROR_CODES)[keyof typeof PAYMENT_ERROR_CODES];

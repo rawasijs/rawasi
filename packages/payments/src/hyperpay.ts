@@ -1,6 +1,6 @@
 import { createDecipheriv } from 'node:crypto';
 import { DEFAULT_CURRENCY } from '@rawasi/shared';
-import { callProvider, header, isRecord, refusal } from './http';
+import { callProvider, header, isRecord, refusal, refuseSaveCard } from './http';
 import { fromDecimalAmount, majorUnit, toDecimalAmount } from './money';
 import {
   PAYMENT_ERROR_CODES,
@@ -96,6 +96,7 @@ export class HyperPay implements PaymentProvider {
   }
 
   async createPayment(input: CreatePaymentInput): Promise<PaymentSession> {
+    refuseSaveCard(this.provider, input);
     const method = this.method(input.method);
     const currency = (input.currency ?? DEFAULT_CURRENCY).toUpperCase();
     const form = new URLSearchParams({

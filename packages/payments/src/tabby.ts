@@ -9,6 +9,7 @@ import {
   phoneText,
   record,
   refusal,
+  refuseSaveCard,
   requireDetails,
   sameSecret,
   text,
@@ -81,6 +82,7 @@ export class Tabby implements PaymentProvider {
   }
 
   async createPayment(input: CreatePaymentInput): Promise<PaymentSession> {
+    refuseSaveCard(this.provider, input);
     const customer = input.customer;
     const items = input.items ?? [];
     requireDetails(this.provider, [

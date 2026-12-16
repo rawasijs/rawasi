@@ -45,6 +45,9 @@ pnpm add @rawasi/shared
 - [`@rawasi/zatca`](https://github.com/rawasijs/rawasi/tree/main/packages/zatca): ZATCA
   e-invoicing phase 2: onboarding with the OTP, signed invoices and notes, clearance and reporting,
   sandbox to production.
+- [`@rawasi/subscriptions`](https://github.com/rawasijs/rawasi/tree/main/packages/subscriptions):
+  subscriptions for a SaaS: plans with monthly and yearly prices, trials, renewals, upgrades
+  charged for the days left, failed payments tried again, discounts, features and limits.
 - [`@rawasi/approvals`](https://github.com/rawasijs/rawasi/tree/main/packages/approvals): multi-step
   approvals with delegation.
 - [`@rawasi/spreadsheets`](https://github.com/rawasijs/rawasi/tree/main/packages/spreadsheets): safe

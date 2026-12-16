@@ -75,6 +75,9 @@ Install only what a project needs. Every package is released with the same versi
   and verified webhooks.
 - [`@rawasi/accounting`](packages/accounting): VAT per line, coupons, payments, aging, double
   entry.
+- [`@rawasi/subscriptions`](packages/subscriptions): subscriptions for a SaaS: plans, trials,
+  renewals, upgrades for the days left, failed payments tried again, discounts, features and
+  limits.
 - [`@rawasi/invoicing`](packages/invoicing): Saudi tax invoices: numbering, totals, ZATCA QR,
   bilingual HTML and PDF.
 - [`@rawasi/zatca`](packages/zatca): ZATCA e-invoicing phase 2: onboarding with the OTP, signed

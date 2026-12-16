@@ -44,6 +44,9 @@ pnpm add @rawasi/shared
 - [`@rawasi/zatca`](https://github.com/rawasijs/rawasi/tree/main/packages/zatca): الفوترة الإلكترونية
   (زاتكا المرحلة الثانية): الربط برمز التحقق، وتوقيع الفواتير والإشعارات، والاعتماد والإبلاغ، من بيئة
   المحاكاة إلى الإنتاج.
+- [`@rawasi/subscriptions`](https://github.com/rawasijs/rawasi/tree/main/packages/subscriptions):
+  اشتراكات الـSaaS: باقات بسعر شهري وسنوي، وفترة تجربة، وتجديد، وترقية بفرق الأيام المتبقية،
+  وإعادة محاولة الدفع المتعثر، وخصومات، وميزات الباقة وحدودها.
 - [`@rawasi/approvals`](https://github.com/rawasijs/rawasi/tree/main/packages/approvals): موافقات
   بعدة خطوات مع التفويض.
 - [`@rawasi/spreadsheets`](https://github.com/rawasijs/rawasi/tree/main/packages/spreadsheets): CSV

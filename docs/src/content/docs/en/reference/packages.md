@@ -32,6 +32,13 @@ pnpm add @rawasi/shared
   [`@rawasi/nest-whatsapp`](https://github.com/rawasijs/rawasi/tree/main/packages/nest-whatsapp):
   ready modules for approvals and a WhatsApp inbox.
 
+## Content
+
+- [`@rawasi/cms`](https://github.com/rawasijs/rawasi/tree/main/packages/cms): the site's content
+  rules, the same in the API, the admin and the site: blocks and their checks, safe inline
+  formatting, Arabic slugs, scheduled publishing, SEO and link-preview tags, menus, the sitemap
+  and RSS. [The guide](../../guides/cms/).
+
 ## Business
 
 - [`@rawasi/payments`](https://github.com/rawasijs/rawasi/tree/main/packages/payments): Saudi

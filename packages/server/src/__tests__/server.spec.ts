@@ -11,7 +11,13 @@ import {
   totpCodeAt,
   verifyTotp,
 } from '../totp';
-import { detectAllowedType, IMAGE_TYPES, looksLikeText, sniffFileType } from '../file-type';
+import {
+  detectAllowedType,
+  IMAGE_TYPES,
+  imageSize,
+  looksLikeText,
+  sniffFileType,
+} from '../file-type';
 
 describe('isPrivateAddress', () => {
   it.each([
@@ -189,5 +195,81 @@ describe('file types', () => {
   });
   it('refuses a real type that is not allowed', () => {
     expect(detectAllowedType(new TextEncoder().encode('%PDF-1.4'), IMAGE_TYPES)).toBeNull();
+  });
+});
+
+describe('imageSize', () => {
+  const be16 = (n: number) => [(n >> 8) & 0xff, n & 0xff];
+  const le16 = (n: number) => [n & 0xff, (n >> 8) & 0xff];
+  const le24 = (n: number) => [n & 0xff, (n >> 8) & 0xff, (n >> 16) & 0xff];
+  const text = (t: string) => [...t].map((c) => c.charCodeAt(0));
+  const img = (...parts: number[][]) => new Uint8Array(parts.flat());
+  const sof = (w: number, h: number) => [0xff, 0xc0, 0, 17, 8, ...be16(h), ...be16(w), 3];
+
+  it('reads PNG, GIF and the three kinds of WebP', () => {
+    const png = img(
+      [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13],
+      text('IHDR'),
+      [0, 0, 0x07, 0x80, 0, 0, 0x04, 0x38, 8, 6, 0, 0, 0],
+    );
+    expect(imageSize(png)).toEqual({ width: 1920, height: 1080 });
+    expect(imageSize(img(text('GIF89a'), le16(320), le16(240), [0, 0, 0]))).toEqual({
+      width: 320,
+      height: 240,
+    });
+    const riff = (kind: string, rest: number[]) =>
+      img(text('RIFF'), [0, 0, 0, 0], text('WEBP'), text(kind), [0, 0, 0, 0], rest);
+    expect(imageSize(riff('VP8X', [0, 0, 0, 0, ...le24(1199), ...le24(799)]))).toEqual({
+      width: 1200,
+      height: 800,
+    });
+    const bits = (800 - 1) | ((600 - 1) << 14);
+    expect(
+      imageSize(
+        riff('VP8L', [0x2f, bits & 0xff, (bits >> 8) & 0xff, (bits >> 16) & 0xff, bits >>> 24]),
+      ),
+    ).toEqual({ width: 800, height: 600 });
+    expect(
+      imageSize(riff('VP8 ', [0, 0, 0, 0x9d, 0x01, 0x2a, ...le16(640), ...le16(480)])),
+    ).toEqual({
+      width: 640,
+      height: 480,
+    });
+  });
+
+  it('reads a JPEG, turned the way its EXIF says', () => {
+    const app0 = [0xff, 0xe0, 0, 16, ...text('JFIF'), 0, 1, 1, 0, 0, 1, 0, 1, 0, 0];
+    expect(imageSize(img([0xff, 0xd8], app0, sof(4032, 3024)))).toEqual({
+      width: 4032,
+      height: 3024,
+    });
+    const exif = (orientation: number, order: 'MM' | 'II') => {
+      const u16 = order === 'MM' ? be16 : le16;
+      const u32 = (n: number) => (order === 'MM' ? [0, 0, ...be16(n)] : [...le16(n), 0, 0]);
+      const tiff = [...text(order), ...u16(42), ...u32(8), ...u16(1)];
+      const entry = [...u16(0x0112), ...u16(3), ...u32(1), ...u16(orientation), 0, 0];
+      const body = [...text('Exif'), 0, 0, ...tiff, ...entry, ...u32(0)];
+      return [0xff, 0xe1, ...be16(body.length + 2), ...body];
+    };
+    expect(imageSize(img([0xff, 0xd8], exif(6, 'MM'), sof(4032, 3024)))).toEqual({
+      width: 3024,
+      height: 4032,
+    });
+    expect(imageSize(img([0xff, 0xd8], exif(8, 'II'), sof(4032, 3024)))).toEqual({
+      width: 3024,
+      height: 4032,
+    });
+    expect(imageSize(img([0xff, 0xd8], exif(3, 'II'), sof(4032, 3024)))).toEqual({
+      width: 4032,
+      height: 3024,
+    });
+  });
+
+  it('answers null for what is not an image it can read', () => {
+    expect(imageSize(new TextEncoder().encode('%PDF-1.7\n'))).toBeNull();
+    expect(imageSize(img([0xff, 0xd8, 0xff, 0xe0, 0, 0]))).toBeNull();
+    expect(imageSize(img([0xff, 0xd8, 0x00, 0x00, 0, 0, 0, 0, 0, 0, 0, 0]))).toBeNull();
+    expect(imageSize(img(text('GIF89a'), le16(0), le16(0), [0, 0]))).toBeNull();
+    expect(imageSize(new Uint8Array())).toBeNull();
   });
 });

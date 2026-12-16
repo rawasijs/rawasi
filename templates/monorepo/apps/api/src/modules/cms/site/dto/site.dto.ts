@@ -1,0 +1,200 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
+import { IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { TAG_MAX_LENGTH } from '../../common/cms.constants';
+import { SLUG_MAX_LENGTH } from '@rawasi/cms';
+import { PaginationQueryDto } from '@rawasi/nest-common';
+import { SUPPORTED_LOCALES, type Locale } from '@rawasi/shared';
+import { ApiBlocks, MediaRefDto, type BlockDto } from '../../common/content.dto';
+import { MenuItemDto } from '../../menus/dto/menu.dto';
+import { CategoryRefDto } from '../../posts/dto/post.dto';
+import { SocialLinksDto } from '../../settings/dto/settings.dto';
+
+const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
+
+export class SiteLocaleQueryDto {
+  @ApiPropertyOptional({ enum: [...SUPPORTED_LOCALES], default: 'ar' })
+  @IsOptional()
+  @IsIn(SUPPORTED_LOCALES)
+  locale: Locale = 'ar';
+}
+
+export class SitePostsQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({ enum: [...SUPPORTED_LOCALES], default: 'ar' })
+  @IsOptional()
+  @IsIn(SUPPORTED_LOCALES)
+  locale: Locale = 'ar';
+
+  @ApiPropertyOptional({ description: 'A category’s slug' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(SLUG_MAX_LENGTH)
+  category?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(TAG_MAX_LENGTH)
+  tag?: string;
+}
+
+export class SiteSearchQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({ enum: [...SUPPORTED_LOCALES], default: 'ar' })
+  @IsOptional()
+  @IsIn(SUPPORTED_LOCALES)
+  locale: Locale = 'ar';
+
+  @ApiProperty({ minLength: 2, maxLength: 100 })
+  @Transform(trim)
+  @IsString()
+  @MinLength(2)
+  @MaxLength(100)
+  q: string;
+}
+
+export class SiteRedirectQueryDto {
+  @ApiProperty({ example: '/old-page' })
+  @IsString()
+  @MaxLength(2000)
+  path: string;
+}
+
+export class SitePreviewQueryDto {
+  @ApiProperty()
+  @IsString()
+  @MaxLength(2000)
+  token: string;
+}
+
+/** The same entry in another language: its address there. */
+export class AlternateDto {
+  @ApiProperty({ enum: [...SUPPORTED_LOCALES] }) locale: string;
+  @ApiProperty() slug: string;
+}
+
+export class PublicAuthorDto {
+  @ApiProperty() name: string;
+}
+
+export class SiteMenusDto {
+  @ApiProperty({ type: [MenuItemDto] }) header: MenuItemDto[];
+  @ApiProperty({ type: [MenuItemDto] }) footer: MenuItemDto[];
+}
+
+/** What every page of the site shows: the site's name, logo, contact, accounts and menus. */
+export class SiteDto {
+  @ApiProperty({ enum: [...SUPPORTED_LOCALES] }) locale: string;
+  @ApiProperty() name: string;
+  @ApiProperty({ type: String, nullable: true }) tagline: string | null;
+  @ApiProperty({ type: String, nullable: true }) description: string | null;
+  @ApiProperty({ type: String, nullable: true }) address: string | null;
+  @ApiProperty({ type: MediaRefDto, nullable: true }) logo: MediaRefDto | null;
+  @ApiProperty({ type: String, nullable: true }) email: string | null;
+  @ApiProperty({ type: String, nullable: true }) phone: string | null;
+  @ApiProperty({ type: String, nullable: true }) whatsapp: string | null;
+  @ApiProperty({ type: SocialLinksDto }) social: SocialLinksDto;
+  @ApiProperty({ type: SiteMenusDto }) menus: SiteMenusDto;
+}
+
+export class PostCardDto {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty({ enum: [...SUPPORTED_LOCALES] }) locale: string;
+  @ApiProperty() slug: string;
+  @ApiProperty() title: string;
+  @ApiProperty({ description: 'Its summary, or its first words' }) excerpt: string;
+  @ApiProperty({ type: MediaRefDto, nullable: true }) cover: MediaRefDto | null;
+  @ApiProperty({ type: CategoryRefDto, nullable: true }) category: CategoryRefDto | null;
+  @ApiProperty({ type: [String] }) tags: string[];
+  @ApiProperty({ type: PublicAuthorDto, nullable: true }) author: PublicAuthorDto | null;
+  @ApiProperty() publishedAt: Date;
+  @ApiProperty() readingMinutes: number;
+  @ApiProperty() featured: boolean;
+}
+
+export class PublicPageDto {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty({ enum: [...SUPPORTED_LOCALES] }) locale: string;
+  @ApiProperty() slug: string;
+  @ApiProperty() title: string;
+  @ApiProperty({ type: String, nullable: true }) summary: string | null;
+  @ApiProperty({ description: 'Its summary, or its first words' }) excerpt: string;
+  @ApiBlocks() blocks: BlockDto[];
+  @ApiProperty({ type: [MediaRefDto], description: 'The images its blocks show' })
+  media: MediaRefDto[];
+  @ApiProperty({ type: MediaRefDto, nullable: true }) cover: MediaRefDto | null;
+  @ApiProperty({ type: String, nullable: true }) seoTitle: string | null;
+  @ApiProperty({ type: String, nullable: true }) seoDescription: string | null;
+  @ApiProperty({ type: Date, nullable: true, description: 'Null in a preview of a draft' })
+  publishedAt: Date | null;
+  @ApiProperty() updatedAt: Date;
+  @ApiProperty({ type: [AlternateDto], description: 'The same page in other languages' })
+  alternates: AlternateDto[];
+  @ApiProperty({
+    description:
+      'The page the home page shows (or its translation): its own address leads to the home',
+  })
+  isHome: boolean;
+}
+
+export class PublicPostDto extends PublicPageDto {
+  @ApiProperty({ type: CategoryRefDto, nullable: true }) category: CategoryRefDto | null;
+  @ApiProperty({ type: [String] }) tags: string[];
+  @ApiProperty({ type: PublicAuthorDto, nullable: true }) author: PublicAuthorDto | null;
+  @ApiProperty() readingMinutes: number;
+  @ApiProperty({ type: [PostCardDto], description: 'Posts in its category or with its tags' })
+  related: PostCardDto[];
+}
+
+export class HomeDto {
+  @ApiProperty({ type: PublicPageDto, nullable: true, description: 'The home page set, if any' })
+  page: PublicPageDto | null;
+  @ApiProperty({ type: [PostCardDto] }) featured: PostCardDto[];
+  @ApiProperty({ type: [PostCardDto] }) latest: PostCardDto[];
+}
+
+export class PublicCategoryDto {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty() slug: string;
+  @ApiProperty() name: string;
+  @ApiProperty({ type: String, nullable: true }) description: string | null;
+  @ApiProperty({ description: 'Its published posts' }) postsCount: number;
+}
+
+export class SearchHitDto {
+  @ApiProperty({ enum: ['page', 'post'] }) kind: 'page' | 'post';
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty({ enum: [...SUPPORTED_LOCALES] }) locale: string;
+  @ApiProperty() slug: string;
+  @ApiProperty() title: string;
+  @ApiProperty() excerpt: string;
+  @ApiProperty() publishedAt: Date;
+}
+
+export class SitemapEntryDto {
+  @ApiProperty({ enum: ['page', 'post', 'category'] }) kind: 'page' | 'post' | 'category';
+  @ApiProperty({ enum: [...SUPPORTED_LOCALES] }) locale: string;
+  @ApiProperty() slug: string;
+  @ApiProperty() updatedAt: Date;
+  @ApiProperty({ type: [AlternateDto] }) alternates: AlternateDto[];
+}
+
+export class FeedItemDto {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty() slug: string;
+  @ApiProperty() title: string;
+  @ApiProperty() excerpt: string;
+  @ApiProperty() publishedAt: Date;
+  @ApiProperty({ type: String, nullable: true }) category: string | null;
+  @ApiProperty({ description: 'The whole post as escaped HTML (`blocksToHtml`)' })
+  contentHtml: string;
+}
+
+export class PreviewDto {
+  @ApiProperty({ enum: ['page', 'post'] }) kind: 'page' | 'post';
+  @ApiProperty({ type: PublicPageDto, nullable: true }) page: PublicPageDto | null;
+  @ApiProperty({ type: PublicPostDto, nullable: true }) post: PublicPostDto | null;
+}
+
+export class RedirectTargetDto {
+  @ApiProperty({ description: 'A path on the site, or an address elsewhere' }) to: string;
+}

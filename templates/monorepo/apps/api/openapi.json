@@ -1684,6 +1684,3668 @@
           ]
         }
       }
+    },
+    "/api/v1/cms/pages": {
+      "get": {
+        "operationId": "CmsPages_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          },
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "scheduled",
+                "published",
+                "archived"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CmsPageSummaryDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "List the site’s pages (search, language, state)",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-pages:view"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "CmsPages_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCmsPageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CMS_SLUG_INVALID, CMS_BLOCK_INVALID, CMS_TRANSLATION_INVALID"
+          },
+          "409": {
+            "description": "CMS_SLUG_TAKEN"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Write a page (a draft)",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-pages:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/pages/lookup": {
+      "get": {
+        "operationId": "CmsPages_lookup",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 15,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeIds",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated ids to include first",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CmsEntryLookupDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Pick a page: 15 per page, search, includeIds, a language",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-pages:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/pages/{id}": {
+      "get": {
+        "operationId": "CmsPages_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsPageDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "A page, with its body, images and translations",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-pages:view"
+          ]
+        }
+      },
+      "patch": {
+        "operationId": "CmsPages_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCmsPageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsPageDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "CMS_EDIT_CONFLICT, CMS_SLUG_TAKEN"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Change a page (the version opened; the one before is kept)",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-pages:update"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "CmsPages_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Delete a page and its history",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-pages:delete"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/pages/{id}/publish": {
+      "post": {
+        "operationId": "CmsPages_publish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsPageDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Publish a page now, or at a time ahead (scheduled)",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-pages:publish"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/pages/{id}/unpublish": {
+      "post": {
+        "operationId": "CmsPages_unpublish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsPageDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Take a page back to draft",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-pages:publish"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/pages/{id}/archive": {
+      "post": {
+        "operationId": "CmsPages_archive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsPageDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Take a page down and keep it",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-pages:publish"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/pages/{id}/revisions": {
+      "get": {
+        "operationId": "CmsPages_revisions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/RevisionDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "A page’s earlier versions, newest first",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-pages:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/pages/{id}/revisions/{revisionId}/restore": {
+      "post": {
+        "operationId": "CmsPages_restore",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "revisionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreRevisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsPageDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "CMS_EDIT_CONFLICT"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Put an earlier version back (the current one is kept)",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-pages:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/pages/{id}/preview": {
+      "post": {
+        "operationId": "CmsPages_preview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewLinkDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "A link that shows the page on the site, as a draft too (an hour)",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-pages:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/posts": {
+      "get": {
+        "operationId": "CmsPosts_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          },
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "scheduled",
+                "published",
+                "archived"
+              ]
+            }
+          },
+          {
+            "name": "categoryId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "tag",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "featured",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CmsPostSummaryDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "List posts (search, language, state, category, tag, featured)",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-posts:view"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "CmsPosts_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCmsPostDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsPostDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CMS_SLUG_INVALID, CMS_BLOCK_INVALID, CMS_TRANSLATION_INVALID, NOT_FOUND (categoryId)"
+          },
+          "409": {
+            "description": "CMS_SLUG_TAKEN"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Write a post (a draft; its author is who writes it)",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-posts:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/posts/lookup": {
+      "get": {
+        "operationId": "CmsPosts_lookup",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 15,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeIds",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated ids to include first",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CmsEntryLookupDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Pick a post: 15 per page, search, includeIds, a language",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-posts:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/posts/{id}": {
+      "get": {
+        "operationId": "CmsPosts_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsPostDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "A post, with its body, images and translations",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-posts:view"
+          ]
+        }
+      },
+      "patch": {
+        "operationId": "CmsPosts_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCmsPostDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsPostDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "CMS_EDIT_CONFLICT, CMS_SLUG_TAKEN"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Change a post (the version opened; the one before is kept)",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-posts:update"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "CmsPosts_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Delete a post and its history",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-posts:delete"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/posts/{id}/publish": {
+      "post": {
+        "operationId": "CmsPosts_publish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsPostDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Publish a post now, at a time ahead (scheduled), or with an earlier date",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-posts:publish"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/posts/{id}/unpublish": {
+      "post": {
+        "operationId": "CmsPosts_unpublish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsPostDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Take a post back to draft",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-posts:publish"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/posts/{id}/archive": {
+      "post": {
+        "operationId": "CmsPosts_archive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsPostDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Take a post down and keep it",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-posts:publish"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/posts/{id}/revisions": {
+      "get": {
+        "operationId": "CmsPosts_revisions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/RevisionDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "A post’s earlier versions, newest first",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-posts:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/posts/{id}/revisions/{revisionId}/restore": {
+      "post": {
+        "operationId": "CmsPosts_restore",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "revisionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreRevisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsPostDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "CMS_EDIT_CONFLICT"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Put an earlier version back (the current one is kept)",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-posts:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/posts/{id}/preview": {
+      "post": {
+        "operationId": "CmsPosts_preview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewLinkDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "A link that shows the post on the site, as a draft too (an hour)",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-posts:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/categories": {
+      "get": {
+        "operationId": "CmsCategories_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CmsCategoryDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "List post categories, with how many posts each holds",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-categories:view"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "CmsCategories_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCmsCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsCategoryDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CMS_SLUG_TAKEN"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Add a category",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-categories:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/categories/lookup": {
+      "get": {
+        "operationId": "CmsCategories_lookup",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 15,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeIds",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated ids to include first",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CmsCategoryLookupDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Pick a category: 15 per page, search, includeIds, a language",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-categories:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/categories/{id}": {
+      "get": {
+        "operationId": "CmsCategories_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsCategoryDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "A category",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-categories:view"
+          ]
+        }
+      },
+      "patch": {
+        "operationId": "CmsCategories_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCmsCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsCategoryDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "CMS_SLUG_TAKEN"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Change a category",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-categories:update"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "CmsCategories_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "CMS_CATEGORY_IN_USE"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Delete a category no post is filed under",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-categories:delete"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/media": {
+      "get": {
+        "operationId": "CmsMedia_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "description": "Images, or documents (PDF)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "image",
+                "document"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CmsMediaDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The media library, newest first (search, images or documents)",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-media:view"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "CmsMedia_upload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "alt": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsMediaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "FILE_TYPE_NOT_ALLOWED"
+          },
+          "413": {
+            "description": "FILE_TOO_LARGE"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Upload an image (JPEG, PNG, WebP, GIF) or a PDF, up to MEDIA_MAX_MB",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-media:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/media/{id}": {
+      "get": {
+        "operationId": "CmsMedia_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsMediaDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "A file in the media library",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-media:view"
+          ]
+        }
+      },
+      "patch": {
+        "operationId": "CmsMedia_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCmsMediaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsMediaDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Change a file’s alt text or name",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-media:update"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "CmsMedia_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "CMS_MEDIA_IN_USE"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Delete a file the site no longer shows",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-media:delete"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/menus": {
+      "get": {
+        "operationId": "CmsMenus_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CmsMenuDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Every menu (header, footer) in every language, empty ones too",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-menus:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/menus/{key}/{locale}": {
+      "put": {
+        "operationId": "CmsMenus_update",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "header",
+                "footer"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCmsMenuDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsMenuDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CMS_MENU_INVALID"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Save a menu’s links",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-menus:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/settings": {
+      "get": {
+        "operationId": "CmsSettings_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The site’s details: name, lines, logo, home page, contact, accounts",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-settings:view"
+          ]
+        }
+      },
+      "put": {
+        "operationId": "CmsSettings_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCmsSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "NOT_FOUND (logoId, homePageId), FILE_TYPE_NOT_ALLOWED"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Save the site’s details (all of them: what is left out is cleared)",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-settings:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/redirects": {
+      "get": {
+        "operationId": "CmsRedirects_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CmsRedirectDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Old addresses and where they lead",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-redirects:view"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "CmsRedirects_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCmsRedirectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsRedirectDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CMS_REDIRECT_TAKEN"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Send an old address on to another (301)",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-redirects:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/redirects/{id}": {
+      "patch": {
+        "operationId": "CmsRedirects_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCmsRedirectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsRedirectDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "CMS_REDIRECT_TAKEN"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Change a redirect",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-redirects:update"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "CmsRedirects_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Delete a redirect",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-redirects:delete"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/messages": {
+      "get": {
+        "operationId": "CmsMessages_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "new",
+                "read"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CmsMessageDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Messages from the site’s contact form, newest first (new or read)",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-messages:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/messages/{id}": {
+      "get": {
+        "operationId": "CmsMessages_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsMessageDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "A message",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-messages:view"
+          ]
+        }
+      },
+      "patch": {
+        "operationId": "CmsMessages_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCmsMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsMessageDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Mark a message read, or new again",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-messages:update"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "CmsMessages_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Delete a message",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-messages:delete"
+          ]
+        }
+      }
+    },
+    "/api/v1/site": {
+      "get": {
+        "operationId": "CmsSite_details",
+        "parameters": [
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "ar",
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The site’s name, lines, logo, contact, accounts and menus, in a language",
+        "tags": [
+          "site"
+        ]
+      }
+    },
+    "/api/v1/site/home": {
+      "get": {
+        "operationId": "CmsSite_home",
+        "parameters": [
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "ar",
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The home page: the page set for it, featured and latest posts",
+        "tags": [
+          "site"
+        ]
+      }
+    },
+    "/api/v1/site/pages/{slug}": {
+      "get": {
+        "operationId": "CmsSite_page",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "ar",
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPageDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND; CMS_MOVED: send the visitor to meta.slug"
+          }
+        },
+        "summary": "A published page by its slug",
+        "tags": [
+          "site"
+        ]
+      }
+    },
+    "/api/v1/site/posts": {
+      "get": {
+        "operationId": "CmsSite_posts",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "ar",
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "description": "A category’s slug",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tag",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PostCardDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Published posts, newest first (a category’s slug, a tag)",
+        "tags": [
+          "site"
+        ]
+      }
+    },
+    "/api/v1/site/posts/{slug}": {
+      "get": {
+        "operationId": "CmsSite_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "ar",
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPostDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND; CMS_MOVED: send the visitor to meta.slug"
+          }
+        },
+        "summary": "A published post by its slug, with related posts",
+        "tags": [
+          "site"
+        ]
+      }
+    },
+    "/api/v1/site/categories": {
+      "get": {
+        "operationId": "CmsSite_categories",
+        "parameters": [
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "ar",
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PublicCategoryDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Post categories in a language, with their published posts counted",
+        "tags": [
+          "site"
+        ]
+      }
+    },
+    "/api/v1/site/search": {
+      "get": {
+        "operationId": "CmsSite_search",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "ar",
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minLength": 2,
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SearchHitDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Search published pages, then posts (Arabic spellings matched)",
+        "tags": [
+          "site"
+        ]
+      }
+    },
+    "/api/v1/site/sitemap": {
+      "get": {
+        "operationId": "CmsSite_sitemap",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SitemapEntryDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every published address with its languages, for the sitemap",
+        "tags": [
+          "site"
+        ]
+      }
+    },
+    "/api/v1/site/feed": {
+      "get": {
+        "operationId": "CmsSite_feed",
+        "parameters": [
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "ar",
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FeedItemDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "The newest posts with their bodies as HTML, for the RSS feed",
+        "tags": [
+          "site"
+        ]
+      }
+    },
+    "/api/v1/site/redirect": {
+      "get": {
+        "operationId": "CmsSite_redirect",
+        "parameters": [
+          {
+            "name": "path",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "/old-page",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectTargetDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "summary": "Where an old address leads (a redirect added in the admin)",
+        "tags": [
+          "site"
+        ]
+      }
+    },
+    "/api/v1/site/preview": {
+      "get": {
+        "operationId": "CmsSite_preview",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CMS_PREVIEW_INVALID"
+          }
+        },
+        "summary": "What a preview link shows: a page or a post as it is now, drafts too",
+        "tags": [
+          "site"
+        ]
+      }
+    },
+    "/api/v1/site/messages": {
+      "post": {
+        "operationId": "CmsSite_message",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCmsMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "summary": "Send a message from the contact form (an email or a mobile to answer)",
+        "tags": [
+          "site"
+        ]
+      }
     }
   },
   "info": {
@@ -2523,6 +6185,2864 @@
             "description": "The role new people get (only one role has it)"
           }
         }
+      },
+      "HeadingBlockDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "heading"
+            ]
+          },
+          "level": {
+            "type": "number",
+            "enum": [
+              2,
+              3,
+              4
+            ]
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "type",
+          "level",
+          "text"
+        ]
+      },
+      "ParagraphBlockDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "paragraph"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "description": "`**bold**`, `*italic*`, `[a link](/about)`",
+            "maxLength": 20000
+          }
+        },
+        "required": [
+          "type",
+          "text"
+        ]
+      },
+      "ListBlockDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "list"
+            ]
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "bullet",
+              "number"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "type",
+          "style",
+          "items"
+        ]
+      },
+      "QuoteBlockDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "quote"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "cite": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "text"
+        ]
+      },
+      "ImageBlockDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "image"
+            ]
+          },
+          "mediaId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An image in the media library"
+          },
+          "alt": {
+            "type": "string",
+            "description": "Instead of the image’s own alt text"
+          },
+          "caption": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "mediaId"
+        ]
+      },
+      "VideoBlockDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "video"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "description": "A YouTube or Vimeo address"
+          },
+          "caption": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "url"
+        ]
+      },
+      "ButtonBlockDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "button"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string",
+            "description": "A path on the site, or an address elsewhere"
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "href"
+        ]
+      },
+      "DividerBlockDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "divider"
+            ]
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "FaqItemDto": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "answer": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "answer"
+        ]
+      },
+      "FaqBlockDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "faq"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FaqItemDto"
+            }
+          }
+        },
+        "required": [
+          "type",
+          "items"
+        ]
+      },
+      "PersonRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "CmsPageSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "archived"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "scheduled",
+              "published",
+              "archived"
+            ],
+            "description": "As people read it"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "translationOfId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "translatedTo": {
+            "type": "array",
+            "description": "The same page in other languages",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          },
+          "url": {
+            "type": "string",
+            "description": "Its address on the site"
+          },
+          "updatedBy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonRefDto"
+              }
+            ]
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "locale",
+          "slug",
+          "title",
+          "status",
+          "state",
+          "publishedAt",
+          "translationOfId",
+          "translatedTo",
+          "url",
+          "updatedBy",
+          "updatedAt"
+        ]
+      },
+      "CmsEntryLookupDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "description": "Its path on the site, for a menu link"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "locale",
+          "slug",
+          "path"
+        ]
+      },
+      "MediaRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string",
+            "description": "Where the file is read from (MEDIA_BASE_URL)"
+          },
+          "name": {
+            "type": "string"
+          },
+          "mime": {
+            "type": "string",
+            "example": "image/jpeg"
+          },
+          "alt": {
+            "type": "string"
+          },
+          "width": {
+            "type": "number",
+            "nullable": true
+          },
+          "height": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "name",
+          "mime",
+          "alt",
+          "width",
+          "height"
+        ]
+      },
+      "TranslationRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "archived"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "locale",
+          "slug",
+          "title",
+          "status"
+        ]
+      },
+      "CmsPageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "archived"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "scheduled",
+              "published",
+              "archived"
+            ],
+            "description": "As people read it"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "translationOfId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "translatedTo": {
+            "type": "array",
+            "description": "The same page in other languages",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          },
+          "url": {
+            "type": "string",
+            "description": "Its address on the site"
+          },
+          "updatedBy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonRefDto"
+              }
+            ]
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "summary": {
+            "type": "string",
+            "nullable": true
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/HeadingBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ParagraphBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ListBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/QuoteBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ImageBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/VideoBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ButtonBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/DividerBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/FaqBlockDto"
+                }
+              ]
+            }
+          },
+          "media": {
+            "description": "The images its blocks show",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaRefDto"
+            }
+          },
+          "seoTitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "seoDescription": {
+            "type": "string",
+            "nullable": true
+          },
+          "cover": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MediaRefDto"
+              }
+            ]
+          },
+          "translationOf": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TranslationRefDto"
+              }
+            ]
+          },
+          "translations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TranslationRefDto"
+            }
+          },
+          "version": {
+            "type": "number",
+            "description": "Send it back with a change"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "locale",
+          "slug",
+          "title",
+          "status",
+          "state",
+          "publishedAt",
+          "translationOfId",
+          "translatedTo",
+          "url",
+          "updatedBy",
+          "updatedAt",
+          "summary",
+          "blocks",
+          "media",
+          "seoTitle",
+          "seoDescription",
+          "cover",
+          "translationOf",
+          "translations",
+          "version",
+          "createdAt"
+        ]
+      },
+      "CreateCmsPageDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "من نحن",
+            "maxLength": 200
+          },
+          "slug": {
+            "type": "string",
+            "description": "Its address (`من-نحن`); made from the title when left out",
+            "maxLength": 80
+          },
+          "summary": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/HeadingBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ParagraphBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ListBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/QuoteBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ImageBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/VideoBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ButtonBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/DividerBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/FaqBlockDto"
+                }
+              ]
+            }
+          },
+          "seoTitle": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200
+          },
+          "seoDescription": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          },
+          "coverId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "An image"
+          },
+          "translationOfId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The entry in the other language this one translates"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "default": "ar"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "UpdateCmsPageDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "من نحن",
+            "maxLength": 200
+          },
+          "slug": {
+            "type": "string",
+            "description": "Its address (`من-نحن`); made from the title when left out",
+            "maxLength": 80
+          },
+          "summary": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/HeadingBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ParagraphBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ListBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/QuoteBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ImageBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/VideoBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ButtonBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/DividerBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/FaqBlockDto"
+                }
+              ]
+            }
+          },
+          "seoTitle": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200
+          },
+          "seoDescription": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          },
+          "coverId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "An image"
+          },
+          "translationOfId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The entry in the other language this one translates"
+          },
+          "version": {
+            "type": "number",
+            "description": "The version that was opened: a newer one refuses the save"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "PublishDto": {
+        "type": "object",
+        "properties": {
+          "publishedAt": {
+            "type": "string",
+            "description": "Default: now (or the date it had, when it was published before)"
+          }
+        }
+      },
+      "RevisionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number",
+            "description": "The version it was"
+          },
+          "title": {
+            "type": "string"
+          },
+          "author": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonRefDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When this version was saved"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "title",
+          "author",
+          "createdAt"
+        ]
+      },
+      "RestoreRevisionDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "PreviewLinkDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The site’s preview address, the token in it"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expiresAt"
+        ]
+      },
+      "CategoryRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug"
+        ]
+      },
+      "CmsPostSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "archived"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "scheduled",
+              "published",
+              "archived"
+            ],
+            "description": "As people read it"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "category": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CategoryRefDto"
+              }
+            ]
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "cover": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MediaRefDto"
+              }
+            ]
+          },
+          "author": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonRefDto"
+              }
+            ]
+          },
+          "translationOfId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "translatedTo": {
+            "type": "array",
+            "description": "The same post in other languages",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          },
+          "url": {
+            "type": "string",
+            "description": "Its address on the site"
+          },
+          "updatedBy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonRefDto"
+              }
+            ]
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "locale",
+          "slug",
+          "title",
+          "status",
+          "state",
+          "publishedAt",
+          "category",
+          "tags",
+          "featured",
+          "cover",
+          "author",
+          "translationOfId",
+          "translatedTo",
+          "url",
+          "updatedBy",
+          "updatedAt"
+        ]
+      },
+      "CmsPostDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "archived"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "scheduled",
+              "published",
+              "archived"
+            ],
+            "description": "As people read it"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "category": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CategoryRefDto"
+              }
+            ]
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "cover": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MediaRefDto"
+              }
+            ]
+          },
+          "author": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonRefDto"
+              }
+            ]
+          },
+          "translationOfId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "translatedTo": {
+            "type": "array",
+            "description": "The same post in other languages",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          },
+          "url": {
+            "type": "string",
+            "description": "Its address on the site"
+          },
+          "updatedBy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonRefDto"
+              }
+            ]
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "summary": {
+            "type": "string",
+            "nullable": true
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/HeadingBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ParagraphBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ListBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/QuoteBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ImageBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/VideoBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ButtonBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/DividerBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/FaqBlockDto"
+                }
+              ]
+            }
+          },
+          "media": {
+            "description": "The images its blocks show",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaRefDto"
+            }
+          },
+          "seoTitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "seoDescription": {
+            "type": "string",
+            "nullable": true
+          },
+          "readingMinutes": {
+            "type": "number"
+          },
+          "translationOf": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TranslationRefDto"
+              }
+            ]
+          },
+          "translations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TranslationRefDto"
+            }
+          },
+          "version": {
+            "type": "number",
+            "description": "Send it back with a change"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "locale",
+          "slug",
+          "title",
+          "status",
+          "state",
+          "publishedAt",
+          "category",
+          "tags",
+          "featured",
+          "cover",
+          "author",
+          "translationOfId",
+          "translatedTo",
+          "url",
+          "updatedBy",
+          "updatedAt",
+          "summary",
+          "blocks",
+          "media",
+          "seoTitle",
+          "seoDescription",
+          "readingMinutes",
+          "translationOf",
+          "translations",
+          "version",
+          "createdAt"
+        ]
+      },
+      "CreateCmsPostDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "من نحن",
+            "maxLength": 200
+          },
+          "slug": {
+            "type": "string",
+            "description": "Its address (`من-نحن`); made from the title when left out",
+            "maxLength": 80
+          },
+          "summary": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/HeadingBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ParagraphBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ListBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/QuoteBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ImageBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/VideoBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ButtonBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/DividerBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/FaqBlockDto"
+                }
+              ]
+            }
+          },
+          "seoTitle": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200
+          },
+          "seoDescription": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          },
+          "coverId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "An image"
+          },
+          "translationOfId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The entry in the other language this one translates"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "tags": {
+            "maxItems": 20,
+            "example": [
+              "رؤية 2030"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "featured": {
+            "type": "boolean",
+            "description": "Shown first on the home page"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "default": "ar"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "UpdateCmsPostDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "من نحن",
+            "maxLength": 200
+          },
+          "slug": {
+            "type": "string",
+            "description": "Its address (`من-نحن`); made from the title when left out",
+            "maxLength": 80
+          },
+          "summary": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/HeadingBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ParagraphBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ListBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/QuoteBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ImageBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/VideoBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ButtonBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/DividerBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/FaqBlockDto"
+                }
+              ]
+            }
+          },
+          "seoTitle": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200
+          },
+          "seoDescription": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          },
+          "coverId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "An image"
+          },
+          "translationOfId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The entry in the other language this one translates"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "tags": {
+            "maxItems": 20,
+            "example": [
+              "رؤية 2030"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "featured": {
+            "type": "boolean",
+            "description": "Shown first on the home page"
+          },
+          "version": {
+            "type": "number",
+            "description": "The version that was opened: a newer one refuses the save"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "CmsCategoryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "postsCount": {
+            "type": "number",
+            "description": "Posts filed under it, drafts included"
+          },
+          "url": {
+            "type": "string",
+            "description": "Its address on the site"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "locale",
+          "slug",
+          "name",
+          "description",
+          "postsCount",
+          "url",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CmsCategoryLookupDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "locale"
+        ]
+      },
+      "CreateCmsCategoryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "أخبار الشركة",
+            "maxLength": 100
+          },
+          "slug": {
+            "type": "string",
+            "description": "Made from the name when left out",
+            "maxLength": 80
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "default": "ar"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdateCmsCategoryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "أخبار الشركة",
+            "maxLength": 100
+          },
+          "slug": {
+            "type": "string",
+            "description": "Made from the name when left out",
+            "maxLength": 80
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          }
+        }
+      },
+      "CmsMediaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string",
+            "description": "Where the file is read from (MEDIA_BASE_URL)"
+          },
+          "name": {
+            "type": "string"
+          },
+          "mime": {
+            "type": "string",
+            "example": "image/jpeg"
+          },
+          "alt": {
+            "type": "string"
+          },
+          "width": {
+            "type": "number",
+            "nullable": true
+          },
+          "height": {
+            "type": "number",
+            "nullable": true
+          },
+          "size": {
+            "type": "number",
+            "description": "Bytes"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "name",
+          "mime",
+          "alt",
+          "width",
+          "height",
+          "size",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "UpdateCmsMediaDto": {
+        "type": "object",
+        "properties": {
+          "alt": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      },
+      "MenuItemDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "example": "من نحن"
+          },
+          "href": {
+            "type": "string",
+            "example": "/من-نحن",
+            "description": "A path on the site, or an address elsewhere"
+          },
+          "children": {
+            "description": "One level under it at most",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MenuItemDto"
+            }
+          }
+        },
+        "required": [
+          "label",
+          "href"
+        ]
+      },
+      "CmsMenuDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "header",
+              "footer"
+            ]
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MenuItemDto"
+            }
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Null while it was never saved"
+          }
+        },
+        "required": [
+          "key",
+          "locale",
+          "items",
+          "updatedAt"
+        ]
+      },
+      "UpdateCmsMenuDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Checked by `validateMenu` (@rawasi/cms)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MenuItemDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "LocalizedTextDto": {
+        "type": "object",
+        "properties": {
+          "ar": {
+            "type": "string",
+            "example": "رواسي"
+          },
+          "en": {
+            "type": "string",
+            "nullable": true,
+            "example": "Rawasi"
+          }
+        },
+        "required": [
+          "ar"
+        ]
+      },
+      "HomePageRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "slug"
+        ]
+      },
+      "SocialLinksDto": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "string",
+            "example": "https://x.com/example"
+          },
+          "instagram": {
+            "type": "string"
+          },
+          "snapchat": {
+            "type": "string"
+          },
+          "tiktok": {
+            "type": "string"
+          },
+          "linkedin": {
+            "type": "string"
+          },
+          "youtube": {
+            "type": "string"
+          },
+          "facebook": {
+            "type": "string"
+          }
+        }
+      },
+      "CmsSettingsDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "tagline": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "description": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "address": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "logo": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MediaRefDto"
+              }
+            ]
+          },
+          "homePage": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HomePageRefDto"
+              }
+            ]
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "whatsapp": {
+            "type": "string",
+            "nullable": true
+          },
+          "social": {
+            "$ref": "#/components/schemas/SocialLinksDto"
+          },
+          "siteUrl": {
+            "type": "string",
+            "description": "The public site’s address (SITE_URL)"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Null while never saved"
+          }
+        },
+        "required": [
+          "name",
+          "tagline",
+          "description",
+          "address",
+          "logo",
+          "homePage",
+          "email",
+          "phone",
+          "whatsapp",
+          "social",
+          "siteUrl",
+          "updatedAt"
+        ]
+      },
+      "UpdateCmsSettingsDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "description": "The site’s name",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "tagline": {
+            "nullable": true,
+            "description": "One line under the name",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "description": {
+            "nullable": true,
+            "description": "For search engines and link previews",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "address": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "logoId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "An image"
+          },
+          "homePageId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "An Arabic page the home page shows (the English home shows its translation)"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "description": "Contact messages are emailed here"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "example": "920000000"
+          },
+          "whatsapp": {
+            "type": "string",
+            "nullable": true,
+            "example": "0551234567",
+            "description": "Stored +9665…"
+          },
+          "social": {
+            "$ref": "#/components/schemas/SocialLinksDto"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "CmsRedirectDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fromPath": {
+            "type": "string"
+          },
+          "toPath": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fromPath",
+          "toPath",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CreateCmsRedirectDto": {
+        "type": "object",
+        "properties": {
+          "fromPath": {
+            "type": "string",
+            "example": "/about-us.html",
+            "description": "A path on the site; its query is ignored"
+          },
+          "toPath": {
+            "type": "string",
+            "example": "/من-نحن",
+            "description": "A path on the site, or an address elsewhere"
+          }
+        },
+        "required": [
+          "fromPath",
+          "toPath"
+        ]
+      },
+      "UpdateCmsRedirectDto": {
+        "type": "object",
+        "properties": {
+          "fromPath": {
+            "type": "string",
+            "example": "/about-us.html",
+            "description": "A path on the site; its query is ignored"
+          },
+          "toPath": {
+            "type": "string",
+            "example": "/من-نحن",
+            "description": "A path on the site, or an address elsewhere"
+          }
+        }
+      },
+      "CmsMessageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "mobile": {
+            "type": "string",
+            "nullable": true
+          },
+          "subject": {
+            "type": "string",
+            "nullable": true
+          },
+          "body": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "readAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Null while it is new"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "mobile",
+          "subject",
+          "body",
+          "locale",
+          "readAt",
+          "createdAt"
+        ]
+      },
+      "UpdateCmsMessageDto": {
+        "type": "object",
+        "properties": {
+          "read": {
+            "type": "boolean",
+            "description": "Read, or back to new"
+          }
+        },
+        "required": [
+          "read"
+        ]
+      },
+      "SiteMenusDto": {
+        "type": "object",
+        "properties": {
+          "header": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MenuItemDto"
+            }
+          },
+          "footer": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MenuItemDto"
+            }
+          }
+        },
+        "required": [
+          "header",
+          "footer"
+        ]
+      },
+      "SiteDto": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "tagline": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "logo": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MediaRefDto"
+              }
+            ]
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "whatsapp": {
+            "type": "string",
+            "nullable": true
+          },
+          "social": {
+            "$ref": "#/components/schemas/SocialLinksDto"
+          },
+          "menus": {
+            "$ref": "#/components/schemas/SiteMenusDto"
+          }
+        },
+        "required": [
+          "locale",
+          "name",
+          "tagline",
+          "description",
+          "address",
+          "logo",
+          "email",
+          "phone",
+          "whatsapp",
+          "social",
+          "menus"
+        ]
+      },
+      "AlternateDto": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "locale",
+          "slug"
+        ]
+      },
+      "PublicPageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string",
+            "nullable": true
+          },
+          "excerpt": {
+            "type": "string",
+            "description": "Its summary, or its first words"
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/HeadingBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ParagraphBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ListBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/QuoteBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ImageBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/VideoBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ButtonBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/DividerBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/FaqBlockDto"
+                }
+              ]
+            }
+          },
+          "media": {
+            "description": "The images its blocks show",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaRefDto"
+            }
+          },
+          "cover": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MediaRefDto"
+              }
+            ]
+          },
+          "seoTitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "seoDescription": {
+            "type": "string",
+            "nullable": true
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Null in a preview of a draft"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "alternates": {
+            "description": "The same page in other languages",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlternateDto"
+            }
+          },
+          "isHome": {
+            "type": "boolean",
+            "description": "The page the home page shows (or its translation): its own address leads to the home"
+          }
+        },
+        "required": [
+          "id",
+          "locale",
+          "slug",
+          "title",
+          "summary",
+          "excerpt",
+          "blocks",
+          "media",
+          "cover",
+          "seoTitle",
+          "seoDescription",
+          "publishedAt",
+          "updatedAt",
+          "alternates",
+          "isHome"
+        ]
+      },
+      "PublicAuthorDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "PostCardDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string",
+            "description": "Its summary, or its first words"
+          },
+          "cover": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MediaRefDto"
+              }
+            ]
+          },
+          "category": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CategoryRefDto"
+              }
+            ]
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "author": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicAuthorDto"
+              }
+            ]
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "readingMinutes": {
+            "type": "number"
+          },
+          "featured": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "locale",
+          "slug",
+          "title",
+          "excerpt",
+          "cover",
+          "category",
+          "tags",
+          "author",
+          "publishedAt",
+          "readingMinutes",
+          "featured"
+        ]
+      },
+      "HomeDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "nullable": true,
+            "description": "The home page set, if any",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicPageDto"
+              }
+            ]
+          },
+          "featured": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PostCardDto"
+            }
+          },
+          "latest": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PostCardDto"
+            }
+          }
+        },
+        "required": [
+          "page",
+          "featured",
+          "latest"
+        ]
+      },
+      "PublicPostDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string",
+            "nullable": true
+          },
+          "excerpt": {
+            "type": "string",
+            "description": "Its summary, or its first words"
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/HeadingBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ParagraphBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ListBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/QuoteBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ImageBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/VideoBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ButtonBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/DividerBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/FaqBlockDto"
+                }
+              ]
+            }
+          },
+          "media": {
+            "description": "The images its blocks show",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaRefDto"
+            }
+          },
+          "cover": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MediaRefDto"
+              }
+            ]
+          },
+          "seoTitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "seoDescription": {
+            "type": "string",
+            "nullable": true
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Null in a preview of a draft"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "alternates": {
+            "description": "The same page in other languages",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlternateDto"
+            }
+          },
+          "isHome": {
+            "type": "boolean",
+            "description": "The page the home page shows (or its translation): its own address leads to the home"
+          },
+          "category": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CategoryRefDto"
+              }
+            ]
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "author": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicAuthorDto"
+              }
+            ]
+          },
+          "readingMinutes": {
+            "type": "number"
+          },
+          "related": {
+            "description": "Posts in its category or with its tags",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PostCardDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "locale",
+          "slug",
+          "title",
+          "summary",
+          "excerpt",
+          "blocks",
+          "media",
+          "cover",
+          "seoTitle",
+          "seoDescription",
+          "publishedAt",
+          "updatedAt",
+          "alternates",
+          "isHome",
+          "category",
+          "tags",
+          "author",
+          "readingMinutes",
+          "related"
+        ]
+      },
+      "PublicCategoryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "postsCount": {
+            "type": "number",
+            "description": "Its published posts"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "description",
+          "postsCount"
+        ]
+      },
+      "SearchHitDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "page",
+              "post"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "locale",
+          "slug",
+          "title",
+          "excerpt",
+          "publishedAt"
+        ]
+      },
+      "SitemapEntryDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "page",
+              "post",
+              "category"
+            ]
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "alternates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlternateDto"
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "locale",
+          "slug",
+          "updatedAt",
+          "alternates"
+        ]
+      },
+      "FeedItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "contentHtml": {
+            "type": "string",
+            "description": "The whole post as escaped HTML (`blocksToHtml`)"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "excerpt",
+          "publishedAt",
+          "category",
+          "contentHtml"
+        ]
+      },
+      "RedirectTargetDto": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "description": "A path on the site, or an address elsewhere"
+          }
+        },
+        "required": [
+          "to"
+        ]
+      },
+      "PreviewDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "page",
+              "post"
+            ]
+          },
+          "page": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicPageDto"
+              }
+            ]
+          },
+          "post": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicPostDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "page",
+          "post"
+        ]
+      },
+      "CreateCmsMessageDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "سارة",
+            "maxLength": 100
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "This or `mobile`: a way to answer"
+          },
+          "mobile": {
+            "type": "string",
+            "example": "0551234567",
+            "description": "A Saudi mobile, stored +9665…"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "body": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 5000
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "default": "ar"
+          },
+          "website": {
+            "type": "string",
+            "description": "Leave empty: a field only robots fill"
+          }
+        },
+        "required": [
+          "name",
+          "body"
+        ]
       }
     }
   }

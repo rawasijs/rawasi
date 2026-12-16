@@ -1,0 +1,30 @@
+import { index, route, type RouteConfig, type RouteConfigEntry } from '@react-router/dev/routes';
+
+/**
+ * A page of the site in both languages: Arabic at the root, English under /en; one module, two
+ * routes (`ar-<id>`, `en-<id>`). Each module reads the language from the address (`splitLocale`).
+ */
+function bothLanguages(path: string, file: string, id: string): RouteConfigEntry[] {
+  return [
+    path ? route(path, file, { id: `ar-${id}` }) : index(file, { id: `ar-${id}` }),
+    route(path ? `en/${path}` : 'en', file, { id: `en-${id}` }),
+  ];
+}
+
+export default [
+  ...bothLanguages('', 'routes/home.tsx', 'home'),
+  ...bothLanguages('blog', 'routes/blog.tsx', 'blog'),
+  ...bothLanguages('blog/category/:slug', 'routes/blog.tsx', 'blog-category'),
+  ...bothLanguages('blog/tag/:tag', 'routes/blog.tsx', 'blog-tag'),
+  ...bothLanguages('blog/:slug', 'routes/post.tsx', 'post'),
+  ...bothLanguages('search', 'routes/search.tsx', 'search'),
+  ...bothLanguages('contact', 'routes/contact.tsx', 'contact'),
+  ...bothLanguages('preview', 'routes/preview.tsx', 'preview'),
+  ...bothLanguages('rss.xml', 'routes/rss.ts', 'rss'),
+  route('sitemap.xml', 'routes/sitemap.ts', { id: 'sitemap' }),
+  route('robots.txt', 'routes/robots.ts', { id: 'robots' }),
+  // A CMS page: last, so the site's own addresses above come first.
+  ...bothLanguages(':slug', 'routes/page.tsx', 'page'),
+  // Anything else: the admin's redirects, else 404.
+  route('*', 'routes/not-found.tsx', { id: 'not-found' }),
+] satisfies RouteConfig;

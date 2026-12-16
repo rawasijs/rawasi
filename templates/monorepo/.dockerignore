@@ -6,3 +6,7 @@
 **/playwright-report
 **/test-results
 .git
+# The public site's build and route types, the API's uploads in development
+apps/site/build
+**/.react-router
+apps/api/storage

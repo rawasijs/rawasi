@@ -1,0 +1,40 @@
+import type { ListQuery } from '@rawasi/nest-common';
+import type { Paginated, Locale } from '@rawasi/shared';
+import type {
+  FeedItemDto,
+  HomeDto,
+  PostCardDto,
+  PreviewDto,
+  PublicCategoryDto,
+  PublicPageDto,
+  PublicPostDto,
+  SearchHitDto,
+  SiteDto,
+  SitemapEntryDto,
+  SitePostsQueryDto,
+  SiteSearchQueryDto,
+} from '../dto/site.dto';
+
+export const CMS_SITE_SERVICE = Symbol('CMS_SITE_SERVICE');
+
+/** A file the site serves from the media library. */
+export interface MediaFile {
+  body: Uint8Array;
+  mime: string;
+  name: string;
+  sha256: string;
+}
+
+export interface ICmsSiteService {
+  details(locale: Locale): Promise<SiteDto>;
+  home(locale: Locale): Promise<HomeDto>;
+  page(locale: Locale, slug: string): Promise<PublicPageDto>;
+  posts(q: ListQuery<SitePostsQueryDto>): Promise<Paginated<PostCardDto>>;
+  post(locale: Locale, slug: string): Promise<PublicPostDto>;
+  categories(locale: Locale): Promise<PublicCategoryDto[]>;
+  search(q: ListQuery<SiteSearchQueryDto>): Promise<Paginated<SearchHitDto>>;
+  sitemap(): Promise<SitemapEntryDto[]>;
+  feed(locale: Locale): Promise<FeedItemDto[]>;
+  preview(token: string): Promise<PreviewDto>;
+  file(key: string): Promise<MediaFile | null>;
+}

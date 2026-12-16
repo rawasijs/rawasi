@@ -59,6 +59,7 @@ describe('createApp', () => {
     expect(api.name).toBe('@acme/api');
     expect(web.name).toBe('@acme/web');
     expect(readPkg(join(target, 'apps/mobile/package.json')).name).toBe('@acme/mobile');
+    expect(readPkg(join(target, 'apps/site/package.json')).name).toBe('@acme/site');
     expect(readPkg(join(target, 'packages/shared/package.json')).name).toBe('@acme/shared');
     expect(web.dependencies!['@acme/api-client']).toBe('workspace:*');
     expect(readPkg(join(target, 'package.json')).scripts!['dev:web']).toBe(
@@ -232,6 +233,14 @@ describe('names', () => {
       expect(skipped(p), p).toBe(true);
     expect(skipped(['apps', 'api', 'src', 'generated'].join(sep))).toBe(true);
     expect(skipped(['apps', 'api', 'src', 'modules'].join(sep))).toBe(false);
+    // The public site's build and its generated route types; the API's uploads in development.
+    for (const built of [
+      ['apps', 'site', 'build'],
+      ['apps', 'site', '.react-router'],
+      ['apps', 'api', 'storage'],
+    ])
+      expect(skipped(['', 'repo', ...built].join(sep)), built.join('/')).toBe(true);
+    expect(skipped(['', 'repo', 'apps', 'site', 'app'].join(sep))).toBe(false);
     expect(skipped('apps/api/.env.example')).toBe(false);
   });
 });

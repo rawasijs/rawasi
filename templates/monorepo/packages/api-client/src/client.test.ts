@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Session } from '@starter/api-types';
-import { createClient } from './client';
+import { createClient, createSiteClient } from './client';
 import { createSession, type TokenStore } from './session';
 
 const memory = (token: string | null = null): TokenStore & { token: string | null } => {
@@ -147,5 +147,45 @@ describe('createClient', () => {
       ['/api/v1/auth/two-factor/enable', 'Bearer access-1'],
     ]);
     expect(s.get().status).toBe('signed-in');
+  });
+});
+
+/** What fetch was called with, as a string. */
+const urlOf = (url: string | URL | Request) =>
+  typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
+
+describe('the site’s content', () => {
+  it('uploads a file to the media library as a form, its alt text with it', async () => {
+    const s = createSession(memory('refresh-1'));
+    s.start(session(1));
+    const fetch = vi.fn((_url: string | URL | Request, init?: RequestInit) => {
+      const form = init?.body as FormData;
+      expect(form).toBeInstanceOf(FormData);
+      expect(form.get('alt')).toBe('الشعار');
+      expect((form.get('file') as Blob).size).toBe(3);
+      return Promise.resolve(json(201, { id: 'm1' }));
+    });
+    const { api } = createClient({
+      baseUrl: 'https://api.example.com/api/v1',
+      session: s,
+      locale: 'ar',
+      fetch,
+    });
+    expect(await api.cms.media.upload(new Blob(['abc']), { alt: 'الشعار' })).toEqual({ id: 'm1' });
+    expect(urlOf(fetch.mock.calls[0]![0])).toBe('https://api.example.com/api/v1/cms/media');
+  });
+
+  it('reads the public site with no session, in the language asked', async () => {
+    const fetch = vi.fn((url: string | URL | Request, init?: RequestInit) => {
+      const headers = new Headers(init?.headers);
+      expect(headers.get('authorization')).toBeNull();
+      expect(headers.get('accept-language')).toBe('en');
+      expect(urlOf(url)).toBe(
+        `http://api:3000/api/v1/site/pages/${encodeURIComponent('من-نحن')}?locale=en`,
+      );
+      return Promise.resolve(json(200, { slug: 'من-نحن' }));
+    });
+    const site = createSiteClient({ baseUrl: 'http://api:3000/api/v1', locale: 'en', fetch });
+    expect(await site.page('من-نحن', { locale: 'en' })).toEqual({ slug: 'من-نحن' });
   });
 });

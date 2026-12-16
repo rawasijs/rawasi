@@ -18,6 +18,49 @@ const pages: RouteObject[] = [
   { path: 'users', lazy: page(() => import('@/features/users/UsersPage'), 'UsersPage') },
   { path: 'roles', lazy: page(() => import('@/features/roles/RolesPage'), 'RolesPage') },
   { path: 'account', lazy: page(() => import('@/features/account/AccountPage'), 'AccountPage') },
+  // The site's content (the CMS).
+  { path: 'cms/pages', lazy: page(() => import('@/features/cms/CmsEntriesPages'), 'CmsPagesPage') },
+  {
+    path: 'cms/pages/new',
+    lazy: page(() => import('@/features/cms/CmsEntriesPages'), 'CmsPageEditorPage'),
+  },
+  {
+    path: 'cms/pages/:id',
+    lazy: page(() => import('@/features/cms/CmsEntriesPages'), 'CmsPageEditorPage'),
+  },
+  { path: 'cms/posts', lazy: page(() => import('@/features/cms/CmsEntriesPages'), 'CmsPostsPage') },
+  {
+    path: 'cms/posts/new',
+    lazy: page(() => import('@/features/cms/CmsEntriesPages'), 'CmsPostEditorPage'),
+  },
+  {
+    path: 'cms/posts/:id',
+    lazy: page(() => import('@/features/cms/CmsEntriesPages'), 'CmsPostEditorPage'),
+  },
+  {
+    path: 'cms/categories',
+    lazy: page(() => import('@/features/cms/categories/CmsCategoriesPage'), 'CmsCategoriesPage'),
+  },
+  {
+    path: 'cms/media',
+    lazy: page(() => import('@/features/cms/media/CmsMediaPage'), 'CmsMediaPage'),
+  },
+  {
+    path: 'cms/menus',
+    lazy: page(() => import('@/features/cms/menus/CmsMenusPage'), 'CmsMenusPage'),
+  },
+  {
+    path: 'cms/settings',
+    lazy: page(() => import('@/features/cms/settings/CmsSettingsPage'), 'CmsSettingsPage'),
+  },
+  {
+    path: 'cms/messages',
+    lazy: page(() => import('@/features/cms/messages/CmsMessagesPage'), 'CmsMessagesPage'),
+  },
+  {
+    path: 'cms/redirects',
+    lazy: page(() => import('@/features/cms/redirects/CmsRedirectsPage'), 'CmsRedirectsPage'),
+  },
   // rawasi:routes — `pnpm rawasi make:page` adds each page's route above this line
   { path: '*', lazy: page(() => import('@/features/NotFoundPage'), 'NotFoundPage') },
 ];

@@ -32,6 +32,13 @@ pnpm add @rawasi/shared
   و[`@rawasi/nest-whatsapp`](https://github.com/rawasijs/rawasi/tree/main/packages/nest-whatsapp):
   وحدات جاهزة للموافقات ولصندوق محادثات واتساب.
 
+## المحتوى
+
+- [`@rawasi/cms`](https://github.com/rawasijs/rawasi/tree/main/packages/cms): قواعد محتوى الموقع في
+  الواجهة البرمجية ولوحة التحكم والموقع معاً: الأقسام وفحصها، والتنسيق الآمن داخل النص، وعناوين
+  الروابط بالعربي، والنشر المجدول، ووسوم محركات البحث والمشاركة، والقوائم، وخريطة الموقع وRSS.
+  [الدليل](../../guides/cms/).
+
 ## الأعمال
 
 - [`@rawasi/payments`](https://github.com/rawasijs/rawasi/tree/main/packages/payments): بوابات الدفع

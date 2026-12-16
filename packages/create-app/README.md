@@ -12,6 +12,7 @@ cp apps/api/.env.example apps/api/.env   # JWT_SECRET, ENCRYPTION_KEYS, ADMIN_*
 pnpm db:migrate && pnpm db:seed
 pnpm dev:api                             # http://localhost:3000/docs
 pnpm dev:web                             # http://localhost:5173
+pnpm dev:site                            # http://localhost:5174, the public site
 pnpm dev:mobile                          # Expo
 ```
 
@@ -27,12 +28,19 @@ apps/api       NestJS 12 + Prisma: rotating refresh tokens bound to signed-in de
                from another device stops at once), people, roles and the permission catalog
                (fail-closed on every route), invitations by email, password resets by a code to
                the email or the mobile (SMTP or Resend; Unifonic, 4Jawaly, Taqnyat or Msegat),
-               two-step sign-in (TOTP, sealed secrets, recovery codes), health checks, Swagger,
-               rate limits, Arabic errors, Docker, unit and e2e tests; openapi.json checked
+               two-step sign-in (TOTP, sealed secrets, recovery codes), the CMS (pages and posts
+               in blocks with revisions and scheduled publishing, categories, media on disk or S3,
+               menus, settings, redirects, contact messages, the public /site routes), health
+               checks, Swagger, rate limits, Arabic errors, Docker, unit and e2e tests
 apps/web       React + Vite + Tailwind: sign-in (with the code step), a forgotten password,
                joining from an invitation, my account (password, two-step sign-in, devices),
                people (search, status, paging, add, invite, change, stop, delete), roles with the
-               permission picker; component and Playwright tests
+               permission picker, the CMS under «الموقع» (a block editor, publishing, history,
+               preview, the media library, menus, settings, messages); component and Playwright
+               tests
+apps/site      the public site: server-rendered (React Router), Arabic at the root and English
+               under /en, home, pages, the blog, search, contact, sitemap, RSS, SEO tags; a simple
+               design to restyle
 apps/mobile    Expo (iOS and Android), right to left: sign-in (with the code step), a forgotten
                password, home, people with a role picker, my account (password, two-step sign-in
                opened in the authenticator app, devices); jest tests and the bundles

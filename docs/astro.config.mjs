@@ -28,6 +28,7 @@ export default defineConfig({
           translations: { en: 'Build' },
           items: [
             { slug: 'guides/generators' },
+            { slug: 'guides/cms' },
             { slug: 'guides/contract' },
             { slug: 'guides/zatca' },
             { slug: 'guides/payments' },

@@ -1,0 +1,244 @@
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { mediaIdsOf, nextFreeSlug, publishState, type Block, type Publishable } from '@rawasi/cms';
+import { paginated } from '@rawasi/shared';
+import { CLOCK, type Clock } from '../../../common/clock';
+import { AppError, ERROR_CODES } from '../../../common/error-codes';
+import { ENV, type Env } from '../../../config/env';
+import type { Db } from '../../../database/prisma.service';
+import { isImage, REVISIONS_KEPT } from './cms.constants';
+import {
+  missing,
+  sitePath,
+  slugOf,
+  slugTaken,
+  translationInvalid,
+  type ContentKind,
+} from './content';
+import type { MediaRefDto, PreviewLinkDto, RevisionDto } from './content.dto';
+import { CMS_CONTENT_REPOSITORY, type ICmsContentRepository } from './content.repository';
+import { MediaUrls } from './media-urls';
+import { PreviewTokens } from './preview-tokens';
+
+/** What `CmsEntries` asks of the pages' or the posts' repository. */
+export interface EntryStore {
+  takenSlugs(locale: string, base: string, exceptId?: string, db?: Db): Promise<string[]>;
+  translationOf(originalId: string, locale: string, exceptId?: string, db?: Db): Promise<boolean>;
+  findById(id: string): Promise<{ locale: string; translationOfId: string | null } | null>;
+}
+
+/** An entry as a revision keeps it: the fields a restore puts back. */
+export interface EntrySnapshot {
+  title: string;
+  slug: string;
+  summary: string | null;
+  blocks: Block[];
+  seoTitle: string | null;
+  seoDescription: string | null;
+  coverId: string | null;
+  /** A post's. */
+  categoryId?: string | null;
+  tags?: string[];
+  featured?: boolean;
+}
+
+/**
+ * The rules pages and posts share: their slugs, their translations, the images they show, their
+ * addresses on the site, their old addresses, their history and their previews.
+ */
+@Injectable()
+export class CmsEntries {
+  constructor(
+    @Inject(CMS_CONTENT_REPOSITORY) private readonly content: ICmsContentRepository,
+    private readonly urls: MediaUrls,
+    private readonly previews: PreviewTokens,
+    @Inject(ENV) private readonly env: Env,
+    @Inject(CLOCK) private readonly now: Clock,
+  ) {}
+
+  /** The state people read: draft, scheduled, published or archived. */
+  state(entry: Publishable): string {
+    return publishState(entry, this.now());
+  }
+
+  /** The entry's address on the public site. */
+  url(kind: ContentKind, locale: string, slug: string): string {
+    return `${this.env.SITE_URL.replace(/\/+$/, '')}${sitePath(kind, locale, slug)}`;
+  }
+
+  /**
+   * The slug to store: the one given (refused when another entry in the language has it), or one
+   * made from the title, numbered when taken (`news-2`).
+   */
+  async slug(
+    store: EntryStore,
+    kind: ContentKind,
+    locale: string,
+    given: string | undefined,
+    title: string,
+    exceptId?: string,
+  ): Promise<string> {
+    const base = slugOf(given, title, kind);
+    const taken = await store.takenSlugs(locale, base, exceptId);
+    if (given === undefined) return nextFreeSlug(base, taken);
+    if (taken.includes(base)) throw slugTaken();
+    return base;
+  }
+
+  /**
+   * The entry this one translates: an original (not a translation itself) in another language,
+   * not translated into this language yet. An entry with translations of its own is an original.
+   */
+  async checkTranslation(
+    store: EntryStore,
+    translationOfId: string | null | undefined,
+    locale: string,
+    self?: { id: string; hasTranslations: boolean },
+  ): Promise<void> {
+    if (!translationOfId) return;
+    if (translationOfId === self?.id) throw translationInvalid('self');
+    if (self?.hasTranslations) throw translationInvalid('has-translations');
+    const original = await store.findById(translationOfId);
+    if (!original) throw missing('translationOfId', 'Entry');
+    if (original.translationOfId) throw translationInvalid('translation');
+    if (original.locale === locale) throw translationInvalid('same-locale');
+    if (await store.translationOf(translationOfId, locale, self?.id))
+      throw translationInvalid('taken');
+  }
+
+  /** Every image the body and the cover name exists, and is an image (not a PDF). */
+  async checkMedia(blocks: readonly Block[], coverId: string | null | undefined): Promise<void> {
+    const ids = [...new Set([...mediaIdsOf(blocks), ...(coverId ? [coverId] : [])])];
+    const found = new Map((await this.content.media(ids)).map((m) => [m.id, m]));
+    if (coverId) {
+      const cover = found.get(coverId);
+      if (!cover) throw missing('coverId', 'Image');
+      if (!isImage(cover.mime))
+        throw AppError.of(
+          HttpStatus.BAD_REQUEST,
+          ERROR_CODES.FILE_TYPE_NOT_ALLOWED,
+          'Choose an image',
+          { field: 'coverId' },
+        );
+    }
+    const wrong = blocks.flatMap((b, i) => {
+      if (b.type !== 'image') return [];
+      const m = found.get(b.mediaId);
+      return m && isImage(m.mime) ? [] : [i];
+    });
+    if (wrong.length > 0)
+      throw new AppError(
+        HttpStatus.BAD_REQUEST,
+        wrong.map((i) => ({
+          code: ERROR_CODES.CMS_BLOCK_INVALID,
+          field: `blocks.${i}.mediaId`,
+          message: 'Choose an image from the media library',
+          meta: { reason: 'BLOCK_MEDIA_INVALID' },
+        })),
+      );
+  }
+
+  /** Every image an entry shows, the cover first: what is kept so none of them is deleted. */
+  mediaIdsOf(blocks: readonly Block[], coverId: string | null | undefined): string[] {
+    return [...new Set([...(coverId ? [coverId] : []), ...mediaIdsOf(blocks)])];
+  }
+
+  /** The library's images a body shows, as references (one query). */
+  async mediaFor(blocks: readonly Block[]): Promise<MediaRefDto[]> {
+    const rows = await this.content.media(mediaIdsOf(blocks));
+    return rows.map((m) => this.urls.ref(m));
+  }
+
+  /**
+   * An address an entry had and had published: it leads to the entry from now on. The new slug,
+   * if it led elsewhere, is this entry's own now.
+   */
+  async moveSlug(
+    kind: ContentKind,
+    entry: { id: string; locale: string; slug: string; publishedAt: Date | null },
+    slug: string,
+    db: Db,
+  ): Promise<void> {
+    if (slug === entry.slug) return;
+    await this.content.releaseOldSlug(kind, entry.locale, slug, db);
+    if (entry.publishedAt)
+      await this.content.keepOldSlug(kind, entry.locale, entry.slug, entry.id, db);
+  }
+
+  /** A new entry's slug is its own: an old address it matches no longer leads elsewhere. */
+  claimSlug(kind: ContentKind, locale: string, slug: string, db: Db): Promise<void> {
+    return this.content.releaseOldSlug(kind, locale, slug, db);
+  }
+
+  /** Keeps the entry as it was before a save (the newest REVISIONS_KEPT stay). */
+  async remember(
+    kind: ContentKind,
+    entry: { id: string; version: number; updatedById: string | null; updatedAt: Date },
+    snapshot: EntrySnapshot,
+    db: Db,
+  ): Promise<void> {
+    await this.content.addRevision(
+      {
+        kind,
+        entryId: entry.id,
+        version: entry.version,
+        snapshot: snapshot as unknown as Parameters<
+          ICmsContentRepository['addRevision']
+        >[0]['snapshot'],
+        authorId: entry.updatedById,
+        createdAt: entry.updatedAt,
+      },
+      db,
+    );
+    await this.content.pruneRevisions(kind, entry.id, REVISIONS_KEPT, db);
+  }
+
+  async history(kind: ContentKind, entryId: string, q: { page: number; limit: number }) {
+    const { rows, total } = await this.content.revisions(kind, entryId, {
+      skip: (q.page - 1) * q.limit,
+      take: q.limit,
+    });
+    return paginated<RevisionDto>(
+      rows.map((r) => ({
+        id: r.id,
+        version: r.version,
+        title: (r.snapshot as unknown as EntrySnapshot | null)?.title ?? '',
+        author: r.author,
+        createdAt: r.createdAt,
+      })),
+      total,
+      q.page,
+      q.limit,
+    );
+  }
+
+  /** A revision's snapshot, its images that are gone left out. */
+  async snapshot(kind: ContentKind, entryId: string, revisionId: string): Promise<EntrySnapshot> {
+    const r = await this.content.revision(kind, entryId, revisionId);
+    if (!r) throw AppError.notFound(ERROR_CODES.NOT_FOUND, 'Revision not found');
+    const s = r.snapshot as unknown as EntrySnapshot;
+    const blocks = Array.isArray(s.blocks) ? s.blocks : [];
+    const ids = this.mediaIdsOf(blocks, s.coverId);
+    const there = new Set((await this.content.media(ids)).map((m) => m.id));
+    return {
+      ...s,
+      blocks: blocks.filter((b) => b.type !== 'image' || there.has(b.mediaId)),
+      coverId: s.coverId && there.has(s.coverId) ? s.coverId : null,
+    };
+  }
+
+  forget(kind: ContentKind, entryId: string, db: Db): Promise<void> {
+    return this.content.deleteRevisions(kind, entryId, db);
+  }
+
+  /** A link that shows the entry on the site, drafts too, for an hour. */
+  async preview(kind: ContentKind, id: string): Promise<PreviewLinkDto> {
+    const { token, expiresAt } = await this.previews.sign(kind, id);
+    const base = this.env.SITE_URL.replace(/\/+$/, '');
+    return { url: `${base}/preview?token=${encodeURIComponent(token)}`, expiresAt };
+  }
+
+  /** When an entry goes public: the time given, else the date it had, else now. */
+  publishedAt(given: string | undefined, had: Date | null): Date {
+    return given ? new Date(given) : (had ?? this.now());
+  }
+}

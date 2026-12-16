@@ -40,9 +40,10 @@ cp apps/api/.env.example apps/api/.env
 ثم:
 
 ```bash
-pnpm db:migrate && pnpm db:seed            # الجداول والأدوار وأول مدير
+pnpm db:migrate && pnpm db:seed            # الجداول والأدوار وأول مدير وأول موقع
 pnpm dev:api                               # http://localhost:3000/docs
 pnpm dev:web                               # http://localhost:5173
+pnpm dev:site                              # الموقع العام: http://localhost:5174
 pnpm dev:mobile                            # Expo
 ```
 
@@ -53,6 +54,8 @@ pnpm dev:mobile                            # Expo
 - **استعادة كلمة المرور:** رمز من ستة أرقام إلى البريد أو الجوال، يعمل مرة واحدة ولدقائق.
 - **التحقق بخطوتين:** بتطبيق مصادقة ورمز QR، مع عشرة رموز احتياطية لمن فقد جواله.
 - **الأجهزة:** في «حسابي» كل جهاز دخل منه الشخص، ويُخرج أي جهاز منها فوراً، لا عند انتهاء التوكن.
+- **الموقع:** صفحاته ومقالاته ووسائطه وقوائمه في مجموعة «الموقع»، ويعرضها الموقع العام على
+  http://localhost:5174. انظر [إدارة المحتوى والموقع](../cms/).
 
 رسائل البريد في التطوير تصل إلى Mailpit: افتح http://localhost:8025 لترى رابط الدعوة أو رمز
 الاستعادة. والرسائل النصية تحتاج مزوداً (`SMS_DRIVER`: Unifonic أو 4Jawaly أو Taqnyat أو Msegat).

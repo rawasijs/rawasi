@@ -1,0 +1,239 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '../../../generated/prisma';
+import { PrismaService, type Db } from '../../../database/prisma.service';
+import { SETTINGS_ID } from '../settings/settings.repository';
+import type { ICmsSiteRepository, SearchRow } from './interfaces/site.repository.interface';
+
+/** What the public sees: published, and its time has come. */
+const live = (now: Date) => ({ status: 'published' as const, publishedAt: { lte: now } });
+
+const alternate = { locale: true, slug: true, status: true, publishedAt: true } as const;
+const translated = {
+  translationOf: { select: { ...alternate, translations: { select: alternate } } },
+  translations: { select: alternate },
+} as const;
+const card = {
+  cover: true,
+  category: { select: { id: true, name: true, slug: true } },
+  author: { select: { name: true } },
+} as const;
+const home = { homeOf: { select: { id: true } } } as const;
+const pageInclude = {
+  cover: true,
+  ...home,
+  translationOf: { select: { ...alternate, ...home, translations: { select: alternate } } },
+  translations: { select: alternate },
+} as const;
+const postInclude = { ...card, ...translated } as const;
+
+/** `%`, `_` and `\` matched as themselves in a LIKE pattern. */
+const likeEscaped = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+@Injectable()
+export class CmsSiteRepository implements ICmsSiteRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  settings(db: Db = this.prisma) {
+    return db.cmsSettings.findUnique({ where: { id: SETTINGS_ID }, include: { logo: true } });
+  }
+
+  menus(locale: string, db: Db = this.prisma) {
+    return db.cmsMenu.findMany({ where: { locale } });
+  }
+
+  async homePage(locale: string, now: Date, db: Db = this.prisma) {
+    const settings = await db.cmsSettings.findUnique({
+      where: { id: SETTINGS_ID },
+      select: { homePageId: true },
+    });
+    const id = settings?.homePageId;
+    if (!id) return null;
+    return db.cmsPage.findFirst({
+      where: { ...live(now), locale, OR: [{ id }, { translationOfId: id }] },
+      include: pageInclude,
+    });
+  }
+
+  page(locale: string, slug: string, db: Db = this.prisma) {
+    return db.cmsPage.findUnique({
+      where: { locale_slug: { locale, slug } },
+      include: pageInclude,
+    });
+  }
+
+  pageById(id: string, db: Db = this.prisma) {
+    return db.cmsPage.findUnique({ where: { id }, include: pageInclude });
+  }
+
+  post(locale: string, slug: string, db: Db = this.prisma) {
+    return db.cmsPost.findUnique({
+      where: { locale_slug: { locale, slug } },
+      include: postInclude,
+    });
+  }
+
+  postById(id: string, db: Db = this.prisma) {
+    return db.cmsPost.findUnique({ where: { id }, include: postInclude });
+  }
+
+  async movedTo(
+    kind: 'page' | 'post',
+    locale: string,
+    slug: string,
+    now: Date,
+    db: Db = this.prisma,
+  ) {
+    const old = await db.cmsOldSlug.findUnique({
+      where: { kind_locale_slug: { kind, locale, slug } },
+      select: {
+        page: { select: { slug: true, status: true, publishedAt: true } },
+        post: { select: { slug: true, status: true, publishedAt: true } },
+      },
+    });
+    const entry = kind === 'page' ? old?.page : old?.post;
+    return entry && entry.status === 'published' && entry.publishedAt && entry.publishedAt <= now
+      ? entry.slug
+      : null;
+  }
+
+  async posts(
+    q: {
+      locale: string;
+      categorySlug?: string;
+      tag?: string;
+      featured?: boolean;
+      notIds?: string[];
+      skip: number;
+      take: number;
+      now: Date;
+    },
+    db: Db = this.prisma,
+  ) {
+    const where: Prisma.CmsPostWhereInput = {
+      ...live(q.now),
+      locale: q.locale,
+      ...(q.categorySlug ? { category: { slug: q.categorySlug, locale: q.locale } } : {}),
+      ...(q.tag ? { tags: { has: q.tag.trim().toLowerCase() } } : {}),
+      ...(q.featured !== undefined ? { featured: q.featured } : {}),
+      ...(q.notIds?.length ? { id: { notIn: q.notIds } } : {}),
+    };
+    const [rows, total] = await Promise.all([
+      db.cmsPost.findMany({
+        where,
+        include: card,
+        orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+        skip: q.skip,
+        take: q.take,
+      }),
+      db.cmsPost.count({ where }),
+    ]);
+    return { rows, total };
+  }
+
+  related(
+    post: { id: string; locale: string; categoryId: string | null; tags: string[] },
+    take: number,
+    now: Date,
+    db: Db = this.prisma,
+  ) {
+    const near: Prisma.CmsPostWhereInput[] = [
+      ...(post.categoryId ? [{ categoryId: post.categoryId }] : []),
+      ...(post.tags.length ? [{ tags: { hasSome: post.tags } }] : []),
+    ];
+    return db.cmsPost.findMany({
+      where: {
+        ...live(now),
+        locale: post.locale,
+        id: { not: post.id },
+        ...(near.length ? { OR: near } : {}),
+      },
+      include: card,
+      orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+      take,
+    });
+  }
+
+  async categories(locale: string, now: Date, db: Db = this.prisma) {
+    const rows = await db.cmsCategory.findMany({
+      where: { locale },
+      include: { _count: { select: { posts: { where: live(now) } } } },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+    });
+    return rows.map(({ _count, ...c }) => ({ ...c, postsCount: _count.posts }));
+  }
+
+  async search(
+    q: { locale: string; key: string; skip: number; take: number; now: Date },
+    db: Db = this.prisma,
+  ) {
+    const pattern = `%${likeEscaped(q.key)}%`;
+    const hits = Prisma.sql`
+      SELECT 'page' AS kind, id, locale, slug, title, excerpt, published_at AS "publishedAt"
+        FROM cms_pages
+       WHERE locale = ${q.locale} AND status = 'published' AND published_at <= ${q.now}
+         AND search_text LIKE ${pattern}
+      UNION ALL
+      SELECT 'post' AS kind, id, locale, slug, title, excerpt, published_at AS "publishedAt"
+        FROM cms_posts
+       WHERE locale = ${q.locale} AND status = 'published' AND published_at <= ${q.now}
+         AND search_text LIKE ${pattern}`;
+    const [rows, count] = await Promise.all([
+      db.$queryRaw<SearchRow[]>`
+        SELECT * FROM (${hits}) AS hits
+         ORDER BY (kind = 'page') DESC, "publishedAt" DESC, id DESC
+         LIMIT ${q.take} OFFSET ${q.skip}`,
+      db.$queryRaw<{ total: bigint }[]>`SELECT count(*) AS total FROM (${hits}) AS hits`,
+    ]);
+    return { rows, total: Number(count[0]?.total ?? 0) };
+  }
+
+  async sitemap(now: Date, take: number, db: Db = this.prisma) {
+    const select = {
+      id: true,
+      locale: true,
+      slug: true,
+      updatedAt: true,
+      translationOfId: true,
+    } as const;
+    const order = [{ updatedAt: 'desc' as const }, { id: 'asc' as const }];
+    const [pages, posts, categories] = await Promise.all([
+      // The home page (and its translation) is the site's root, not an address of its own.
+      db.cmsPage.findMany({
+        where: {
+          ...live(now),
+          homeOf: { none: {} },
+          NOT: { translationOf: { is: { homeOf: { some: {} } } } },
+        },
+        select,
+        orderBy: order,
+        take,
+      }),
+      db.cmsPost.findMany({ where: live(now), select, orderBy: order, take }),
+      db.cmsCategory.findMany({
+        where: { posts: { some: live(now) } },
+        select: { locale: true, slug: true, updatedAt: true },
+        orderBy: [{ slug: 'asc' }],
+        take,
+      }),
+    ]);
+    return { pages, posts, categories };
+  }
+
+  feed(locale: string, take: number, now: Date, db: Db = this.prisma) {
+    return db.cmsPost.findMany({
+      where: { ...live(now), locale },
+      include: { category: { select: { name: true } } },
+      orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+      take,
+    });
+  }
+
+  media(ids: readonly string[], db: Db = this.prisma) {
+    if (ids.length === 0) return Promise.resolve([]);
+    return db.cmsMedia.findMany({ where: { id: { in: [...ids] } } });
+  }
+
+  mediaByKey(key: string, db: Db = this.prisma) {
+    return db.cmsMedia.findUnique({ where: { key } });
+  }
+}

@@ -53,9 +53,13 @@ const SKIP = new Set([
   'coverage',
   '.env',
   '.expo',
+  '.react-router',
   'test-results',
   'playwright-report',
 ]);
+
+/** The public site's build (React Router writes it to `build/`). */
+const SITE_BUILD = join('apps', 'site', 'build');
 
 /** Files whose text may name the starter's packages. */
 const TEXT = new Set([
@@ -76,12 +80,17 @@ const TEXT = new Set([
 
 export class CreateAppError extends Error {}
 
-/** Whether a starter path is left behind: see `SKIP`, plus the generated Prisma client. */
+/**
+ * Whether a starter path is left behind: see `SKIP`, plus the generated Prisma client, the public
+ * site's build and the API's uploads in development.
+ */
 export function skipped(path: string): boolean {
   return (
     SKIP.has(basename(path)) ||
     path.endsWith('.tsbuildinfo') ||
-    path.endsWith(`${sep}src${sep}generated`)
+    path.endsWith(`${sep}src${sep}generated`) ||
+    path.endsWith(`${sep}${SITE_BUILD}`) ||
+    path.endsWith(`${sep}${join('apps', 'api', 'storage')}`)
   );
 }
 

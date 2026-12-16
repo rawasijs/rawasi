@@ -6,8 +6,9 @@ import { createApp, CreateAppError, scopeOf } from './index';
 const HELP = `create-rawasi <folder> [--name <package-name>] [--title <name people see>] [--vendor <platform checkout>]
 
 Starts a new project from the platform starter, a pnpm monorepo: the API (NestJS + Prisma), the
-web app (React, Vite) and the phone app (Expo), with sign-in, people, roles and permissions in all
-three, the packages they share, tests and CI, on the @rawasi packages.
+web app (React, Vite), the public site (React Router, the CMS's pages and posts) and the phone app
+(Expo), with sign-in, people, roles and permissions, the packages they share, tests and CI, on
+the @rawasi packages.
 
   --name     the root package's name (default: the folder's); its scope names the project's own
              packages: acme → @acme/api, @acme/web, @acme/mobile, @acme/shared…
@@ -48,6 +49,7 @@ function main(): number {
         '  pnpm db:migrate && pnpm db:seed',
         '  pnpm dev:api                             # http://localhost:3000/docs',
         '  pnpm dev:web                             # http://localhost:5173',
+        '  pnpm dev:site                            # http://localhost:5174, the public site',
         '  pnpm dev:mobile                          # Expo',
         '',
         `The project's packages are ${scope}/api, ${scope}/web, ${scope}/mobile and ${scope}/shared…`,

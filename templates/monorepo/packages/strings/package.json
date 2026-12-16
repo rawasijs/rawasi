@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Every word the apps show, in Arabic",
+  "description": "Every word the apps show: the admin and the phone app in Arabic, the public site in Arabic and English",
   "exports": {
     ".": "./src/index.ts"
   },

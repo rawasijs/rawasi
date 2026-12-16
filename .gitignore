@@ -8,11 +8,18 @@ coverage/
 .DS_Store
 dump.rdb
 
+# The starter API's uploads in development (STORAGE_DIR)
+templates/monorepo/apps/api/storage
+
 # Generated (prisma generate, expo, the web build) and the browser tests' output
 **/src/generated/
 .expo/
 test-results/
 playwright-report/
+
+# The starter's public site: its build, React Router's generated types
+templates/monorepo/apps/site/build
+**/.react-router
 
 # Astro (the docs site)
 .astro

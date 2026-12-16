@@ -1,0 +1,36 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsArray, IsIn } from 'class-validator';
+import { SUPPORTED_LOCALES, type Locale } from '@rawasi/shared';
+import { MENU_KEYS, type MenuKey } from '../../common/cms.constants';
+
+export class MenuItemDto {
+  @ApiProperty({ example: 'من نحن' }) label: string;
+  @ApiProperty({ example: '/من-نحن', description: 'A path on the site, or an address elsewhere' })
+  href: string;
+  @ApiPropertyOptional({ type: () => [MenuItemDto], description: 'One level under it at most' })
+  children?: MenuItemDto[];
+}
+
+export class CmsMenuParamsDto {
+  @ApiProperty({ enum: [...MENU_KEYS] })
+  @IsIn(MENU_KEYS)
+  key: MenuKey;
+
+  @ApiProperty({ enum: [...SUPPORTED_LOCALES] })
+  @IsIn(SUPPORTED_LOCALES)
+  locale: Locale;
+}
+
+export class UpdateCmsMenuDto {
+  @ApiProperty({ type: [MenuItemDto], description: 'Checked by `validateMenu` (@rawasi/cms)' })
+  @IsArray()
+  items: MenuItemDto[];
+}
+
+export class CmsMenuDto {
+  @ApiProperty({ enum: [...MENU_KEYS] }) key: string;
+  @ApiProperty({ enum: [...SUPPORTED_LOCALES] }) locale: string;
+  @ApiProperty({ type: [MenuItemDto] }) items: MenuItemDto[];
+  @ApiProperty({ type: Date, nullable: true, description: 'Null while it was never saved' })
+  updatedAt: Date | null;
+}

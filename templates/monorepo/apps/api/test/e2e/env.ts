@@ -8,3 +8,8 @@ process.env.ENCRYPTION_KEYS = 'test:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=
 process.env.EMAIL_DRIVER = 'log';
 process.env.SMS_DRIVER = 'log';
 process.env.APP_URL = 'http://localhost:5173';
+// The media library's files stay in memory; the addresses the API gives are fixed.
+process.env.STORAGE_DRIVER = 'memory';
+process.env.SITE_URL = 'http://localhost:5174';
+process.env.MEDIA_BASE_URL = 'http://localhost:3000/api/v1/site/media';
+process.env.MEDIA_MAX_MB = '1';

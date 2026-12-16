@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "The web app (React, Vite): sign-in, people and roles, ready for the project's own pages",
+  "description": "The web app (React, Vite): sign-in, people and roles, the site's content (the CMS), ready for the project's own pages",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -15,10 +15,11 @@
     "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm build"
   },
   "dependencies": {
+    "@hookform/resolvers": "^7.0.18",
+    "@rawasi/cms": "workspace:^",
     "@rawasi/http": "workspace:^",
     "@rawasi/react-hooks": "workspace:^",
     "@rawasi/shared": "workspace:^",
-    "@hookform/resolvers": "^7.0.18",
     "@starter/api-client": "workspace:*",
     "@starter/api-types": "workspace:*",
     "@starter/shared": "workspace:*",

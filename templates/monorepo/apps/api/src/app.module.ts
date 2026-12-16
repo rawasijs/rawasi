@@ -7,6 +7,7 @@ import { NotifyModule } from './notify/notify.module';
 import { ENV, type Env } from './config/env';
 import { SCHEDULES } from './jobs/schedules';
 import { AuthModule } from './modules/auth/auth.module';
+import { CmsModule } from './modules/cms/cms.module';
 import { InvitationsModule } from './modules/invitations/invitations.module';
 import { RolesModule } from './modules/roles/roles.module';
 import { UsersModule } from './modules/users/users.module';
@@ -37,6 +38,8 @@ const DEFAULT_RATE_LIMIT = { limit: 300, ttl: 60_000 };
     UsersModule,
     InvitationsModule,
     RolesModule,
+    // The site's content (pages, posts, media, menus) and the public site's API.
+    CmsModule,
     // rawasi:modules — `pnpm rawasi make:module` adds modules above this line
   ],
 })

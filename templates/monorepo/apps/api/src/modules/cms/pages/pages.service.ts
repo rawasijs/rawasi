@@ -1,0 +1,307 @@
+import { Inject, Injectable } from '@nestjs/common';
+import type { Block } from '@rawasi/cms';
+import type { ListQuery, PaginationQueryDto } from '@rawasi/nest-common';
+import { paginated } from '@rawasi/shared';
+import { CLOCK, type Clock } from '../../../common/clock';
+import { AppError, ERROR_CODES } from '../../../common/error-codes';
+import { uniqueViolationFields } from '../../../database/prisma-errors';
+import { PrismaService } from '../../../database/prisma.service';
+import {
+  asJson,
+  blocksOf,
+  checkBlocks,
+  derivedOf,
+  editConflict,
+  sitePath,
+  slugTaken,
+  translationInvalid,
+} from '../common/content';
+import type { PublishDto } from '../common/content.dto';
+import { CmsEntries, type EntrySnapshot } from '../common/entries';
+import { MediaUrls } from '../common/media-urls';
+import type {
+  CmsPageDto,
+  CmsPageFilterDto,
+  CmsEntryLookupQueryDto,
+  CmsPageSummaryDto,
+  CreateCmsPageDto,
+  UpdateCmsPageDto,
+} from './dto/page.dto';
+import {
+  CMS_PAGES_REPOSITORY,
+  type ICmsPagesRepository,
+  type PageData,
+  type PageRow,
+} from './interfaces/pages.repository.interface';
+import type { ICmsPagesService } from './interfaces/pages.service.interface';
+
+/**
+ * The site's pages: written as drafts, published now or at a time ahead (with `publish`, its own
+ * permission), each save kept as a revision, an address that changes still leading to the page.
+ */
+@Injectable()
+export class CmsPagesService implements ICmsPagesService {
+  constructor(
+    @Inject(CMS_PAGES_REPOSITORY) private readonly pages: ICmsPagesRepository,
+    private readonly entries: CmsEntries,
+    private readonly urls: MediaUrls,
+    private readonly prisma: PrismaService,
+    @Inject(CLOCK) private readonly now: Clock,
+  ) {}
+
+  async list(q: ListQuery<CmsPageFilterDto>) {
+    const { rows, total } = await this.pages.findPage({
+      search: q.search,
+      locale: q.locale,
+      state: q.state,
+      now: this.now(),
+      skip: (q.page - 1) * q.limit,
+      take: q.limit,
+    });
+    return paginated<CmsPageSummaryDto>(
+      rows.map((r) => this.summary(r)),
+      total,
+      q.page,
+      q.limit,
+    );
+  }
+
+  async lookup(q: ListQuery<CmsEntryLookupQueryDto>) {
+    const { rows, total } = await this.pages.lookup({
+      search: q.search,
+      locale: q.locale,
+      skip: (q.page - 1) * q.limit,
+      take: q.limit,
+      ids: q.includeIds ?? [],
+    });
+    return paginated(
+      rows.map((r) => ({
+        id: r.id,
+        title: r.title,
+        locale: r.locale,
+        slug: r.slug,
+        path: sitePath('page', r.locale, r.slug),
+      })),
+      total,
+      q.page,
+      q.limit,
+    );
+  }
+
+  async get(id: string): Promise<CmsPageDto> {
+    return this.dto(await this.row(id));
+  }
+
+  async create(dto: CreateCmsPageDto, userId: string): Promise<CmsPageDto> {
+    const locale = dto.locale ?? 'ar';
+    const blocks = checkBlocks(dto.blocks ?? []);
+    await this.entries.checkMedia(blocks, dto.coverId);
+    await this.entries.checkTranslation(this.pages, dto.translationOfId, locale);
+    const slug = await this.entries.slug(this.pages, 'page', locale, dto.slug, dto.title);
+    const summary = dto.summary ?? null;
+    const { excerpt, searchText } = derivedOf(dto.title, summary, blocks);
+    const data: PageData = {
+      locale,
+      slug,
+      title: dto.title,
+      summary,
+      blocks: asJson(blocks),
+      mediaIds: this.entries.mediaIdsOf(blocks, dto.coverId),
+      excerpt,
+      searchText,
+      seoTitle: dto.seoTitle ?? null,
+      seoDescription: dto.seoDescription ?? null,
+      coverId: dto.coverId ?? null,
+      translationOfId: dto.translationOfId ?? null,
+      updatedById: userId,
+    };
+    const { id } = await this.write(() =>
+      this.prisma.$transaction(async (tx) => {
+        const created = await this.pages.create(data, tx);
+        await this.entries.claimSlug('page', locale, slug, tx);
+        return created;
+      }),
+    );
+    return this.get(id);
+  }
+
+  async update(id: string, dto: UpdateCmsPageDto, userId: string): Promise<CmsPageDto> {
+    const page = await this.row(id);
+    if (dto.version !== page.version) throw editConflict(page.version);
+    const title = dto.title ?? page.title;
+    const blocks = dto.blocks !== undefined ? checkBlocks(dto.blocks) : blocksOf(page.blocks);
+    const coverId = dto.coverId !== undefined ? dto.coverId : page.coverId;
+    if (dto.blocks !== undefined || dto.coverId !== undefined)
+      await this.entries.checkMedia(blocks, coverId);
+    if (dto.translationOfId !== undefined && dto.translationOfId !== page.translationOfId)
+      await this.entries.checkTranslation(this.pages, dto.translationOfId, page.locale, {
+        id,
+        hasTranslations: page.translations.length > 0,
+      });
+    const slug =
+      dto.slug !== undefined && dto.slug !== page.slug
+        ? await this.entries.slug(this.pages, 'page', page.locale, dto.slug, title, id)
+        : page.slug;
+    const summary = dto.summary !== undefined ? dto.summary : page.summary;
+    const { excerpt, searchText } = derivedOf(title, summary, blocks);
+    const data = {
+      title,
+      slug,
+      summary,
+      blocks: asJson(blocks),
+      mediaIds: this.entries.mediaIdsOf(blocks, coverId),
+      excerpt,
+      searchText,
+      seoTitle: dto.seoTitle !== undefined ? dto.seoTitle : page.seoTitle,
+      seoDescription: dto.seoDescription !== undefined ? dto.seoDescription : page.seoDescription,
+      coverId,
+      translationOfId:
+        dto.translationOfId !== undefined ? dto.translationOfId : page.translationOfId,
+      updatedById: userId,
+      version: page.version + 1,
+    };
+    await this.write(() =>
+      this.prisma.$transaction(async (tx) => {
+        if (!(await this.pages.updateIfVersion(id, page.version, data, tx)))
+          throw editConflict(page.version + 1);
+        await this.entries.remember('page', page, this.snapshotOf(page), tx);
+        await this.entries.moveSlug('page', page, slug, tx);
+      }),
+    );
+    return this.get(id);
+  }
+
+  async publish(id: string, dto: PublishDto): Promise<CmsPageDto> {
+    const page = await this.row(id);
+    await this.pages.setStatus(id, {
+      status: 'published',
+      publishedAt: this.entries.publishedAt(dto.publishedAt, page.publishedAt),
+    });
+    return this.get(id);
+  }
+
+  async unpublish(id: string): Promise<CmsPageDto> {
+    const page = await this.row(id);
+    await this.pages.setStatus(id, { status: 'draft', publishedAt: page.publishedAt });
+    return this.get(id);
+  }
+
+  async archive(id: string): Promise<CmsPageDto> {
+    const page = await this.row(id);
+    await this.pages.setStatus(id, { status: 'archived', publishedAt: page.publishedAt });
+    return this.get(id);
+  }
+
+  async remove(id: string): Promise<void> {
+    await this.row(id);
+    await this.prisma.$transaction(async (tx) => {
+      await this.entries.forget('page', id, tx);
+      await this.pages.delete(id, tx);
+    });
+  }
+
+  async revisions(id: string, q: ListQuery<PaginationQueryDto>) {
+    await this.row(id);
+    return this.entries.history('page', id, q);
+  }
+
+  async restore(id: string, revisionId: string, version: number, userId: string) {
+    const page = await this.row(id);
+    if (version !== page.version) throw editConflict(page.version);
+    const s = await this.entries.snapshot('page', id, revisionId);
+    const { excerpt, searchText } = derivedOf(s.title, s.summary, s.blocks);
+    await this.prisma.$transaction(async (tx) => {
+      const saved = await this.pages.updateIfVersion(
+        id,
+        page.version,
+        {
+          title: s.title,
+          summary: s.summary,
+          blocks: asJson(s.blocks),
+          mediaIds: this.entries.mediaIdsOf(s.blocks, s.coverId),
+          excerpt,
+          searchText,
+          seoTitle: s.seoTitle,
+          seoDescription: s.seoDescription,
+          coverId: s.coverId,
+          updatedById: userId,
+          version: page.version + 1,
+        },
+        tx,
+      );
+      if (!saved) throw editConflict(page.version + 1);
+      await this.entries.remember('page', page, this.snapshotOf(page), tx);
+    });
+    return this.get(id);
+  }
+
+  async preview(id: string) {
+    await this.row(id);
+    return this.entries.preview('page', id);
+  }
+
+  private async row(id: string): Promise<PageRow> {
+    const page = await this.pages.findById(id);
+    if (!page) throw AppError.notFound(ERROR_CODES.NOT_FOUND, 'Page not found');
+    return page;
+  }
+
+  private snapshotOf(page: PageRow): EntrySnapshot {
+    return {
+      title: page.title,
+      slug: page.slug,
+      summary: page.summary,
+      blocks: blocksOf(page.blocks),
+      seoTitle: page.seoTitle,
+      seoDescription: page.seoDescription,
+      coverId: page.coverId,
+    };
+  }
+
+  private summary(page: PageRow): CmsPageSummaryDto {
+    return {
+      id: page.id,
+      locale: page.locale,
+      slug: page.slug,
+      title: page.title,
+      status: page.status,
+      state: this.entries.state(page),
+      publishedAt: page.publishedAt,
+      translationOfId: page.translationOfId,
+      translatedTo: page.translations.map((t) => t.locale),
+      url: this.entries.url('page', page.locale, page.slug),
+      updatedBy: page.updatedBy,
+      updatedAt: page.updatedAt,
+    };
+  }
+
+  private async dto(page: PageRow): Promise<CmsPageDto> {
+    const blocks: Block[] = blocksOf(page.blocks);
+    return {
+      ...this.summary(page),
+      summary: page.summary,
+      blocks,
+      media: await this.entries.mediaFor(blocks),
+      seoTitle: page.seoTitle,
+      seoDescription: page.seoDescription,
+      cover: this.urls.refOrNull(page.cover),
+      translationOf: page.translationOf,
+      translations: page.translations,
+      version: page.version,
+      createdAt: page.createdAt,
+    };
+  }
+
+  /** Two saves racing past the checks: the unique indexes answer. */
+  private async write<T>(fn: () => Promise<T>): Promise<T> {
+    try {
+      return await fn();
+    } catch (e) {
+      const fields = uniqueViolationFields(e);
+      if (fields.includes('slug')) throw slugTaken();
+      if (fields.includes('translation_of_id') || fields.includes('translationOfId'))
+        throw translationInvalid('taken');
+      throw e;
+    }
+  }
+}

@@ -1,0 +1,117 @@
+// @vitest-environment node
+import { HttpError } from '@rawasi/http';
+import type { SiteApi } from '@starter/api-client';
+import { describe, expect, it, vi } from 'vitest';
+import { asciiLocation, missing, notFound } from './not-found.server';
+
+/** The API's 404 body, as `@rawasi/http` reads it. */
+const apiError = (status: number, code: string, meta?: Record<string, unknown>) =>
+  HttpError.fromBody(status, {
+    statusCode: status,
+    error: 'Not Found',
+    message: code,
+    errors: [{ code, message: code, ...(meta ? { meta } : {}) }],
+    timestamp: '2026-12-16T09:00:00.000Z',
+    path: '/api/v1/site/posts/x',
+    requestId: 'r1',
+  });
+
+/** A site client whose redirect lookup answers `to` (null: none, 404). */
+function siteWith(to: string | null | Error) {
+  const redirect = vi.fn((path: string) => {
+    void path;
+    if (to instanceof Error) return Promise.reject(to);
+    return to === null ? Promise.reject(apiError(404, 'NOT_FOUND')) : Promise.resolve({ to });
+  });
+  return { client: { redirect } as unknown as SiteApi, redirect };
+}
+
+const request = (url: string) => new Request(url);
+
+describe('a page or a post that is not there', () => {
+  it('sends a moved post to its new address with 301, the slug encoded and the query kept', async () => {
+    const { client, redirect } = siteWith(null);
+    const res = await missing(apiError(404, 'CMS_MOVED', { slug: 'أهلا-بكم' }), {
+      client,
+      request: request('https://acme.sa/blog/old?utm_source=x'),
+      locale: 'ar',
+      kind: 'post',
+    });
+    expect(res.status).toBe(301);
+    expect(res.headers.get('Location')).toBe(
+      `/blog/${encodeURIComponent('أهلا-بكم')}?utm_source=x`,
+    );
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it('keeps a moved English page in English', async () => {
+    const { client } = siteWith(null);
+    const res = await missing(apiError(404, 'CMS_MOVED', { slug: 'about-us' }), {
+      client,
+      request: request('https://acme.sa/en/about'),
+      locale: 'en',
+      kind: 'page',
+    });
+    expect(res.status).toBe(301);
+    expect(res.headers.get('Location')).toBe('/en/about-us');
+  });
+
+  it('follows a redirect the admin added (301), its Arabic path percent-encoded', async () => {
+    const { client, redirect } = siteWith('/من-نحن');
+    const res = await missing(apiError(404, 'NOT_FOUND'), {
+      client,
+      request: request('https://acme.sa/about-us.html'),
+      locale: 'ar',
+      kind: 'page',
+    });
+    expect(redirect).toHaveBeenCalledWith('/about-us.html');
+    expect(res.status).toBe(301);
+    expect(res.headers.get('Location')).toBe(encodeURI('/من-نحن'));
+  });
+
+  it('sends a redirect to an address elsewhere as it is', async () => {
+    const { client } = siteWith('https://shop.example.com/sale?x=1');
+    const res = await notFound(client, request('https://acme.sa/old/shop'));
+    expect(res.status).toBe(301);
+    expect(res.headers.get('Location')).toBe('https://shop.example.com/sale?x=1');
+  });
+
+  it('asks the redirects with the path as it arrived (encoded)', async () => {
+    const { client, redirect } = siteWith(null);
+    await notFound(client, request(`https://acme.sa/${encodeURIComponent('قديم')}/صفحة`));
+    expect(redirect).toHaveBeenCalledWith(
+      `/${encodeURIComponent('قديم')}/${encodeURIComponent('صفحة')}`,
+    );
+  });
+
+  it('answers 404 when nothing leads anywhere, kept a minute by a CDN', async () => {
+    const { client } = siteWith(null);
+    const res = await missing(apiError(404, 'NOT_FOUND'), {
+      client,
+      request: request('https://acme.sa/nothing'),
+      locale: 'ar',
+      kind: 'page',
+    });
+    expect(res.status).toBe(404);
+    expect(res.headers.get('Location')).toBeNull();
+    expect(res.headers.get('Cache-Control')).toContain('s-maxage=60');
+  });
+
+  it('throws any other failure again, for the error page', async () => {
+    const { client } = siteWith(null);
+    const down = apiError(503, 'SERVICE_UNAVAILABLE');
+    await expect(
+      missing(down, { client, request: request('https://acme.sa/x'), locale: 'ar', kind: 'page' }),
+    ).rejects.toBe(down);
+    const failing = siteWith(apiError(500, 'INTERNAL_ERROR'));
+    await expect(notFound(failing.client, request('https://acme.sa/x'))).rejects.toBeInstanceOf(
+      HttpError,
+    );
+  });
+
+  it('makes a Location header ASCII, leaving what is encoded', () => {
+    expect(asciiLocation('/من نحن')).toBe('/%D9%85%D9%86%20%D9%86%D8%AD%D9%86');
+    expect(asciiLocation('/%D9%85?q=1#a')).toBe('/%D9%85?q=1#a');
+    expect(asciiLocation('https://example.com/path')).toBe('https://example.com/path');
+  });
+});

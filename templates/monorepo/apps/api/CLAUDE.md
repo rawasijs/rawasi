@@ -34,6 +34,18 @@ adds the person. In the e2e tests, `sent(app)` gives what was emailed or texted 
 keep it in memory) and `tokenFor(app, prisma, email)` a session without the sign-in route and its
 rate limit.
 
+`cms` is the site's content, one module with a folder per part: `pages` and `posts` (blocks
+checked by `@rawasi/cms`, slugs made from titles and numbered, drafts, `publish` its own
+permission, `publishedAt` ahead = scheduled, a revision at every save in `cms_revisions`, a save
+from an older `version` refused with CMS_EDIT_CONFLICT, translations by `translationOfId`, an old
+address of a published entry kept in `cms_old_slugs` so `/site` answers CMS_MOVED), `categories`,
+`media` (uploads checked by their bytes through `@rawasi/storage`, `STORAGE_DRIVER` local or s3,
+served at `/site/media/<key>`, a file in use refused deletion), `menus`, `settings`, `redirects`,
+`messages` (the contact form; the `cms-message-received` job emails the site's address) and `site`
+(the public routes: `@Public`, no throttling on reads, published content only, `common/content.ts`
+`sitePath` = the site's addresses). Tables, routes (`/cms`, `/site`) and permissions (`cms-*`) are
+prefixed: a generated module never collides with them.
+
 `users` and `roles` are the reference modules. **Start every new feature with the generator**,
 then add its business rules:
 

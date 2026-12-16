@@ -8,7 +8,8 @@ sign-in and the list of signed-in devices. The rules are in `CLAUDE.md` (the roo
 ```
 apps/
 ├── api/       NestJS + Prisma + PostgreSQL: every rule and every write, /api/v1
-├── web/       the web app (React, Vite, Tailwind)
+├── web/       the web app (React, Vite, Tailwind): the admin, the CMS under «الموقع»
+├── site/      the public site (React Router, server-rendered): pages, the blog, contact
 └── mobile/    the phone app (Expo, iOS and Android)
 packages/
 ├── api-types/   the API's types, generated from apps/api/openapi.json
@@ -24,9 +25,10 @@ packages/
 pnpm install
 docker compose up -d                       # PostgreSQL, and Mailpit (emails at :8025)
 cp apps/api/.env.example apps/api/.env     # set JWT_SECRET, ENCRYPTION_KEYS and ADMIN_*
-pnpm db:migrate && pnpm db:seed            # the tables, the two roles, the first administrator
+pnpm db:migrate && pnpm db:seed            # the tables, the two roles, the first administrator and site
 pnpm dev:api                               # http://localhost:3000/api/v1, Swagger at /docs
 pnpm dev:web                               # http://localhost:5173, /api sent to :3000
+pnpm dev:site                              # http://localhost:5174, the public site
 pnpm dev:mobile                            # Expo: scan with Expo Go (EXPO_PUBLIC_API_URL)
 ```
 
@@ -34,6 +36,14 @@ Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The name people see is `app.nam
 `packages/strings/src/ar.ts`, `<title>` in `apps/web/index.html` and `expo.name` in
 `apps/mobile/app.json` (with the phone app's `bundleIdentifier` and `package`: set yours before the
 first store build, they never change after it).
+
+## The site
+
+Pages and posts are written in blocks in the admin («الموقع»), published now or at a time ahead,
+with revisions, previews, a media library, menus, redirects and the contact form's messages. The
+public site (`apps/site`) shows them in Arabic at the root and English under `/en`, with the
+sitemap, RSS and the tags search engines and WhatsApp previews read. Its design is simple on
+purpose: restyle `apps/site/app/components` freely.
 
 ## Adding a feature
 

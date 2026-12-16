@@ -1,0 +1,183 @@
+@import 'tailwindcss';
+/* The colours and fonts, shared with the web app and the phone app. */
+@import '@starter/tokens/theme.css';
+
+@layer base {
+  html {
+    background: var(--color-ground);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+  /* Headings reached by an anchor stay clear of the sticky header. */
+  [id] {
+    scroll-margin-top: 5rem;
+  }
+}
+
+/*
+ * Long-form text (a page's or a post's blocks). Restyle the site here: sizes, spaces and colours
+ * of everything an editor can write.
+ */
+@layer components {
+  .prose {
+    font-size: 1.0625rem;
+    line-height: 1.85;
+    color: var(--color-ink-2);
+    overflow-wrap: break-word;
+  }
+  .prose > * + * {
+    margin-block-start: 1.25em;
+  }
+  .prose :where(h2, h3, h4) {
+    font-family: var(--font-display);
+    color: var(--color-ink);
+    font-weight: 700;
+    line-height: 1.35;
+    margin-block-start: 2em;
+  }
+  .prose h2 {
+    font-size: 1.6rem;
+  }
+  .prose h3 {
+    font-size: 1.3rem;
+  }
+  .prose h4 {
+    font-size: 1.1rem;
+  }
+  .prose > :first-child {
+    margin-block-start: 0;
+  }
+  .prose :where(h2, h3, h4) + * {
+    margin-block-start: 0.6em;
+  }
+  .prose a:not(.button) {
+    color: var(--color-brand);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .prose a:not(.button):hover {
+    color: var(--color-brand-hover);
+  }
+  .prose strong {
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+  .prose :where(ul, ol) {
+    padding-inline-start: 1.5em;
+  }
+  .prose ul {
+    list-style: disc;
+  }
+  .prose ol {
+    list-style: decimal;
+  }
+  .prose li + li {
+    margin-block-start: 0.4em;
+  }
+  .prose li::marker {
+    color: var(--color-brand-muted);
+  }
+  .prose .quote blockquote {
+    border-inline-start: 4px solid var(--color-brand);
+    padding-inline-start: 1.25em;
+    font-size: 1.15em;
+    color: var(--color-ink);
+  }
+  .prose .quote figcaption {
+    margin-block-start: 0.5em;
+    padding-inline-start: 1.5em;
+    color: var(--color-muted);
+    font-size: 0.9375rem;
+  }
+  .prose .quote cite {
+    font-style: normal;
+  }
+  .prose img {
+    width: 100%;
+    height: auto;
+    border-radius: 14px;
+    background: var(--color-sunken);
+  }
+  .prose figcaption {
+    margin-block-start: 0.6em;
+    color: var(--color-muted);
+    font-size: 0.9375rem;
+    text-align: center;
+  }
+  .prose .video {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 14px;
+    background: var(--color-ink);
+  }
+  .prose .video iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+  .prose hr {
+    border: 0;
+    border-block-start: 1px solid var(--color-line);
+    margin-block: 2.5em;
+  }
+  .prose .button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 1.5rem;
+    border-radius: 10px;
+    background: var(--color-brand);
+    color: var(--color-surface);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .prose .button:hover {
+    background: var(--color-brand-hover);
+  }
+  .prose .faq {
+    border-block-start: 1px solid var(--color-line);
+  }
+  .prose .faq details {
+    border-block-end: 1px solid var(--color-line);
+  }
+  .prose .faq summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 2.75rem;
+    padding-block: 0.75rem;
+    cursor: pointer;
+    list-style: none;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .prose .faq summary::-webkit-details-marker {
+    display: none;
+  }
+  .prose .faq summary::after {
+    content: '+';
+    font-size: 1.4em;
+    line-height: 1;
+    color: var(--color-brand);
+  }
+  .prose .faq details[open] summary::after {
+    content: '−';
+  }
+  .prose .faq details > div {
+    padding-block-end: 1rem;
+  }
+}

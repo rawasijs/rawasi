@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-A pnpm monorepo: the API, the web app and the phone app, and the packages they share. Started from
+A pnpm monorepo: the API, the web app, the public site and the phone app, and the packages they share. Started from
 `create-rawasi`. Each app has its own `CLAUDE.md`: read it before working there.
 
 | Path                  | What                                                                         | Rules                   |
@@ -8,10 +8,11 @@ A pnpm monorepo: the API, the web app and the phone app, and the packages they s
 | `apps/api`            | NestJS + Prisma + PostgreSQL, `/api/v1` on :3000. Every rule, every write    | `apps/api/CLAUDE.md`    |
 | `apps/web`            | The web app (React, Vite), :5173                                             | `apps/web/CLAUDE.md`    |
 | `apps/mobile`         | The phone app (Expo, iOS and Android)                                        | `apps/mobile/CLAUDE.md` |
+| `apps/site`           | The public site (React Router, server-rendered), :5174: the CMS's content    | `apps/site/CLAUDE.md`   |
 | `packages/api-types`  | The API's types, generated from `apps/api/openapi.json`; never edited        |                         |
 | `packages/api-client` | `createApi` (one function per route), the session, the token refresh         |                         |
 | `packages/shared`     | What both apps show the same way: dates, statuses, list filters, error words |                         |
-| `packages/strings`    | Every word the apps show, in Arabic                                          |                         |
+| `packages/strings`    | Every word the apps show, in Arabic (the site's in Arabic and English)       |                         |
 | `packages/tokens`     | Colours, fonts, corners, icons: `theme.css` for the web, TypeScript for both |                         |
 
 ## Rules for every app and package
@@ -33,6 +34,15 @@ A pnpm monorepo: the API, the web app and the phone app, and the packages they s
 - **`pnpm verify` at the root** (formatting, then every package's typecheck, lint, tests and
   builds) passes before every commit.
 
+## The site's content (the CMS)
+
+`apps/api/src/modules/cms` keeps pages, posts, categories, media, menus, settings, redirects and
+contact messages; `apps/web` edits them under «الموقع»; `apps/site` shows what is published. The
+rules all three share (blocks, slugs, publishing, SEO, menus, sitemap, RSS) come from
+`@rawasi/cms`. The site's addresses (`/<slug>`, `/blog/<slug>`, English under `/en`) are
+`sitePaths` in `packages/shared`, and the API's `sitePath` builds the same ones: change both
+together.
+
 ## Commands
 
 ```bash
@@ -42,6 +52,7 @@ cp apps/api/.env.example apps/api/.env
 pnpm db:migrate && pnpm db:seed      # tables, roles, the first administrator (ADMIN_EMAIL)
 pnpm dev:api                         # http://localhost:3000/api/v1, Swagger at /docs
 pnpm dev:web                         # http://localhost:5173
+pnpm dev:site                        # http://localhost:5174: the public site (API_URL)
 pnpm dev:mobile                      # Expo: the phone app (EXPO_PUBLIC_API_URL)
 pnpm api:types                       # after an API change: openapi.json → packages/api-types
 pnpm rawasi make:page invoices        # a module's screens in both apps, from openapi.json

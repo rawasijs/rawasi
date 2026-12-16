@@ -1,0 +1,43 @@
+import { DOCUMENT_TYPES, IMAGE_TYPES } from '@rawasi/server';
+import { SUPPORTED_LOCALES } from '@rawasi/shared';
+
+/** The languages content is written in; Arabic first (translations point at the Arabic entry). */
+export const CMS_LOCALES = SUPPORTED_LOCALES;
+
+/** The site's menus, one per language each. */
+export const MENU_KEYS = ['header', 'footer'] as const;
+export type MenuKey = (typeof MENU_KEYS)[number];
+
+/** Pages live at `/<slug>`: these addresses are the site's own (apps/site's routes). */
+export const RESERVED_PAGE_SLUGS: readonly string[] = [
+  'ar',
+  'en',
+  'api',
+  'assets',
+  'blog',
+  'contact',
+  'feed',
+  'preview',
+  'search',
+];
+
+/** What the media library takes: images (never SVG: it can carry script) and PDFs. */
+export const MEDIA_TYPES: readonly string[] = DOCUMENT_TYPES;
+export const isImage = (mime: string) => (IMAGE_TYPES as readonly string[]).includes(mime);
+
+/** Revisions kept per page or post: older ones go. */
+export const REVISIONS_KEPT = 30;
+
+/** How long a preview link works. */
+export const PREVIEW_MINUTES = 60;
+
+/** A post's tags: how many, how long each. */
+export const TAGS_MAX = 20;
+export const TAG_MAX_LENGTH = 40;
+
+/** Posts a home page shows, and related posts under a post. */
+export const HOME_POSTS = 6;
+export const RELATED_POSTS = 3;
+/** Posts in the RSS feed; entries in the sitemap. */
+export const FEED_POSTS = 20;
+export const SITEMAP_MAX = 5000;

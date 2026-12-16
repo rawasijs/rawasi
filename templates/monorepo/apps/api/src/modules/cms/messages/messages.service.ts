@@ -1,0 +1,81 @@
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import type { ListQuery } from '@rawasi/nest-common';
+import { JOB_QUEUE, type JobQueue } from '@rawasi/nest-jobs';
+import { paginated } from '@rawasi/shared';
+import { CLOCK, type Clock } from '../../../common/clock';
+import { AppError, ERROR_CODES } from '../../../common/error-codes';
+import type { CmsMessage } from '../../../generated/prisma';
+import type {
+  CmsMessageDto,
+  CmsMessageFilterDto,
+  CreateCmsMessageDto,
+  UpdateCmsMessageDto,
+} from './dto/message.dto';
+import {
+  CMS_MESSAGES_REPOSITORY,
+  type ICmsMessagesRepository,
+} from './interfaces/messages.repository.interface';
+import type { ICmsMessagesService } from './interfaces/messages.service.interface';
+import { CMS_MESSAGE_RECEIVED } from './jobs/message-received.job';
+
+/** The site's contact form: messages kept for the team, emailed to the site's address. */
+@Injectable()
+export class CmsMessagesService implements ICmsMessagesService {
+  constructor(
+    @Inject(CMS_MESSAGES_REPOSITORY) private readonly messages: ICmsMessagesRepository,
+    @Inject(JOB_QUEUE) private readonly jobs: JobQueue,
+    @Inject(CLOCK) private readonly now: Clock,
+  ) {}
+
+  async list(q: ListQuery<CmsMessageFilterDto>) {
+    const { rows, total } = await this.messages.findPage({
+      search: q.search,
+      status: q.status,
+      skip: (q.page - 1) * q.limit,
+      take: q.limit,
+    });
+    return paginated<CmsMessageDto>(rows, total, q.page, q.limit);
+  }
+
+  async get(id: string): Promise<CmsMessageDto> {
+    return this.row(id);
+  }
+
+  async update(id: string, dto: UpdateCmsMessageDto): Promise<CmsMessageDto> {
+    const message = await this.row(id);
+    if (dto.read === (message.readAt !== null)) return message;
+    return this.messages.setReadAt(id, dto.read ? this.now() : null);
+  }
+
+  async remove(id: string): Promise<void> {
+    await this.row(id);
+    await this.messages.delete(id);
+  }
+
+  async receive(dto: CreateCmsMessageDto): Promise<void> {
+    // A robot filled the field people never see: answered like anyone, kept by no one.
+    if (dto.website) return;
+    if (!dto.email && !dto.mobile)
+      throw AppError.of(
+        HttpStatus.BAD_REQUEST,
+        ERROR_CODES.CMS_MESSAGE_CONTACT_REQUIRED,
+        'Leave an email or a mobile number to answer you on',
+        { field: 'email' },
+      );
+    const message = await this.messages.create({
+      name: dto.name,
+      email: dto.email?.toLowerCase() ?? null,
+      mobile: dto.mobile ?? null,
+      subject: dto.subject ?? null,
+      body: dto.body,
+      locale: dto.locale ?? 'ar',
+    });
+    await this.jobs.enqueue(CMS_MESSAGE_RECEIVED, { messageId: message.id });
+  }
+
+  private async row(id: string): Promise<CmsMessage> {
+    const message = await this.messages.findById(id);
+    if (!message) throw AppError.notFound(ERROR_CODES.NOT_FOUND, 'Message not found');
+    return message;
+  }
+}

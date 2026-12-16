@@ -28,4 +28,17 @@ export const TEMPLATES = {
       },
     },
   },
+  cmsMessage: {
+    key: 'cms.message',
+    email: {
+      subject: {
+        ar: 'رسالة جديدة من الموقع: {{subject}}',
+        en: 'New message from the site: {{subject}}',
+      },
+      body: {
+        ar: 'وصلت رسالة من نموذج التواصل في الموقع.\n\nالاسم: {{name}}\nالبريد: {{email}}\nالجوال: {{mobile}}\n\n{{body}}\n\nكل الرسائل في لوحة التحكم:\n{{link}}',
+        en: 'A message came in from the site’s contact form.\n\nName: {{name}}\nEmail: {{email}}\nMobile: {{mobile}}\n\n{{body}}\n\nEvery message is in the admin:\n{{link}}',
+      },
+    },
+  },
 } satisfies Record<string, NotificationTemplate>;

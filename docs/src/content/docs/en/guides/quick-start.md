@@ -41,9 +41,10 @@ Open `apps/api/.env` and set:
 Then:
 
 ```bash
-pnpm db:migrate && pnpm db:seed            # tables, roles and the first administrator
+pnpm db:migrate && pnpm db:seed            # tables, roles, the first administrator and site
 pnpm dev:api                               # http://localhost:3000/docs
 pnpm dev:web                               # http://localhost:5173
+pnpm dev:site                              # the public site: http://localhost:5174
 pnpm dev:mobile                            # Expo
 ```
 
@@ -57,6 +58,8 @@ already work, and so do the account basics:
   phone.
 - **Devices:** «حسابي» lists every device signed in, and signs any of them out at once, not when its
   token runs out.
+- **The site:** its pages, posts, media and menus are in the «الموقع» group, and the public site
+  shows them at http://localhost:5174. See [The CMS and the site](../cms/).
 
 In development, emails land in Mailpit: open http://localhost:8025 to see an invitation's link or a
 reset code. Text messages need a provider (`SMS_DRIVER`: Unifonic, 4Jawaly, Taqnyat or Msegat).

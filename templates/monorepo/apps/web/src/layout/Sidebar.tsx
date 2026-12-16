@@ -8,14 +8,27 @@ import { useSession } from '@/features/auth/useSession';
 import { api, session } from '@/api/client';
 
 /** A page's name in the menu: a key of `nav` in the strings. */
-type NavKey = Exclude<keyof Strings['nav'], 'label' | 'signOut' | 'skip' | 'account'>;
+type NavKey = Exclude<keyof Strings['nav'], 'label' | 'signOut' | 'skip' | 'account' | 'site'>;
+type NavLink = { to: string; key: NavKey; icon: IconName; permission?: string };
 
 /** The menu: a page shows only to someone whose permissions open it (the API checks again). */
-const LINKS: { to: string; key: NavKey; icon: IconName; permission?: string }[] = [
+const LINKS: NavLink[] = [
   { to: '/', key: 'home', icon: 'dashboard' },
   { to: '/users', key: 'users', icon: 'users', permission: 'users:view' },
   { to: '/roles', key: 'roles', icon: 'roles', permission: 'roles:view' },
   // rawasi:links — `pnpm rawasi make:page` adds each page's link above this line
+];
+
+/** The site's content (the CMS), in a group of its own. */
+const SITE_LINKS: NavLink[] = [
+  { to: '/cms/pages', key: 'cmsPages', icon: 'page', permission: 'cms-pages:view' },
+  { to: '/cms/posts', key: 'cmsPosts', icon: 'post', permission: 'cms-posts:view' },
+  { to: '/cms/categories', key: 'cmsCategories', icon: 'tag', permission: 'cms-categories:view' },
+  { to: '/cms/media', key: 'cmsMedia', icon: 'image', permission: 'cms-media:view' },
+  { to: '/cms/menus', key: 'cmsMenus', icon: 'menu', permission: 'cms-menus:view' },
+  { to: '/cms/messages', key: 'cmsMessages', icon: 'message', permission: 'cms-messages:view' },
+  { to: '/cms/redirects', key: 'cmsRedirects', icon: 'redirect', permission: 'cms-redirects:view' },
+  { to: '/cms/settings', key: 'cmsSettings', icon: 'settings', permission: 'cms-settings:view' },
 ];
 
 export function Sidebar() {
@@ -41,22 +54,13 @@ export function Sidebar() {
         </span>
         <span className="font-display text-xl leading-tight font-bold">{t('app.name')}</span>
       </div>
-      <ul className="flex flex-wrap gap-1">
-        {LINKS.filter((l) => !l.permission || can(l.permission)).map((l) => (
-          <li key={l.key} className="flex-[1_1_160px]">
-            <NavLink
-              to={l.to}
-              end={l.to === '/'}
-              className={({ isActive }) =>
-                `flex min-h-11 items-center gap-2.5 rounded-[10px] px-3 text-[14.5px] no-underline ${isActive ? 'bg-brand-soft font-semibold text-brand' : 'font-medium text-ink-2 hover:bg-sunken'}`
-              }
-            >
-              <Icon name={l.icon} />
-              {t(`nav.${l.key}`)}
-            </NavLink>
-          </li>
-        ))}
-      </ul>
+      <Links links={LINKS.filter((l) => !l.permission || can(l.permission))} />
+      {SITE_LINKS.some((l) => !l.permission || can(l.permission)) && (
+        <div className="flex flex-col gap-1.5">
+          <h2 className="px-3 text-[12px] font-semibold text-faint">{t('nav.site')}</h2>
+          <Links links={SITE_LINKS.filter((l) => !l.permission || can(l.permission))} />
+        </div>
+      )}
       <div className="flex items-center gap-2.5 border-t border-line px-1.5 pt-3.5">
         <span
           aria-hidden="true"
@@ -87,5 +91,27 @@ export function Sidebar() {
         </button>
       </div>
     </nav>
+  );
+}
+
+function Links({ links }: { links: NavLink[] }) {
+  const { t } = useTranslation();
+  return (
+    <ul className="flex flex-wrap gap-1">
+      {links.map((l) => (
+        <li key={l.key} className="flex-[1_1_160px]">
+          <NavLink
+            to={l.to}
+            end={l.to === '/'}
+            className={({ isActive }) =>
+              `flex min-h-11 items-center gap-2.5 rounded-[10px] px-3 text-[14.5px] no-underline ${isActive ? 'bg-brand-soft font-semibold text-brand' : 'font-medium text-ink-2 hover:bg-sunken'}`
+            }
+          >
+            <Icon name={l.icon} />
+            {t(`nav.${l.key}`)}
+          </NavLink>
+        </li>
+      ))}
+    </ul>
   );
 }

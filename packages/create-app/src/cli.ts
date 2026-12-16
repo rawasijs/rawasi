@@ -11,6 +11,9 @@ import {
   type AppName,
   createApp,
   CreateAppError,
+  type Database,
+  defaultDatabaseUrl,
+  isDatabaseUrl,
   nextSteps,
   parseApps,
   prepareEnv,
@@ -29,11 +32,18 @@ with no options in a terminal and it asks.
   --name       the root package's name (default: the folder's); its scope names the project's own
                packages: acme → @acme/api, @acme/web, @acme/mobile, @acme/shared…
   --title      the name the apps show (default: «التطبيق»)
+  --db         where PostgreSQL runs: docker (default: PostgreSQL and Mailpit in containers) or
+               local (yours, at --database-url)
+  --database-url  the local PostgreSQL's address (default: postgresql://postgres:postgres@
+               localhost:5432/<name>); implies --db local
   --env        write apps/api/.env with fresh secrets and the first administrator's password
+               (on unless --no-env)
   --install    run pnpm install
+  --setup      then pnpm db:setup: the database started (Docker), its tables, the first
+               administrator
   --git        start a git repository with a first commit
-  -y, --yes    ask nothing: the folder must be given; --env, --install and --git are on unless
-               turned off (--no-env, --no-install, --no-git)
+  -y, --yes    ask nothing: the folder must be given; --install, --setup and --git are on unless
+               turned off (--no-install, --no-setup, --no-git)
   --vendor     pack the @rawasi packages from a built checkout of rawasijs/rawasi into the
                project's vendor/: install and CI then need no registry token`;
 
@@ -103,20 +113,31 @@ interface Answers {
   dir: string;
   title?: string;
   apps: AppName[];
-  env: boolean;
+  database: Database;
+  databaseUrl?: string;
   install: boolean;
+  setup: boolean;
   git: boolean;
 }
 
+/** Whether Docker answers (installed is not enough: Docker Desktop may be closed). */
+const dockerRunning = () =>
+  spawnSync('docker', ['info'], { stdio: 'ignore', shell: process.platform === 'win32' }).status ===
+  0;
+
 async function ask(given: {
   dir?: string;
+  name?: string;
   title?: string;
   apps?: AppName[];
-  env?: boolean;
+  database?: Database;
+  databaseUrl?: string;
   install?: boolean;
+  setup?: boolean;
   git?: boolean;
   pnpm: boolean;
   gitFound: boolean;
+  dockerFound: boolean;
 }): Promise<Answers> {
   let dir = given.dir;
   if (!dir) {
@@ -160,15 +181,44 @@ async function ask(given: {
     apps = parseApps(v);
   }
 
-  let env = given.env;
-  if (env === undefined) {
-    const v = answer(
-      await p.confirm({
-        message: 'Write apps/api/.env with fresh secrets and an administrator’s password?',
-        initialValue: true,
+  let database = given.database;
+  if (!database) {
+    database = answer(
+      await p.select<Database>({
+        message: 'Where does the database (PostgreSQL) run?',
+        options: [
+          {
+            value: 'docker',
+            label: 'In Docker',
+            hint: given.dockerFound
+              ? 'recommended: PostgreSQL and Mailpit, nothing else to install'
+              : 'Docker is not installed yet: https://docs.docker.com/get-docker/',
+          },
+          {
+            value: 'local',
+            label: 'My own PostgreSQL',
+            hint: 'installed on this machine, or a server: you give its address',
+          },
+        ],
+        initialValue: given.dockerFound ? 'docker' : 'local',
       }),
     );
-    env = v;
+  }
+  let databaseUrl = given.databaseUrl;
+  if (database === 'local' && !databaseUrl) {
+    const fallback = defaultDatabaseUrl(given.name ?? basename(resolve(dir)));
+    const v = answer(
+      await p.text({
+        message: 'Its address (DATABASE_URL)',
+        placeholder: fallback,
+        defaultValue: fallback,
+        validate: (value) =>
+          !value?.trim() || isDatabaseUrl(value)
+            ? undefined
+            : 'postgresql://user:password@host:5432/database',
+      }),
+    );
+    databaseUrl = v.trim() || fallback;
   }
 
   let install = given.install;
@@ -182,6 +232,28 @@ async function ask(given: {
     }
   }
 
+  let setup = given.setup;
+  if (setup === undefined) {
+    if (!install) setup = false;
+    else if (database === 'docker' && !dockerRunning()) {
+      p.log.warn(
+        given.dockerFound
+          ? 'Docker is not running: once it is, pnpm db:setup starts the database'
+          : 'Once Docker is installed, pnpm db:setup starts the database',
+      );
+      setup = false;
+    } else {
+      setup = answer(
+        await p.confirm({
+          message:
+            database === 'docker'
+              ? 'Start the database now (Docker), with its tables and the first administrator?'
+              : 'Set up the database now: its tables and the first administrator?',
+        }),
+      );
+    }
+  }
+
   let git = given.git;
   if (git === undefined) {
     if (given.gitFound) {
@@ -189,7 +261,7 @@ async function ask(given: {
       git = v;
     } else git = false;
   }
-  return { dir, title, apps, env, install, git };
+  return { dir, title, apps, database, databaseUrl, install, setup, git };
 }
 
 async function main(): Promise<number> {
@@ -202,7 +274,10 @@ async function main(): Promise<number> {
       vendor: { type: 'string' },
       apps: { type: 'string' },
       env: { type: 'boolean' },
+      db: { type: 'string' },
+      'database-url': { type: 'string' },
       install: { type: 'boolean' },
+      setup: { type: 'boolean' },
       git: { type: 'boolean' },
       yes: { type: 'boolean', short: 'y' },
       help: { type: 'boolean', short: 'h' },
@@ -225,6 +300,15 @@ async function main(): Promise<number> {
     const pnpm = has('pnpm');
     const gitFound = has('git');
     const apps = values.apps === undefined ? undefined : parseApps(values.apps);
+    const urlArg = values['database-url'];
+    if (urlArg !== undefined && !isDatabaseUrl(urlArg))
+      throw new CreateAppError(`--database-url: "${urlArg}" is not a postgresql:// address`);
+    if (values.db !== undefined && values.db !== 'docker' && values.db !== 'local')
+      throw new CreateAppError('--db is docker or local');
+    if (values.db === 'docker' && urlArg)
+      throw new CreateAppError('--database-url is for --db local');
+    const dbArg: Database | undefined = urlArg ? 'local' : values.db;
+    const dockerFound = has('docker');
     const flagDefault = (v: boolean | undefined) => v ?? (values.yes ? true : false);
 
     process.stdout.write(`${banner({ color, version: ownVersion() })}\n`);
@@ -233,21 +317,30 @@ async function main(): Promise<number> {
       p.intro('A new project');
       a = await ask({
         dir: dirArg,
+        name: values.name,
         title: values.title,
         apps,
-        env: values.env,
+        database: dbArg,
+        databaseUrl: urlArg,
         install: values.install,
+        setup: values.setup,
         git: values.git,
         pnpm,
         gitFound,
+        dockerFound,
       });
     } else {
       a = {
         dir: dirArg!,
         title: values.title,
         apps: apps ?? [...APP_NAMES],
-        env: flagDefault(values.env),
+        database: dbArg ?? 'docker',
+        databaseUrl:
+          dbArg === 'local'
+            ? (urlArg ?? defaultDatabaseUrl(values.name ?? basename(resolve(dirArg!))))
+            : undefined,
         install: flagDefault(values.install) && pnpm,
+        setup: flagDefault(values.setup) && flagDefault(values.install) && pnpm,
         git: flagDefault(values.git) && gitFound,
       };
       if (flagDefault(values.install) && !pnpm)
@@ -268,11 +361,21 @@ async function main(): Promise<number> {
       name: values.name,
       title: a.title,
       apps: a.apps,
+      database: a.database,
     });
     if (values.vendor) vendor({ root: target, from: values.vendor });
     s.stop(`Created ${relative(process.cwd(), target) || '.'} (${a.apps.join(' + ')})`);
 
-    const env = a.env ? prepareEnv(target) : undefined;
+    // Without Mailpit nothing catches emails: they stay unsent until SMTP or Resend is set.
+    const env =
+      values.env === false
+        ? undefined
+        : prepareEnv(target, {
+            values:
+              a.database === 'local' && a.databaseUrl
+                ? { DATABASE_URL: a.databaseUrl, EMAIL_DRIVER: 'log' }
+                : {},
+          });
     if (env) p.log.success('apps/api/.env written with fresh secrets');
 
     let installed = false;
@@ -285,6 +388,22 @@ async function main(): Promise<number> {
         p.log.message(tail(r.output));
       }
       installed = r.ok;
+    }
+
+    let ready = false;
+    if (a.setup && installed) {
+      s.start(
+        a.database === 'docker'
+          ? 'Starting the database in Docker, its tables, the first administrator'
+          : 'The database: its tables, the first administrator',
+      );
+      const r = await run('pnpm', ['db:setup'], target);
+      if (r.ok) s.stop('Database ready');
+      else {
+        s.error('pnpm db:setup failed: fix what it says, then run it again in the project');
+        p.log.message(tail(r.output));
+      }
+      ready = r.ok;
     }
 
     if (a.git) {
@@ -301,14 +420,19 @@ async function main(): Promise<number> {
     const steps = nextSteps({
       dir: relative(process.cwd(), target) || '.',
       apps: a.apps,
+      database: a.database,
       installed,
-      envReady: Boolean(env),
+      ready,
       vendored: Boolean(values.vendor),
     });
     p.note(steps.join('\n'), 'Next');
     if (env)
       p.log.info(
         `First administrator: ${env.adminEmail} / ${env.adminPassword}  (in apps/api/.env)`,
+      );
+    if (a.database === 'local')
+      p.log.info(
+        'Emails (invitations, reset codes) wait for SMTP_* or RESEND_API_KEY in apps/api/.env',
       );
     p.log.info(
       `Your packages: ${a.apps.map((x) => `${scope}/${x}`).join(', ')}. New features: pnpm rawasi make:module`,

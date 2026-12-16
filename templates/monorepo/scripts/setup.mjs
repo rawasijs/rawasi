@@ -1,0 +1,106 @@
+// `pnpm db:setup`: the database ready for the API, from nothing, in one command. It writes
+// apps/api/.env with fresh secrets if there is none, starts PostgreSQL and Mailpit in Docker
+// (with --docker), waits for the database, generates the Prisma client, applies every migration and adds the roles and the
+// first administrator. Run it again any time: each step skips what is already done.
+import { spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { connect } from 'node:net';
+
+const docker = process.argv.includes('--docker');
+const EXAMPLE = 'apps/api/.env.example';
+const ENV = 'apps/api/.env';
+const win = process.platform === 'win32';
+
+const say = (text) => process.stdout.write(`\n▸ ${text}\n`);
+const fail = (text) => {
+  process.stderr.write(`\n✖ ${text}\n`);
+  process.exit(1);
+};
+const run = (cmd, args, quiet = false) =>
+  spawnSync(cmd, args, { stdio: quiet ? 'ignore' : 'inherit', shell: win }).status === 0;
+
+/** The value of `key` in a .env file's text, its quotes taken off. */
+function valueOf(text, key) {
+  const line = text.split('\n').find((l) => l.startsWith(`${key}=`));
+  return line
+    ?.slice(key.length + 1)
+    .trim()
+    .replace(/^"(.*)"$/, '$1');
+}
+
+/** Whether something answers on host:port within `ms`. */
+function reachable(host, port, ms = 1000) {
+  return new Promise((done) => {
+    const socket = connect({ host, port });
+    const end = (ok) => {
+      socket.destroy();
+      done(ok);
+    };
+    socket.setTimeout(ms, () => end(false));
+    socket.once('connect', () => end(true));
+    socket.once('error', () => end(false));
+  });
+}
+
+// 1. The API's settings, with secrets nobody else has.
+if (!existsSync(ENV)) {
+  if (!existsSync(EXAMPLE)) fail(`${EXAMPLE} is missing`);
+  const password = randomBytes(18).toString('base64url');
+  const fresh = {
+    JWT_SECRET: randomBytes(48).toString('base64url'),
+    ENCRYPTION_KEYS: `k1:${randomBytes(32).toString('base64')}`,
+    ADMIN_PASSWORD: password,
+  };
+  const text = readFileSync(EXAMPLE, 'utf8')
+    .split('\n')
+    .map((l) => {
+      const key = /^([A-Z0-9_]+)=/.exec(l)?.[1];
+      return key && key in fresh ? `${key}=${fresh[key]}` : l;
+    })
+    .join('\n');
+  writeFileSync(ENV, text, { mode: 0o600 });
+  say(`${ENV} written with fresh secrets. The first administrator's password: ${password}`);
+}
+const env = readFileSync(ENV, 'utf8');
+const url = valueOf(env, 'DATABASE_URL');
+if (!url) fail(`Set DATABASE_URL in ${ENV}`);
+const { hostname, port } = new URL(url);
+
+// 2. PostgreSQL (and Mailpit) in Docker, when the project runs them there.
+if (docker) {
+  if (!run('docker', ['info'], true))
+    fail(
+      'Docker is not running: start Docker Desktop (or the docker service), then run this again.',
+    );
+  say('Starting PostgreSQL and Mailpit (docker compose up -d --wait)');
+  if (!run('docker', ['compose', 'up', '-d', '--wait'])) fail('docker compose up failed');
+}
+
+// 3. The database answers.
+say(`Waiting for the database at ${hostname}:${port || 5432}`);
+let up = false;
+for (let i = 0; i < 60 && !up; i++) {
+  up = await reachable(hostname, Number(port || 5432));
+  if (!up) await new Promise((r) => setTimeout(r, 1000));
+}
+if (!up)
+  fail(
+    docker
+      ? 'The database did not start: docker compose logs postgres'
+      : `Nothing answers at ${hostname}:${port || 5432}: start PostgreSQL, or fix DATABASE_URL in ${ENV}`,
+  );
+
+// 4. The Prisma client the API and the seed import, its tables, the roles and the first
+// administrator.
+say('Generating the database client (prisma generate)');
+if (!run('pnpm', ['--filter', './apps/api', 'exec', 'prisma', 'generate']))
+  fail('prisma generate failed');
+say('Applying the migrations');
+if (!run('pnpm', ['--filter', './apps/api', 'db:deploy'])) fail('The migrations failed (above)');
+say('Adding the roles and the first administrator');
+if (!run('pnpm', ['--filter', './apps/api', 'db:seed'])) fail('The seed failed (above)');
+
+say(
+  `Ready. Sign in as ${valueOf(env, 'ADMIN_EMAIL')} (its password is ADMIN_PASSWORD in ${ENV}), then: pnpm dev`,
+);

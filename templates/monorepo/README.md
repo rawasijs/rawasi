@@ -26,14 +26,15 @@ packages/
 
 ```bash
 pnpm install
-docker compose up -d                       # PostgreSQL, and Mailpit (emails at :8025)
-cp apps/api/.env.example apps/api/.env     # set JWT_SECRET, ENCRYPTION_KEYS and ADMIN_*
-pnpm db:migrate && pnpm db:seed            # the tables, the two roles, the first administrator and site
-pnpm dev:api                               # http://localhost:3000/api/v1, Swagger at /docs
-pnpm dev:web                               # http://localhost:5173, /api sent to :3000
-pnpm dev:mobile                            # Expo: scan with Expo Go (EXPO_PUBLIC_API_URL)
-pnpm dev:site                              # http://localhost:5174, the public site
+pnpm db:setup        # the database (in Docker, or yours at DATABASE_URL in apps/api/.env), its
+                     # tables, the two roles, the first administrator and site; again any time
+pnpm dev             # the API (:3000/api/v1, Swagger at /docs), the web app (:5173), the site (:5174)
+pnpm dev:mobile      # Expo: scan with Expo Go (EXPO_PUBLIC_API_URL), in a second terminal
 ```
+
+`pnpm db:setup` writes `apps/api/.env` with fresh secrets when there is none. With Docker
+(`docker-compose.yml`) it starts PostgreSQL and Mailpit (emails at http://localhost:8025), and so
+does `pnpm dev`. Each app alone: `pnpm dev:api`, `pnpm dev:web`, `pnpm dev:site`.
 
 Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The name people see is `app.name` in
 `packages/strings/src/ar.ts`, `<title>` in `apps/web/index.html` and `expo.name` in

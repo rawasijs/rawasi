@@ -3,6 +3,8 @@
   "private": true,
   "description": "",
   "scripts": {
+    "db:setup": "node scripts/setup.mjs --docker",
+    "dev": "docker compose up -d --wait && pnpm --parallel --filter ./apps/api --filter ./apps/web --filter ./apps/site dev",
     "dev:api": "pnpm --filter @starter/api dev",
     "dev:web": "pnpm --filter @starter/web dev",
     "dev:mobile": "pnpm --filter @starter/mobile dev",

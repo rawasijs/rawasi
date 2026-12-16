@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadEnv } from './env';
 
@@ -8,6 +10,21 @@ const base = {
 };
 
 describe('loadEnv', () => {
+  it('starts from .env.example with only the secrets filled in: an empty value is no value', () => {
+    const example = Object.fromEntries(
+      readFileSync(join(__dirname, '../../.env.example'), 'utf8')
+        .split('\n')
+        .filter((l) => /^[A-Z0-9_]+=/.test(l))
+        .map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]),
+    );
+    const env = loadEnv({ ...example, ...base });
+    expect(env).toMatchObject({ PAYMENT_DRIVER: 'none', STORAGE_DRIVER: 'local' });
+    expect(env.API_URL).toBeUndefined();
+    expect(env.S3_ENDPOINT).toBeUndefined();
+    expect(env.PAYMENT_WEBHOOK_SECRET).toBeUndefined();
+    expect(env.CORS_ORIGINS).toEqual([]);
+  });
+
   it('takes the defaults in development: emails kept in memory, the local web app', () => {
     expect(loadEnv(base)).toMatchObject({
       NODE_ENV: 'development',

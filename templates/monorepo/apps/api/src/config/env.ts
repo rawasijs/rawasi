@@ -250,7 +250,9 @@ export const ENV = Symbol('ENV');
  * and links or images pointing at `localhost`.
  */
 export function loadEnv(raw: Record<string, unknown> = process.env): Env {
-  const env = createEnvValidator(Env)(raw);
+  // `KEY=` in .env (as .env.example leaves the optional ones) means not set, not an empty value.
+  const given = Object.fromEntries(Object.entries(raw).filter(([, v]) => v !== ''));
+  const env = createEnvValidator(Env)(given);
   if (env.NODE_ENV !== 'production') return env;
   const problems = [
     env.EMAIL_DRIVER === 'log' &&

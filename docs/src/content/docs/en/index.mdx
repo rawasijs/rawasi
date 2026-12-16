@@ -4,6 +4,9 @@ description: The foundation for NestJS, React and Expo apps made for Saudi Arabi
 template: splash
 hero:
   tagline: A firm foundation for your projects. Start a whole project with one command, and generate each feature from its table to its phone screen.
+  image:
+    file: ../../../assets/mark.svg
+    alt: 'Rawasi: three peaks on one foundation'
   actions:
     - text: Get started
       link: /rawasi/en/guides/quick-start/
@@ -17,7 +20,20 @@ hero:
 import { Card, CardGrid } from '@astrojs/starlight/components';
 
 ```bash
-npm create rawasi@latest acme
+npm create rawasi@latest
+```
+
+```text
+◆  Where should the project go?      acme
+◆  The name people see in the apps   أكمي
+◆  Which apps?
+│  ● API + web + phone (all three, recommended)
+│  ○ API + web
+│  ○ API + phone
+│  ○ API only
+◆  Write apps/api/.env with fresh secrets and an administrator’s password?   Yes
+◆  Install the packages now (pnpm install)?                                  Yes
+◆  Start a git repository?                                                   Yes
 ```
 
 <CardGrid stagger>

@@ -126,14 +126,23 @@ function catalogTitle(permissions: string, resource: string): string | undefined
  * document (`apps/api/openapi.json`): the types and the client's routes, the form's logic (shared
  * by both apps, with a test), the Arabic words, the web page (list, search, filter, paging, form,
  * delete, test) with its route, menu link and query key, and the phone's list and form screens
- * with their hooks, slice, test and link under «المزيد». Refuses to overwrite anything; one
- * missing marker leaves the project untouched.
+ * with their hooks, slice, test and link under «المزيد». A project with only one of the two apps
+ * gets that one's. Refuses to overwrite anything; one missing marker leaves the project untouched.
  */
 export async function makePage(o: MakePageOptions): Promise<PageMade> {
   const path = (f: string) => join(o.root, f);
   const read = (f: string) => readFileSync(path(f), 'utf8');
+  // A project may have the web app, the phone app or both: the pages go into the ones it has.
+  const web = existsSync(path('apps/web'));
+  const mobile = existsSync(path('apps/mobile'));
+  if (!web && !mobile)
+    throw new MakeError(
+      'make:page writes screens into apps/web or apps/mobile: this project has neither',
+    );
+  const own = (f: string) =>
+    f.startsWith('apps/web/') ? web : f.startsWith('apps/mobile/') ? mobile : true;
   for (const f of Object.values(FILES))
-    if (f !== FILES.schema && f !== FILES.permissions && !existsSync(path(f)))
+    if (f !== FILES.schema && f !== FILES.permissions && own(f) && !existsSync(path(f)))
       throw new MakeError(
         `${f} not found: run this in a monorepo made by create-rawasi (and after pnpm api:types)`,
       );
@@ -160,8 +169,8 @@ export async function makePage(o: MakePageOptions): Promise<PageMade> {
   const t = typeNames(p);
 
   const featureDir = `apps/web/src/features/${p.kebab}`;
-  if (existsSync(path(featureDir))) throw new MakeError(`${featureDir} already exists`);
-  if (existsSync(path(`apps/mobile/src/app/${p.kebab}`)))
+  if (web && existsSync(path(featureDir))) throw new MakeError(`${featureDir} already exists`);
+  if (mobile && existsSync(path(`apps/mobile/src/app/${p.kebab}`)))
     throw new MakeError(`apps/mobile/src/app/${p.kebab} already exists`);
   const client = read(FILES.client);
   if (new RegExp(`^\\s{4}${p.camel}: \\{`, 'm').test(client))
@@ -201,10 +210,12 @@ export async function makePage(o: MakePageOptions): Promise<PageMade> {
 
   // Every edit is prepared before anything is written.
   const edit = (file: string, ...steps: [marker: string, text: string][]) =>
-    steps.reduce(
-      (content, [marker, text]) => insertBefore(content, marker, text, file),
-      read(file),
-    );
+    own(file)
+      ? steps.reduce(
+          (content, [marker, text]) => insertBefore(content, marker, text, file),
+          read(file),
+        )
+      : '';
   const out: Record<string, string> = {
     [FILES.types]: edit(FILES.types, [PAGE_MARKERS.types, apiTypes(spec, p)]),
     [FILES.client]: edit(
@@ -246,6 +257,7 @@ export async function makePage(o: MakePageOptions): Promise<PageMade> {
       [`apps/mobile/src/app/${p.kebab}/form.tsx`]: mobileFormScreen(spec, p),
     });
   }
+  for (const f of Object.keys(out)) if (!own(f)) delete out[f];
   await writeAll(o.root, out);
   return { written: Object.keys(out), untranslated, skipped: spec.skipped };
 }

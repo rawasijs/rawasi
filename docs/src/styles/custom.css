@@ -1,4 +1,27 @@
 /*
+ * Rawasi's colours (brand/README.md): indigo, violet, teal.
+ */
+:root {
+  --sl-color-accent-low: #1e1b4b;
+  --sl-color-accent: #6366f1;
+  --sl-color-accent-high: #c7d2fe;
+  --rw-gradient: linear-gradient(120deg, #4f46e5, #7c3aed 55%, #14b8a6);
+}
+:root[data-theme='light'] {
+  --sl-color-accent-low: #e0e7ff;
+  --sl-color-accent: #4f46e5;
+  --sl-color-accent-high: #1e1b4b;
+}
+
+/* The landing page's title in the brand's gradient. */
+.hero h1 {
+  background: var(--rw-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/*
  * Code reads left to right, on the Arabic pages too: without this, a long line in a right-to-left
  * page scrolls from its end, and its start (the command itself) is out of sight.
  */

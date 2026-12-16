@@ -23,7 +23,7 @@ The port grows to carry what these gateways need:
 - New error codes: `PAYMENT_DETAILS_MISSING` names what a gateway needs that the payment lacks;
   `PAYMENT_DECLINED` is a payer the gateway will not take before its page (Tabby).
 
-Breaking, before any release of this package:
+Breaking, as a 0.x minor may be (no project takes payments through this package yet):
 
 - `verifyWebhook` now returns a promise. Where a gateway's webhook does not vouch for its own
   content (Moyasar, Tabby, Tamara, Geidea), the gateway is asked, and its answer is the event.

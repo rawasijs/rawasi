@@ -4,11 +4,17 @@ import {
   readdirSync,
   readFileSync,
   renameSync,
+  rmSync,
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { basename, dirname, extname, join, resolve, sep } from 'node:path';
+import { randomBytes } from 'node:crypto';
+import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+/** The starter's apps. The API is always there: the web and phone apps are its clients. */
+export type AppName = 'api' | 'web' | 'mobile';
+export const APP_NAMES: readonly AppName[] = ['api', 'web', 'mobile'];
 
 export interface CreateAppOptions {
   /** Where the project goes; must not exist, or be empty. */
@@ -24,6 +30,11 @@ export interface CreateAppOptions {
   templateDir?: string;
   /** The @rawasi version the project depends on (default: this package's own). */
   version?: string;
+  /**
+   * The apps to keep (default: all three). The API is always kept; without the web app and the
+   * phone app, the packages only they use (api-client, shared, strings, tokens) go too.
+   */
+  apps?: readonly AppName[];
 }
 
 /** npm's rules for a package name, scoped or not. */
@@ -156,9 +167,11 @@ export function createApp(options: CreateAppOptions): string {
   if (!existsSync(join(template, '_package.json')))
     throw new CreateAppError(`No starter at ${template}`);
   const version = options.version ?? ownVersion();
+  const apps = normalizeApps(options.apps ?? APP_NAMES);
   const scope = `${scopeOf(name)}/`;
 
   cpSync(template, target, { recursive: true, filter: (src) => !skipped(src) });
+  trimApps(target, apps);
   for (const [from, to] of Object.entries(RENAMES)) {
     if (existsSync(join(target, from))) renameSync(join(target, from), join(target, to));
   }
@@ -246,4 +259,139 @@ function setTitle(target: string, title: string) {
         `<title>${escaped}</title>`,
       ),
     );
+}
+
+/** The apps in the starter's order, the API always among them; an unknown name is refused. */
+function normalizeApps(apps: readonly string[]): AppName[] {
+  for (const a of apps)
+    if (!(APP_NAMES as readonly string[]).includes(a))
+      throw new CreateAppError(`"${a}" is not an app: choose from ${APP_NAMES.join(', ')}`);
+  return APP_NAMES.filter((a) => a === 'api' || apps.includes(a));
+}
+
+/**
+ * `--apps` as typed: `all`, or names separated by commas (`web,mobile`, `api,web`). The API comes
+ * with any choice.
+ */
+export function parseApps(text: string): AppName[] {
+  const parts = text
+    .split(',')
+    .map((p) => p.trim().toLowerCase())
+    .filter(Boolean);
+  if (parts.length === 0) throw new CreateAppError('--apps needs at least one app');
+  return normalizeApps(parts.includes('all') ? APP_NAMES : parts);
+}
+
+/** The packages only the web and phone apps use: an API alone does not need them. */
+const CLIENT_PACKAGES = ['api-client', 'shared', 'strings', 'tokens'];
+
+/**
+ * Takes out the apps not chosen, and what only they use: their folders, their root scripts, the
+ * web app's browser tests in CI and their lines in the README's map and commands.
+ */
+function trimApps(target: string, apps: readonly AppName[]) {
+  const gone = APP_NAMES.filter((a) => !apps.includes(a));
+  if (gone.length === 0) return;
+  const clientless = !apps.includes('web') && !apps.includes('mobile');
+  const folders = [
+    ...gone.map((a) => `apps/${a}`),
+    ...(clientless ? CLIENT_PACKAGES.map((p) => `packages/${p}`) : []),
+  ];
+  for (const f of folders) rmSync(join(target, f), { recursive: true, force: true });
+
+  const root = join(target, '_package.json');
+  if (existsSync(root)) {
+    const pkg = readJson<{ scripts?: Record<string, string> }>(root);
+    for (const a of gone) delete pkg.scripts?.[`dev:${a}`];
+    writeJson(root, pkg);
+  }
+
+  const ci = join(target, '.github/workflows/ci.yml');
+  if (gone.includes('web') && existsSync(ci)) {
+    const text = readFileSync(ci, 'utf8');
+    const at = text.indexOf('\n  web-e2e:\n');
+    if (at >= 0) writeFileSync(ci, text.slice(0, at + 1));
+  }
+
+  const readme = join(target, 'README.md');
+  if (existsSync(readme)) {
+    const names = folders.map((f) => basename(f));
+    const dropped = (line: string) =>
+      names.some((n) => new RegExp(`^[├└]── ${n}/`).test(line)) ||
+      gone.some((a) => line.includes(`pnpm dev:${a} `) || line.includes(`@starter/${a} `));
+    const lines = readFileSync(readme, 'utf8')
+      .split('\n')
+      .filter((l) => !dropped(l));
+    // The last entry of each list in the map keeps its corner.
+    for (let i = 0; i < lines.length; i++)
+      if (lines[i]!.startsWith('├── ') && !/^[├└]── /.test(lines[i + 1] ?? ''))
+        lines[i] = `└── ${lines[i]!.slice(4)}`;
+    writeFileSync(readme, lines.join('\n'));
+  }
+}
+
+export interface PreparedEnv {
+  /** The file written, `apps/api/.env`. */
+  file: string;
+  adminEmail: string;
+  /** Printed once by the CLI; kept only in the file. */
+  adminPassword: string;
+}
+
+/**
+ * Writes `apps/api/.env` from its `.env.example`, with fresh secrets: `JWT_SECRET`,
+ * `ENCRYPTION_KEYS` (one key, `k1`) and the first administrator's password. Never overwrites an
+ * `.env` that exists. `random` is for tests.
+ */
+export function prepareEnv(
+  target: string,
+  options: { adminEmail?: string; random?: (bytes: number) => Buffer } = {},
+): PreparedEnv {
+  const random = options.random ?? randomBytes;
+  const example = join(target, 'apps/api/.env.example');
+  const file = join(target, 'apps/api/.env');
+  if (!existsSync(example)) throw new CreateAppError(`No ${relative(target, example)}`);
+  if (existsSync(file)) throw new CreateAppError(`${relative(target, file)} already exists`);
+  const adminPassword = random(18).toString('base64url');
+  const set: Record<string, string> = {
+    JWT_SECRET: random(48).toString('base64url'),
+    ENCRYPTION_KEYS: `k1:${random(32).toString('base64')}`,
+    ADMIN_PASSWORD: adminPassword,
+    ...(options.adminEmail ? { ADMIN_EMAIL: options.adminEmail } : {}),
+  };
+  let adminEmail = options.adminEmail ?? '';
+  const text = readFileSync(example, 'utf8')
+    .split('\n')
+    .map((line) => {
+      const key = /^([A-Z0-9_]+)=/.exec(line)?.[1];
+      if (key === 'ADMIN_EMAIL' && !options.adminEmail) adminEmail = line.slice(key.length + 1);
+      return key && key in set ? `${key}=${set[key]}` : line;
+    })
+    .join('\n');
+  writeFileSync(file, text, { mode: 0o600 });
+  return { file, adminEmail, adminPassword };
+}
+
+/** The commands that start the project, for the apps it has. */
+export function nextSteps(o: {
+  dir: string;
+  apps: readonly AppName[];
+  installed?: boolean;
+  envReady?: boolean;
+  vendored?: boolean;
+}): string[] {
+  const has = (a: AppName) => o.apps.includes(a);
+  const steps: [command: string, note?: string][] = [];
+  if (o.dir !== '.') steps.push([`cd ${o.dir}`]);
+  if (o.vendored) steps.push(['# the @rawasi packages are in vendor/']);
+  if (!o.installed) steps.push(['pnpm install']);
+  steps.push(['docker compose up -d', 'PostgreSQL, Mailpit']);
+  if (!o.envReady)
+    steps.push(['cp apps/api/.env.example apps/api/.env', 'then fill in the secrets']);
+  steps.push(['pnpm db:migrate && pnpm db:seed']);
+  steps.push(['pnpm dev:api', 'http://localhost:3000/docs']);
+  if (has('web')) steps.push(['pnpm dev:web', 'http://localhost:5173']);
+  if (has('mobile')) steps.push(['pnpm dev:mobile', 'Expo']);
+  const width = Math.max(...steps.filter(([, n]) => n).map(([c]) => c.length));
+  return steps.map(([c, n]) => (n ? `${c.padEnd(width)}  # ${n}` : c));
 }

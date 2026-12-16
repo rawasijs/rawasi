@@ -137,6 +137,9 @@ importers:
 
   packages/create-app:
     dependencies:
+      '@clack/prompts':
+        specifier: ^1.9.0
+        version: 1.9.0
       '@rawasi/make':
         specifier: workspace:^
         version: link:../make

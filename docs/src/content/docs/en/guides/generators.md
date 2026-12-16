@@ -51,6 +51,8 @@ It reads the API's own document (`apps/api/openapi.json`) and writes:
   route, menu link and test;
 - **on the phone:** the list and form screens, their store, a test and a link under «المزيد».
 
+In a project with only one of the two apps (`--apps api,web`, say), it writes only that one's screens.
+
 Each field gets its control: text, numbers, money in riyals, yes or no, dates, a fixed list, a
 Saudi mobile, and a picker that searches the other module for a ref. What a person may not do is
 not shown to them.

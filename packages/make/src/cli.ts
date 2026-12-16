@@ -49,7 +49,7 @@ pnpm db:migrate.
 rawasi make:page <resource> [--label-ar <title>] [--labels-ar "<field>=<label>, …"] [--singular <word>]
 
 In a monorepo made by create-rawasi, after the module exists in apps/api/openapi.json (pnpm
-api:types): the module's screens in both apps, read from the API's document. The types and the
+api:types): the module's screens in the web and phone apps it has, read from the API's document. The types and the
 client's routes, the form's checks (packages/shared, with a test), the Arabic words, the web page
 (list with search, filter and paging, form, delete, test; its route and menu link) and the phone's
 list and form screens (hooks, slice, test, a link under «المزيد»). Each control follows its field:
@@ -194,7 +194,10 @@ async function main(): Promise<number> {
     // In a monorepo (the starter's apps/api), the web and phone apps type their calls from the
     // API's document: the new routes reach them through the root's api:types.
     const monorepo = existsSync(join(process.cwd(), '../../pnpm-workspace.yaml'));
-    const web = monorepo && existsSync(join(process.cwd(), '../web/src/app/router.tsx'));
+    const screens =
+      monorepo &&
+      (existsSync(join(process.cwd(), '../web/src/app/router.tsx')) ||
+        existsSync(join(process.cwd(), '../mobile/src/app/_layout.tsx')));
     process.stdout.write(
       [
         ...written.map((f) => `  ${f}`),
@@ -204,9 +207,7 @@ async function main(): Promise<number> {
         monorepo
           ? '  pnpm -w api:types           # openapi.json and the types the web and phone apps use'
           : null,
-        web
-          ? `  pnpm -w rawasi make:page ${resource}   # its screens in the web and phone apps`
-          : null,
+        screens ? `  pnpm -w rawasi make:page ${resource}   # its screens in the apps` : null,
         '  pnpm verify                 # the new service spec and e2e spec run with the rest',
         values['label-ar'] ? null : '  (add the Arabic label in src/common/permissions.ts)',
         '',

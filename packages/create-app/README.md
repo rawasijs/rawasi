@@ -5,20 +5,45 @@ people, roles, permissions and the account basics (invitations, password resets,
 signed-in devices) already work end to end.
 
 ```bash
-npm create rawasi@latest acme -- --title "أكمي"
-cd acme && pnpm install
+npm create rawasi@latest
+```
+
+In a terminal it asks: where the project goes, the name people see, **which apps** (API + web +
+phone, API + web, API + phone, or the API alone), whether to write `apps/api/.env` with fresh
+secrets and the first administrator's password, to install the packages, and to start a git
+repository. Then:
+
+```bash
+cd acme
 docker compose up -d                     # PostgreSQL, and Mailpit for emails
-cp apps/api/.env.example apps/api/.env   # JWT_SECRET, ENCRYPTION_KEYS, ADMIN_*
 pnpm db:migrate && pnpm db:seed
 pnpm dev:api                             # http://localhost:3000/docs
 pnpm dev:web                             # http://localhost:5173
 pnpm dev:mobile                          # Expo
 ```
 
+Every question has an option, for scripts and CI (`--yes` asks nothing):
+
+```bash
+npm create rawasi@latest acme -- --apps api,web --title "أكمي" --yes
+```
+
+| Option                | What                                                               |
+| --------------------- | ------------------------------------------------------------------ |
+| `--apps`              | `all` (default), or some of `api,web,mobile`; the API always comes |
+| `--name`              | the root package's name (default: the folder's)                    |
+| `--title`             | the name the apps show                                             |
+| `--env`               | write `apps/api/.env` with fresh secrets                           |
+| `--install`, `--git`  | run `pnpm install`; start a git repository with a first commit     |
+| `-y`, `--yes`         | ask nothing; `--env`, `--install` and `--git` on unless `--no-…`   |
+| `--vendor <checkout>` | the @rawasi packages packed into `vendor/` (below)                 |
+
 `--name` sets the root package's name (default: the folder's); its scope names the project's own
 packages (`acme` → `@acme/api`, `@acme/web`, `@acme/mobile`, `@acme/shared`). `--title` is the
 name the apps show. The phone app's slug and store identifier (`sa.acme.app`) come from the name:
-change the identifier to yours before the first store build.
+change the identifier to yours before the first store build. Without the web app and the phone
+app, the packages only they use (`api-client`, `shared`, `strings`, `tokens`) are left out, and
+`make:page` writes screens only into the apps the project has.
 
 ## What you get
 

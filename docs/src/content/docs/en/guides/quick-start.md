@@ -12,25 +12,41 @@ description: Create a whole project with an API, a web app and a phone app, and 
 ## Create the project
 
 ```bash
-npm create rawasi@latest acme -- --title "Acme"
+npm create rawasi@latest
 ```
 
-- `acme` is the folder, and the scope of the project's packages: `@acme/api`, `@acme/web`,
-  `@acme/mobile` and `@acme/shared`. Change it with `--name`.
-- `--title` is the name people see in the apps.
-- The phone app's store identifier (`sa.acme.app`) comes from the name. Change it in
-  `apps/mobile/app.json` before your first store build: it never changes after that.
+In a terminal it asks, one question at a time:
+
+- **Where the project goes** (`acme`): the folder, and the scope of the project's packages:
+  `@acme/api`, `@acme/web`, `@acme/mobile` and `@acme/shared`.
+- **The name people see** in the apps (`Acme`).
+- **Which apps:** API + web + phone (all three), API + web, API + phone, or the API alone. The API is
+  always there; with no web or phone app, the packages only they use do not come either.
+  `make:page` then writes screens only into the apps the project has.
+- **`apps/api/.env` with fresh secrets:** `JWT_SECRET`, `ENCRYPTION_KEYS` and the first
+  administrator's password, printed once at the end.
+- **Install the packages now** (`pnpm install`), and **start a git repository** with a first
+  commit.
+
+Every answer has an option, so a script or CI asks nothing:
+
+```bash
+npm create rawasi@latest acme -- --apps api,web --title "Acme" --yes
+```
+
+`--yes` turns on `--env`, `--install` and `--git` (`--no-install` and the like turn one off).
+`--name` sets the root package's name instead of the folder's. The phone app's store identifier
+(`sa.acme.app`) comes from the name: change it in `apps/mobile/app.json` before your first store
+build, it never changes after that.
 
 ## Run it
 
 ```bash
 cd acme
-pnpm install
 docker compose up -d                       # PostgreSQL, and Mailpit for emails
-cp apps/api/.env.example apps/api/.env
 ```
 
-Open `apps/api/.env` and set:
+If you did not let it write `apps/api/.env`, copy `apps/api/.env.example` to it and set:
 
 - `JWT_SECRET`: a random string of 32 characters or more, such as the output of
   `openssl rand -base64 48`.
@@ -43,8 +59,8 @@ Then:
 ```bash
 pnpm db:migrate && pnpm db:seed            # tables, roles and the first administrator
 pnpm dev:api                               # http://localhost:3000/docs
-pnpm dev:web                               # http://localhost:5173
-pnpm dev:mobile                            # Expo
+pnpm dev:web                               # http://localhost:5173 (with the web app)
+pnpm dev:mobile                            # Expo (with the phone app)
 ```
 
 Sign in to the web app with the administrator's email and password: people, roles and permissions

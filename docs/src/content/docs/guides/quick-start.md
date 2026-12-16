@@ -12,25 +12,39 @@ description: أنشئ مشروعاً كاملاً بواجهة برمجية وت
 ## أنشئ المشروع
 
 ```bash
-npm create rawasi@latest acme -- --title "أكمي"
+npm create rawasi@latest
 ```
 
-- `acme` اسم المجلد، ومنه يأتي نطاق حزم المشروع: `@acme/api` و`@acme/web` و`@acme/mobile`
-  و`@acme/shared`. تقدر تغيّره بـ `--name`.
-- `--title` هو الاسم الذي يراه المستخدمون في التطبيقات.
-- معرّف تطبيق الجوال في المتاجر (`sa.acme.app`) يُشتق من الاسم. غيّره في `apps/mobile/app.json`
-  قبل أول نسخة ترفعها للمتجر، لأنه لا يتغير بعدها.
+في الطرفية يسألك سؤالاً سؤالاً:
+
+- **مكان المشروع** (`acme`): اسم المجلد، ومنه يأتي نطاق حزم المشروع: `@acme/api` و`@acme/web`
+  و`@acme/mobile` و`@acme/shared`.
+- **الاسم الذي يراه المستخدمون** في التطبيقات (`أكمي`).
+- **أي التطبيقات:** الواجهة البرمجية + الويب + الجوال (الثلاثة)، أو الواجهة + الويب، أو الواجهة +
+  الجوال، أو الواجهة البرمجية وحدها. الواجهة البرمجية موجودة دائماً، وبدون ويب ولا جوال لا تأتي
+  الحزم التي يستخدمانها وحدهما. و`make:page` بعدها يكتب الشاشات في التطبيقات الموجودة فقط.
+- **ملف `apps/api/.env` بأسرار جديدة:** `JWT_SECRET` و`ENCRYPTION_KEYS` وكلمة مرور أول مدير، تُطبع
+  مرة واحدة في النهاية.
+- **تثبيت الحزم الآن** (`pnpm install`)، و**بدء مستودع git** بأول commit.
+
+لكل سؤال خيار، فلا يسأل شيئاً في سكربت أو في الـ CI:
+
+```bash
+npm create rawasi@latest acme -- --apps api,web --title "أكمي" --yes
+```
+
+`--yes` يشغّل `--env` و`--install` و`--git` (و`--no-install` وأمثاله يطفئ واحداً منها). و`--name`
+يحدد اسم الحزمة الرئيسية بدل اسم المجلد. معرّف تطبيق الجوال في المتاجر (`sa.acme.app`) يُشتق من
+الاسم: غيّره في `apps/mobile/app.json` قبل أول نسخة ترفعها للمتجر، لأنه لا يتغير بعدها.
 
 ## شغّله
 
 ```bash
 cd acme
-pnpm install
 docker compose up -d                       # PostgreSQL، وMailpit لرسائل البريد
-cp apps/api/.env.example apps/api/.env
 ```
 
-افتح `apps/api/.env` واكتب:
+إذا لم تتركه يكتب `apps/api/.env`، انسخ `apps/api/.env.example` إليه واكتب فيه:
 
 - `JWT_SECRET`: سلسلة عشوائية من 32 حرفاً أو أكثر، مثلاً ناتج `openssl rand -base64 48`.
 - `ENCRYPTION_KEYS`: مفتاح تشفير الأسرار المحفوظة في القاعدة (مثل أسرار التحقق بخطوتين)، مثلاً ناتج
@@ -42,8 +56,8 @@ cp apps/api/.env.example apps/api/.env
 ```bash
 pnpm db:migrate && pnpm db:seed            # الجداول والأدوار وأول مدير
 pnpm dev:api                               # http://localhost:3000/docs
-pnpm dev:web                               # http://localhost:5173
-pnpm dev:mobile                            # Expo
+pnpm dev:web                               # http://localhost:5173 (مع تطبيق الويب)
+pnpm dev:mobile                            # Expo (مع تطبيق الجوال)
 ```
 
 ادخل إلى تطبيق الويب ببريد المدير وكلمة مروره: تجد الأشخاص والأدوار والصلاحيات تعمل، ومعها أساسيات

@@ -31,6 +31,10 @@ pnpm add @rawasi/shared
 - [`@rawasi/nest-approvals`](https://github.com/rawasijs/rawasi/tree/main/packages/nest-approvals)
   و[`@rawasi/nest-whatsapp`](https://github.com/rawasijs/rawasi/tree/main/packages/nest-whatsapp):
   وحدات جاهزة للموافقات ولصندوق محادثات واتساب.
+- [`@rawasi/nest-subscriptions`](https://github.com/rawasijs/rawasi/tree/main/packages/nest-subscriptions):
+  الاشتراكات وحدةً جاهزة: الباقات، واشتراكي وفواتيره، والدفع من صفحة البوابة مع حفظ البطاقة، والتجديد
+  اليومي على البطاقة المحفوظة، وإعادة المحاولة ثم الإلغاء، وإشعارات البوابة، و`@RequiresFeature` لما
+  تفتحه كل باقة.
 
 ## الأعمال
 

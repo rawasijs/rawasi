@@ -6,6 +6,7 @@ import {
   changePlan,
   dueAction,
   hasAccess,
+  paymentDeferred,
   paymentFailed,
   paymentSucceeded,
   renew,
@@ -309,6 +310,37 @@ describe('payments', () => {
     expect(once.retryOn).toBe('2026-04-03');
     expect(paymentFailed(once, '2026-04-03', [2]).status).toBe('canceled');
     expect(() => paymentFailed(march(), '2026-04-01', [0])).toThrow(RangeError);
+  });
+
+  it('tries a charge the gateway did not take again the next day, counting nothing', () => {
+    const april = renew(PLANS, march(), '2026-04-01').subscription;
+    const waiting = paymentDeferred(april, '2026-04-01');
+    expect(waiting).toMatchObject({ status: 'active', failedAttempts: 0, retryOn: '2026-04-02' });
+    expect(dueAction(waiting, '2026-04-01')).toBeNull();
+    expect(dueAction(waiting, '2026-04-02')).toBe('retry');
+    expect(dueAction(waiting, '2026-05-01')).toBe('renew');
+    expect(hasAccess(waiting, '2026-04-02')).toBe(true);
+    expect(paymentSucceeded(waiting).retryOn).toBeNull();
+    const late = march({ status: 'past_due', failedAttempts: 2, retryOn: '2026-04-05' });
+    expect(paymentDeferred(late, '2026-04-05', 2)).toMatchObject({
+      status: 'past_due',
+      failedAttempts: 2,
+      retryOn: '2026-04-07',
+    });
+  });
+
+  it('defers nothing for a first invoice or a trial, and nothing once ended', () => {
+    const { subscription } = subscribe(
+      PLANS,
+      { plan: 'basic', interval: 'month', quantity: 1 },
+      { today: '2026-01-01' },
+    );
+    expect(paymentDeferred(subscription, '2026-01-01')).toBe(subscription);
+    const trial = march({ status: 'trialing' });
+    expect(paymentDeferred(trial, '2026-03-05')).toBe(trial);
+    expect(() => paymentDeferred(march(), '2026-04-01', 0)).toThrow(RangeError);
+    const ended = march({ status: 'canceled', endedOn: '2026-03-10' });
+    expect(codeOf(() => paymentDeferred(ended, '2026-03-11'))).toBe('SUBSCRIPTION_ENDED');
   });
 
   it('gets a past due subscription back to active once paid', () => {

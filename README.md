@@ -67,6 +67,9 @@ Install only what a project needs. Every package is released with the same versi
 - [`@rawasi/nest-jobs`](packages/nest-jobs): background jobs and schedules on BullMQ.
 - [`@rawasi/nest-approvals`](packages/nest-approvals), [`@rawasi/nest-whatsapp`](packages/nest-whatsapp):
   ready modules for approvals and a WhatsApp inbox.
+- [`@rawasi/nest-subscriptions`](packages/nest-subscriptions): subscriptions as a ready module:
+  plans, my subscription, payment pages with the card kept, daily renewals and retries, webhooks,
+  `@RequiresFeature`.
 
 **Business**
 

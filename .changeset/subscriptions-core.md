@@ -10,4 +10,5 @@ applied and a cancelled one ended; `paymentSucceeded` and `paymentFailed` (a fai
 tried again after 1, 3 and 7 days, then canceled); `changePlan` (a dearer choice starts at once,
 the days left given back on the old one and charged on the new; a cheaper one or another
 interval waits for the period's end); `cancel` and `resume`; discounts per period;
-`hasAccess`, `hasFeature`, `limitOf`; `SubscriptionError` codes.
+`paymentDeferred` (a charge the gateway did not take is tried again the next day, counting
+nothing); `hasAccess`, `hasFeature`, `limitOf`; `SubscriptionError` codes.

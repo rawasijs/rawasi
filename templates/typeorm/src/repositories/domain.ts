@@ -9,6 +9,24 @@ import {
 import type { ApprovalRequest, ApprovalStatus, ApprovalStep, Decision } from '@rawasi/approvals';
 import { formatSequence } from '@rawasi/shared';
 import type { ApprovalStore } from '@rawasi/nest-approvals';
+import type {
+  StoredInvoice,
+  StoredPayment,
+  StoredSubscription,
+  SubscriptionInvoiceReason,
+  SubscriptionInvoiceStatus,
+  SubscriptionPaymentKind,
+  SubscriptionPaymentOutcome,
+  SubscriptionStore,
+} from '@rawasi/nest-subscriptions';
+import type { PaymentReference, SavedCard } from '@rawasi/payments';
+import type {
+  Discount,
+  Interval,
+  InvoiceLine,
+  PlanChoice,
+  SubscriptionStatus,
+} from '@rawasi/subscriptions';
 import type { ConversationSummary, StoredMessage, WhatsAppStore } from '@rawasi/nest-whatsapp';
 import type { Delivery, SendResult, WebhookStore } from '@rawasi/webhooks';
 import { isNewerStatus, type InboundMessage, type InboundStatus } from '@rawasi/whatsapp';
@@ -18,6 +36,9 @@ import {
   JournalEntryEntity,
   JournalLineEntity,
   LedgerAccountEntity,
+  SubscriptionEntity,
+  SubscriptionInvoiceEntity,
+  SubscriptionPaymentEntity,
   WebhookDeliveryEntity,
   WebhookEndpointEntity,
   WhatsAppMessageEntity,
@@ -422,5 +443,223 @@ export class TypeOrmLedger {
       })),
       new Map(accounts.map((a) => [a.id, a.type as AccountType])),
     );
+  }
+}
+
+const subscriptionColumns = (s: StoredSubscription) => ({
+  plan: s.plan,
+  interval: s.interval,
+  quantity: s.quantity,
+  status: s.status,
+  anchor: s.anchor,
+  periodStart: s.periodStart,
+  periodEnd: s.periodEnd,
+  trialEnd: s.trialEnd,
+  cancelAtPeriodEnd: s.cancelAtPeriodEnd,
+  endedOn: s.endedOn,
+  failedAttempts: s.failedAttempts,
+  retryOn: s.retryOn,
+  pendingChange: asJson(s.pendingChange),
+  discount: asJson(s.discount),
+  card: asJson(s.card),
+});
+
+const toSubscription = (r: SubscriptionEntity): StoredSubscription => ({
+  id: r.id,
+  subscriberId: r.subscriberId,
+  plan: r.plan,
+  interval: r.interval as Interval,
+  quantity: r.quantity,
+  status: r.status as SubscriptionStatus,
+  anchor: r.anchor,
+  periodStart: r.periodStart,
+  periodEnd: r.periodEnd,
+  trialEnd: r.trialEnd,
+  cancelAtPeriodEnd: r.cancelAtPeriodEnd,
+  endedOn: r.endedOn,
+  failedAttempts: r.failedAttempts,
+  retryOn: r.retryOn,
+  pendingChange: r.pendingChange as PlanChoice | null,
+  discount: r.discount as Discount | null,
+  card: r.card as SavedCard | null,
+  createdAt: r.createdAt,
+});
+
+const invoiceColumns = (i: StoredInvoice) => ({
+  status: i.status,
+  paymentId: i.paymentId,
+  paymentReference: asJson(i.paymentReference),
+  attempts: i.attempts,
+  attention: i.attention,
+  paidAt: i.paidAt,
+});
+
+const toInvoice = (r: SubscriptionInvoiceEntity): StoredInvoice => ({
+  id: r.id,
+  subscriptionId: r.subscriptionId,
+  subscriberId: r.subscriberId,
+  reason: r.reason as SubscriptionInvoiceReason,
+  lines: r.lines as InvoiceLine[],
+  total: r.total,
+  vat: r.vat,
+  status: r.status as SubscriptionInvoiceStatus,
+  paymentId: r.paymentId,
+  paymentReference: r.paymentReference as PaymentReference | null,
+  attempts: r.attempts,
+  attention: r.attention,
+  createdAt: r.createdAt,
+  paidAt: r.paidAt,
+});
+
+const toPayment = (r: SubscriptionPaymentEntity): StoredPayment => ({
+  id: r.id,
+  invoiceId: r.invoiceId,
+  kind: r.kind as SubscriptionPaymentKind,
+  outcome: r.outcome as SubscriptionPaymentOutcome,
+  reference: r.reference as PaymentReference | null,
+  createdAt: r.createdAt,
+});
+
+/**
+ * Implements the subscriptions module's store (`@rawasi/nest-subscriptions`). Saves carry a version,
+ * an invoice is settled only while it has the status it was read with, and each payment's outcome
+ * is recorded once: so a webhook and the daily run can meet on the same subscription safely.
+ */
+export class TypeOrmSubscriptionStore implements SubscriptionStore {
+  constructor(private readonly ds: DataSource) {}
+
+  async create(s: StoredSubscription): Promise<void> {
+    await this.ds.manager.insert(SubscriptionEntity, {
+      id: s.id,
+      subscriberId: s.subscriberId,
+      createdAt: s.createdAt,
+      ...subscriptionColumns(s),
+    });
+  }
+
+  async find(id: string) {
+    const row = await this.ds.manager.findOne(SubscriptionEntity, { where: { id } });
+    return row ? { subscription: toSubscription(row), version: row.version } : null;
+  }
+
+  async findBySubscriber(subscriberId: string) {
+    const row = await this.ds.manager.findOne(SubscriptionEntity, {
+      where: { subscriberId },
+      order: { createdAt: 'DESC', id: 'DESC' },
+    });
+    return row ? { subscription: toSubscription(row), version: row.version } : null;
+  }
+
+  async save(s: StoredSubscription, expectedVersion: number): Promise<boolean> {
+    const res = await this.ds
+      .createQueryBuilder()
+      .update(SubscriptionEntity)
+      .set({ ...subscriptionColumns(s), version: () => 'version + 1' })
+      .where('id = :id AND version = :v', { id: s.id, v: expectedVersion })
+      .execute();
+    return (res.affected ?? 0) === 1;
+  }
+
+  async due(today: string, afterId: string | null, limit: number): Promise<StoredSubscription[]> {
+    const qb = this.ds
+      .getRepository(SubscriptionEntity)
+      .createQueryBuilder('s')
+      .where(
+        `((s.status IN ('active', 'trialing') AND s.period_end <= :today) OR (s.status IN ('active', 'past_due') AND s.retry_on <= :today))`,
+        { today },
+      )
+      .orderBy('s.id', 'ASC')
+      .limit(limit);
+    if (afterId) qb.andWhere('s.id > :afterId', { afterId });
+    return (await qb.getMany()).map(toSubscription);
+  }
+
+  async list(q: { page: number; limit: number; status?: SubscriptionStatus }) {
+    const [rows, total] = await this.ds.manager.findAndCount(SubscriptionEntity, {
+      where: q.status ? { status: q.status } : {},
+      order: { createdAt: 'DESC', id: 'DESC' },
+      skip: (q.page - 1) * q.limit,
+      take: q.limit,
+    });
+    return { data: rows.map(toSubscription), total };
+  }
+
+  async createInvoice(i: StoredInvoice): Promise<void> {
+    await this.ds.manager.insert(SubscriptionInvoiceEntity, {
+      id: i.id,
+      subscriptionId: i.subscriptionId,
+      subscriberId: i.subscriberId,
+      reason: i.reason,
+      lines: asJson(i.lines) ?? [],
+      total: i.total,
+      vat: i.vat,
+      createdAt: i.createdAt,
+      ...invoiceColumns(i),
+    });
+  }
+
+  async findInvoice(id: string): Promise<StoredInvoice | null> {
+    const row = await this.ds.manager.findOne(SubscriptionInvoiceEntity, { where: { id } });
+    return row ? toInvoice(row) : null;
+  }
+
+  async addPayment(p: StoredPayment): Promise<boolean> {
+    const res = await this.ds
+      .createQueryBuilder()
+      .insert()
+      .into(SubscriptionPaymentEntity)
+      .values({
+        id: p.id,
+        invoiceId: p.invoiceId,
+        kind: p.kind,
+        outcome: p.outcome,
+        reference: asJson(p.reference),
+        createdAt: p.createdAt,
+      })
+      .orIgnore()
+      .returning('id')
+      .execute();
+    return (res.raw as unknown[]).length === 1;
+  }
+
+  async findPayment(id: string): Promise<StoredPayment | null> {
+    const row = await this.ds.manager.findOne(SubscriptionPaymentEntity, { where: { id } });
+    return row ? toPayment(row) : null;
+  }
+
+  async settlePayment(id: string, outcome: 'succeeded' | 'failed'): Promise<boolean> {
+    const res = await this.ds.manager.update(
+      SubscriptionPaymentEntity,
+      { id, outcome: 'pending' },
+      { outcome },
+    );
+    return (res.affected ?? 0) === 1;
+  }
+
+  async openInvoice(subscriptionId: string): Promise<StoredInvoice | null> {
+    const row = await this.ds.manager.findOne(SubscriptionInvoiceEntity, {
+      where: { subscriptionId, status: 'open' },
+      order: { createdAt: 'DESC', id: 'DESC' },
+    });
+    return row ? toInvoice(row) : null;
+  }
+
+  async saveInvoice(i: StoredInvoice, expectedStatus: SubscriptionInvoiceStatus): Promise<boolean> {
+    const res = await this.ds.manager.update(
+      SubscriptionInvoiceEntity,
+      { id: i.id, status: expectedStatus },
+      invoiceColumns(i),
+    );
+    return (res.affected ?? 0) === 1;
+  }
+
+  async invoices(subscriberId: string, q: { page: number; limit: number }) {
+    const [rows, total] = await this.ds.manager.findAndCount(SubscriptionInvoiceEntity, {
+      where: { subscriberId },
+      order: { createdAt: 'DESC', id: 'DESC' },
+      skip: (q.page - 1) * q.limit,
+      take: q.limit,
+    });
+    return { data: rows.map(toInvoice), total };
   }
 }

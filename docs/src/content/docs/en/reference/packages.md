@@ -31,6 +31,10 @@ pnpm add @rawasi/shared
 - [`@rawasi/nest-approvals`](https://github.com/rawasijs/rawasi/tree/main/packages/nest-approvals) and
   [`@rawasi/nest-whatsapp`](https://github.com/rawasijs/rawasi/tree/main/packages/nest-whatsapp):
   ready modules for approvals and a WhatsApp inbox.
+- [`@rawasi/nest-subscriptions`](https://github.com/rawasijs/rawasi/tree/main/packages/nest-subscriptions):
+  subscriptions as a ready module: plans, my subscription and its invoices, the gateway's page with
+  the card kept, daily renewals charged to the kept card, failed charges tried again then canceled,
+  the gateway's webhook, and `@RequiresFeature` for what each plan opens.
 
 ## Business
 

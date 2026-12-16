@@ -10,6 +10,7 @@ export * from './whatsapp-message.entity';
 export * from './sequence.entity';
 export * from './ledger.entity';
 export * from './zatca-unit.entity';
+export * from './subscription.entity';
 
 import { ApprovalRequestEntity } from './approval-request.entity';
 import { AuditLogEntity } from './audit-log.entity';
@@ -19,6 +20,11 @@ import { NotificationDeliveryEntity, NotificationEntity } from './notification.e
 import { OutboxEventEntity } from './outbox-event.entity';
 import { SequenceEntity } from './sequence.entity';
 import { SettingEntity } from './setting.entity';
+import {
+  SubscriptionEntity,
+  SubscriptionInvoiceEntity,
+  SubscriptionPaymentEntity,
+} from './subscription.entity';
 import { WebhookDeliveryEntity, WebhookEndpointEntity } from './webhook.entity';
 import { WhatsAppMessageEntity } from './whatsapp-message.entity';
 import { ZatcaUnitEntity } from './zatca-unit.entity';
@@ -41,4 +47,7 @@ export const TEMPLATE_ENTITIES = [
   JournalEntryEntity,
   JournalLineEntity,
   ZatcaUnitEntity,
+  SubscriptionEntity,
+  SubscriptionInvoiceEntity,
+  SubscriptionPaymentEntity,
 ];

@@ -171,19 +171,19 @@ model OtpChallenge {
 
 // @rawasi/approvals — requests (steps and decisions as JSON; version for safe concurrent decisions)
 model ApprovalRequestRow {
-  id          String    @id @db.Uuid
-  subjectType String    @map("subject_type")
-  subjectId   String    @map("subject_id")
-  requesterId String    @map("requester_id")
-  steps       Json
-  currentStep Int       @map("current_step")
-  status      String
-  decisions   Json      @default("[]")
-  version     Int       @default(0)
-  createdAt   DateTime  @map("created_at") @db.Timestamptz(3)
-  closedAt    DateTime? @map("closed_at") @db.Timestamptz(3)
+  id               String    @id @db.Uuid
+  subjectType      String    @map("subject_type")
+  subjectId        String    @map("subject_id")
+  requesterId      String    @map("requester_id")
+  steps            Json
+  currentStep      Int       @map("current_step")
+  status           String
+  decisions        Json      @default("[]")
+  version          Int       @default(0)
+  createdAt        DateTime  @map("created_at") @db.Timestamptz(3)
+  closedAt         DateTime? @map("closed_at") @db.Timestamptz(3)
   /// The current step's approvers (`user:<id>`, `role:<id>`, `perm:<key>`); empty once decided.
-  currentApprovers String[] @default([]) @map("current_approvers")
+  currentApprovers String[]  @default([]) @map("current_approvers")
 
   @@index([status])
   @@index([subjectType, subjectId])
@@ -222,11 +222,11 @@ model Sequence {
 
 // @rawasi/accounting — double-entry ledger
 model LedgerAccount {
-  id       String          @id @default(uuid()) @db.Uuid
-  code     String          @unique
+  id       String        @id @default(uuid()) @db.Uuid
+  code     String        @unique
   name     String
   type     String
-  parentId String?         @map("parent_id") @db.Uuid
+  parentId String?       @map("parent_id") @db.Uuid
   lines    JournalLine[]
 
   @@map("ledger_accounts")
@@ -267,4 +267,73 @@ model ZatcaUnitRow {
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("zatca_units")
+}
+
+// @rawasi/nest-subscriptions — subscriptions (the state @rawasi/subscriptions works on; civil dates
+// as DATE; version for safe concurrent saves)
+model SubscriptionRow {
+  id                String                   @id @db.Uuid
+  subscriberId      String                   @map("subscriber_id")
+  plan              String
+  interval          String
+  quantity          Int
+  status            String
+  anchor            DateTime                 @db.Date
+  periodStart       DateTime                 @map("period_start") @db.Date
+  periodEnd         DateTime                 @map("period_end") @db.Date
+  trialEnd          DateTime?                @map("trial_end") @db.Date
+  cancelAtPeriodEnd Boolean                  @default(false) @map("cancel_at_period_end")
+  endedOn           DateTime?                @map("ended_on") @db.Date
+  failedAttempts    Int                      @default(0) @map("failed_attempts")
+  retryOn           DateTime?                @map("retry_on") @db.Date
+  pendingChange     Json?                    @map("pending_change")
+  discount          Json?
+  /// The kept card (gateway reference, brand, last four): never a card number.
+  card              Json?
+  version           Int                      @default(0)
+  createdAt         DateTime                 @map("created_at") @db.Timestamptz(3)
+  invoices          SubscriptionInvoiceRow[]
+
+  @@index([subscriberId, createdAt])
+  @@index([status, periodEnd])
+  @@index([status, retryOn])
+  @@map("subscriptions")
+}
+
+// @rawasi/nest-subscriptions — invoices (lines as JSON, VAT included; money in halalas)
+model SubscriptionInvoiceRow {
+  id               String                   @id @db.Uuid
+  subscriptionId   String                   @map("subscription_id") @db.Uuid
+  subscription     SubscriptionRow          @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  subscriberId     String                   @map("subscriber_id")
+  reason           String
+  lines            Json
+  total            BigInt
+  vat              BigInt
+  status           String
+  paymentId        String?                  @map("payment_id")
+  paymentReference Json?                    @map("payment_reference")
+  attempts         Int                      @default(0)
+  attention        String?
+  createdAt        DateTime                 @map("created_at") @db.Timestamptz(3)
+  paidAt           DateTime?                @map("paid_at") @db.Timestamptz(3)
+  payments         SubscriptionPaymentRow[]
+
+  @@index([subscriptionId, status, createdAt])
+  @@index([subscriberId, createdAt])
+  @@map("subscription_invoices")
+}
+
+// @rawasi/nest-subscriptions — every payment made for an invoice, by the gateway's id
+model SubscriptionPaymentRow {
+  id        String                 @id
+  invoiceId String                 @map("invoice_id") @db.Uuid
+  invoice   SubscriptionInvoiceRow @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  kind      String
+  outcome   String
+  reference Json?
+  createdAt DateTime               @map("created_at") @db.Timestamptz(3)
+
+  @@index([invoiceId])
+  @@map("subscription_payments")
 }

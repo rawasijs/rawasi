@@ -84,6 +84,7 @@ export function tapHashString(object: Record<string, unknown>, secretKey: string
  */
 export class Tap implements PaymentProvider, SavedCardCharges {
   readonly provider = 'tap';
+  readonly keepsCardOnPaymentPage = true;
 
   constructor(private readonly config: TapConfig) {}
 

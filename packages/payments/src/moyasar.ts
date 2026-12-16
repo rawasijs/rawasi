@@ -69,6 +69,7 @@ const NOT_ABOUT_PAYING = new Set(['payment_refunded', 'payment_voided']);
  */
 export class Moyasar implements PaymentProvider, SavedCardCharges {
   readonly provider = 'moyasar';
+  readonly keepsCardOnPaymentPage = false;
 
   constructor(private readonly config: MoyasarConfig) {}
 

@@ -10,6 +10,7 @@ import {
   ListRow,
   ScreenHeader,
   ScrollScreen,
+  Section,
   TabScreen,
   Text,
   type IconName,
@@ -25,6 +26,12 @@ export default function MoreScreen() {
     // rawasi:links — `pnpm rawasi make:page` adds each page's link above this line
   ];
   const places = links.filter((l) => m.can(l.permission));
+  // My own account: what anyone signed in may change about themselves.
+  const account: { href: Href; label: string; icon: IconName }[] = [
+    { href: '/account/password', label: t('account.password.title'), icon: 'lock' },
+    { href: '/account/two-factor', label: t('account.twoFactor.title'), icon: 'roles' },
+    { href: '/account/devices', label: t('account.sessions.title'), icon: 'device' },
+  ];
   return (
     <TabScreen>
       <ScrollScreen>
@@ -45,6 +52,21 @@ export default function MoreScreen() {
             </View>
           </Card>
         ) : null}
+        <Section title={t('account.title')}>
+          <View style={styles.list}>
+            {account.map((l, i) => (
+              <View key={l.label}>
+                {i > 0 && <Divider />}
+                <ListRow onPress={() => router.push(l.href)} accessibilityLabel={l.label}>
+                  <View style={styles.row}>
+                    <Icon name={l.icon} color="brand" />
+                    <Text weight="medium">{l.label}</Text>
+                  </View>
+                </ListRow>
+              </View>
+            ))}
+          </View>
+        </Section>
         {places.length > 0 && (
           <View style={styles.list}>
             {places.map((l, i) => (

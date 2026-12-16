@@ -34,7 +34,8 @@ apps/web       React + Vite + Tailwind: sign-in (with the code step), a forgotte
                people (search, status, paging, add, invite, change, stop, delete), roles with the
                permission picker; component and Playwright tests
 apps/mobile    Expo (iOS and Android), right to left: sign-in (with the code step), a forgotten
-               password, home, people with a role picker, more; jest tests and the bundles
+               password, home, people with a role picker, my account (password, two-step sign-in
+               opened in the authenticator app, devices); jest tests and the bundles
 packages/      api-types (generated from openapi.json), api-client (one function per route, the
                session, the token refresh), shared, strings (Arabic), tokens (colours, fonts, icons)
 ```

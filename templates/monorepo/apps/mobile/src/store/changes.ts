@@ -1,4 +1,5 @@
 import { useHomeStore } from './slices/home.slice';
+import { useSessionsStore } from './slices/sessions.slice';
 import { useUsersStore } from './slices/users.slice';
 
 /**
@@ -8,4 +9,9 @@ import { useUsersStore } from './slices/users.slice';
 export function usersChanged() {
   useUsersStore.getState().markStale();
   useHomeStore.getState().markStale();
+}
+
+/** My devices changed (a new password signs the others out): their list reloads when next seen. */
+export function sessionsChanged() {
+  useSessionsStore.getState().markStale();
 }

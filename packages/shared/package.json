@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/shared",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "description": "Pure TypeScript shared by API, web and mobile: money in halalas, formatting, civil time, Hijri, Arabic text, Saudi phones, pagination and error contracts.",
   "license": "MIT",
   "type": "module",

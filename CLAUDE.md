@@ -146,4 +146,8 @@ pnpm changeset     # describe a change for the next release
 ```
 
 Release: pushing to `main` opens a "Version packages" PR from pending changesets; merging it
-publishes to npm with provenance (`.github/workflows/release.yml`, the `NPM_TOKEN` secret).
+publishes to npm with provenance (`.github/workflows/release.yml`, the `NPM_TOKEN` secret). Every
+push publishes any version not on npm yet (`scripts/publish.mjs`, after `pnpm build`): a package
+npm refuses holds back only the packages that need it, and `create-rawasi` waits until every package
+its starter names is on npm, so a project it makes always installs. A package named in a pending
+changeset waits for its next version.

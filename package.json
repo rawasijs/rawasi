@@ -13,10 +13,10 @@
     "lint": "NODE_OPTIONS=--max-old-space-size=6144 eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "pnpm -r run test",
+    "test": "pnpm -r run test && node --test scripts/*.test.mjs",
     "verify": "pnpm build && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
     "changeset": "changeset",
-    "release": "pnpm build && changeset publish --no-git-tag"
+    "release": "pnpm build && node scripts/publish.mjs"
   },
   "devDependencies": {
     "@rawasi/eslint-config": "workspace:*",

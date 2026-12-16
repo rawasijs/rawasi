@@ -88,7 +88,7 @@ export function createSubscriptionsController(
     @ApiOkResponse({ type: SubscriptionSummaryDto })
     async mine(@Req() req: UserRequest): Promise<SubscriptionSummaryDto> {
       return summary(
-        await this.subscriptions.summary(await this.subscriptions.subscriberOf(req.user)),
+        await this.subscriptions.summary(await this.subscriptions.subscriberOf(req.user, req)),
       );
     }
 
@@ -97,7 +97,7 @@ export function createSubscriptionsController(
     @ApiOperation({ summary: 'Subscribe: a trial, or the first invoice to pay' })
     @ApiOkResponse({ type: SubscriptionResultDto })
     async subscribe(@Req() req: UserRequest, @Body() body: SubscriptionPlanChoiceBody) {
-      const subscriberId = await this.subscriptions.subscriberOf(req.user);
+      const subscriberId = await this.subscriptions.subscriberOf(req.user, req);
       return result(await this.subscriptions.subscribe(subscriberId, body));
     }
 
@@ -109,7 +109,7 @@ export function createSubscriptionsController(
     })
     @ApiOkResponse({ type: SubscriptionResultDto })
     async change(@Req() req: UserRequest, @Body() body: SubscriptionPlanChoiceBody) {
-      const subscriberId = await this.subscriptions.subscriberOf(req.user);
+      const subscriberId = await this.subscriptions.subscriberOf(req.user, req);
       return result(await this.subscriptions.changePlan(subscriberId, body));
     }
 
@@ -119,7 +119,7 @@ export function createSubscriptionsController(
     @ApiOperation({ summary: 'Cancel at the period’s end, or at once' })
     @ApiOkResponse({ type: SubscriptionDto })
     async cancel(@Req() req: UserRequest, @Body() body: CancelSubscriptionBody) {
-      const subscriberId = await this.subscriptions.subscriberOf(req.user);
+      const subscriberId = await this.subscriptions.subscriberOf(req.user, req);
       return subscriptionDto(
         await this.subscriptions.cancel(subscriberId, { immediately: body.immediately === true }),
       );
@@ -132,7 +132,7 @@ export function createSubscriptionsController(
     @ApiOkResponse({ type: SubscriptionDto })
     async resume(@Req() req: UserRequest) {
       return subscriptionDto(
-        await this.subscriptions.resume(await this.subscriptions.subscriberOf(req.user)),
+        await this.subscriptions.resume(await this.subscriptions.subscriberOf(req.user, req)),
       );
     }
 
@@ -142,7 +142,7 @@ export function createSubscriptionsController(
     @ApiOkResponse({ type: SubscriptionDto })
     async removeCard(@Req() req: UserRequest) {
       return subscriptionDto(
-        await this.subscriptions.removeCard(await this.subscriptions.subscriberOf(req.user)),
+        await this.subscriptions.removeCard(await this.subscriptions.subscriberOf(req.user, req)),
       );
     }
 
@@ -151,7 +151,7 @@ export function createSubscriptionsController(
     @ApiOperation({ summary: 'My invoices, newest first' })
     @ApiPaginatedResponse(SubscriptionInvoiceDto)
     async invoices(@Req() req: UserRequest, @Query() q: PaginationQueryDto) {
-      const subscriberId = await this.subscriptions.subscriberOf(req.user);
+      const subscriberId = await this.subscriptions.subscriberOf(req.user, req);
       const { data, total } = await this.subscriptions.invoices(subscriberId, q);
       return paginated(data.map(invoiceDto), total, q.page, q.limit);
     }
@@ -168,7 +168,7 @@ export function createSubscriptionsController(
       @Param('id', ParseUUIDPipe) id: string,
       @Body() body: SubscriptionCheckoutBody,
     ) {
-      const subscriberId = await this.subscriptions.subscriberOf(req.user);
+      const subscriberId = await this.subscriptions.subscriberOf(req.user, req);
       return checkoutDto(await this.subscriptions.checkout(subscriberId, id, body));
     }
 
@@ -178,7 +178,7 @@ export function createSubscriptionsController(
     @ApiOperation({ summary: 'Back from the gateway: ask it what became of the payment' })
     @ApiOkResponse({ type: SubscriptionInvoiceDto })
     async confirm(@Req() req: UserRequest, @Param('id', ParseUUIDPipe) id: string) {
-      const subscriberId = await this.subscriptions.subscriberOf(req.user);
+      const subscriberId = await this.subscriptions.subscriberOf(req.user, req);
       return invoiceDto(await this.subscriptions.confirm(subscriberId, id));
     }
 

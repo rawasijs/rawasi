@@ -15,6 +15,7 @@
     "@rawasi/events": "workspace:^",
     "@rawasi/nest-approvals": "workspace:^",
     "@rawasi/nest-auth": "workspace:^",
+    "@rawasi/nest-organizations": "workspace:^",
     "@rawasi/nest-subscriptions": "workspace:^",
     "@rawasi/nest-whatsapp": "workspace:^",
     "@rawasi/notify": "workspace:^",

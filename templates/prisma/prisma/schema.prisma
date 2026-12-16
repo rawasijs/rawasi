@@ -337,3 +337,50 @@ model SubscriptionPaymentRow {
   @@index([invoiceId])
   @@map("subscription_payments")
 }
+
+// @rawasi/nest-organizations — organizations, each with its own roles and members. `user_id` is the
+// project's users table: add the relation to it in a project.
+model OrganizationRow {
+  id        String                @id @default(uuid()) @db.Uuid
+  name      String
+  /// False while the people who run the app have suspended it.
+  isActive  Boolean               @default(true) @map("is_active")
+  createdAt DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  roles     OrganizationRoleRow[]
+  members   MembershipRow[]
+
+  @@map("organizations")
+}
+
+// A role inside one organization: its keys are organization keys only. The owners' role
+// (`is_owner`) holds every one of them whatever is stored; `is_default` is what an invitation gives.
+model OrganizationRoleRow {
+  id             String          @id @default(uuid()) @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  organization   OrganizationRow @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  permissions    String[]        @default([])
+  isOwner        Boolean         @default(false) @map("is_owner")
+  isDefault      Boolean         @default(false) @map("is_default")
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  members        MembershipRow[]
+
+  @@unique([organizationId, name])
+  @@map("organization_roles")
+}
+
+// A person in an organization, with one role there.
+model MembershipRow {
+  id             String              @id @default(uuid()) @db.Uuid
+  organizationId String              @map("organization_id") @db.Uuid
+  organization   OrganizationRow     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String              @map("user_id") @db.Uuid
+  roleId         String              @map("role_id") @db.Uuid
+  role           OrganizationRoleRow @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+  @@index([roleId])
+  @@map("memberships")
+}

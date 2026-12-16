@@ -63,7 +63,10 @@ exportReport() {}
 
 Give `view` and `update` to everyone who pays and `manage` to the people who run the service, or
 rename them with `permissions`. Who pays is the user (`user.userId ?? user.id`); for subscriptions
-per organization, `subscriberOf: (user) => user.orgId`.
+per organization, the organization the request acts in:
+`subscriberOf: (_user, request) => organizationOf(request).id` with
+[`@rawasi/nest-organizations`](../nest-organizations), whose `subscriptions:view` and
+`subscriptions:update` are then organization keys and `subscriptions:manage` the platform's.
 
 ## Cards
 

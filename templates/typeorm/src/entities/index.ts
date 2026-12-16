@@ -11,12 +11,18 @@ export * from './sequence.entity';
 export * from './ledger.entity';
 export * from './zatca-unit.entity';
 export * from './subscription.entity';
+export * from './organization.entity';
 
 import { ApprovalRequestEntity } from './approval-request.entity';
 import { AuditLogEntity } from './audit-log.entity';
 import { OtpChallengeEntity, RefreshTokenEntity } from './auth.entity';
 import { JournalEntryEntity, JournalLineEntity, LedgerAccountEntity } from './ledger.entity';
 import { NotificationDeliveryEntity, NotificationEntity } from './notification.entity';
+import {
+  MembershipEntity,
+  OrganizationEntity,
+  OrganizationRoleEntity,
+} from './organization.entity';
 import { OutboxEventEntity } from './outbox-event.entity';
 import { SequenceEntity } from './sequence.entity';
 import { SettingEntity } from './setting.entity';
@@ -50,4 +56,7 @@ export const TEMPLATE_ENTITIES = [
   SubscriptionEntity,
   SubscriptionInvoiceEntity,
   SubscriptionPaymentEntity,
+  OrganizationEntity,
+  OrganizationRoleEntity,
+  MembershipEntity,
 ];

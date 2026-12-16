@@ -9,12 +9,16 @@ import { defineSetting, parsers, Settings } from '@rawasi/settings';
 import { dispatchDelivery } from '@rawasi/webhooks';
 import { parseWebhook } from '@rawasi/whatsapp';
 import type { StoredInvoice, StoredSubscription } from '@rawasi/nest-subscriptions';
+import { defaultOrganizationRoles } from '@rawasi/nest-organizations';
 import { paymentFailed, renew, subscribe, type Plan } from '@rawasi/subscriptions';
 import { ZatcaUnit } from '@rawasi/zatca';
 import {
   LedgerAccountEntity,
   LedgerEntryError,
+  MembershipEntity,
   NotificationDeliveryEntity,
+  OrganizationEntity,
+  OrganizationRoleEntity,
   OutboxEventEntity,
   RefreshTokenEntity,
   TEMPLATE_ENTITIES,
@@ -24,6 +28,7 @@ import {
   TypeOrmDeliveryLog,
   TypeOrmInAppNotifications,
   TypeOrmLedger,
+  TypeOrmOrganizationResolver,
   TypeOrmOtpStore,
   TypeOrmOutboxStore,
   TypeOrmRefreshTokenStore,
@@ -57,7 +62,7 @@ afterAll(() => ds.destroy());
 
 beforeEach(async () => {
   await ds.query(
-    'TRUNCATE audit_logs, notifications, notification_deliveries, outbox_events, settings, webhook_deliveries, webhook_endpoints, refresh_tokens, otp_challenges, approval_requests, whatsapp_messages, sequences, journal_lines, journal_entries, ledger_accounts, zatca_units, subscription_payments, subscription_invoices, subscriptions CASCADE',
+    'TRUNCATE audit_logs, notifications, notification_deliveries, outbox_events, settings, webhook_deliveries, webhook_endpoints, refresh_tokens, otp_challenges, approval_requests, whatsapp_messages, sequences, journal_lines, journal_entries, ledger_accounts, zatca_units, subscription_payments, subscription_invoices, subscriptions, memberships, organization_roles, organizations CASCADE',
   );
 });
 
@@ -613,5 +618,77 @@ describe('subscriptions', () => {
     const mine = await store.invoices('noura', { page: 1, limit: 1 });
     expect(mine).toEqual({ data: [later], total: 2 });
     expect((await store.invoices('sara', { page: 1, limit: 10 })).total).toBe(0);
+  });
+});
+
+describe('organizations', () => {
+  const KEYS = ['invoices:view', 'invoices:create', 'members:view'];
+  const NOURA = '00000000-0000-4000-8000-000000000001';
+  const SARA = '00000000-0000-4000-8000-000000000002';
+
+  it('makes an organization with its roles and its owner, and reads a membership in one go', async () => {
+    const organizations = new TypeOrmOrganizationResolver(ds);
+    const { id, ownerRoleId } = await organizations.create({
+      name: 'مؤسسة الرواسي',
+      ownerId: NOURA,
+      roles: defaultOrganizationRoles(KEYS),
+    });
+    expect(await organizations.resolve(NOURA, id)).toEqual({
+      organization: { id, active: true },
+      member: { roleId: ownerRoleId, isOwner: true, permissions: [] },
+    });
+    // Someone who is not a member, and an organization that is not there.
+    expect(await organizations.resolve(SARA, id)).toEqual({
+      organization: { id, active: true },
+      member: null,
+    });
+    expect(await organizations.resolve(NOURA, SARA)).toEqual({ organization: null, member: null });
+
+    const member = await ds.manager.findOneByOrFail(OrganizationRoleEntity, {
+      organizationId: id,
+      isDefault: true,
+    });
+    await ds.manager.insert(MembershipEntity, {
+      organizationId: id,
+      userId: SARA,
+      roleId: member.id,
+    });
+    await ds.manager.update(OrganizationEntity, { id }, { isActive: false });
+    expect(await organizations.resolve(SARA, id)).toEqual({
+      organization: { id, active: false },
+      member: { roleId: member.id, isOwner: false, permissions: ['invoices:view', 'members:view'] },
+    });
+  });
+
+  it('keeps one membership per person and organization, and a role while members hold it', async () => {
+    const organizations = new TypeOrmOrganizationResolver(ds);
+    const { id, ownerRoleId } = await organizations.create({
+      name: 'أخرى',
+      ownerId: NOURA,
+      roles: defaultOrganizationRoles(KEYS),
+    });
+    await expect(
+      ds.manager.insert(MembershipEntity, {
+        organizationId: id,
+        userId: NOURA,
+        roleId: ownerRoleId,
+      }),
+    ).rejects.toThrow();
+    await expect(ds.manager.delete(OrganizationRoleEntity, { id: ownerRoleId })).rejects.toThrow();
+    await ds.manager.delete(OrganizationEntity, { id });
+    expect(await ds.manager.count(MembershipEntity)).toBe(0);
+    expect(await ds.manager.count(OrganizationRoleEntity)).toBe(0);
+  });
+
+  it('refuses an organization without exactly one owners’ role, writing nothing', async () => {
+    const organizations = new TypeOrmOrganizationResolver(ds);
+    await expect(
+      organizations.create({
+        name: 'بلا مالك',
+        ownerId: NOURA,
+        roles: defaultOrganizationRoles(KEYS).filter((r) => !r.isOwner),
+      }),
+    ).rejects.toThrow(/exactly one owners/);
+    expect(await ds.manager.count(OrganizationEntity)).toBe(0);
   });
 });

@@ -119,9 +119,9 @@ export class SubscriptionsService {
   }
 
   /** Who pays for the request's user; 401 when nobody is signed in. */
-  async subscriberOf(user: unknown): Promise<string> {
+  async subscriberOf(user: unknown, request?: unknown): Promise<string> {
     const id = this.options.subscriberOf
-      ? await this.options.subscriberOf(user)
+      ? await this.options.subscriberOf(user, request)
       : (() => {
           const u = (user ?? {}) as { id?: string; userId?: string };
           return u.userId ?? u.id ?? null;

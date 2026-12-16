@@ -13,4 +13,5 @@ about. Each payment made for an invoice is kept and acted on once, so a payer wh
 is matched and a second payment is logged to refund. `SubscriptionGuard` with
 `@RequiresSubscription()` and `@RequiresFeature()`; `onInvoicePaid`, `onInvoiceDue` and
 `onStatusChange` hooks; the `SubscriptionStore` port, with its tables in the Prisma and TypeORM
-templates.
+templates. `subscriberOf(user, request)` is
+given the request too, so subscriptions can belong to the organization a request acts in.

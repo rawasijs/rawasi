@@ -18,6 +18,7 @@ entities describe exactly the same schema (`src/__tests__/stores.int.test.ts`).
 | `accounting`              | —                               | `LedgerAccountEntity`, `JournalEntryEntity`, `JournalLineEntity`               | `TypeOrmLedger`                                           |
 | `zatca`                   | `ZatcaUnitStore`                | `ZatcaUnitEntity` / `zatca-units`                                              | `TypeOrmZatcaUnitStore`                                   |
 | `nest-subscriptions`      | `SubscriptionStore`             | `SubscriptionEntity`, `SubscriptionInvoiceEntity`, `SubscriptionPaymentEntity` | `TypeOrmSubscriptionStore` (versioned, each payment once) |
+| `nest-organizations`      | `OrganizationResolver`          | `OrganizationEntity`, `OrganizationRoleEntity`, `MembershipEntity`             | `TypeOrmOrganizationResolver` (and `create`)              |
 
 ## Use it
 

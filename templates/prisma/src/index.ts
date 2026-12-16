@@ -11,3 +11,4 @@ export * from './sequences.repository';
 export * from './ledger.repository';
 export * from './zatca.repository';
 export * from './subscriptions.repository';
+export * from './organizations.repository';

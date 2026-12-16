@@ -733,3 +733,30 @@ describe('what a plan opens', () => {
     await request(server()).get('/api/reports/api').set(as('huda')).expect(200);
   });
 });
+
+describe('who pays', () => {
+  const service = (subscriberOf?: (user: unknown, request: unknown) => string | null) =>
+    new SubscriptionsService({
+      store,
+      plans: PLANS,
+      provider: () => gateway,
+      returnUrl: () => 'https://app.example/billing',
+      subscriberOf,
+    });
+
+  it('is the signed-in person by default', async () => {
+    expect(await service().subscriberOf({ id: 'k1', userId: 'noura' })).toBe('noura');
+  });
+
+  it('is what subscriberOf reads from the request: the organization it acts in', async () => {
+    const pays = service(
+      (_user, request) => (request as { organization?: { id: string } }).organization?.id ?? null,
+    );
+    expect(await pays.subscriberOf({ userId: 'noura' }, { organization: { id: 'org-1' } })).toBe(
+      'org-1',
+    );
+    await expect(pays.subscriberOf({ userId: 'noura' }, {})).rejects.toMatchObject({
+      status: 401,
+    });
+  });
+});

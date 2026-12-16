@@ -584,6 +584,76 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.19.5)(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.3(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
 
+  packages/nest-organizations:
+    dependencies:
+      '@rawasi/nest-auth':
+        specifier: workspace:^
+        version: link:../nest-auth
+      '@rawasi/nest-common':
+        specifier: workspace:^
+        version: link:../nest-common
+      '@rawasi/shared':
+        specifier: workspace:^
+        version: link:../shared
+    devDependencies:
+      '@nestjs/common':
+        specifier: ^12.6.3
+        version: 12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/core':
+        specifier: ^12.6.3
+        version: 12.6.3(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/platform-express':
+        specifier: ^12.6.3
+        version: 12.6.3(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3)(rxjs@7.8.2)
+      '@nestjs/swagger':
+        specifier: ^12.1.3
+        version: 12.1.3(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3)(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(typescript@6.0.3)
+      '@nestjs/testing':
+        specifier: ^12.6.3
+        version: 12.6.3(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3)(@nestjs/platform-express@12.6.3)
+      '@rawasi/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      '@swc/core':
+        specifier: ^1.16.30
+        version: 1.16.30
+      '@types/express':
+        specifier: ^5.0.6
+        version: 5.0.6
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.19.5
+      '@types/supertest':
+        specifier: ^7.2.1
+        version: 7.2.1
+      class-transformer:
+        specifier: ^0.5.1
+        version: 0.5.1
+      class-validator:
+        specifier: ^0.15.1
+        version: 0.15.1
+      reflect-metadata:
+        specifier: ^0.2.2
+        version: 0.2.2
+      rxjs:
+        specifier: ^7.8.2
+        version: 7.8.2
+      supertest:
+        specifier: ^7.3.2
+        version: 7.3.2
+      tsup:
+        specifier: ^9.0.0
+        version: 9.0.0(@swc/core@1.16.30)(jiti@2.7.0)(postcss@8.5.35)(tsx@4.23.16)(typescript@6.0.3)(yaml@2.9.1)
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      unplugin-swc:
+        specifier: ^2.0.0
+        version: 2.0.0(@swc/core@1.16.30)(esbuild@0.28.2)(rolldown@1.5.0)(rollup@4.71.0)(vite@8.4.3(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@24.19.5)(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.3(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+
   packages/nest-subscriptions:
     dependencies:
       '@rawasi/nest-auth':
@@ -1426,7 +1496,7 @@ importers:
     dependencies:
       '@hookform/resolvers':
         specifier: ^7.0.18
-        version: 7.0.19(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(class-transformer@0.5.1)(class-validator@0.15.1)(react-hook-form@7.93.0(@types/react@19.3.4)(react@19.3.1))(valibot@1.6.0(typescript@6.0.3))(zod@4.6.7)
+        version: 7.0.19(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(class-transformer@0.5.1)(class-validator@0.15.1)(react-hook-form@7.93.0(@types/react@19.3.4)(react@19.3.1))(zod@4.6.7)
       '@rawasi/cms':
         specifier: workspace:^
         version: link:../../../../packages/cms
@@ -1664,6 +1734,9 @@ importers:
       '@rawasi/nest-auth':
         specifier: workspace:^
         version: link:../../packages/nest-auth
+      '@rawasi/nest-organizations':
+        specifier: workspace:^
+        version: link:../../packages/nest-organizations
       '@rawasi/nest-subscriptions':
         specifier: workspace:^
         version: link:../../packages/nest-subscriptions
@@ -1731,6 +1804,9 @@ importers:
       '@rawasi/nest-auth':
         specifier: workspace:^
         version: link:../../packages/nest-auth
+      '@rawasi/nest-organizations':
+        specifier: workspace:^
+        version: link:../../packages/nest-organizations
       '@rawasi/nest-subscriptions':
         specifier: workspace:^
         version: link:../../packages/nest-subscriptions
@@ -12580,7 +12656,7 @@ snapshots:
     dependencies:
       hono: 4.13.26
 
-  '@hookform/resolvers@7.0.19(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(class-transformer@0.5.1)(class-validator@0.15.1)(react-hook-form@7.93.0(@types/react@19.3.4)(react@19.3.1))(valibot@1.6.0(typescript@6.0.3))(zod@4.6.7)':
+  '@hookform/resolvers@7.0.19(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(class-transformer@0.5.1)(class-validator@0.15.1)(react-hook-form@7.93.0(@types/react@19.3.4)(react@19.3.1))(zod@4.6.7)':
     dependencies:
       '@standard-schema/utils': 0.3.0
       react-hook-form: 7.93.0(@types/react@19.3.4)(react@19.3.1)
@@ -12590,7 +12666,6 @@ snapshots:
       ajv-formats: 3.0.1(ajv@8.20.0)
       class-transformer: 0.5.1
       class-validator: 0.15.1
-      valibot: 1.6.0(typescript@6.0.3)
       zod: 4.6.7
 
   '@humanfs/core@0.19.2':

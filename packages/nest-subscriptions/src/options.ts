@@ -117,9 +117,10 @@ export interface SubscriptionsModuleOptions {
   provider: () => PaymentProvider | Promise<PaymentProvider>;
   /**
    * Who pays for the request's user. Default: the user (`user.userId ?? user.id`). Subscriptions
-   * per organization: return the user's organization id.
+   * per organization: the organization the request acts in, `(_user, request) =>
+   * organizationOf(request).id` with @rawasi/nest-organizations.
    */
-  subscriberOf?: (user: unknown) => string | null | Promise<string | null>;
+  subscriberOf?: (user: unknown, request: unknown) => string | null | Promise<string | null>;
   /** What the gateway asks to know of the payer (Tap: the name, and the email or mobile). */
   payerOf?: (
     subscriberId: string,

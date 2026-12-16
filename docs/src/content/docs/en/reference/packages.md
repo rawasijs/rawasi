@@ -35,6 +35,10 @@ pnpm add @rawasi/shared
   subscriptions as a ready module: plans, my subscription and its invoices, the gateway's page with
   the card kept, daily renewals charged to the kept card, failed charges tried again then canceled,
   the gateway's webhook, and `@RequiresFeature` for what each plan opens.
+- [`@rawasi/nest-organizations`](https://github.com/rawasijs/rawasi/tree/main/packages/nest-organizations):
+  organizations: every request acts in one (`x-organization-id`), its members' roles give its
+  permissions, the app's own staff keep theirs across all of them, and the owner rules in one place:
+  always one owner, only owners touch owners, nobody changes their own role, the plan's member limit.
 
 ## Content
 

@@ -17,6 +17,7 @@ each repository is tested here against PostgreSQL (`src/__tests__/stores.int.tes
 | `accounting`              | —                               | `LedgerAccount`, `JournalEntry`, `JournalLine`                        | `PrismaLedger`                                           |
 | `zatca`                   | `ZatcaUnitStore`                | `ZatcaUnitRow`                                                        | `PrismaZatcaUnitStore`                                   |
 | `nest-subscriptions`      | `SubscriptionStore`             | `SubscriptionRow`, `SubscriptionInvoiceRow`, `SubscriptionPaymentRow` | `PrismaSubscriptionStore` (versioned, each payment once) |
+| `nest-organizations`      | `OrganizationResolver`          | `OrganizationRow`, `OrganizationRoleRow`, `MembershipRow`             | `PrismaOrganizationResolver` (and `create`)              |
 
 ## Use it
 

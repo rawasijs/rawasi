@@ -31,6 +31,12 @@ export interface PermissionResource {
   actions: readonly string[];
   /** Keys only a person may hold, never an API key or an assistant. */
   peopleOnly?: readonly string[];
+  /**
+   * Keys held across the whole app by the people who run it (its platform roles), never by a role
+   * inside one organization: the public site's content, everyone's subscriptions. The rest are
+   * organization keys, held by each organization's own roles (@rawasi/nest-organizations).
+   */
+  platform?: readonly string[];
 }
 
 /** Every key in a catalog, checked for format and duplicates (call it in a test). */
@@ -44,6 +50,23 @@ export function catalogKeys(catalog: readonly PermissionResource[]): string[] {
 /** The keys a catalog marks as people-only. */
 export function peopleOnlyKeys(catalog: readonly PermissionResource[]): string[] {
   return catalog.flatMap((r) => (r.peopleOnly ?? []).map((a) => permissionKey(r.resource, a)));
+}
+
+/** The keys a catalog marks as the platform's (an action missing from `actions` is an error). */
+export function platformKeys(catalog: readonly PermissionResource[]): string[] {
+  return catalog.flatMap((r) =>
+    (r.platform ?? []).map((a) => {
+      if (!r.actions.includes(a))
+        throw new Error(`${r.resource}: platform action "${a}" is not one of its actions`);
+      return permissionKey(r.resource, a);
+    }),
+  );
+}
+
+/** Every key a role inside an organization may hold: all but the platform's. */
+export function organizationKeys(catalog: readonly PermissionResource[]): string[] {
+  const platform = new Set(platformKeys(catalog));
+  return catalogKeys(catalog).filter((k) => !platform.has(k));
 }
 
 /** Plain functions (no `this`): `const { can } = useCan()` is safe, and lint knows it. */

@@ -56,6 +56,31 @@ countWorkingDays('2026-12-20', '2026-12-24', { holidays }); // 5: a leave, both 
 isWorkingDay('2026-03-20', { holidays }); // false: Eid al-Fitr
 ```
 
+A permission catalog, one entry per resource, feeds the guards and the role editor. With
+organizations (`@rawasi/nest-organizations`), `platform` marks the keys only the app's own staff
+hold:
+
+```ts
+const CATALOG: PermissionResource[] = [
+  {
+    resource: 'invoices',
+    label: { ar: 'الفواتير', en: 'Invoices' },
+    actions: CRUD_ACTIONS,
+    peopleOnly: ['delete'],
+  },
+  {
+    resource: 'subscriptions',
+    label: { ar: 'الاشتراك' },
+    actions: ['view', 'manage'],
+    platform: ['manage'],
+  },
+];
+catalogKeys(CATALOG); // every key, checked for format and duplicates
+peopleOnlyKeys(CATALOG); // ['invoices:delete']: never an API key
+platformKeys(CATALOG); // ['subscriptions:manage']
+organizationKeys(CATALOG); // the rest: what a role inside an organization may hold
+```
+
 Also: `formatCivilDate`, `businessInstant`, `toHijri`/`formatHijri`, `normalizeArabic` (search),
 `allocate` (split money without losing a halala), `formatSequence` (`INV-2026-000123`),
 `distanceKm`, `paginated`, `BASE_ERROR_CODES`, `COMMON_MESSAGES` (ar/en UI words and error texts),

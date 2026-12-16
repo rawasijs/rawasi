@@ -39,7 +39,7 @@ export class SubscriptionGuard implements CanActivate {
     );
     if (!needs) return true;
     const request = context.switchToHttp().getRequest<{ user?: unknown }>();
-    const subscriberId = await this.subscriptions.subscriberOf(request.user);
+    const subscriberId = await this.subscriptions.subscriberOf(request.user, request);
     const { allowed, plan } = await this.subscriptions.access(subscriberId);
     if (!allowed || !plan) {
       throw AppError.of(

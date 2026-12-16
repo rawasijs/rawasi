@@ -94,6 +94,9 @@ Install only what a project needs. Every package is released with the same versi
 - [`@rawasi/nest-subscriptions`](packages/nest-subscriptions): subscriptions as a ready module:
   plans, my subscription, payment pages with the card kept, daily renewals and retries, webhooks,
   `@RequiresFeature`.
+- [`@rawasi/nest-organizations`](packages/nest-organizations): organizations: each request acts in
+  one, members' roles give its permissions, the app's staff keep theirs across all of them, and
+  the owner rules.
 
 **Content**
 

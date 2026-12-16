@@ -4,8 +4,10 @@ import {
   createCan,
   crudPermissions,
   isPermissionKey,
+  organizationKeys,
   peopleOnlyKeys,
   permissionKey,
+  platformKeys,
   type PermissionResource,
 } from '../permissions';
 import { COMMON_MESSAGES, errorMessage } from '../messages';
@@ -55,6 +57,31 @@ describe('catalog', () => {
   });
   it('lists people-only keys', () => {
     expect(peopleOnlyKeys(catalog)).toEqual(['approvals:approve']);
+  });
+  it('splits the platform keys from the organization keys', () => {
+    const withPlatform: PermissionResource[] = [
+      ...catalog,
+      {
+        resource: 'billing',
+        label: { ar: 'الاشتراك', en: 'Billing' },
+        actions: ['view', 'manage'],
+        platform: ['manage'],
+      },
+    ];
+    expect(platformKeys(withPlatform)).toEqual(['billing:manage']);
+    expect(organizationKeys(withPlatform)).toEqual([
+      'tasks:view',
+      'tasks:update',
+      'approvals:view',
+      'approvals:approve',
+      'billing:view',
+    ]);
+    expect(platformKeys(catalog)).toEqual([]);
+  });
+  it('refuses a platform action the resource does not have', () => {
+    expect(() => platformKeys([{ ...catalog[0]!, platform: ['manage'] }])).toThrow(
+      /tasks: platform action "manage"/,
+    );
   });
 });
 

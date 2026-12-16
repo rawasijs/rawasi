@@ -20,6 +20,9 @@ import { CreateZatcaUnits1765700000019 } from './1765700000019-zatca-units';
 import { CreateSubscriptions1765700000020 } from './1765700000020-subscriptions';
 import { CreateSubscriptionInvoices1765700000021 } from './1765700000021-subscription-invoices';
 import { CreateSubscriptionPayments1765700000022 } from './1765700000022-subscription-payments';
+import { CreateOrganizations1765700000023 } from './1765700000023-organizations';
+import { CreateOrganizationRoles1765700000024 } from './1765700000024-organization-roles';
+import { CreateMemberships1765700000025 } from './1765700000025-memberships';
 
 /** In order: parents before children. */
 export const TEMPLATE_MIGRATIONS = [
@@ -45,4 +48,7 @@ export const TEMPLATE_MIGRATIONS = [
   CreateSubscriptions1765700000020,
   CreateSubscriptionInvoices1765700000021,
   CreateSubscriptionPayments1765700000022,
+  CreateOrganizations1765700000023,
+  CreateOrganizationRoles1765700000024,
+  CreateMemberships1765700000025,
 ];

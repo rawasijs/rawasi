@@ -12,16 +12,18 @@ pnpm add @rawasi/shared
 
 ## الأساسيات
 
-- [`@rawasi/shared`](https://github.com/rawasijs/rawasi/tree/main/packages/shared): المبالغ، والتواريخ
-  بتوقيت الرياض، والهجري، والنص العربي، والجوال السعودي، وباركود زاتكا، والصلاحيات، وعقد الأخطاء
-  والقوائم. تعمل في كل مكان.
+- [`@rawasi/shared`](https://github.com/rawasijs/rawasi/tree/main/packages/shared): المبالغ وتفقيطها،
+  والتواريخ بتوقيت الرياض، والهجري، وأيام العمل والإجازات الرسمية، والنص العربي، والجوال السعودي،
+  والتحقق من الهوية والإقامة والآيبان، وباركود زاتكا، والصلاحيات، وعقد الأخطاء والقوائم. تعمل في كل
+  مكان.
 - [`@rawasi/server`](https://github.com/rawasijs/rawasi/tree/main/packages/server): روابط خارجية آمنة،
   وأسرار مشفّرة، وتوكنات، ورموز TOTP، وفحص أنواع الملفات.
 
 ## NestJS
 
 - [`@rawasi/nest-common`](https://github.com/rawasijs/rawasi/tree/main/packages/nest-common): تهيئة
-  التطبيق، ومرشّح الأخطاء بالعربي والإنجليزي، والتحقق، والتقسيم إلى صفحات، وOpenAPI، والصحة.
+  التطبيق، ومرشّح الأخطاء بالعربي والإنجليزي، والتحقق (ومنه الجوال والهوية والآيبان)، والتقسيم إلى
+  صفحات، وOpenAPI، والصحة.
 - [`@rawasi/nest-auth`](https://github.com/rawasijs/rawasi/tree/main/packages/nest-auth): حرّاس
   الصلاحيات، وJWT أو مفاتيح API، وتدوير توكن التجديد، والرموز المؤقتة.
 - [`@rawasi/nest-jobs`](https://github.com/rawasijs/rawasi/tree/main/packages/nest-jobs): المهام

@@ -1,6 +1,6 @@
 # @rawasi/shared
 
-Money, formatting, dates, Hijri, Arabic text, Saudi mobiles, ZATCA QR, national address, dashboard periods, contact matching, permissions, messages, contracts.
+Money, amounts in words, formatting, dates, Hijri, working days and official holidays, Arabic text, Saudi mobiles, IDs and IBANs, ZATCA QR, national address, dashboard periods, contact matching, permissions, messages, contracts.
 
 ```bash
 pnpm add @rawasi/shared
@@ -24,6 +24,36 @@ formatDate('2026-12-14T21:30:00Z', 'en'); // "15 December 2026" (read in Asia/Ri
 normalizeSaudiMobile('٠٥٥ ١٢٣ ٤٥٦٧'); // "+966551234567"
 createCan(user.permissions).can('tasks:update');
 zatcaQr({ sellerName, vatNumber, timestamp, totalWithVat: 115000, vatTotal: 15000 }); // base64 for the QR
+```
+
+Amounts in words, for invoices, receipts and contracts (the Arabic keeps the number–noun rules):
+
+```ts
+amountInWords(125025); // "ألف ومائتان وخمسون ريالًا سعوديًا، وخمس وعشرون هللةً"
+amountInWords(10100); // "مائة وريال سعودي"
+amountInWords(200000); // "ألفا ريال سعودي"
+amountInWords(125025, 'en'); // "one thousand two hundred fifty Saudi riyals and twenty-five halalas"
+`فقط ${amountInWords(total)} لا غير`;
+```
+
+Saudi IDs and IBANs, as people type them (spaces, dashes, Arabic-Indic digits):
+
+```ts
+normalizeSaudiId('١٠١٢٣٤٥٦٧٢'); // "1012345672" (null when the check digit does not hold)
+isSaudiId(iqama, 'resident'); // national ID (1…) or Iqama (2…), check digit checked
+saudiIdKind('2456789011'); // "resident"
+normalizeSaudiIban('sa03 8000 0000 6080 1016 7519'); // "SA0380000000608010167519" (mod 97 checked)
+formatSaudiIban('SA0380000000608010167519'); // "SA03 8000 0000 6080 1016 7519"
+```
+
+Working days (Friday and Saturday off) and the official holidays of the Labor Law's regulations
+(Founding Day, both Eids by Umm al-Qura, National Day):
+
+```ts
+const holidays = saudiHolidays(2026).map((h) => h.date); // add the days the ministry announces
+addWorkingDays('2026-12-17', 3, { holidays }); // "2026-12-22": Thursday + 3 working days
+countWorkingDays('2026-12-20', '2026-12-24', { holidays }); // 5: a leave, both ends counted
+isWorkingDay('2026-03-20', { holidays }); // false: Eid al-Fitr
 ```
 
 Also: `formatCivilDate`, `businessInstant`, `toHijri`/`formatHijri`, `normalizeArabic` (search),

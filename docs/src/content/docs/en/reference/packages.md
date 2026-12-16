@@ -12,16 +12,18 @@ pnpm add @rawasi/shared
 
 ## Basics
 
-- [`@rawasi/shared`](https://github.com/rawasijs/rawasi/tree/main/packages/shared): money, dates in
-  Riyadh, Hijri, Arabic text, Saudi mobiles, ZATCA QR codes, permissions, and the error and list
-  contracts. Runs everywhere.
+- [`@rawasi/shared`](https://github.com/rawasijs/rawasi/tree/main/packages/shared): money and amounts
+  in words, dates in Riyadh, Hijri, working days and official holidays, Arabic text, Saudi mobiles,
+  national ID, Iqama and IBAN checks, ZATCA QR codes, permissions, and the error and list contracts.
+  Runs everywhere.
 - [`@rawasi/server`](https://github.com/rawasijs/rawasi/tree/main/packages/server): safe outgoing
   URLs, encrypted secrets, tokens, TOTP codes and file type checks.
 
 ## NestJS
 
 - [`@rawasi/nest-common`](https://github.com/rawasijs/rawasi/tree/main/packages/nest-common): app
-  setup, the error filter in Arabic and English, validation, paging, OpenAPI and health.
+  setup, the error filter in Arabic and English, validation (Saudi mobiles, IDs and IBANs among it),
+  paging, OpenAPI and health.
 - [`@rawasi/nest-auth`](https://github.com/rawasijs/rawasi/tree/main/packages/nest-auth): permission
   guards, JWT or API keys, refresh token rotation and one-time codes.
 - [`@rawasi/nest-jobs`](https://github.com/rawasijs/rawasi/tree/main/packages/nest-jobs): background

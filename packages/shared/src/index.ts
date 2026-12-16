@@ -16,3 +16,7 @@ export * from './geo';
 export * from './address';
 export * from './periods';
 export * from './contact';
+export * from './words';
+export * from './national-id';
+export * from './iban';
+export * from './working-days';

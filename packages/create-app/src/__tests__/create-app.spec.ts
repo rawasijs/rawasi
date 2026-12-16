@@ -14,6 +14,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   createApp,
   CreateAppError,
+  defaultDatabaseUrl,
+  isDatabaseUrl,
   mobileIds,
   nextSteps,
   parseApps,
@@ -392,6 +394,14 @@ describe('prepareEnv', () => {
     expect(env).toContain(`ADMIN_PASSWORD=${made.adminPassword}\n`);
   });
 
+  it('writes the other values given, such as the database’s address', () => {
+    const d = project('DATABASE_URL=postgresql://app:app@127.0.0.1:5432/app\nEMAIL_DRIVER=smtp\n');
+    prepareEnv(d, { values: { DATABASE_URL: 'postgresql://me@db/acme', EMAIL_DRIVER: 'log' } });
+    const env = readFileSync(join(d, 'apps/api/.env'), 'utf8');
+    expect(env).toContain('DATABASE_URL=postgresql://me@db/acme\n');
+    expect(env).toContain('EMAIL_DRIVER=log\n');
+  });
+
   it('takes the administrator’s email given, and makes new secrets each time', () => {
     const a = project('JWT_SECRET=\nADMIN_EMAIL=admin@example.com\n');
     const b = project('JWT_SECRET=\nADMIN_EMAIL=admin@example.com\n');
@@ -425,21 +435,73 @@ describe('prepareEnv', () => {
 });
 
 describe('nextSteps', () => {
-  it('lists the commands for the apps the project has, skipping what is done', () => {
+  it('starts with db:setup and dev, for the apps the project has, skipping what is done', () => {
     expect(nextSteps({ dir: 'acme', apps: ['api', 'web', 'mobile', 'site'] })).toEqual([
       'cd acme',
       'pnpm install',
-      expect.stringMatching(/^docker compose up -d/),
-      expect.stringMatching(/^cp apps\/api\/\.env\.example/),
-      'pnpm db:migrate && pnpm db:seed',
-      expect.stringMatching(/^pnpm dev:api /),
-      expect.stringMatching(/^pnpm dev:web /),
-      expect.stringMatching(/^pnpm dev:mobile /),
-      expect.stringMatching(/^pnpm dev:site +# http:\/\/localhost:5174/),
+      expect.stringMatching(/^pnpm db:setup +# Docker: PostgreSQL, Mailpit/),
+      expect.stringMatching(/^pnpm dev +# API :3000\/docs, web :5173, site :5174$/),
+      expect.stringMatching(/^pnpm dev:mobile +# Expo/),
     ]);
-    const done = nextSteps({ dir: '.', apps: ['api'], installed: true, envReady: true });
-    expect(done).toHaveLength(3);
-    expect(done.join('\n')).not.toMatch(/cd |pnpm install|\.env|dev:web|dev:mobile|dev:site/);
+    expect(nextSteps({ dir: 'a', apps: ['api'], database: 'local' })[2]).toMatch(
+      /^pnpm db:setup +# tables, first admin$/,
+    );
+    const done = nextSteps({ dir: '.', apps: ['api'], installed: true, ready: true });
+    expect(done).toEqual(['pnpm dev  # API :3000/docs']);
     expect(nextSteps({ dir: 'a', apps: ['api'], vendored: true })[1]).toMatch(/vendor\//);
+  });
+});
+
+describe('where the database runs', () => {
+  const dirs: string[] = [];
+  afterEach(() => {
+    for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  });
+  const make = (o: Partial<Parameters<typeof createApp>[0]>) => {
+    const d = mkdtempSync(join(tmpdir(), 'create-db-'));
+    dirs.push(d);
+    const target = createApp({
+      targetDir: join(d, 'acme'),
+      templateDir: STARTER,
+      version: '1.0.0',
+      ...o,
+    });
+    return readPkg(join(target, 'package.json')).scripts!;
+  };
+
+  it('with Docker, db:setup and dev start the containers first', () => {
+    const scripts = make({});
+    expect(scripts['db:setup']).toBe('node scripts/setup.mjs --docker');
+    expect(scripts.dev).toBe(
+      'docker compose up -d --wait && pnpm --parallel --filter ./apps/api --filter ./apps/web --filter ./apps/site dev',
+    );
+  });
+
+  it('with its own PostgreSQL, nothing of Docker; dev runs only the apps kept', () => {
+    const scripts = make({ database: 'local', apps: ['api', 'mobile'] });
+    expect(scripts['db:setup']).toBe('node scripts/setup.mjs');
+    expect(scripts.dev).toBe('pnpm --parallel --filter ./apps/api dev');
+  });
+
+  it('ships the setup script the scripts name', () => {
+    const d = mkdtempSync(join(tmpdir(), 'create-db-'));
+    dirs.push(d);
+    const target = createApp({ targetDir: join(d, 'x'), templateDir: STARTER, version: '1.0.0' });
+    expect(readFileSync(join(target, 'scripts/setup.mjs'), 'utf8')).toContain("'db:deploy'");
+  });
+});
+
+describe('database addresses', () => {
+  it('takes postgresql:// addresses with a host and a database', () => {
+    expect(isDatabaseUrl('postgresql://app:app@127.0.0.1:5432/app')).toBe(true);
+    expect(isDatabaseUrl(' postgres://u@db.example.com/x ')).toBe(true);
+    expect(isDatabaseUrl('postgresql://localhost:5432/')).toBe(false);
+    expect(isDatabaseUrl('mysql://u@h/x')).toBe(false);
+    expect(isDatabaseUrl('localhost:5432')).toBe(false);
+  });
+
+  it('names a local database after the project', () => {
+    expect(defaultDatabaseUrl('acme')).toBe('postgresql://postgres:postgres@localhost:5432/acme');
+    expect(defaultDatabaseUrl('@acme/rent-app.2')).toMatch(/\/rent_app_2$/);
   });
 });

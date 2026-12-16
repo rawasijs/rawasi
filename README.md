@@ -30,15 +30,15 @@ write on their own.
 npm create rawasi@latest
 ```
 
-It asks where the project goes, its name, which apps (API + web + phone, or fewer), and offers to
-write `apps/api/.env` with fresh secrets, install the packages and start a git repository. Then:
+It asks where the project goes, its name, which apps (API + web + phone + site, or fewer), and
+where the database runs (in Docker, or your own PostgreSQL); then it writes `apps/api/.env` with
+fresh secrets, and offers to install the packages, set up the database and start a git
+repository. Then:
 
 ```bash
 cd acme
-docker compose up -d                     # PostgreSQL, and Mailpit for emails
-pnpm db:migrate && pnpm db:seed && pnpm dev:api
-pnpm dev:web                             # the admin: http://localhost:5173
-pnpm dev:site                            # the public site: http://localhost:5174
+pnpm db:setup        # once (if you skipped it): the database, its tables, the first administrator
+pnpm dev             # the API, the admin (:5173) and the public site (:5174), together
 ```
 
 Then a feature, from its table to its screens:

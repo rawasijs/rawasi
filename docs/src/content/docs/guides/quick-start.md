@@ -24,43 +24,41 @@ npm create rawasi@latest
   الجوال، أو الواجهة + الويب + الموقع، أو الواجهة + الويب، أو الواجهة + الجوال، أو الواجهة البرمجية
   وحدها. الواجهة البرمجية موجودة دائماً، وبدون ويب ولا جوال ولا موقع لا تأتي الحزم التي تستخدمها
   هذه وحدها. و`make:page` بعدها يكتب الشاشات في التطبيقات الموجودة فقط.
-- **ملف `apps/api/.env` بأسرار جديدة:** `JWT_SECRET` و`ENCRYPTION_KEYS` وكلمة مرور أول مدير، تُطبع
-  مرة واحدة في النهاية.
-- **تثبيت الحزم الآن** (`pnpm install`)، و**بدء مستودع git** بأول commit.
+- **أين تعمل قاعدة البيانات:** **في Docker** (PostgreSQL، ومعه Mailpit لتقرأ رسائل البريد التي
+  ترسلها الواجهة البرمجية، بدون تثبيت أي شيء آخر)، أو **PostgreSQL الخاص بك** (على جهازك أو على
+  خادم: يسألك عن عنوانه، مثل `postgresql://user:password@host:5432/acme`).
+- **تثبيت الحزم الآن** (`pnpm install`)، ثم **تجهيز قاعدة البيانات الآن**: مع Docker يشغّل
+  الحاويات، ثم ينشئ الجداول وأول مدير.
+- **بدء مستودع git** بأول commit.
+
+ويكتب `apps/api/.env` بأسرار جديدة (`JWT_SECRET` و`ENCRYPTION_KEYS`) وكلمة مرور أول مدير، وتُطبع
+مرة واحدة في النهاية.
 
 لكل سؤال خيار، فلا يسأل شيئاً في سكربت أو في الـ CI:
 
 ```bash
 npm create rawasi@latest acme -- --apps api,web --title "أكمي" --yes
+npm create rawasi@latest acme -- --database-url postgresql://postgres:postgres@localhost:5432/acme --yes
 ```
 
-`--yes` يشغّل `--env` و`--install` و`--git` (و`--no-install` وأمثاله يطفئ واحداً منها). و`--name`
-يحدد اسم الحزمة الرئيسية بدل اسم المجلد. معرّف تطبيق الجوال في المتاجر (`sa.acme.app`) يُشتق من
-الاسم: غيّره في `apps/mobile/app.json` قبل أول نسخة ترفعها للمتجر، لأنه لا يتغير بعدها.
+`--yes` يشغّل `--install` و`--setup` و`--git` (و`--no-setup` وأمثاله يطفئ واحداً منها). و`--db docker`
+هو الافتراضي، و`--database-url` يعني PostgreSQL الخاص بك. و`--name` يحدد اسم الحزمة الرئيسية بدل اسم
+المجلد. معرّف تطبيق الجوال في المتاجر (`sa.acme.app`) يُشتق من الاسم: غيّره في
+`apps/mobile/app.json` قبل أول نسخة ترفعها للمتجر، لأنه لا يتغير بعدها.
 
 ## شغّله
 
 ```bash
 cd acme
-docker compose up -d                       # PostgreSQL، وMailpit لرسائل البريد
+pnpm db:setup        # مرة واحدة: قاعدة البيانات وجداولها وأول مدير
+pnpm dev             # الواجهة البرمجية (:3000/docs) والويب (:5173) والموقع (:5174) معاً
+pnpm dev:mobile      # تطبيق الجوال (Expo)، في نافذة طرفية ثانية
 ```
 
-إذا لم تتركه يكتب `apps/api/.env`، انسخ `apps/api/.env.example` إليه واكتب فيه:
-
-- `JWT_SECRET`: سلسلة عشوائية من 32 حرفاً أو أكثر، مثلاً ناتج `openssl rand -base64 48`.
-- `ENCRYPTION_KEYS`: مفتاح تشفير الأسرار المحفوظة في القاعدة (مثل أسرار التحقق بخطوتين)، مثلاً ناتج
-  `echo "k1:$(openssl rand -base64 32)"`.
-- `ADMIN_PASSWORD`: كلمة مرور أول مدير، وبريده في `ADMIN_EMAIL`.
-
-ثم:
-
-```bash
-pnpm db:migrate && pnpm db:seed            # الجداول والأدوار وأول مدير وأول موقع
-pnpm dev:api                               # http://localhost:3000/docs
-pnpm dev:web                               # http://localhost:5173 (مع تطبيق الويب)
-pnpm dev:mobile                            # Expo (مع تطبيق الجوال)
-pnpm dev:site                              # http://localhost:5174 (مع الموقع العام)
-```
+تشغيل `pnpm db:setup` مرة ثانية آمن: يتخطى ما تم. مع Docker يشغّل PostgreSQL وMailpit أولاً (البريد
+على http://localhost:8025)، و`pnpm dev` يشغّلهما إن كانا متوقفين. ومع PostgreSQL الخاص بك يستخدم
+`DATABASE_URL` في `apps/api/.env`، وينشئ القاعدة إن لم تكن موجودة. والبريد عندها ينتظر خادم SMTP أو
+Resend (`EMAIL_DRIVER` و`SMTP_*` أو `RESEND_API_KEY` في نفس الملف).
 
 ادخل إلى تطبيق الويب ببريد المدير وكلمة مروره: تجد الأشخاص والأدوار والصلاحيات تعمل، ومعها أساسيات
 الحساب:

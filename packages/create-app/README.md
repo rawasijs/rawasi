@@ -10,35 +10,38 @@ npm create rawasi@latest
 ```
 
 In a terminal it asks: where the project goes, the name people see, **which apps** (all four, API +
-web + phone, API + web + site, API + web, API + phone, or the API alone), whether to write
-`apps/api/.env` with fresh secrets and the first administrator's password, to install the
-packages, and to start a git repository. Then:
+web + phone, API + web + site, API + web, API + phone, or the API alone), **where the database
+runs** (in Docker with Mailpit, or your own PostgreSQL at the address you give), whether to
+install the packages, to set up the database now and to start a git repository. It writes
+`apps/api/.env` with fresh secrets and the first administrator's password. Then:
 
 ```bash
 cd acme
-docker compose up -d                     # PostgreSQL, and Mailpit for emails
-pnpm db:migrate && pnpm db:seed
-pnpm dev:api                             # http://localhost:3000/docs
-pnpm dev:web                             # http://localhost:5173
-pnpm dev:site                            # http://localhost:5174, the public site
-pnpm dev:mobile                          # Expo
+pnpm db:setup                            # once: the database, its tables, the first administrator
+pnpm dev                                 # the API (:3000/docs), web (:5173) and site (:5174)
+pnpm dev:mobile                          # Expo, in a second terminal
 ```
 
 Every question has an option, for scripts and CI (`--yes` asks nothing):
 
 ```bash
 npm create rawasi@latest acme -- --apps api,web --title "أكمي" --yes
+npm create rawasi@latest acme -- --database-url postgresql://postgres:postgres@localhost:5432/acme --yes
 ```
 
-| Option                | What                                                                    |
-| --------------------- | ----------------------------------------------------------------------- |
-| `--apps`              | `all` (default), or some of `api,web,mobile,site`; the API always comes |
-| `--name`              | the root package's name (default: the folder's)                         |
-| `--title`             | the name the apps show                                                  |
-| `--env`               | write `apps/api/.env` with fresh secrets                                |
-| `--install`, `--git`  | run `pnpm install`; start a git repository with a first commit          |
-| `-y`, `--yes`         | ask nothing; `--env`, `--install` and `--git` on unless `--no-…`        |
-| `--vendor <checkout>` | the @rawasi packages packed into `vendor/` (below)                      |
+| Option                 | What                                                                    |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `--apps`               | `all` (default), or some of `api,web,mobile,site`; the API always comes |
+| `--db`                 | `docker` (default: PostgreSQL and Mailpit in containers) or `local`     |
+| `--database-url <url>` | your own PostgreSQL's address (means `--db local`)                      |
+| `--name`               | the root package's name (default: the folder's)                         |
+| `--title`              | the name the apps show                                                  |
+| `--install`            | run `pnpm install`                                                      |
+| `--setup`              | then `pnpm db:setup`: the database, its tables, the first administrator |
+| `--git`                | start a git repository with a first commit                              |
+| `--no-env`             | leave `apps/api/.env` unwritten                                         |
+| `-y`, `--yes`          | ask nothing; `--install`, `--setup` and `--git` on unless `--no-…`      |
+| `--vendor <checkout>`  | the @rawasi packages packed into `vendor/` (below)                      |
 
 `--name` sets the root package's name (default: the folder's); its scope names the project's own
 packages (`acme` → `@acme/api`, `@acme/web`, `@acme/mobile`, `@acme/shared`). `--title` is the

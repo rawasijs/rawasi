@@ -9,6 +9,12 @@ services:
       POSTGRES_DB: app
     ports: ['5432:5432']
     volumes: [pgdata:/var/lib/postgresql/data]
+    # `docker compose up --wait` (pnpm db:setup, pnpm dev) returns once it takes connections.
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U app -d app']
+      interval: 2s
+      timeout: 3s
+      retries: 30
   mailpit:
     image: axllent/mailpit
     ports: ['1025:1025', '8025:8025']

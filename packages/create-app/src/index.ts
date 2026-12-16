@@ -19,6 +19,12 @@ import { fileURLToPath } from 'node:url';
 export type AppName = 'api' | 'web' | 'mobile' | 'site';
 export const APP_NAMES: readonly AppName[] = ['api', 'web', 'mobile', 'site'];
 
+/**
+ * Where the project's PostgreSQL runs in development: `docker` (the starter's docker-compose.yml,
+ * with Mailpit for emails) or `local` (one the developer runs, at their `DATABASE_URL`).
+ */
+export type Database = 'docker' | 'local';
+
 export interface CreateAppOptions {
   /** Where the project goes; must not exist, or be empty. */
   targetDir: string;
@@ -39,6 +45,10 @@ export interface CreateAppOptions {
    * too.
    */
   apps?: readonly AppName[];
+  /**
+   * Where PostgreSQL runs (default `docker`): it decides what `pnpm db:setup` and `pnpm dev` start.
+   */
+  database?: Database;
 }
 
 /** npm's rules for a package name, scoped or not. */
@@ -185,6 +195,7 @@ export function createApp(options: CreateAppOptions): string {
 
   cpSync(template, target, { recursive: true, filter: (src) => !skipped(src) });
   trimApps(target, apps);
+  setScripts(target, apps, options.database ?? 'docker');
   for (const [from, to] of Object.entries(RENAMES)) {
     if (existsSync(join(target, from))) renameSync(join(target, from), join(target, to));
   }
@@ -358,7 +369,12 @@ export interface PreparedEnv {
  */
 export function prepareEnv(
   target: string,
-  options: { adminEmail?: string; random?: (bytes: number) => Buffer } = {},
+  options: {
+    adminEmail?: string;
+    /** Other settings to write (`DATABASE_URL`, `EMAIL_DRIVER`…). */
+    values?: Record<string, string>;
+    random?: (bytes: number) => Buffer;
+  } = {},
 ): PreparedEnv {
   const random = options.random ?? randomBytes;
   const example = join(target, 'apps/api/.env.example');
@@ -367,6 +383,7 @@ export function prepareEnv(
   if (existsSync(file)) throw new CreateAppError(`${relative(target, file)} already exists`);
   const adminPassword = random(18).toString('base64url');
   const set: Record<string, string> = {
+    ...options.values,
     JWT_SECRET: random(48).toString('base64url'),
     ENCRYPTION_KEYS: `k1:${random(32).toString('base64')}`,
     ADMIN_PASSWORD: adminPassword,
@@ -385,27 +402,75 @@ export function prepareEnv(
   return { file, adminEmail, adminPassword };
 }
 
-/** The commands that start the project, for the apps it has. */
+/** The apps `pnpm dev` starts together: all but the phone app (Expo wants its own terminal). */
+const DEV_TOGETHER: readonly AppName[] = ['api', 'web', 'site'];
+
+/**
+ * The root's `db:setup` and `dev`, for the apps kept and where PostgreSQL runs: with Docker, both
+ * start the containers first.
+ */
+function setScripts(target: string, apps: readonly AppName[], database: Database) {
+  const root = join(target, '_package.json');
+  if (!existsSync(root)) return;
+  const pkg = readJson<{ scripts?: Record<string, string> }>(root);
+  if (!pkg.scripts) return;
+  const docker = database === 'docker';
+  if (pkg.scripts['db:setup'])
+    pkg.scripts['db:setup'] = `node scripts/setup.mjs${docker ? ' --docker' : ''}`;
+  if (pkg.scripts.dev) {
+    const filters = DEV_TOGETHER.filter((a) => apps.includes(a))
+      .map((a) => `--filter ./apps/${a}`)
+      .join(' ');
+    pkg.scripts.dev = `${docker ? 'docker compose up -d --wait && ' : ''}pnpm --parallel ${filters} dev`;
+  }
+  writeJson(root, pkg);
+}
+
+/** Whether `text` is a PostgreSQL address Prisma takes: `postgresql://user:pass@host:5432/db`. */
+export function isDatabaseUrl(text: string): boolean {
+  try {
+    const url = new URL(text.trim());
+    return /^postgres(ql)?:$/.test(url.protocol) && url.hostname !== '' && url.pathname.length > 1;
+  } catch {
+    return false;
+  }
+}
+
+/** A database of the project's own name on a local PostgreSQL: `acme-app` → `acme_app`. */
+export function defaultDatabaseUrl(name: string): string {
+  const bare = name.includes('/') ? name.slice(name.indexOf('/') + 1) : name;
+  const db = bare.replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'app';
+  return `postgresql://postgres:postgres@localhost:5432/${db}`;
+}
+
+/** The commands that start the project, for the apps it has and where its database runs. */
 export function nextSteps(o: {
   dir: string;
   apps: readonly AppName[];
+  database?: Database;
   installed?: boolean;
-  envReady?: boolean;
+  /** `pnpm db:setup` already ran. */
+  ready?: boolean;
   vendored?: boolean;
 }): string[] {
   const has = (a: AppName) => o.apps.includes(a);
+  const docker = (o.database ?? 'docker') === 'docker';
   const steps: [command: string, note?: string][] = [];
   if (o.dir !== '.') steps.push([`cd ${o.dir}`]);
   if (o.vendored) steps.push(['# the @rawasi packages are in vendor/']);
   if (!o.installed) steps.push(['pnpm install']);
-  steps.push(['docker compose up -d', 'PostgreSQL, Mailpit']);
-  if (!o.envReady)
-    steps.push(['cp apps/api/.env.example apps/api/.env', 'then fill in the secrets']);
-  steps.push(['pnpm db:migrate && pnpm db:seed']);
-  steps.push(['pnpm dev:api', 'http://localhost:3000/docs']);
-  if (has('web')) steps.push(['pnpm dev:web', 'http://localhost:5173']);
-  if (has('mobile')) steps.push(['pnpm dev:mobile', 'Expo']);
-  if (has('site')) steps.push(['pnpm dev:site', 'http://localhost:5174, the public site']);
+  if (!o.ready)
+    steps.push([
+      'pnpm db:setup',
+      docker ? 'Docker: PostgreSQL, Mailpit, tables, first admin' : 'tables, first admin',
+    ]);
+  const urls = [
+    'API :3000/docs',
+    has('web') ? 'web :5173' : null,
+    has('site') ? 'site :5174' : null,
+  ].filter(Boolean);
+  steps.push(['pnpm dev', urls.join(', ')]);
+  if (has('mobile')) steps.push(['pnpm dev:mobile', 'Expo, in a second terminal']);
   const width = Math.max(...steps.filter(([, n]) => n).map(([c]) => c.length));
   return steps.map(([c, n]) => (n ? `${c.padEnd(width)}  # ${n}` : c));
 }

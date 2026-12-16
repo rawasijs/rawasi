@@ -17,10 +17,8 @@ sitemap and RSS) are in one package: `@rawasi/cms`.
 ## Start
 
 ```bash
-pnpm db:migrate && pnpm db:seed   # the tables, and a first site: home, about, privacy, a post, menus
-pnpm dev:api                      # http://localhost:3000
-pnpm dev:web                      # the admin: «الموقع» in the menu
-pnpm dev:site                     # the public site: http://localhost:5174
+pnpm db:setup   # the tables, and a first site: home, about, privacy, a post, menus
+pnpm dev        # the API, the admin (web: «الموقع» in the menu) and the site (http://localhost:5174)
 ```
 
 `db:seed` makes the first site once (while the site has no settings yet), then leaves it to you.

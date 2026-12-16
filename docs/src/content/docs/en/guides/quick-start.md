@@ -24,46 +24,43 @@ In a terminal it asks, one question at a time:
   site, API + web, API + phone, or the API alone. The API is always there; with no web app, phone
   app or site, the packages only they use do not come either. `make:page` then writes screens only
   into the apps the project has.
-- **`apps/api/.env` with fresh secrets:** `JWT_SECRET`, `ENCRYPTION_KEYS` and the first
-  administrator's password, printed once at the end.
-- **Install the packages now** (`pnpm install`), and **start a git repository** with a first
-  commit.
+- **Where the database runs:** **in Docker** (PostgreSQL, and Mailpit to read the emails the API
+  sends; nothing else to install), or **your own PostgreSQL** (on your machine or a server: it asks
+  for its address, `postgresql://user:password@host:5432/acme`).
+- **Install the packages now** (`pnpm install`), then **set up the database now**: with Docker it
+  starts the containers, then makes the tables and the first administrator.
+- **Start a git repository** with a first commit.
+
+It writes `apps/api/.env` with fresh secrets (`JWT_SECRET`, `ENCRYPTION_KEYS`) and the first
+administrator's password, printed once at the end.
 
 Every answer has an option, so a script or CI asks nothing:
 
 ```bash
 npm create rawasi@latest acme -- --apps api,web --title "Acme" --yes
+npm create rawasi@latest acme -- --database-url postgresql://postgres:postgres@localhost:5432/acme --yes
 ```
 
-`--yes` turns on `--env`, `--install` and `--git` (`--no-install` and the like turn one off).
-`--name` sets the root package's name instead of the folder's. The phone app's store identifier
-(`sa.acme.app`) comes from the name: change it in `apps/mobile/app.json` before your first store
-build, it never changes after that.
+`--yes` turns on `--install`, `--setup` and `--git` (`--no-setup` and the like turn one off).
+`--db docker` is the default; `--database-url` means your own PostgreSQL. `--name` sets the root
+package's name instead of the folder's. The phone app's store identifier (`sa.acme.app`) comes
+from the name: change it in `apps/mobile/app.json` before your first store build, it never
+changes after that.
 
 ## Run it
 
 ```bash
 cd acme
-docker compose up -d                       # PostgreSQL, and Mailpit for emails
+pnpm db:setup        # once: the database, its tables, the first administrator
+pnpm dev             # the API (:3000/docs), the web app (:5173) and the site (:5174) together
+pnpm dev:mobile      # the phone app (Expo), in a second terminal
 ```
 
-If you did not let it write `apps/api/.env`, copy `apps/api/.env.example` to it and set:
-
-- `JWT_SECRET`: a random string of 32 characters or more, such as the output of
-  `openssl rand -base64 48`.
-- `ENCRYPTION_KEYS`: the key that seals secrets kept in the database (two-step sign-in's), such as
-  the output of `echo "k1:$(openssl rand -base64 32)"`.
-- `ADMIN_PASSWORD`: the first administrator's password (their email is `ADMIN_EMAIL`).
-
-Then:
-
-```bash
-pnpm db:migrate && pnpm db:seed            # tables, roles, the first administrator and site
-pnpm dev:api                               # http://localhost:3000/docs
-pnpm dev:web                               # http://localhost:5173 (with the web app)
-pnpm dev:mobile                            # Expo (with the phone app)
-pnpm dev:site                              # http://localhost:5174 (with the public site)
-```
+`pnpm db:setup` is safe to run again: it skips what is done. With Docker it starts PostgreSQL and
+Mailpit first (emails at http://localhost:8025), and `pnpm dev` starts them too if they are
+stopped. With your own PostgreSQL it uses `DATABASE_URL` in `apps/api/.env`, and makes the
+database if it is not there. Emails then wait for an SMTP server or Resend (`EMAIL_DRIVER`,
+`SMTP_*` or `RESEND_API_KEY` in the same file).
 
 Sign in to the web app with the administrator's email and password: people, roles and permissions
 already work, and so do the account basics:

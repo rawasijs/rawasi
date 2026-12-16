@@ -1,6 +1,6 @@
 ---
 title: Quick start
-description: Create a whole project with an API, a web app and a phone app, and run it on your machine.
+description: Create a whole project with an API, a web app, a phone app and a public site, and run it on your machine.
 ---
 
 ## What you need
@@ -20,9 +20,10 @@ In a terminal it asks, one question at a time:
 - **Where the project goes** (`acme`): the folder, and the scope of the project's packages:
   `@acme/api`, `@acme/web`, `@acme/mobile` and `@acme/shared`.
 - **The name people see** in the apps (`Acme`).
-- **Which apps:** API + web + phone (all three), API + web, API + phone, or the API alone. The API is
-  always there; with no web or phone app, the packages only they use do not come either.
-  `make:page` then writes screens only into the apps the project has.
+- **Which apps:** all four (the API, web, phone and the public site), API + web + phone, API + web +
+  site, API + web, API + phone, or the API alone. The API is always there; with no web app, phone
+  app or site, the packages only they use do not come either. `make:page` then writes screens only
+  into the apps the project has.
 - **`apps/api/.env` with fresh secrets:** `JWT_SECRET`, `ENCRYPTION_KEYS` and the first
   administrator's password, printed once at the end.
 - **Install the packages now** (`pnpm install`), and **start a git repository** with a first
@@ -57,10 +58,11 @@ If you did not let it write `apps/api/.env`, copy `apps/api/.env.example` to it 
 Then:
 
 ```bash
-pnpm db:migrate && pnpm db:seed            # tables, roles and the first administrator
+pnpm db:migrate && pnpm db:seed            # tables, roles, the first administrator and site
 pnpm dev:api                               # http://localhost:3000/docs
 pnpm dev:web                               # http://localhost:5173 (with the web app)
 pnpm dev:mobile                            # Expo (with the phone app)
+pnpm dev:site                              # http://localhost:5174 (with the public site)
 ```
 
 Sign in to the web app with the administrator's email and password: people, roles and permissions
@@ -75,6 +77,8 @@ already work, and so do the account basics:
   token runs out.
 - **Subscription:** «اشتراكي» has the plans, payment on the gateway's page with the card kept, and
   renewals every morning ([the guide](../subscriptions/)). Pick the gateway in `PAYMENT_DRIVER`.
+- **The site:** its pages, posts, media and menus are in the «الموقع» group, and the public site
+  shows them at http://localhost:5174. See [The CMS and the site](../cms/).
 
 In development, emails land in Mailpit: open http://localhost:8025 to see an invitation's link or a
 reset code. Text messages need a provider (`SMS_DRIVER`: Unifonic, 4Jawaly, Taqnyat or Msegat).

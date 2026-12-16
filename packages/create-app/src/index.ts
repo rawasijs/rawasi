@@ -12,9 +12,12 @@ import { randomBytes } from 'node:crypto';
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** The starter's apps. The API is always there: the web and phone apps are its clients. */
-export type AppName = 'api' | 'web' | 'mobile';
-export const APP_NAMES: readonly AppName[] = ['api', 'web', 'mobile'];
+/**
+ * The starter's apps. The API is always there: the web app, the phone app and the public site are
+ * its clients.
+ */
+export type AppName = 'api' | 'web' | 'mobile' | 'site';
+export const APP_NAMES: readonly AppName[] = ['api', 'web', 'mobile', 'site'];
 
 export interface CreateAppOptions {
   /** Where the project goes; must not exist, or be empty. */
@@ -31,8 +34,9 @@ export interface CreateAppOptions {
   /** The @rawasi version the project depends on (default: this package's own). */
   version?: string;
   /**
-   * The apps to keep (default: all three). The API is always kept; without the web app and the
-   * phone app, the packages only they use (api-client, shared, strings, tokens) go too.
+   * The apps to keep (default: all four). The API is always kept; without the web app, the phone
+   * app and the public site, the packages only they use (api-client, shared, strings, tokens) go
+   * too.
    */
   apps?: readonly AppName[];
 }
@@ -64,9 +68,13 @@ const SKIP = new Set([
   'coverage',
   '.env',
   '.expo',
+  '.react-router',
   'test-results',
   'playwright-report',
 ]);
+
+/** The public site's build (React Router writes it to `build/`). */
+const SITE_BUILD = join('apps', 'site', 'build');
 
 /** Files whose text may name the starter's packages. */
 const TEXT = new Set([
@@ -87,12 +95,17 @@ const TEXT = new Set([
 
 export class CreateAppError extends Error {}
 
-/** Whether a starter path is left behind: see `SKIP`, plus the generated Prisma client. */
+/**
+ * Whether a starter path is left behind: see `SKIP`, plus the generated Prisma client, the public
+ * site's build and the API's uploads in development.
+ */
 export function skipped(path: string): boolean {
   return (
     SKIP.has(basename(path)) ||
     path.endsWith('.tsbuildinfo') ||
-    path.endsWith(`${sep}src${sep}generated`)
+    path.endsWith(`${sep}src${sep}generated`) ||
+    path.endsWith(`${sep}${SITE_BUILD}`) ||
+    path.endsWith(`${sep}${join('apps', 'api', 'storage')}`)
   );
 }
 
@@ -152,9 +165,9 @@ const writeJson = (path: string, value: unknown) =>
   writeFileSync(path, JSON.stringify(value, null, 2) + '\n');
 
 /**
- * Copies the starter (a monorepo: apps/api, apps/web, apps/mobile and the packages they share) into
- * `targetDir` and makes it the project's own: its name and scope, the published @rawasi versions,
- * the name people see, the phone app's identifiers and `.gitignore`. Returns the
+ * Copies the starter (a monorepo: apps/api, apps/web, apps/mobile, apps/site and the packages they
+ * share) into `targetDir` and makes it the project's own: its name and scope, the published
+ * @rawasi versions, the name people see, the phone app's identifiers and `.gitignore`. Returns the
  * project's folder.
  */
 export function createApp(options: CreateAppOptions): string {
@@ -282,7 +295,7 @@ export function parseApps(text: string): AppName[] {
   return normalizeApps(parts.includes('all') ? APP_NAMES : parts);
 }
 
-/** The packages only the web and phone apps use: an API alone does not need them. */
+/** The packages only the client apps (web, phone, site) use: an API alone does not need them. */
 const CLIENT_PACKAGES = ['api-client', 'shared', 'strings', 'tokens'];
 
 /**
@@ -292,7 +305,7 @@ const CLIENT_PACKAGES = ['api-client', 'shared', 'strings', 'tokens'];
 function trimApps(target: string, apps: readonly AppName[]) {
   const gone = APP_NAMES.filter((a) => !apps.includes(a));
   if (gone.length === 0) return;
-  const clientless = !apps.includes('web') && !apps.includes('mobile');
+  const clientless = !apps.some((a) => a !== 'api');
   const folders = [
     ...gone.map((a) => `apps/${a}`),
     ...(clientless ? CLIENT_PACKAGES.map((p) => `packages/${p}`) : []),
@@ -392,6 +405,7 @@ export function nextSteps(o: {
   steps.push(['pnpm dev:api', 'http://localhost:3000/docs']);
   if (has('web')) steps.push(['pnpm dev:web', 'http://localhost:5173']);
   if (has('mobile')) steps.push(['pnpm dev:mobile', 'Expo']);
+  if (has('site')) steps.push(['pnpm dev:site', 'http://localhost:5174, the public site']);
   const width = Math.max(...steps.filter(([, n]) => n).map(([c]) => c.length));
   return steps.map(([c, n]) => (n ? `${c.padEnd(width)}  # ${n}` : c));
 }

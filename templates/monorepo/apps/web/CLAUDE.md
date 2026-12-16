@@ -10,6 +10,9 @@ src/
 ├── app/          # router.tsx (every route), queryClient.ts
 ├── components/   # UI: Button, Field/Input, Panel, Dialog/ConfirmDialog, Combobox, Filters, …
 ├── features/<area>/  # one folder per screen, with its forms and its *.test.tsx
+│   └── cms/          # the site's content: entries (pages and posts: list, block editor, publishing,
+│                     #   history), categories, media (library and picker), menus, settings, messages,
+│                     #   redirects
 ├── layout/       # AppShell, Sidebar (the menu: a link per page, shown by permission)
 ├── lib/errors.ts # error messages in the person's language (messageFor from @starter/shared)
 ├── i18n/         # i18next with the copy from @starter/strings
@@ -35,6 +38,9 @@ e2e/              # admin.spec.ts (Playwright, against the real API)
 - **Text** is a key in `@starter/strings`; an API error is shown by its `errors[].code`
   (`errors.<CODE>`), never by its message text. Dates through the `@starter/shared` formatters.
 - **Permissions:** `useCan()` hides what the API would refuse; the API still decides.
+- **Editors** (a page, a post, the settings, a menu) read their data once and keep what is typed in
+  their own state; a background refetch never replaces it. A save sends `version`; a conflict
+  offers to open it again.
 - **RTL:** logical classes only (`ms-`, `pe-`, `start-`, `text-start`); no raw colours (tokens).
 - **Tests:** component tests beside the code (`*.test.tsx`, Vitest + Testing Library); the
   administrator's journey in `e2e/` against the real API (CI runs it on the built app).

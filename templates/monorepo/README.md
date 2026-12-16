@@ -1,16 +1,19 @@
 # app
 
-Started from `create-rawasi` on the `rawasijs/rawasi` packages: an API, a web app and a
-phone app in one pnpm monorepo, with sign-in, people, roles and permissions already working in
-all three, and the account basics: invitations by email, password resets by email or SMS, two-step
-sign-in and the list of signed-in devices. Subscriptions too: plans, «my subscription» paid on the
-payment gateway's page (`PAYMENT_DRIVER`), renewals charged to the kept card every morning. The rules are in `CLAUDE.md` (the root, then each app's own).
+Started from `create-rawasi` on the `rawasijs/rawasi` packages: an API, a web app, a phone app
+and a public site in one pnpm monorepo, with sign-in, people, roles and permissions already
+working in the API and both apps, and the account basics: invitations by email, password resets
+by email or SMS, two-step sign-in and the list of signed-in devices. Subscriptions too: plans,
+«my subscription» paid on the payment gateway's page (`PAYMENT_DRIVER`), renewals charged to the
+kept card every morning. The site's pages and posts are written in the web app («الموقع»). The
+rules are in `CLAUDE.md` (the root, then each app's own).
 
 ```
 apps/
 ├── api/       NestJS + Prisma + PostgreSQL: every rule and every write, /api/v1
-├── web/       the web app (React, Vite, Tailwind)
-└── mobile/    the phone app (Expo, iOS and Android)
+├── web/       the web app (React, Vite, Tailwind): the admin, the CMS under «الموقع»
+├── mobile/    the phone app (Expo, iOS and Android)
+└── site/      the public site (React Router, server-rendered): pages, the blog, contact
 packages/
 ├── api-types/   the API's types, generated from apps/api/openapi.json
 ├── api-client/  one function per route, the session, the token refresh
@@ -25,16 +28,25 @@ packages/
 pnpm install
 docker compose up -d                       # PostgreSQL, and Mailpit (emails at :8025)
 cp apps/api/.env.example apps/api/.env     # set JWT_SECRET, ENCRYPTION_KEYS and ADMIN_*
-pnpm db:migrate && pnpm db:seed            # the tables, the two roles, the first administrator
+pnpm db:migrate && pnpm db:seed            # the tables, the two roles, the first administrator and site
 pnpm dev:api                               # http://localhost:3000/api/v1, Swagger at /docs
 pnpm dev:web                               # http://localhost:5173, /api sent to :3000
 pnpm dev:mobile                            # Expo: scan with Expo Go (EXPO_PUBLIC_API_URL)
+pnpm dev:site                              # http://localhost:5174, the public site
 ```
 
 Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The name people see is `app.name` in
 `packages/strings/src/ar.ts`, `<title>` in `apps/web/index.html` and `expo.name` in
 `apps/mobile/app.json` (with the phone app's `bundleIdentifier` and `package`: set yours before the
 first store build, they never change after it).
+
+## The site
+
+Pages and posts are written in blocks in the admin («الموقع»), published now or at a time ahead,
+with revisions, previews, a media library, menus, redirects and the contact form's messages. The
+public site (`apps/site`) shows them in Arabic at the root and English under `/en`, with the
+sitemap, RSS and the tags search engines and WhatsApp previews read. Its design is simple on
+purpose: restyle `apps/site/app/components` freely.
 
 ## Adding a feature
 

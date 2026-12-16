@@ -179,7 +179,9 @@ describe('rawasi remove:module', () => {
     await removeModule({ root, resource: 'tasks', now: new Date('2027-03-02T00:00:00Z') });
     await removeModule({ root, resource: 'categories', now: new Date('2027-03-02T00:00:00Z') });
     const schema = read('prisma/schema.prisma');
-    expect(schema).not.toMatch(/Task\b|Category\b/);
+    // Whole names: the starter's own CmsCategory stays.
+    expect(schema).not.toMatch(/\bTask\b|\bCategory\b/);
+    expect(schema).toMatch(/\bmodel CmsCategory \{/);
     expect(schema).toMatch(/model User \{[\s\S]*?refreshTokens +RefreshToken\[\]/);
   });
 

@@ -4,12 +4,17 @@ dist
 coverage
 *.tsbuildinfo
 
-# The API
+# The API (and the media library's files in development: STORAGE_DIR)
 apps/api/src/generated
+apps/api/storage
 
 # The web app
 apps/web/playwright-report
 apps/web/test-results
+
+# The public site (its build, React Router's generated types)
+apps/site/build
+apps/site/.react-router
 
 # The phone app (native folders come from `expo prebuild`)
 apps/mobile/.expo

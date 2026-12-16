@@ -37,6 +37,8 @@ write `apps/api/.env` with fresh secrets, install the packages and start a git r
 cd acme
 docker compose up -d                     # PostgreSQL, and Mailpit for emails
 pnpm db:migrate && pnpm db:seed && pnpm dev:api
+pnpm dev:web                             # the admin: http://localhost:5173
+pnpm dev:site                            # the public site: http://localhost:5174
 ```
 
 Then a feature, from its table to its screens:
@@ -54,6 +56,10 @@ pnpm -w rawasi make:page invoices        # its list and form, on the web and the
   Prisma API, a React web app and an Expo phone app with sign-in, people, roles and permissions,
   invitations by email, password resets by email or SMS, two-step sign-in and signed-in devices,
   Arabic and right to left, tests and CI.
+- **A CMS and a public site:** pages and posts written in blocks, published now or scheduled, with
+  revisions, previews, a media library, menus and a contact form, managed from the admin and
+  served by a server-rendered site in Arabic and English that search engines and link previews
+  read.
 - **Generators** ([`@rawasi/make`](packages/make)): a whole module (model, migration, layers,
   permissions, unit and e2e tests), its screens in both apps, background jobs. What they write
   compiles and passes its own tests.
@@ -88,6 +94,11 @@ Install only what a project needs. Every package is released with the same versi
 - [`@rawasi/nest-subscriptions`](packages/nest-subscriptions): subscriptions as a ready module:
   plans, my subscription, payment pages with the card kept, daily renewals and retries, webhooks,
   `@RequiresFeature`.
+
+**Content**
+
+- [`@rawasi/cms`](packages/cms): a site's content rules: blocks, safe inline formatting, Arabic
+  slugs, scheduled publishing, SEO tags, menus, sitemaps and RSS.
 
 **Business**
 

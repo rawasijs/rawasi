@@ -8,5 +8,15 @@ export const keys = {
   subscription: ['subscription'] as const,
   plans: ['subscription', 'plans'] as const,
   subscriptionInvoices: ['subscription', 'invoices'] as const,
+  cms: {
+    pages: ['cms', 'pages'] as const,
+    posts: ['cms', 'posts'] as const,
+    categories: ['cms', 'categories'] as const,
+    media: ['cms', 'media'] as const,
+    menus: ['cms', 'menus'] as const,
+    settings: ['cms', 'settings'] as const,
+    messages: ['cms', 'messages'] as const,
+    redirects: ['cms', 'redirects'] as const,
+  },
   // rawasi:keys — `pnpm rawasi make:page` adds each page's key above this line
 };

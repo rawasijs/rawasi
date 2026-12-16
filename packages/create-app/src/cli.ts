@@ -20,10 +20,12 @@ import {
 const HELP = `create-rawasi [folder] [options]
 
 Starts a new project from the Rawasi starter, a pnpm monorepo: the API (NestJS + Prisma), the
-web app (React, Vite) and the phone app (Expo), with sign-in, people, roles and permissions,
-the packages they share, tests and CI. Run it with no options in a terminal and it asks.
+web app (React, Vite), the phone app (Expo) and the public site (React Router, the CMS's pages and
+posts), with sign-in, people, roles and permissions, the packages they share, tests and CI. Run it
+with no options in a terminal and it asks.
 
-  --apps       the apps to keep: all (default), or some of api,web,mobile (the API always comes)
+  --apps       the apps to keep: all (default), or some of api,web,mobile,site (the API comes
+               with any choice)
   --name       the root package's name (default: the folder's); its scope names the project's own
                packages: acme → @acme/api, @acme/web, @acme/mobile, @acme/shared…
   --title      the name the apps show (default: «التطبيق»)
@@ -36,7 +38,13 @@ the packages they share, tests and CI. Run it with no options in a terminal and 
                project's vendor/: install and CI then need no registry token`;
 
 const PRESETS: { value: AppName[]; label: string; hint: string }[] = [
-  { value: ['api', 'web', 'mobile'], label: 'API + web + phone', hint: 'all three, recommended' },
+  {
+    value: ['api', 'web', 'mobile', 'site'],
+    label: 'API + web + phone + site',
+    hint: 'all four, recommended',
+  },
+  { value: ['api', 'web', 'mobile'], label: 'API + web + phone', hint: 'no public site' },
+  { value: ['api', 'web', 'site'], label: 'API + web + site', hint: 'a website and its admin' },
   { value: ['api', 'web'], label: 'API + web', hint: 'NestJS and React' },
   { value: ['api', 'mobile'], label: 'API + phone', hint: 'NestJS and Expo' },
   { value: ['api'], label: 'API only', hint: 'NestJS, Prisma, OpenAPI' },

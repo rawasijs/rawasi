@@ -13,9 +13,12 @@ const SKIP = new Set([
   'coverage',
   '.env',
   '.expo',
+  '.react-router',
   'test-results',
   'playwright-report',
 ]);
+// The public site's build and the API's uploads in development.
+const BUILT = [join('apps', 'site', 'build'), join('apps', 'api', 'storage')];
 
 rmSync(to, { recursive: true, force: true });
 cpSync(from, to, {
@@ -23,5 +26,6 @@ cpSync(from, to, {
   filter: (src) =>
     !SKIP.has(basename(src)) &&
     !src.endsWith('.tsbuildinfo') &&
-    !src.endsWith(`${sep}src${sep}generated`),
+    !src.endsWith(`${sep}src${sep}generated`) &&
+    !BUILT.some((b) => src.endsWith(`${sep}${b}`)),
 });

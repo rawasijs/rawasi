@@ -1,0 +1,122 @@
+import type {
+  CmsCategory,
+  CmsMedia,
+  CmsMenu,
+  CmsPage,
+  CmsPost,
+  CmsSettings,
+} from '../../../../generated/prisma';
+import type { Db } from '../../../../database/prisma.service';
+
+export const CMS_SITE_REPOSITORY = Symbol('CMS_SITE_REPOSITORY');
+
+/** Enough of another language's entry to link to it while it is live. */
+export interface AlternateRow {
+  locale: string;
+  slug: string;
+  status: CmsPage['status'];
+  publishedAt: Date | null;
+}
+
+/** The settings naming a page the home page. */
+type HomeOf = { homeOf?: { id: string }[] };
+
+/** An entry with its translations (or the one it translates, and that one's other translations). */
+export interface Translated {
+  translationOf: (AlternateRow & HomeOf & { translations: AlternateRow[] }) | null;
+  translations: AlternateRow[];
+}
+
+export interface PublicPageRow extends CmsPage, Translated, HomeOf {
+  cover: CmsMedia | null;
+}
+
+export interface CardRow extends CmsPost {
+  cover: CmsMedia | null;
+  category: { id: string; name: string; slug: string } | null;
+  author: { name: string } | null;
+}
+
+export interface PublicPostRow extends CardRow, Translated {}
+
+export interface SearchRow {
+  kind: 'page' | 'post';
+  id: string;
+  locale: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  publishedAt: Date;
+}
+
+export interface SitemapRow {
+  id: string;
+  locale: string;
+  slug: string;
+  updatedAt: Date;
+  translationOfId: string | null;
+}
+
+export interface ICmsSiteRepository {
+  settings(db?: Db): Promise<(CmsSettings & { logo: CmsMedia | null }) | null>;
+  menus(locale: string, db?: Db): Promise<CmsMenu[]>;
+  /** The home page set (an Arabic page), or its translation in `locale`, while live. */
+  homePage(locale: string, now: Date, db?: Db): Promise<PublicPageRow | null>;
+  page(locale: string, slug: string, db?: Db): Promise<PublicPageRow | null>;
+  pageById(id: string, db?: Db): Promise<PublicPageRow | null>;
+  post(locale: string, slug: string, db?: Db): Promise<PublicPostRow | null>;
+  postById(id: string, db?: Db): Promise<PublicPostRow | null>;
+  /** Where an old address of a page or post leads: the entry's current slug, if live. */
+  movedTo(
+    kind: 'page' | 'post',
+    locale: string,
+    slug: string,
+    now: Date,
+    db?: Db,
+  ): Promise<string | null>;
+  /** Live posts, newest first. */
+  posts(
+    q: {
+      locale: string;
+      categorySlug?: string;
+      tag?: string;
+      featured?: boolean;
+      notIds?: string[];
+      skip: number;
+      take: number;
+      now: Date;
+    },
+    db?: Db,
+  ): Promise<{ rows: CardRow[]; total: number }>;
+  /** Live posts sharing the post's category or a tag, newest first. */
+  related(
+    post: { id: string; locale: string; categoryId: string | null; tags: string[] },
+    take: number,
+    now: Date,
+    db?: Db,
+  ): Promise<CardRow[]>;
+  categories(locale: string, now: Date, db?: Db): Promise<(CmsCategory & { postsCount: number })[]>;
+  /** Live pages, then live posts, whose search text holds `key`. */
+  search(
+    q: { locale: string; key: string; skip: number; take: number; now: Date },
+    db?: Db,
+  ): Promise<{ rows: SearchRow[]; total: number }>;
+  sitemap(
+    now: Date,
+    take: number,
+    db?: Db,
+  ): Promise<{
+    pages: SitemapRow[];
+    posts: SitemapRow[];
+    categories: { locale: string; slug: string; updatedAt: Date }[];
+  }>;
+  /** The newest live posts, with their bodies. */
+  feed(
+    locale: string,
+    take: number,
+    now: Date,
+    db?: Db,
+  ): Promise<(CmsPost & { category: { name: string } | null })[]>;
+  media(ids: readonly string[], db?: Db): Promise<CmsMedia[]>;
+  mediaByKey(key: string, db?: Db): Promise<CmsMedia | null>;
+}

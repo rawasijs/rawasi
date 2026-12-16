@@ -1,0 +1,52 @@
+{
+  "name": "@starter/site",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The public website (React Router, rendered on the server): the CMS's pages and posts in Arabic and English",
+  "files": [
+    "build"
+  ],
+  "scripts": {
+    "dev": "react-router dev --port 5174",
+    "build": "react-router build",
+    "start": "react-router-serve ./build/server/index.js",
+    "typecheck": "react-router typegen && tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm build"
+  },
+  "dependencies": {
+    "@rawasi/cms": "workspace:^",
+    "@rawasi/http": "workspace:^",
+    "@rawasi/shared": "workspace:^",
+    "@react-router/node": "^8.5.4",
+    "@react-router/serve": "^8.5.4",
+    "@starter/api-client": "workspace:*",
+    "@starter/api-types": "workspace:*",
+    "@starter/shared": "workspace:*",
+    "@starter/strings": "workspace:*",
+    "@starter/tokens": "workspace:*",
+    "isbot": "^5.2.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.4"
+  },
+  "devDependencies": {
+    "@rawasi/eslint-config": "workspace:*",
+    "@rawasi/tsconfig": "workspace:*",
+    "@react-router/dev": "^8.5.4",
+    "@tailwindcss/vite": "^4.3.5",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^10.17.0",
+    "jsdom": "^31.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
+  }
+}

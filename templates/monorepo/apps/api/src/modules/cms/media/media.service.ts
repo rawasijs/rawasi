@@ -1,0 +1,174 @@
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
+import type { ListQuery } from '@rawasi/nest-common';
+import { imageSize } from '@rawasi/server';
+import { paginated } from '@rawasi/shared';
+import { storeUpload, UploadRejectedError, type StorageDriver } from '@rawasi/storage';
+import { CLOCK, type Clock } from '../../../common/clock';
+import { AppError, ERROR_CODES } from '../../../common/error-codes';
+import { ENV, type Env } from '../../../config/env';
+import type { CmsMedia } from '../../../generated/prisma';
+import { isImage, MEDIA_TYPES } from '../common/cms.constants';
+import { MediaUrls } from '../common/media-urls';
+import { CMS_STORAGE } from '../common/storage';
+import type {
+  CmsMediaDto,
+  CmsMediaFilterDto,
+  UpdateCmsMediaDto,
+  UploadCmsMediaDto,
+} from './dto/media.dto';
+import {
+  CMS_MEDIA_REPOSITORY,
+  type ICmsMediaRepository,
+} from './interfaces/media.repository.interface';
+import type { ICmsMediaService, UploadedFileData } from './interfaces/media.service.interface';
+
+/**
+ * A multipart file name as the browser sent it: UTF-8 bytes the parser read as Latin-1
+ * («ØµÙˆØ±Ø©.jpg» → «صورة.jpg»). A name that is not such a mix-up is kept as it is.
+ */
+export function uploadedName(raw: string): string {
+  if (!/[\u0080-ÿ]/.test(raw)) return raw;
+  const bytes = Buffer.from(raw, 'latin1');
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return raw;
+  }
+}
+
+/**
+ * The media library: images (JPEG, PNG, WebP, GIF; never SVG) and PDFs, checked by their bytes,
+ * stored under a key the API makes, sized when they are images. A file the site still shows is
+ * not deleted.
+ */
+@Injectable()
+export class CmsMediaService implements ICmsMediaService {
+  private readonly logger = new Logger(CmsMediaService.name);
+
+  constructor(
+    @Inject(CMS_MEDIA_REPOSITORY) private readonly media: ICmsMediaRepository,
+    @Inject(CMS_STORAGE) private readonly storage: StorageDriver,
+    private readonly urls: MediaUrls,
+    @Inject(ENV) private readonly env: Env,
+    @Inject(CLOCK) private readonly now: Clock,
+  ) {}
+
+  async list(q: ListQuery<CmsMediaFilterDto>) {
+    const { rows, total } = await this.media.findPage({
+      search: q.search,
+      kind: q.kind,
+      skip: (q.page - 1) * q.limit,
+      take: q.limit,
+    });
+    return paginated<CmsMediaDto>(
+      rows.map((m) => this.dto(m)),
+      total,
+      q.page,
+      q.limit,
+    );
+  }
+
+  async get(id: string): Promise<CmsMediaDto> {
+    return this.dto(await this.row(id));
+  }
+
+  async upload(file: UploadedFileData | undefined, dto: UploadCmsMediaDto): Promise<CmsMediaDto> {
+    if (!file?.buffer?.length)
+      throw AppError.of(HttpStatus.BAD_REQUEST, ERROR_CODES.VALIDATION_ERROR, 'Choose a file', {
+        field: 'file',
+      });
+    const maxBytes = this.env.MEDIA_MAX_MB * 1024 * 1024;
+    const body = new Uint8Array(file.buffer);
+    let stored: Awaited<ReturnType<typeof storeUpload>>;
+    try {
+      stored = await storeUpload(this.storage, {
+        body,
+        allowedTypes: MEDIA_TYPES,
+        maxBytes,
+        keyPrefix: 'cms',
+        now: this.now(),
+      });
+    } catch (e) {
+      if (e instanceof UploadRejectedError)
+        throw e.code === 'FILE_TOO_LARGE'
+          ? AppError.of(
+              HttpStatus.PAYLOAD_TOO_LARGE,
+              ERROR_CODES.FILE_TOO_LARGE,
+              'The file is too large',
+              {
+                field: 'file',
+                meta: e.meta,
+              },
+            )
+          : AppError.of(
+              HttpStatus.BAD_REQUEST,
+              ERROR_CODES.FILE_TYPE_NOT_ALLOWED,
+              'Upload an image (JPEG, PNG, WebP, GIF) or a PDF',
+              { field: 'file', meta: e.meta },
+            );
+      throw e;
+    }
+    const size = isImage(stored.mime) ? imageSize(body) : null;
+    const name = (dto.name || uploadedName(file.originalname).trim() || `file.${stored.ext}`).slice(
+      0,
+      200,
+    );
+    try {
+      const row = await this.media.create({
+        key: stored.key,
+        name,
+        mime: stored.mime,
+        size: stored.size,
+        width: size?.width ?? null,
+        height: size?.height ?? null,
+        alt: dto.alt ?? '',
+        sha256: stored.sha256,
+      });
+      return this.dto(row);
+    } catch (e) {
+      // No row, no file: nothing would ever serve or delete it.
+      await this.storage.delete(stored.key).catch(() => undefined);
+      throw e;
+    }
+  }
+
+  async update(id: string, dto: UpdateCmsMediaDto): Promise<CmsMediaDto> {
+    await this.row(id);
+    const row = await this.media.update(id, {
+      ...(dto.alt !== undefined ? { alt: dto.alt } : {}),
+      ...(dto.name !== undefined ? { name: dto.name } : {}),
+    });
+    return this.dto(row);
+  }
+
+  async remove(id: string): Promise<void> {
+    const media = await this.row(id);
+    const usage = await this.media.usage(id);
+    if (usage.pages > 0 || usage.posts > 0 || usage.logo)
+      throw AppError.of(
+        HttpStatus.CONFLICT,
+        ERROR_CODES.CMS_MEDIA_IN_USE,
+        'The site still shows this file',
+        {
+          meta: usage,
+        },
+      );
+    await this.media.delete(id);
+    try {
+      await this.storage.delete(media.key);
+    } catch (e) {
+      // The row is gone, so nothing serves the file: a leftover to clean, not an error to show.
+      this.logger.warn(`Media ${id}: the file ${media.key} was not deleted (${String(e)})`);
+    }
+  }
+
+  private async row(id: string): Promise<CmsMedia> {
+    const media = await this.media.findById(id);
+    if (!media) throw AppError.notFound(ERROR_CODES.NOT_FOUND, 'File not found');
+    return media;
+  }
+
+  private dto(m: CmsMedia): CmsMediaDto {
+    return { ...this.urls.ref(m), size: m.size, createdAt: m.createdAt, updatedAt: m.updatedAt };
+  }
+}

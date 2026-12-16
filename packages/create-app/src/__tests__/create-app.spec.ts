@@ -69,6 +69,7 @@ describe('createApp', () => {
     expect(api.name).toBe('@acme/api');
     expect(web.name).toBe('@acme/web');
     expect(readPkg(join(target, 'apps/mobile/package.json')).name).toBe('@acme/mobile');
+    expect(readPkg(join(target, 'apps/site/package.json')).name).toBe('@acme/site');
     expect(readPkg(join(target, 'packages/shared/package.json')).name).toBe('@acme/shared');
     expect(web.dependencies!['@acme/api-client']).toBe('workspace:*');
     expect(readPkg(join(target, 'package.json')).scripts!['dev:web']).toBe(
@@ -198,17 +199,45 @@ describe('createApp', () => {
       apps: ['api', 'web'],
     });
     expect(existsSync(join(target, 'apps/mobile'))).toBe(false);
+    expect(existsSync(join(target, 'apps/site'))).toBe(false);
     expect(existsSync(join(target, 'apps/web/src/app/router.tsx'))).toBe(true);
     // The web app still uses every shared package.
     for (const p of ['api-types', 'api-client', 'shared', 'strings', 'tokens'])
       expect(existsSync(join(target, 'packages', p)), p).toBe(true);
     const root = readPkg(join(target, 'package.json'));
     expect(root.scripts!['dev:mobile']).toBeUndefined();
+    expect(root.scripts!['dev:site']).toBeUndefined();
     expect(root.scripts!['dev:web']).toBe('pnpm --filter @acme/web dev');
     const readme = readFileSync(join(target, 'README.md'), 'utf8');
     expect(readme).not.toMatch(/mobile\/\s+the phone app|pnpm dev:mobile /);
+    expect(readme).not.toMatch(/site\/\s+the public site|pnpm dev:site /);
     expect(readme).toMatch(/^└── web\//m);
     expect(readFileSync(join(target, '.github/workflows/ci.yml'), 'utf8')).toContain('web-e2e:');
+  });
+
+  it('keeps the packages the public site uses when it is the only client', () => {
+    const target = createApp({
+      targetDir: join(tmp(), 'acme'),
+      templateDir: STARTER,
+      version: '1.0.0',
+      apps: ['api', 'site'],
+    });
+    expect(readdirSync(join(target, 'apps')).sort()).toEqual(['api', 'site']);
+    for (const p of ['api-types', 'api-client', 'shared', 'strings', 'tokens'])
+      expect(existsSync(join(target, 'packages', p)), p).toBe(true);
+    const site = readPkg(join(target, 'apps/site/package.json'));
+    expect(site.name).toBe('@acme/site');
+    expect(site.dependencies!['@acme/api-client']).toBe('workspace:*');
+    const root = readPkg(join(target, 'package.json'));
+    expect(Object.keys(root.scripts!).filter((k) => k.startsWith('dev:'))).toEqual([
+      'dev:api',
+      'dev:site',
+    ]);
+    const readme = readFileSync(join(target, 'README.md'), 'utf8');
+    expect(readme).toMatch(/^└── site\//m);
+    expect(readme).not.toMatch(/pnpm dev:web |pnpm dev:mobile /);
+    // No web app: no browser tests in CI.
+    expect(readFileSync(join(target, '.github/workflows/ci.yml'), 'utf8')).not.toContain('web-e2e');
   });
 
   it('makes an API alone: no client apps, no packages only they use, no browser tests', () => {
@@ -297,6 +326,14 @@ describe('names', () => {
       expect(skipped(p), p).toBe(true);
     expect(skipped(['apps', 'api', 'src', 'generated'].join(sep))).toBe(true);
     expect(skipped(['apps', 'api', 'src', 'modules'].join(sep))).toBe(false);
+    // The public site's build and its generated route types; the API's uploads in development.
+    for (const built of [
+      ['apps', 'site', 'build'],
+      ['apps', 'site', '.react-router'],
+      ['apps', 'api', 'storage'],
+    ])
+      expect(skipped(['', 'repo', ...built].join(sep)), built.join('/')).toBe(true);
+    expect(skipped(['', 'repo', 'apps', 'site', 'app'].join(sep))).toBe(false);
     expect(skipped('apps/api/.env.example')).toBe(false);
   });
 });
@@ -311,8 +348,9 @@ describe('the starter', () => {
 
 describe('parseApps', () => {
   it('reads all, or names separated by commas, always with the API, in the starter’s order', () => {
-    expect(parseApps('all')).toEqual(['api', 'web', 'mobile']);
+    expect(parseApps('all')).toEqual(['api', 'web', 'mobile', 'site']);
     expect(parseApps('mobile, web')).toEqual(['api', 'web', 'mobile']);
+    expect(parseApps('site,web')).toEqual(['api', 'web', 'site']);
     expect(parseApps('web')).toEqual(['api', 'web']);
     expect(parseApps('API')).toEqual(['api']);
   });
@@ -388,7 +426,7 @@ describe('prepareEnv', () => {
 
 describe('nextSteps', () => {
   it('lists the commands for the apps the project has, skipping what is done', () => {
-    expect(nextSteps({ dir: 'acme', apps: ['api', 'web', 'mobile'] })).toEqual([
+    expect(nextSteps({ dir: 'acme', apps: ['api', 'web', 'mobile', 'site'] })).toEqual([
       'cd acme',
       'pnpm install',
       expect.stringMatching(/^docker compose up -d/),
@@ -397,10 +435,11 @@ describe('nextSteps', () => {
       expect.stringMatching(/^pnpm dev:api /),
       expect.stringMatching(/^pnpm dev:web /),
       expect.stringMatching(/^pnpm dev:mobile /),
+      expect.stringMatching(/^pnpm dev:site +# http:\/\/localhost:5174/),
     ]);
     const done = nextSteps({ dir: '.', apps: ['api'], installed: true, envReady: true });
     expect(done).toHaveLength(3);
-    expect(done.join('\n')).not.toMatch(/cd |pnpm install|\.env|dev:web|dev:mobile/);
+    expect(done.join('\n')).not.toMatch(/cd |pnpm install|\.env|dev:web|dev:mobile|dev:site/);
     expect(nextSteps({ dir: 'a', apps: ['api'], vendored: true })[1]).toMatch(/vendor\//);
   });
 });

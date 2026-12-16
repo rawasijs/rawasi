@@ -1,0 +1,171 @@
+import { HttpStatus } from '@nestjs/common';
+import {
+  blocksToText,
+  excerptOf,
+  isSlug,
+  readingMinutes,
+  slugify,
+  validateBlocks,
+  validateMenu,
+  type Block,
+  type BlockErrorCode,
+  type MenuError,
+  type MenuItem,
+} from '@rawasi/cms';
+import { normalizeArabic } from '@rawasi/shared';
+import type { Prisma } from '../../../generated/prisma';
+import { AppError, ERROR_CODES } from '../../../common/error-codes';
+import { RESERVED_PAGE_SLUGS } from './cms.constants';
+
+/** Pages and posts: the two kinds of entry with a body, an address and a history. */
+export type ContentKind = 'page' | 'post';
+
+const BLOCK_MESSAGES: Record<BlockErrorCode, string> = {
+  BLOCKS_INVALID: 'The body must be a list of blocks',
+  BLOCKS_TOO_MANY: 'The body has too many blocks',
+  BLOCK_TYPE_UNKNOWN: 'Unknown block type',
+  BLOCK_TEXT_REQUIRED: 'This text is required',
+  BLOCK_TEXT_TOO_LONG: 'This text is too long',
+  BLOCK_LEVEL_INVALID: 'A heading is level 2, 3 or 4',
+  BLOCK_STYLE_INVALID: 'A list has bullets or numbers',
+  BLOCK_ITEMS_REQUIRED: 'Add at least one item',
+  BLOCK_ITEMS_TOO_MANY: 'Too many items',
+  BLOCK_LINK_INVALID: 'A link is a path on the site or an https:// address',
+  BLOCK_VIDEO_INVALID: 'Only YouTube and Vimeo videos can be embedded',
+  BLOCK_MEDIA_INVALID: 'Choose an image from the media library',
+};
+
+const MENU_MESSAGES: Record<MenuError['code'], string> = {
+  MENU_INVALID: 'A menu is a list of links',
+  MENU_TOO_MANY: 'The menu has too many links',
+  MENU_TOO_DEEP: 'A menu has two levels at most',
+  MENU_LABEL_REQUIRED: 'A link needs a label',
+  MENU_LABEL_TOO_LONG: 'This label is too long',
+  MENU_LINK_INVALID: 'A link is a path on the site or an https:// address',
+};
+
+/** A body as stored: checked block by block, each problem a coded error with its field. */
+export function checkBlocks(input: unknown): Block[] {
+  const { blocks, errors } = validateBlocks(input ?? []);
+  if (errors.length > 0)
+    throw new AppError(
+      HttpStatus.BAD_REQUEST,
+      errors.map((e) => ({
+        code: ERROR_CODES.CMS_BLOCK_INVALID,
+        field: e.path ? `blocks.${e.path}` : 'blocks',
+        message: BLOCK_MESSAGES[e.code],
+        meta: { reason: e.code },
+      })),
+    );
+  return blocks;
+}
+
+/** A menu as stored: two levels, labels and links checked. */
+export function checkMenu(input: unknown): MenuItem[] {
+  const { items, errors } = validateMenu(input);
+  if (errors.length > 0)
+    throw new AppError(
+      HttpStatus.BAD_REQUEST,
+      errors.map((e) => ({
+        code: ERROR_CODES.CMS_MENU_INVALID,
+        field: e.path ? `items.${e.path}` : 'items',
+        message: MENU_MESSAGES[e.code],
+        meta: { reason: e.code },
+      })),
+    );
+  return items;
+}
+
+/** The slug given, or one made from the title; refused when it is not a slug or is the site's. */
+export function slugOf(given: string | undefined, title: string, kind: ContentKind): string {
+  const slug = given ?? slugify(title);
+  if (!isSlug(slug))
+    throw AppError.of(
+      HttpStatus.BAD_REQUEST,
+      ERROR_CODES.CMS_SLUG_INVALID,
+      given ? 'Use lower-case letters, digits and hyphens' : 'Give it a slug',
+      { field: 'slug', meta: { reason: given ? 'format' : 'empty' } },
+    );
+  if (kind === 'page' && RESERVED_PAGE_SLUGS.includes(slug))
+    throw AppError.of(
+      HttpStatus.BAD_REQUEST,
+      ERROR_CODES.CMS_SLUG_INVALID,
+      'The site uses this address for itself',
+      { field: 'slug', meta: { reason: 'reserved' } },
+    );
+  return slug;
+}
+
+export const slugTaken = () =>
+  AppError.conflict(
+    ERROR_CODES.CMS_SLUG_TAKEN,
+    'Another entry in this language has this slug',
+    'slug',
+  );
+
+export const editConflict = (version: number) =>
+  AppError.of(
+    HttpStatus.CONFLICT,
+    ERROR_CODES.CMS_EDIT_CONFLICT,
+    'Someone saved it after you opened it: open it again',
+    { meta: { version } },
+  );
+
+export const translationInvalid = (reason: string) =>
+  AppError.of(
+    HttpStatus.BAD_REQUEST,
+    ERROR_CODES.CMS_TRANSLATION_INVALID,
+    'It cannot be a translation of this entry',
+    { field: 'translationOfId', meta: { reason } },
+  );
+
+/** A reference to a record that does not exist: a 400 on its field. */
+export const missing = (field: string, what: string) =>
+  AppError.of(HttpStatus.BAD_REQUEST, ERROR_CODES.NOT_FOUND, `${what} not found`, { field });
+
+/** What is kept beside a body so lists and search never read it: summary, search text, minutes. */
+export function derivedOf(
+  title: string,
+  summary: string | null | undefined,
+  blocks: readonly Block[],
+  extra: readonly string[] = [],
+) {
+  return {
+    excerpt: summary?.trim() || excerptOf(blocks, 200),
+    searchText: normalizeArabic(
+      [title, summary ?? '', ...extra, blocksToText(blocks)].filter(Boolean).join(' '),
+      { dropArticle: false },
+    ),
+    readingMinutes: readingMinutes(blocks),
+  };
+}
+
+/** What a search box sends, matched the way `searchText` was stored. */
+export const searchKey = (search: string) => normalizeArabic(search, { dropArticle: false });
+
+/**
+ * A post's tags: trimmed, inner spaces collapsed, Latin letters lower-cased, each once. The DTO
+ * caps how many and how long.
+ */
+export function cleanTags(tags: readonly string[] | undefined): string[] {
+  const out = (tags ?? []).map((t) => t.trim().replace(/\s+/g, ' ').toLowerCase()).filter(Boolean);
+  return [...new Set(out)];
+}
+
+/**
+ * Where an entry is on the site (apps/site's routes): Arabic at the root, English under `/en`;
+ * pages at `/<slug>`, posts at `/blog/<slug>`, categories at `/blog/category/<slug>`.
+ */
+export function sitePath(kind: ContentKind | 'category', locale: string, slug: string) {
+  const prefix = locale === 'ar' ? '' : `/${locale}`;
+  const s = encodeURIComponent(slug);
+  if (kind === 'page') return `${prefix}/${s}`;
+  if (kind === 'post') return `${prefix}/blog/${s}`;
+  return `${prefix}/blog/category/${s}`;
+}
+
+/** Content written in JSON columns, read back. */
+export const blocksOf = (value: Prisma.JsonValue): Block[] =>
+  Array.isArray(value) ? (value as unknown as Block[]) : [];
+
+export const asJson = (value: unknown) => value as Prisma.InputJsonValue;

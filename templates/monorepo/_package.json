@@ -6,6 +6,7 @@
     "dev:api": "pnpm --filter @starter/api dev",
     "dev:web": "pnpm --filter @starter/web dev",
     "dev:mobile": "pnpm --filter @starter/mobile dev",
+    "dev:site": "pnpm --filter @starter/site dev",
     "db:migrate": "pnpm --filter @starter/api db:migrate",
     "db:seed": "pnpm --filter @starter/api db:seed",
     "api:types": "pnpm --filter @starter/api openapi:export && pnpm --filter @starter/api-types generate",

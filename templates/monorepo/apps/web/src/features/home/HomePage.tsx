@@ -22,6 +22,7 @@ export function HomePage() {
       <div className="flex flex-wrap gap-4">
         {can('users:view') && <UsersCard />}
         {can('roles:view') && <RolesCard />}
+        {can('cms-messages:view') && <SiteCard />}
       </div>
     </>
   );
@@ -58,6 +59,24 @@ function RolesCard() {
       title={t('home.roles')}
       text={t('home.rolesText')}
       count={q.data ? t('home.roleCount', { count: q.data.meta.total }) : undefined}
+    />
+  );
+}
+
+/** The site's new contact messages: the place to look first. */
+function SiteCard() {
+  const { t } = useTranslation();
+  const q = useQuery({
+    queryKey: [...keys.cms.messages, { status: 'new', limit: 1 }],
+    queryFn: () => api.cms.messages.list({ status: 'new', limit: 1 }),
+  });
+  return (
+    <PlaceCard
+      to="/cms/messages?status=new"
+      icon="globe"
+      title={t('home.site')}
+      text={t('home.siteText')}
+      count={q.data ? t('home.newMessages', { count: q.data.meta.total }) : undefined}
     />
   );
 }

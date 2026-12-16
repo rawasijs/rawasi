@@ -663,6 +663,737 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cms/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the site’s pages (search, language, state) */
+        get: operations["CmsPages_list"];
+        put?: never;
+        /** Write a page (a draft) */
+        post: operations["CmsPages_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/pages/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pick a page: 15 per page, search, includeIds, a language */
+        get: operations["CmsPages_lookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/pages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A page, with its body, images and translations */
+        get: operations["CmsPages_get"];
+        put?: never;
+        post?: never;
+        /** Delete a page and its history */
+        delete: operations["CmsPages_remove"];
+        options?: never;
+        head?: never;
+        /** Change a page (the version opened; the one before is kept) */
+        patch: operations["CmsPages_update"];
+        trace?: never;
+    };
+    "/api/v1/cms/pages/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish a page now, or at a time ahead (scheduled) */
+        post: operations["CmsPages_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/pages/{id}/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a page back to draft */
+        post: operations["CmsPages_unpublish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/pages/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a page down and keep it */
+        post: operations["CmsPages_archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/pages/{id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A page’s earlier versions, newest first */
+        get: operations["CmsPages_revisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/pages/{id}/revisions/{revisionId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put an earlier version back (the current one is kept) */
+        post: operations["CmsPages_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/pages/{id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A link that shows the page on the site, as a draft too (an hour) */
+        post: operations["CmsPages_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List posts (search, language, state, category, tag, featured) */
+        get: operations["CmsPosts_list"];
+        put?: never;
+        /** Write a post (a draft; its author is who writes it) */
+        post: operations["CmsPosts_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/posts/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pick a post: 15 per page, search, includeIds, a language */
+        get: operations["CmsPosts_lookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/posts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A post, with its body, images and translations */
+        get: operations["CmsPosts_get"];
+        put?: never;
+        post?: never;
+        /** Delete a post and its history */
+        delete: operations["CmsPosts_remove"];
+        options?: never;
+        head?: never;
+        /** Change a post (the version opened; the one before is kept) */
+        patch: operations["CmsPosts_update"];
+        trace?: never;
+    };
+    "/api/v1/cms/posts/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish a post now, at a time ahead (scheduled), or with an earlier date */
+        post: operations["CmsPosts_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/posts/{id}/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a post back to draft */
+        post: operations["CmsPosts_unpublish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/posts/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a post down and keep it */
+        post: operations["CmsPosts_archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/posts/{id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A post’s earlier versions, newest first */
+        get: operations["CmsPosts_revisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/posts/{id}/revisions/{revisionId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put an earlier version back (the current one is kept) */
+        post: operations["CmsPosts_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/posts/{id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A link that shows the post on the site, as a draft too (an hour) */
+        post: operations["CmsPosts_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List post categories, with how many posts each holds */
+        get: operations["CmsCategories_list"];
+        put?: never;
+        /** Add a category */
+        post: operations["CmsCategories_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/categories/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pick a category: 15 per page, search, includeIds, a language */
+        get: operations["CmsCategories_lookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A category */
+        get: operations["CmsCategories_get"];
+        put?: never;
+        post?: never;
+        /** Delete a category no post is filed under */
+        delete: operations["CmsCategories_remove"];
+        options?: never;
+        head?: never;
+        /** Change a category */
+        patch: operations["CmsCategories_update"];
+        trace?: never;
+    };
+    "/api/v1/cms/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The media library, newest first (search, images or documents) */
+        get: operations["CmsMedia_list"];
+        put?: never;
+        /** Upload an image (JPEG, PNG, WebP, GIF) or a PDF, up to MEDIA_MAX_MB */
+        post: operations["CmsMedia_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/media/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A file in the media library */
+        get: operations["CmsMedia_get"];
+        put?: never;
+        post?: never;
+        /** Delete a file the site no longer shows */
+        delete: operations["CmsMedia_remove"];
+        options?: never;
+        head?: never;
+        /** Change a file’s alt text or name */
+        patch: operations["CmsMedia_update"];
+        trace?: never;
+    };
+    "/api/v1/cms/menus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every menu (header, footer) in every language, empty ones too */
+        get: operations["CmsMenus_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/menus/{key}/{locale}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save a menu’s links */
+        put: operations["CmsMenus_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The site’s details: name, lines, logo, home page, contact, accounts */
+        get: operations["CmsSettings_get"];
+        /** Save the site’s details (all of them: what is left out is cleared) */
+        put: operations["CmsSettings_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/redirects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Old addresses and where they lead */
+        get: operations["CmsRedirects_list"];
+        put?: never;
+        /** Send an old address on to another (301) */
+        post: operations["CmsRedirects_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/redirects/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a redirect */
+        delete: operations["CmsRedirects_remove"];
+        options?: never;
+        head?: never;
+        /** Change a redirect */
+        patch: operations["CmsRedirects_update"];
+        trace?: never;
+    };
+    "/api/v1/cms/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Messages from the site’s contact form, newest first (new or read) */
+        get: operations["CmsMessages_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/messages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A message */
+        get: operations["CmsMessages_get"];
+        put?: never;
+        post?: never;
+        /** Delete a message */
+        delete: operations["CmsMessages_remove"];
+        options?: never;
+        head?: never;
+        /** Mark a message read, or new again */
+        patch: operations["CmsMessages_update"];
+        trace?: never;
+    };
+    "/api/v1/site": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The site’s name, lines, logo, contact, accounts and menus, in a language */
+        get: operations["CmsSite_details"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The home page: the page set for it, featured and latest posts */
+        get: operations["CmsSite_home"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/pages/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A published page by its slug */
+        get: operations["CmsSite_page"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Published posts, newest first (a category’s slug, a tag) */
+        get: operations["CmsSite_posts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/posts/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A published post by its slug, with related posts */
+        get: operations["CmsSite_post"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Post categories in a language, with their published posts counted */
+        get: operations["CmsSite_categories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search published pages, then posts (Arabic spellings matched) */
+        get: operations["CmsSite_search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/sitemap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every published address with its languages, for the sitemap */
+        get: operations["CmsSite_sitemap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The newest posts with their bodies as HTML, for the RSS feed */
+        get: operations["CmsSite_feed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/redirect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where an old address leads (a redirect added in the admin) */
+        get: operations["CmsSite_redirect"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a preview link shows: a page or a post as it is now, drafts too */
+        get: operations["CmsSite_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a message from the contact form (an email or a mobile to answer) */
+        post: operations["CmsSite_message"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1191,6 +1922,798 @@ export interface components {
              * @enum {string}
              */
             outcome: "paid" | "unpaid";
+        };
+        HeadingBlockDto: {
+            /** @enum {string} */
+            type: "heading";
+            /** @enum {number} */
+            level: 2 | 3 | 4;
+            text: string;
+        };
+        ParagraphBlockDto: {
+            /** @enum {string} */
+            type: "paragraph";
+            /** @description `**bold**`, `*italic*`, `[a link](/about)` */
+            text: string;
+        };
+        ListBlockDto: {
+            /** @enum {string} */
+            type: "list";
+            /** @enum {string} */
+            style: "bullet" | "number";
+            items: string[];
+        };
+        QuoteBlockDto: {
+            /** @enum {string} */
+            type: "quote";
+            text: string;
+            cite?: string;
+        };
+        ImageBlockDto: {
+            /** @enum {string} */
+            type: "image";
+            /**
+             * Format: uuid
+             * @description An image in the media library
+             */
+            mediaId: string;
+            /** @description Instead of the image’s own alt text */
+            alt?: string;
+            caption?: string;
+        };
+        VideoBlockDto: {
+            /** @enum {string} */
+            type: "video";
+            /** @description A YouTube or Vimeo address */
+            url: string;
+            caption?: string;
+        };
+        ButtonBlockDto: {
+            /** @enum {string} */
+            type: "button";
+            label: string;
+            /** @description A path on the site, or an address elsewhere */
+            href: string;
+        };
+        DividerBlockDto: {
+            /** @enum {string} */
+            type: "divider";
+        };
+        FaqItemDto: {
+            question: string;
+            answer: string;
+        };
+        FaqBlockDto: {
+            /** @enum {string} */
+            type: "faq";
+            items: components["schemas"]["FaqItemDto"][];
+        };
+        PersonRefDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        CmsPageSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            slug: string;
+            title: string;
+            /** @enum {string} */
+            status: "draft" | "published" | "archived";
+            /**
+             * @description As people read it
+             * @enum {string}
+             */
+            state: "draft" | "scheduled" | "published" | "archived";
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** Format: uuid */
+            translationOfId: string | null;
+            /** @description The same page in other languages */
+            translatedTo: ("ar" | "en")[];
+            /** @description Its address on the site */
+            url: string;
+            updatedBy: components["schemas"]["PersonRefDto"] | null;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CmsEntryLookupDto: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            slug: string;
+            /** @description Its path on the site, for a menu link */
+            path: string;
+        };
+        MediaRefDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description Where the file is read from (MEDIA_BASE_URL) */
+            url: string;
+            name: string;
+            /** @example image/jpeg */
+            mime: string;
+            alt: string;
+            width: number | null;
+            height: number | null;
+        };
+        TranslationRefDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            slug: string;
+            title: string;
+            /** @enum {string} */
+            status: "draft" | "published" | "archived";
+        };
+        CmsPageDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            slug: string;
+            title: string;
+            /** @enum {string} */
+            status: "draft" | "published" | "archived";
+            /**
+             * @description As people read it
+             * @enum {string}
+             */
+            state: "draft" | "scheduled" | "published" | "archived";
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** Format: uuid */
+            translationOfId: string | null;
+            /** @description The same page in other languages */
+            translatedTo: ("ar" | "en")[];
+            /** @description Its address on the site */
+            url: string;
+            updatedBy: components["schemas"]["PersonRefDto"] | null;
+            /** Format: date-time */
+            updatedAt: string;
+            summary: string | null;
+            blocks: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"])[];
+            /** @description The images its blocks show */
+            media: components["schemas"]["MediaRefDto"][];
+            seoTitle: string | null;
+            seoDescription: string | null;
+            cover: components["schemas"]["MediaRefDto"] | null;
+            translationOf: components["schemas"]["TranslationRefDto"] | null;
+            translations: components["schemas"]["TranslationRefDto"][];
+            /** @description Send it back with a change */
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CreateCmsPageDto: {
+            /** @example من نحن */
+            title: string;
+            /** @description Its address (`من-نحن`); made from the title when left out */
+            slug?: string;
+            summary?: string | null;
+            blocks?: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"])[];
+            seoTitle?: string | null;
+            seoDescription?: string | null;
+            /**
+             * Format: uuid
+             * @description An image
+             */
+            coverId?: string | null;
+            /**
+             * Format: uuid
+             * @description The entry in the other language this one translates
+             */
+            translationOfId?: string | null;
+            /**
+             * @default ar
+             * @enum {string}
+             */
+            locale?: "ar" | "en";
+        };
+        UpdateCmsPageDto: {
+            /** @example من نحن */
+            title?: string;
+            /** @description Its address (`من-نحن`); made from the title when left out */
+            slug?: string;
+            summary?: string | null;
+            blocks?: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"])[];
+            seoTitle?: string | null;
+            seoDescription?: string | null;
+            /**
+             * Format: uuid
+             * @description An image
+             */
+            coverId?: string | null;
+            /**
+             * Format: uuid
+             * @description The entry in the other language this one translates
+             */
+            translationOfId?: string | null;
+            /** @description The version that was opened: a newer one refuses the save */
+            version: number;
+        };
+        PublishDto: {
+            /** @description Default: now (or the date it had, when it was published before) */
+            publishedAt?: string;
+        };
+        RevisionDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description The version it was */
+            version: number;
+            title: string;
+            author: components["schemas"]["PersonRefDto"] | null;
+            /**
+             * Format: date-time
+             * @description When this version was saved
+             */
+            createdAt: string;
+        };
+        RestoreRevisionDto: {
+            version: number;
+        };
+        PreviewLinkDto: {
+            /** @description The site’s preview address, the token in it */
+            url: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        CategoryRefDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            slug: string;
+        };
+        CmsPostSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            slug: string;
+            title: string;
+            /** @enum {string} */
+            status: "draft" | "published" | "archived";
+            /**
+             * @description As people read it
+             * @enum {string}
+             */
+            state: "draft" | "scheduled" | "published" | "archived";
+            /** Format: date-time */
+            publishedAt: string | null;
+            category: components["schemas"]["CategoryRefDto"] | null;
+            tags: string[];
+            featured: boolean;
+            cover: components["schemas"]["MediaRefDto"] | null;
+            author: components["schemas"]["PersonRefDto"] | null;
+            /** Format: uuid */
+            translationOfId: string | null;
+            /** @description The same post in other languages */
+            translatedTo: ("ar" | "en")[];
+            /** @description Its address on the site */
+            url: string;
+            updatedBy: components["schemas"]["PersonRefDto"] | null;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CmsPostDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            slug: string;
+            title: string;
+            /** @enum {string} */
+            status: "draft" | "published" | "archived";
+            /**
+             * @description As people read it
+             * @enum {string}
+             */
+            state: "draft" | "scheduled" | "published" | "archived";
+            /** Format: date-time */
+            publishedAt: string | null;
+            category: components["schemas"]["CategoryRefDto"] | null;
+            tags: string[];
+            featured: boolean;
+            cover: components["schemas"]["MediaRefDto"] | null;
+            author: components["schemas"]["PersonRefDto"] | null;
+            /** Format: uuid */
+            translationOfId: string | null;
+            /** @description The same post in other languages */
+            translatedTo: ("ar" | "en")[];
+            /** @description Its address on the site */
+            url: string;
+            updatedBy: components["schemas"]["PersonRefDto"] | null;
+            /** Format: date-time */
+            updatedAt: string;
+            summary: string | null;
+            blocks: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"])[];
+            /** @description The images its blocks show */
+            media: components["schemas"]["MediaRefDto"][];
+            seoTitle: string | null;
+            seoDescription: string | null;
+            readingMinutes: number;
+            translationOf: components["schemas"]["TranslationRefDto"] | null;
+            translations: components["schemas"]["TranslationRefDto"][];
+            /** @description Send it back with a change */
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CreateCmsPostDto: {
+            /** @example من نحن */
+            title: string;
+            /** @description Its address (`من-نحن`); made from the title when left out */
+            slug?: string;
+            summary?: string | null;
+            blocks?: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"])[];
+            seoTitle?: string | null;
+            seoDescription?: string | null;
+            /**
+             * Format: uuid
+             * @description An image
+             */
+            coverId?: string | null;
+            /**
+             * Format: uuid
+             * @description The entry in the other language this one translates
+             */
+            translationOfId?: string | null;
+            /** Format: uuid */
+            categoryId?: string | null;
+            /**
+             * @example [
+             *       "رؤية 2030"
+             *     ]
+             */
+            tags?: string[];
+            /** @description Shown first on the home page */
+            featured?: boolean;
+            /**
+             * @default ar
+             * @enum {string}
+             */
+            locale?: "ar" | "en";
+        };
+        UpdateCmsPostDto: {
+            /** @example من نحن */
+            title?: string;
+            /** @description Its address (`من-نحن`); made from the title when left out */
+            slug?: string;
+            summary?: string | null;
+            blocks?: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"])[];
+            seoTitle?: string | null;
+            seoDescription?: string | null;
+            /**
+             * Format: uuid
+             * @description An image
+             */
+            coverId?: string | null;
+            /**
+             * Format: uuid
+             * @description The entry in the other language this one translates
+             */
+            translationOfId?: string | null;
+            /** Format: uuid */
+            categoryId?: string | null;
+            /**
+             * @example [
+             *       "رؤية 2030"
+             *     ]
+             */
+            tags?: string[];
+            /** @description Shown first on the home page */
+            featured?: boolean;
+            /** @description The version that was opened: a newer one refuses the save */
+            version: number;
+        };
+        CmsCategoryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            slug: string;
+            name: string;
+            description: string | null;
+            /** @description Posts filed under it, drafts included */
+            postsCount: number;
+            /** @description Its address on the site */
+            url: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CmsCategoryLookupDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+        };
+        CreateCmsCategoryDto: {
+            /** @example أخبار الشركة */
+            name: string;
+            /** @description Made from the name when left out */
+            slug?: string;
+            description?: string | null;
+            /**
+             * @default ar
+             * @enum {string}
+             */
+            locale?: "ar" | "en";
+        };
+        UpdateCmsCategoryDto: {
+            /** @example أخبار الشركة */
+            name?: string;
+            /** @description Made from the name when left out */
+            slug?: string;
+            description?: string | null;
+        };
+        CmsMediaDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description Where the file is read from (MEDIA_BASE_URL) */
+            url: string;
+            name: string;
+            /** @example image/jpeg */
+            mime: string;
+            alt: string;
+            width: number | null;
+            height: number | null;
+            /** @description Bytes */
+            size: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        UpdateCmsMediaDto: {
+            alt?: string;
+            name?: string;
+        };
+        MenuItemDto: {
+            /** @example من نحن */
+            label: string;
+            /**
+             * @description A path on the site, or an address elsewhere
+             * @example /من-نحن
+             */
+            href: string;
+            /** @description One level under it at most */
+            children?: components["schemas"]["MenuItemDto"][];
+        };
+        CmsMenuDto: {
+            /** @enum {string} */
+            key: "header" | "footer";
+            /** @enum {string} */
+            locale: "ar" | "en";
+            items: components["schemas"]["MenuItemDto"][];
+            /**
+             * Format: date-time
+             * @description Null while it was never saved
+             */
+            updatedAt: string | null;
+        };
+        UpdateCmsMenuDto: {
+            /** @description Checked by `validateMenu` (@rawasi/cms) */
+            items: components["schemas"]["MenuItemDto"][];
+        };
+        LocalizedTextDto: {
+            /** @example رواسي */
+            ar: string;
+            /** @example Rawasi */
+            en?: string | null;
+        };
+        HomePageRefDto: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            slug: string;
+        };
+        SocialLinksDto: {
+            /** @example https://x.com/example */
+            x?: string;
+            instagram?: string;
+            snapchat?: string;
+            tiktok?: string;
+            linkedin?: string;
+            youtube?: string;
+            facebook?: string;
+        };
+        CmsSettingsDto: {
+            name: components["schemas"]["LocalizedTextDto"];
+            tagline: components["schemas"]["LocalizedTextDto"] | null;
+            description: components["schemas"]["LocalizedTextDto"] | null;
+            address: components["schemas"]["LocalizedTextDto"] | null;
+            logo: components["schemas"]["MediaRefDto"] | null;
+            homePage: components["schemas"]["HomePageRefDto"] | null;
+            email: string | null;
+            phone: string | null;
+            whatsapp: string | null;
+            social: components["schemas"]["SocialLinksDto"];
+            /** @description The public site’s address (SITE_URL) */
+            siteUrl: string;
+            /**
+             * Format: date-time
+             * @description Null while never saved
+             */
+            updatedAt: string | null;
+        };
+        UpdateCmsSettingsDto: {
+            /** @description The site’s name */
+            name: components["schemas"]["LocalizedTextDto"];
+            /** @description One line under the name */
+            tagline?: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description For search engines and link previews */
+            description?: components["schemas"]["LocalizedTextDto"] | null;
+            address?: components["schemas"]["LocalizedTextDto"] | null;
+            /**
+             * Format: uuid
+             * @description An image
+             */
+            logoId?: string | null;
+            /**
+             * Format: uuid
+             * @description An Arabic page the home page shows (the English home shows its translation)
+             */
+            homePageId?: string | null;
+            /** @description Contact messages are emailed here */
+            email?: string | null;
+            /** @example 920000000 */
+            phone?: string | null;
+            /**
+             * @description Stored +9665…
+             * @example 0551234567
+             */
+            whatsapp?: string | null;
+            social?: components["schemas"]["SocialLinksDto"];
+        };
+        CmsRedirectDto: {
+            /** Format: uuid */
+            id: string;
+            fromPath: string;
+            toPath: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CreateCmsRedirectDto: {
+            /**
+             * @description A path on the site; its query is ignored
+             * @example /about-us.html
+             */
+            fromPath: string;
+            /**
+             * @description A path on the site, or an address elsewhere
+             * @example /من-نحن
+             */
+            toPath: string;
+        };
+        UpdateCmsRedirectDto: {
+            /**
+             * @description A path on the site; its query is ignored
+             * @example /about-us.html
+             */
+            fromPath?: string;
+            /**
+             * @description A path on the site, or an address elsewhere
+             * @example /من-نحن
+             */
+            toPath?: string;
+        };
+        CmsMessageDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email: string | null;
+            mobile: string | null;
+            subject: string | null;
+            body: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            /**
+             * Format: date-time
+             * @description Null while it is new
+             */
+            readAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        UpdateCmsMessageDto: {
+            /** @description Read, or back to new */
+            read: boolean;
+        };
+        SiteMenusDto: {
+            header: components["schemas"]["MenuItemDto"][];
+            footer: components["schemas"]["MenuItemDto"][];
+        };
+        SiteDto: {
+            /** @enum {string} */
+            locale: "ar" | "en";
+            name: string;
+            tagline: string | null;
+            description: string | null;
+            address: string | null;
+            logo: components["schemas"]["MediaRefDto"] | null;
+            email: string | null;
+            phone: string | null;
+            whatsapp: string | null;
+            social: components["schemas"]["SocialLinksDto"];
+            menus: components["schemas"]["SiteMenusDto"];
+        };
+        AlternateDto: {
+            /** @enum {string} */
+            locale: "ar" | "en";
+            slug: string;
+        };
+        PublicPageDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            slug: string;
+            title: string;
+            summary: string | null;
+            /** @description Its summary, or its first words */
+            excerpt: string;
+            blocks: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"])[];
+            /** @description The images its blocks show */
+            media: components["schemas"]["MediaRefDto"][];
+            cover: components["schemas"]["MediaRefDto"] | null;
+            seoTitle: string | null;
+            seoDescription: string | null;
+            /**
+             * Format: date-time
+             * @description Null in a preview of a draft
+             */
+            publishedAt: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description The same page in other languages */
+            alternates: components["schemas"]["AlternateDto"][];
+            /** @description The page the home page shows (or its translation): its own address leads to the home */
+            isHome: boolean;
+        };
+        PublicAuthorDto: {
+            name: string;
+        };
+        PostCardDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            slug: string;
+            title: string;
+            /** @description Its summary, or its first words */
+            excerpt: string;
+            cover: components["schemas"]["MediaRefDto"] | null;
+            category: components["schemas"]["CategoryRefDto"] | null;
+            tags: string[];
+            author: components["schemas"]["PublicAuthorDto"] | null;
+            /** Format: date-time */
+            publishedAt: string;
+            readingMinutes: number;
+            featured: boolean;
+        };
+        HomeDto: {
+            /** @description The home page set, if any */
+            page: components["schemas"]["PublicPageDto"] | null;
+            featured: components["schemas"]["PostCardDto"][];
+            latest: components["schemas"]["PostCardDto"][];
+        };
+        PublicPostDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            slug: string;
+            title: string;
+            summary: string | null;
+            /** @description Its summary, or its first words */
+            excerpt: string;
+            blocks: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"])[];
+            /** @description The images its blocks show */
+            media: components["schemas"]["MediaRefDto"][];
+            cover: components["schemas"]["MediaRefDto"] | null;
+            seoTitle: string | null;
+            seoDescription: string | null;
+            /**
+             * Format: date-time
+             * @description Null in a preview of a draft
+             */
+            publishedAt: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description The same page in other languages */
+            alternates: components["schemas"]["AlternateDto"][];
+            /** @description The page the home page shows (or its translation): its own address leads to the home */
+            isHome: boolean;
+            category: components["schemas"]["CategoryRefDto"] | null;
+            tags: string[];
+            author: components["schemas"]["PublicAuthorDto"] | null;
+            readingMinutes: number;
+            /** @description Posts in its category or with its tags */
+            related: components["schemas"]["PostCardDto"][];
+        };
+        PublicCategoryDto: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            name: string;
+            description: string | null;
+            /** @description Its published posts */
+            postsCount: number;
+        };
+        SearchHitDto: {
+            /** @enum {string} */
+            kind: "page" | "post";
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            slug: string;
+            title: string;
+            excerpt: string;
+            /** Format: date-time */
+            publishedAt: string;
+        };
+        SitemapEntryDto: {
+            /** @enum {string} */
+            kind: "page" | "post" | "category";
+            /** @enum {string} */
+            locale: "ar" | "en";
+            slug: string;
+            /** Format: date-time */
+            updatedAt: string;
+            alternates: components["schemas"]["AlternateDto"][];
+        };
+        FeedItemDto: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            title: string;
+            excerpt: string;
+            /** Format: date-time */
+            publishedAt: string;
+            category: string | null;
+            /** @description The whole post as escaped HTML (`blocksToHtml`) */
+            contentHtml: string;
+        };
+        RedirectTargetDto: {
+            /** @description A path on the site, or an address elsewhere */
+            to: string;
+        };
+        PreviewDto: {
+            /** @enum {string} */
+            kind: "page" | "post";
+            page: components["schemas"]["PublicPageDto"] | null;
+            post: components["schemas"]["PublicPostDto"] | null;
+        };
+        CreateCmsMessageDto: {
+            /** @example سارة */
+            name: string;
+            /** @description This or `mobile`: a way to answer */
+            email?: string;
+            /**
+             * @description A Saudi mobile, stored +9665…
+             * @example 0551234567
+             */
+            mobile?: string;
+            subject?: string;
+            body: string;
+            /**
+             * @default ar
+             * @enum {string}
+             */
+            locale?: "ar" | "en";
+            /** @description Leave empty: a field only robots fill */
+            website?: string;
         };
     };
     responses: never;
@@ -2518,6 +4041,1784 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SubscriptionInvoiceDto"];
                 };
+            };
+        };
+    };
+    CmsPages_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                locale?: "ar" | "en";
+                state?: "draft" | "scheduled" | "published" | "archived";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CmsPageSummaryDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    CmsPages_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCmsPageDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsPageDto"];
+                };
+            };
+            /** @description CMS_SLUG_INVALID, CMS_BLOCK_INVALID, CMS_TRANSLATION_INVALID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CMS_SLUG_TAKEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsPages_lookup: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Comma-separated ids to include first */
+                includeIds?: string;
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CmsEntryLookupDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    CmsPages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsPageDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsPages_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsPages_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCmsPageDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsPageDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CMS_EDIT_CONFLICT, CMS_SLUG_TAKEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsPages_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsPageDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsPages_unpublish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsPageDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsPages_archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsPageDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsPages_revisions: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RevisionDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsPages_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                revisionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreRevisionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsPageDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CMS_EDIT_CONFLICT */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsPages_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewLinkDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsPosts_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                locale?: "ar" | "en";
+                state?: "draft" | "scheduled" | "published" | "archived";
+                categoryId?: string;
+                tag?: string;
+                featured?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CmsPostSummaryDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    CmsPosts_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCmsPostDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsPostDto"];
+                };
+            };
+            /** @description CMS_SLUG_INVALID, CMS_BLOCK_INVALID, CMS_TRANSLATION_INVALID, NOT_FOUND (categoryId) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CMS_SLUG_TAKEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsPosts_lookup: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Comma-separated ids to include first */
+                includeIds?: string;
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CmsEntryLookupDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    CmsPosts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsPostDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsPosts_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsPosts_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCmsPostDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsPostDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CMS_EDIT_CONFLICT, CMS_SLUG_TAKEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsPosts_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsPostDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsPosts_unpublish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsPostDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsPosts_archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsPostDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsPosts_revisions: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RevisionDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsPosts_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                revisionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreRevisionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsPostDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CMS_EDIT_CONFLICT */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsPosts_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewLinkDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsCategories_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CmsCategoryDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    CmsCategories_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCmsCategoryDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsCategoryDto"];
+                };
+            };
+            /** @description CMS_SLUG_TAKEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsCategories_lookup: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Comma-separated ids to include first */
+                includeIds?: string;
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CmsCategoryLookupDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    CmsCategories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsCategoryDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsCategories_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CMS_CATEGORY_IN_USE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsCategories_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCmsCategoryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsCategoryDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CMS_SLUG_TAKEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsMedia_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Images, or documents (PDF) */
+                kind?: "image" | "document";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CmsMediaDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    CmsMedia_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                    alt?: string;
+                    name?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsMediaDto"];
+                };
+            };
+            /** @description FILE_TYPE_NOT_ALLOWED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description FILE_TOO_LARGE */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsMedia_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsMediaDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsMedia_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CMS_MEDIA_IN_USE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsMedia_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCmsMediaDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsMediaDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsMenus_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsMenuDto"][];
+                };
+            };
+        };
+    };
+    CmsMenus_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: "header" | "footer";
+                locale: "ar" | "en";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCmsMenuDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsMenuDto"];
+                };
+            };
+            /** @description CMS_MENU_INVALID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsSettings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsSettingsDto"];
+                };
+            };
+        };
+    };
+    CmsSettings_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCmsSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsSettingsDto"];
+                };
+            };
+            /** @description NOT_FOUND (logoId, homePageId), FILE_TYPE_NOT_ALLOWED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsRedirects_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CmsRedirectDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    CmsRedirects_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCmsRedirectDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsRedirectDto"];
+                };
+            };
+            /** @description CMS_REDIRECT_TAKEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsRedirects_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsRedirects_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCmsRedirectDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsRedirectDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CMS_REDIRECT_TAKEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsMessages_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                status?: "new" | "read";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CmsMessageDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    CmsMessages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsMessageDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsMessages_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsMessages_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCmsMessageDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsMessageDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsSite_details: {
+        parameters: {
+            query?: {
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteDto"];
+                };
+            };
+        };
+    };
+    CmsSite_home: {
+        parameters: {
+            query?: {
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeDto"];
+                };
+            };
+        };
+    };
+    CmsSite_page: {
+        parameters: {
+            query?: {
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicPageDto"];
+                };
+            };
+            /** @description NOT_FOUND; CMS_MOVED: send the visitor to meta.slug */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsSite_posts: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                locale?: "ar" | "en";
+                /** @description A category’s slug */
+                category?: string;
+                tag?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PostCardDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    CmsSite_post: {
+        parameters: {
+            query?: {
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicPostDto"];
+                };
+            };
+            /** @description NOT_FOUND; CMS_MOVED: send the visitor to meta.slug */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsSite_categories: {
+        parameters: {
+            query?: {
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicCategoryDto"][];
+                };
+            };
+        };
+    };
+    CmsSite_search: {
+        parameters: {
+            query: {
+                page?: number;
+                limit?: number;
+                locale?: "ar" | "en";
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SearchHitDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    CmsSite_sitemap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SitemapEntryDto"][];
+                };
+            };
+        };
+    };
+    CmsSite_feed: {
+        parameters: {
+            query?: {
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedItemDto"][];
+                };
+            };
+        };
+    };
+    CmsSite_redirect: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedirectTargetDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsSite_preview: {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewDto"];
+                };
+            };
+            /** @description CMS_PREVIEW_INVALID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsSite_message: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCmsMessageDto"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

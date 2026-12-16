@@ -1,0 +1,169 @@
+import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
+import { Transform, Type } from 'class-transformer';
+import {
+  IsArray,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+  Min,
+  MinLength,
+} from 'class-validator';
+import { PUBLISH_STATES, SLUG_MAX_LENGTH, type Block, type PublishState } from '@rawasi/cms';
+import { LookupQueryDto, SearchPaginationQueryDto } from '@rawasi/nest-common';
+import { SUPPORTED_LOCALES, type Locale } from '@rawasi/shared';
+import {
+  ApiBlocks,
+  MediaRefDto,
+  PersonRefDto,
+  STATE_PROPERTY,
+  STATUS_PROPERTY,
+  TranslationRefDto,
+  type BlockDto,
+} from '../../common/content.dto';
+
+const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
+/** An optional text: trimmed, and empty means none. */
+const trimOrNull = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() || null : value;
+
+/** What a page (or a post) is written with. */
+export class ContentInputDto {
+  @ApiProperty({ example: 'من نحن', maxLength: 200 })
+  @Transform(trim)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  title: string;
+
+  @ApiPropertyOptional({
+    description: 'Its address (`من-نحن`); made from the title when left out',
+    maxLength: SLUG_MAX_LENGTH,
+  })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(SLUG_MAX_LENGTH)
+  slug?: string;
+
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 500 })
+  @IsOptional()
+  @Transform(trimOrNull)
+  @IsString()
+  @MaxLength(500)
+  summary?: string | null;
+
+  @ApiBlocks({ required: false })
+  @IsOptional()
+  @IsArray()
+  blocks?: BlockDto[] | Block[];
+
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 200 })
+  @IsOptional()
+  @Transform(trimOrNull)
+  @IsString()
+  @MaxLength(200)
+  seoTitle?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 300 })
+  @IsOptional()
+  @Transform(trimOrNull)
+  @IsString()
+  @MaxLength(300)
+  seoDescription?: string | null;
+
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true, description: 'An image' })
+  @IsOptional()
+  @IsUUID()
+  coverId?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description: 'The entry in the other language this one translates',
+  })
+  @IsOptional()
+  @IsUUID()
+  translationOfId?: string | null;
+}
+
+export class CreateCmsPageDto extends ContentInputDto {
+  @ApiPropertyOptional({ enum: [...SUPPORTED_LOCALES], default: 'ar' })
+  @IsOptional()
+  @IsIn(SUPPORTED_LOCALES)
+  locale?: Locale;
+}
+
+export class UpdateCmsPageDto extends PartialType(ContentInputDto) {
+  @ApiProperty({ description: 'The version that was opened: a newer one refuses the save' })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  version: number;
+}
+
+export class CmsPageFilterDto extends SearchPaginationQueryDto {
+  @ApiPropertyOptional({ enum: [...SUPPORTED_LOCALES] })
+  @IsOptional()
+  @IsIn(SUPPORTED_LOCALES)
+  locale?: Locale;
+
+  @ApiPropertyOptional({ enum: [...PUBLISH_STATES] })
+  @IsOptional()
+  @IsIn(PUBLISH_STATES)
+  state?: PublishState;
+}
+
+export class CmsEntryLookupQueryDto extends LookupQueryDto {
+  @ApiPropertyOptional({ enum: [...SUPPORTED_LOCALES] })
+  @IsOptional()
+  @IsIn(SUPPORTED_LOCALES)
+  locale?: Locale;
+}
+
+/** A page in the list: no body. */
+export class CmsPageSummaryDto {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty({ enum: [...SUPPORTED_LOCALES] }) locale: string;
+  @ApiProperty() slug: string;
+  @ApiProperty() title: string;
+  @ApiProperty(STATUS_PROPERTY) status: string;
+  @ApiProperty(STATE_PROPERTY) state: string;
+  @ApiProperty({ type: Date, nullable: true }) publishedAt: Date | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) translationOfId: string | null;
+  @ApiProperty({
+    description: 'The same page in other languages',
+    enum: [...SUPPORTED_LOCALES],
+    isArray: true,
+  })
+  translatedTo: string[];
+  @ApiProperty({ description: 'Its address on the site' }) url: string;
+  @ApiProperty({ type: PersonRefDto, nullable: true }) updatedBy: PersonRefDto | null;
+  @ApiProperty() updatedAt: Date;
+}
+
+export class CmsPageDto extends CmsPageSummaryDto {
+  @ApiProperty({ type: String, nullable: true }) summary: string | null;
+  @ApiBlocks() blocks: BlockDto[];
+  @ApiProperty({ type: [MediaRefDto], description: 'The images its blocks show' })
+  media: MediaRefDto[];
+  @ApiProperty({ type: String, nullable: true }) seoTitle: string | null;
+  @ApiProperty({ type: String, nullable: true }) seoDescription: string | null;
+  @ApiProperty({ type: MediaRefDto, nullable: true }) cover: MediaRefDto | null;
+  @ApiProperty({ type: TranslationRefDto, nullable: true })
+  translationOf: TranslationRefDto | null;
+  @ApiProperty({ type: [TranslationRefDto] }) translations: TranslationRefDto[];
+  @ApiProperty({ description: 'Send it back with a change' }) version: number;
+  @ApiProperty() createdAt: Date;
+}
+
+export class CmsEntryLookupDto {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty() title: string;
+  @ApiProperty({ enum: [...SUPPORTED_LOCALES] }) locale: string;
+  @ApiProperty() slug: string;
+  @ApiProperty({ description: 'Its path on the site, for a menu link' }) path: string;
+}

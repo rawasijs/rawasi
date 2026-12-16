@@ -39,9 +39,13 @@ docker run --env-file api.env -p 3000:3000 acme-api
 | `TRUST_PROXY_HOPS` | `1` خلف موازن أحمال واحد                                                           |
 | `JOBS_DRIVER`      | `bullmq`، لتبقى المهام الخلفية بعد إعادة التشغيل وتُعاد عند الفشل                   |
 | `REDIS_URL`        | مع `bullmq`: `redis://…`                                                           |
+| `SITE_URL`         | عنوان الموقع العام: المعاينة وروابط «اعرضها في الموقع» تفتح عليه                   |
+| `MEDIA_BASE_URL`   | من أين تُقرأ ملفات الوسائط: `https://api.example.com/api/v1/site/media` أو CDN      |
+| `STORAGE_DRIVER`   | `local` بحجم دائم على `/app/storage`، أو `s3` مع `S3_BUCKET` و`S3_*`               |
 
 في الإنتاج ترفض الواجهة البرمجية أن تبدأ إذا بقي `EMAIL_DRIVER=log` (لا يرسل شيئاً) أو كان `APP_URL`
-على `localhost`: الدعوات واستعادة كلمة المرور تحتاج بريداً حقيقياً وروابط صحيحة.
+أو `SITE_URL` أو `MEDIA_BASE_URL` على `localhost`، أو `STORAGE_DRIVER=memory`: الدعوات واستعادة كلمة
+المرور تحتاج بريداً حقيقياً وروابط صحيحة، وصور الموقع عنواناً يصل إليه الزوار.
 
 الصحة على `/api/v1/health`، وتوثيق Swagger على `/docs`.
 
@@ -54,6 +58,18 @@ pnpm --filter @acme/web build
 الناتج ملفات ثابتة في `apps/web/dist`. قدّمها من أي خادم ثابت، مع إرسال `/api` إلى الواجهة البرمجية
 على نفس النطاق، وإرجاع `index.html` لأي مسار آخر. إذا كانت الواجهة البرمجية على نطاق آخر، ابنِ
 التطبيق مع `VITE_API_URL=https://api.example.com/api/v1` وأضف نطاق التطبيق إلى `CORS_ORIGINS`.
+
+## الموقع العام
+
+```bash
+docker build -f apps/site/Dockerfile --build-arg SITE_URL=https://example.com -t acme-site .
+docker run -e API_URL=http://api:3000/api/v1 -e SITE_URL=https://example.com -p 3000:3000 acme-site
+```
+
+خادم Node يعرض الصفحات من الخادم (React Router). `API_URL` عنوان الواجهة البرمجية كما يصل إليها
+الخادم (شبكة داخلية تكفي)، و`SITE_URL` عنوانه العام للروابط ووسوم المشاركة وخريطة الموقع. ضع أمامه
+CDN أو ذاكرة تخزين: صفحاته تقول `s-maxage=60`. و`SITE_URL` يُقرأ عند البناء أيضاً: خلف وسيط ينهي HTTPS
+يقبل نموذج التواصل من هذا العنوان وحده.
 
 ## تطبيق الجوال
 

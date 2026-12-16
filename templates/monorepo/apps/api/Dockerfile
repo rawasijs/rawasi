@@ -15,6 +15,9 @@ WORKDIR /app
 ENV NODE_ENV=production
 # dist/, prisma/ (migrations), package.json and the production node_modules (pnpm deploy).
 COPY --from=build /app ./
+# The media library's files with STORAGE_DRIVER=local: mount a volume here to keep them.
+RUN mkdir -p storage && chown node:node storage
+VOLUME /app/storage
 USER node
 EXPOSE 3000
 # Migrations run as a separate step before start: `pnpm db:deploy` (prisma migrate deploy).

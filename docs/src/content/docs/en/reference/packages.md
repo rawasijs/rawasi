@@ -36,6 +36,13 @@ pnpm add @rawasi/shared
   the card kept, daily renewals charged to the kept card, failed charges tried again then canceled,
   the gateway's webhook, and `@RequiresFeature` for what each plan opens.
 
+## Content
+
+- [`@rawasi/cms`](https://github.com/rawasijs/rawasi/tree/main/packages/cms): the site's content
+  rules, the same in the API, the admin and the site: blocks and their checks, safe inline
+  formatting, Arabic slugs, scheduled publishing, SEO and link-preview tags, menus, the sitemap
+  and RSS. [The guide](../../guides/cms/).
+
 ## Business
 
 - [`@rawasi/payments`](https://github.com/rawasijs/rawasi/tree/main/packages/payments): Saudi

@@ -1,0 +1,102 @@
+import { MemoryStorageDriver } from '@rawasi/storage';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { MediaUrls } from '../../common/media-urls';
+import { mediaRow, NOW, testEnv, type Mocked } from '../../common/tests/fixtures';
+import type { ICmsMediaRepository } from '../interfaces/media.repository.interface';
+import { CmsMediaService } from '../media.service';
+
+const png = (w: number, h: number) => {
+  const b = Buffer.alloc(33);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(b, 0);
+  b.write('IHDR', 12, 'ascii');
+  b.writeUInt32BE(w, 16);
+  b.writeUInt32BE(h, 20);
+  return b;
+};
+
+describe('CmsMediaService', () => {
+  let repo: Mocked<ICmsMediaRepository>;
+  let storage: MemoryStorageDriver;
+  let service: CmsMediaService;
+
+  beforeEach(() => {
+    repo = {
+      findPage: vi.fn(),
+      findById: vi.fn().mockResolvedValue(mediaRow()),
+      findByKey: vi.fn(),
+      create: vi.fn((data: object) => Promise.resolve(mediaRow(data))),
+      update: vi.fn((_id: string, data: object) => Promise.resolve(mediaRow(data))),
+      delete: vi.fn(),
+      usage: vi.fn().mockResolvedValue({ pages: 0, posts: 0, logo: false }),
+    };
+    storage = new MemoryStorageDriver();
+    const env = testEnv({ MEDIA_MAX_MB: '1' });
+    service = new CmsMediaService(
+      repo as unknown as ICmsMediaRepository,
+      storage,
+      new MediaUrls(env),
+      env,
+      () => NOW,
+    );
+  });
+
+  it('stores an image under a key of its own, sized', async () => {
+    const saved = await service.upload(
+      { buffer: png(640, 480), originalname: 'a.png', size: 33 },
+      { alt: 'صورة' },
+    );
+    const [key] = [...storage.files.keys()];
+    expect(key).toMatch(/^cms\/2026\/12\/[0-9a-f-]{36}\.png$/);
+    expect(repo.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        key,
+        mime: 'image/png',
+        width: 640,
+        height: 480,
+        alt: 'صورة',
+        name: 'a.png',
+      }),
+    );
+    expect(saved.url).toBe(`https://cdn.acme.sa/media/${key}`);
+  });
+
+  it('refuses no file, a wrong type and a big one; leaves no file without a row', async () => {
+    await expect(service.upload(undefined, {})).rejects.toMatchObject({ status: 400 });
+    await expect(
+      service.upload({ buffer: Buffer.from('<svg/>'), originalname: 'x.svg', size: 6 }, {}),
+    ).rejects.toMatchObject({
+      items: [expect.objectContaining({ code: 'FILE_TYPE_NOT_ALLOWED', field: 'file' })],
+    });
+    const big = Buffer.concat([png(1, 1), Buffer.alloc(1024 * 1024)]);
+    await expect(
+      service.upload({ buffer: big, originalname: 'big.png', size: big.length }, {}),
+    ).rejects.toMatchObject({ status: 413 });
+    repo.create.mockRejectedValue(new Error('db down'));
+    await expect(
+      service.upload({ buffer: png(1, 1), originalname: 'a.png', size: 33 }, {}),
+    ).rejects.toThrow('db down');
+    expect(storage.files.size).toBe(0);
+  });
+
+  it('keeps a file the site shows, deletes one it does not', async () => {
+    repo.usage.mockResolvedValue({ pages: 1, posts: 0, logo: true });
+    await expect(service.remove('m1')).rejects.toMatchObject({
+      items: [
+        expect.objectContaining({
+          code: 'CMS_MEDIA_IN_USE',
+          meta: { pages: 1, posts: 0, logo: true },
+        }),
+      ],
+    });
+    repo.usage.mockResolvedValue({ pages: 0, posts: 0, logo: false });
+    await storage.put('cms/2026/12/m1.png', new Uint8Array([1]), { contentType: 'image/png' });
+    await service.remove('m1');
+    expect(repo.delete).toHaveBeenCalledWith('m1');
+    expect(storage.files.size).toBe(0);
+  });
+
+  it('changes alt text and name only', async () => {
+    await service.update('m1', { alt: 'جديد' });
+    expect(repo.update).toHaveBeenCalledWith('m1', { alt: 'جديد' });
+  });
+});

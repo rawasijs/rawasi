@@ -36,6 +36,55 @@ export type CheckoutRequest = Schemas['SubscriptionCheckoutBody'];
 export type Checkout = Schemas['SubscriptionCheckoutDto'];
 export type CancelSubscription = Schemas['CancelSubscriptionBody'];
 
+// The site's content (the CMS): the admin's shapes, then the public site's.
+export type Block = Schemas['CmsPageDto']['blocks'][number];
+export type BlockType = Block['type'];
+export type MediaRef = Schemas['MediaRefDto'];
+export type PersonRef = Schemas['PersonRefDto'];
+export type TranslationRef = Schemas['TranslationRefDto'];
+export type Revision = Schemas['RevisionDto'];
+export type PreviewLink = Schemas['PreviewLinkDto'];
+export type Publish = Schemas['PublishDto'];
+export type CmsPage = Schemas['CmsPageDto'];
+export type CmsPageSummary = Schemas['CmsPageSummaryDto'];
+export type CreateCmsPage = Schemas['CreateCmsPageDto'];
+export type UpdateCmsPage = Schemas['UpdateCmsPageDto'];
+export type CmsEntryOption = Schemas['CmsEntryLookupDto'];
+export type CmsPost = Schemas['CmsPostDto'];
+export type CmsPostSummary = Schemas['CmsPostSummaryDto'];
+export type CreateCmsPost = Schemas['CreateCmsPostDto'];
+export type UpdateCmsPost = Schemas['UpdateCmsPostDto'];
+export type CategoryRef = Schemas['CategoryRefDto'];
+export type CmsCategory = Schemas['CmsCategoryDto'];
+export type CmsCategoryOption = Schemas['CmsCategoryLookupDto'];
+export type CreateCmsCategory = Schemas['CreateCmsCategoryDto'];
+export type UpdateCmsCategory = Schemas['UpdateCmsCategoryDto'];
+export type CmsMedia = Schemas['CmsMediaDto'];
+export type UpdateCmsMedia = Schemas['UpdateCmsMediaDto'];
+export type MenuItem = Schemas['MenuItemDto'];
+export type CmsMenu = Schemas['CmsMenuDto'];
+export type CmsSettings = Schemas['CmsSettingsDto'];
+export type UpdateCmsSettings = Schemas['UpdateCmsSettingsDto'];
+export type LocalizedText = Schemas['LocalizedTextDto'];
+export type SocialLinks = Schemas['SocialLinksDto'];
+export type CmsRedirect = Schemas['CmsRedirectDto'];
+export type CreateCmsRedirect = Schemas['CreateCmsRedirectDto'];
+export type UpdateCmsRedirect = Schemas['UpdateCmsRedirectDto'];
+export type CmsMessage = Schemas['CmsMessageDto'];
+export type CreateCmsMessage = Schemas['CreateCmsMessageDto'];
+export type UpdateCmsMessage = Schemas['UpdateCmsMessageDto'];
+export type Site = Schemas['SiteDto'];
+export type Home = Schemas['HomeDto'];
+export type PublicPage = Schemas['PublicPageDto'];
+export type PublicPost = Schemas['PublicPostDto'];
+export type PostCard = Schemas['PostCardDto'];
+export type PublicCategory = Schemas['PublicCategoryDto'];
+export type SearchHit = Schemas['SearchHitDto'];
+export type SitemapEntry = Schemas['SitemapEntryDto'];
+export type FeedItem = Schemas['FeedItemDto'];
+export type Preview = Schemas['PreviewDto'];
+export type Alternate = Schemas['AlternateDto'];
+
 /** Every list: `{ data, meta }`. */
 export interface Page<T> {
   data: T[];
@@ -58,5 +107,16 @@ export type SearchQuery = QueryOf<'/api/v1/roles'>;
 export type LookupQuery = QueryOf<'/api/v1/roles/lookup'>;
 export type PageQuery = QueryOf<'/api/v1/auth/sessions'>;
 export type InvitationQuery = QueryOf<'/api/v1/invitations'>;
+export type CmsPageQuery = QueryOf<'/api/v1/cms/pages'>;
+export type CmsPostQuery = QueryOf<'/api/v1/cms/posts'>;
+export type CmsEntryLookupQuery = QueryOf<'/api/v1/cms/pages/lookup'>;
+export type CmsCategoryQuery = QueryOf<'/api/v1/cms/categories'>;
+export type CmsCategoryLookupQuery = QueryOf<'/api/v1/cms/categories/lookup'>;
+export type CmsMediaQuery = QueryOf<'/api/v1/cms/media'>;
+export type CmsMessageQuery = QueryOf<'/api/v1/cms/messages'>;
+export type CmsRedirectQuery = QueryOf<'/api/v1/cms/redirects'>;
+export type SiteLocaleQuery = QueryOf<'/api/v1/site'>;
+export type SitePostsQuery = QueryOf<'/api/v1/site/posts'>;
+export type SiteSearchQuery = QueryOf<'/api/v1/site/search'>;
 
 // rawasi:types — `pnpm rawasi make:page` adds each page's types above this line

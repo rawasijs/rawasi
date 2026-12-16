@@ -7,3 +7,9 @@ export const isUniqueViolation = (e: unknown): boolean =>
 /** A foreign key refused the write: deleting a record others point at, or pointing at none. */
 export const isForeignKeyViolation = (e: unknown): boolean =>
   e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2003';
+
+/** The columns a unique index refused the write on (`'["locale","slug"]'`), or '' for another error. */
+export const uniqueViolationFields = (e: unknown): string =>
+  isUniqueViolation(e)
+    ? JSON.stringify((e as Prisma.PrismaClientKnownRequestError).meta?.target ?? '')
+    : '';

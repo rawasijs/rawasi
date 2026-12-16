@@ -57,6 +57,10 @@ model User {
   sessions        Session[]
   recoveryCodes   RecoveryCode[]
   invitationsSent Invitation[]
+  cmsPagesEdited  CmsPage[]      @relation("CmsPageEditor")
+  cmsPostsWritten CmsPost[]      @relation("CmsPostAuthor")
+  cmsPostsEdited  CmsPost[]      @relation("CmsPostEditor")
+  cmsRevisions    CmsRevision[]  @relation("CmsRevisionAuthor")
 
   @@index([roleId])
   @@map("users")
@@ -218,4 +222,277 @@ model SubscriptionPayment {
 
   @@index([invoiceId])
   @@map("subscription_payments")
+}
+
+// The site's content (the CMS): pages, posts and their categories, the media library, menus,
+// the site's details, old addresses, revisions, contact messages and redirects. Bodies and menus
+// are JSON checked by @rawasi/cms.
+
+/// Where a page or a post stands: a draft only the team sees; published (the public sees it from
+/// `publishedAt` on, scheduled before that); archived (taken down, kept).
+enum CmsStatus {
+  draft
+  published
+  archived
+}
+
+/// A file in the media library: an image or a PDF the site shows. Only these files are served
+/// at /site/media.
+model CmsMedia {
+  id        String   @id @default(uuid()) @db.Uuid
+  /// Where the file is in storage (`cms/2026/12/<uuid>.jpg`): made by the API, never by the client.
+  key       String   @unique
+  /// The file's name when it was uploaded: what people search for.
+  name      String
+  mime      String
+  size      Int
+  width     Int?
+  height    Int?
+  /// What the image shows, for people who cannot see it (and for search engines).
+  alt       String   @default("")
+  sha256    String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  pageCovers CmsPage[]     @relation("CmsPageCover")
+  postCovers CmsPost[]     @relation("CmsPostCover")
+  siteLogos  CmsSettings[] @relation("CmsSettingsLogo")
+
+  @@index([createdAt])
+  @@map("cms_media")
+}
+
+/// A group of posts (أخبار، مقالات) in one language.
+model CmsCategory {
+  id          String    @id @default(uuid()) @db.Uuid
+  /// `ar` or `en`.
+  locale      String    @default("ar")
+  /// Unique per language: the category is at `/blog/category/<slug>`.
+  slug        String
+  name        String
+  description String?
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  posts       CmsPost[]
+
+  @@unique([locale, slug])
+  @@map("cms_categories")
+}
+
+/// A page of the site (من نحن، سياسة الخصوصية): a title and a body of blocks.
+model CmsPage {
+  id              String        @id @default(uuid()) @db.Uuid
+  /// `ar` or `en`: a page is in one language; its translation is another page.
+  locale          String        @default("ar")
+  /// Unique per language: the page is at `/<slug>` (`/en/<slug>` in English).
+  slug            String
+  title           String
+  /// A line under the title, and the description link previews show.
+  summary         String?
+  /// The body: `Block[]`, checked by `validateBlocks` (@rawasi/cms).
+  blocks          Json          @default("[]")
+  /// Every image the page shows (its blocks and its cover): media in use are never deleted.
+  mediaIds        String[]      @default([]) @map("media_ids") @db.Uuid
+  /// The summary, or the body's first words when there is none: search results, descriptions.
+  excerpt         String        @default("")
+  /// Title, summary and body, normalized for Arabic search (`normalizeArabic`).
+  searchText      String        @default("") @map("search_text")
+  status          CmsStatus     @default(draft)
+  /// When it went public (or goes: scheduled); null while it never was.
+  publishedAt     DateTime?     @map("published_at") @db.Timestamptz(3)
+  seoTitle        String?       @map("seo_title")
+  seoDescription  String?       @map("seo_description")
+  /// The image link previews show.
+  coverId         String?       @map("cover_id") @db.Uuid
+  cover           CmsMedia?     @relation("CmsPageCover", fields: [coverId], references: [id], onDelete: SetNull)
+  /// The Arabic page (the site's first language) this one translates.
+  translationOfId String?       @map("translation_of_id") @db.Uuid
+  translationOf   CmsPage?      @relation("CmsPageTranslations", fields: [translationOfId], references: [id], onDelete: SetNull)
+  translations    CmsPage[]     @relation("CmsPageTranslations")
+  /// Goes up on every save: a save made from an older copy is refused (CMS_EDIT_CONFLICT).
+  version         Int           @default(1)
+  updatedById     String?       @map("updated_by_id") @db.Uuid
+  updatedBy       User?         @relation("CmsPageEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  oldSlugs        CmsOldSlug[]
+  homeOf          CmsSettings[] @relation("CmsSettingsHome")
+
+  @@unique([locale, slug])
+  @@unique([translationOfId, locale])
+  @@index([status, publishedAt])
+  @@index([coverId])
+  @@index([updatedById])
+  @@map("cms_pages")
+}
+
+/// A post (مقال، خبر): a page with a date, a category, tags and an author, listed on the blog.
+model CmsPost {
+  id              String       @id @default(uuid()) @db.Uuid
+  /// `ar` or `en`: a post is in one language; its translation is another post.
+  locale          String       @default("ar")
+  /// Unique per language: the post is at `/blog/<slug>` (`/en/blog/<slug>`).
+  slug            String
+  title           String
+  /// The summary on the blog's cards and in link previews.
+  summary         String?
+  /// The body: `Block[]`, checked by `validateBlocks` (@rawasi/cms).
+  blocks          Json         @default("[]")
+  /// Every image the post shows (its blocks and its cover): media in use are never deleted.
+  mediaIds        String[]     @default([]) @map("media_ids") @db.Uuid
+  /// The summary, or the body's first words when there is none: the blog's cards, descriptions.
+  excerpt         String       @default("")
+  /// Minutes to read the body.
+  readingMinutes  Int          @default(0) @map("reading_minutes")
+  /// Title, summary, tags and body, normalized for Arabic search (`normalizeArabic`).
+  searchText      String       @default("") @map("search_text")
+  status          CmsStatus    @default(draft)
+  /// The post's date: when it went public (or goes: scheduled); null while it never was.
+  publishedAt     DateTime?    @map("published_at") @db.Timestamptz(3)
+  seoTitle        String?      @map("seo_title")
+  seoDescription  String?      @map("seo_description")
+  /// The post's picture: on its card, above it, and in link previews.
+  coverId         String?      @map("cover_id") @db.Uuid
+  cover           CmsMedia?    @relation("CmsPostCover", fields: [coverId], references: [id], onDelete: SetNull)
+  categoryId      String?      @map("category_id") @db.Uuid
+  category        CmsCategory? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  /// Words it is filed under (`/blog/tag/<tag>`).
+  tags            String[]     @default([])
+  /// Shown first on the home page.
+  featured        Boolean      @default(false)
+  /// Whose name the post carries.
+  authorId        String?      @map("author_id") @db.Uuid
+  author          User?        @relation("CmsPostAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  /// The Arabic post (the site's first language) this one translates.
+  translationOfId String?      @map("translation_of_id") @db.Uuid
+  translationOf   CmsPost?     @relation("CmsPostTranslations", fields: [translationOfId], references: [id], onDelete: SetNull)
+  translations    CmsPost[]    @relation("CmsPostTranslations")
+  /// Goes up on every save: a save made from an older copy is refused (CMS_EDIT_CONFLICT).
+  version         Int          @default(1)
+  updatedById     String?      @map("updated_by_id") @db.Uuid
+  updatedBy       User?        @relation("CmsPostEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  oldSlugs        CmsOldSlug[]
+
+  @@unique([locale, slug])
+  @@unique([translationOfId, locale])
+  @@index([status, publishedAt])
+  @@index([categoryId])
+  @@index([coverId])
+  @@index([authorId])
+  @@index([updatedById])
+  @@map("cms_posts")
+}
+
+/// An address a published page or post had before its slug changed: the site sends visitors on
+/// to the new one (301). Taken back when another entry uses the slug.
+model CmsOldSlug {
+  id        String   @id @default(uuid()) @db.Uuid
+  /// `page` or `post`: they have addresses of their own (`/<slug>`, `/blog/<slug>`).
+  kind      String
+  locale    String
+  slug      String
+  pageId    String?  @map("page_id") @db.Uuid
+  page      CmsPage? @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  postId    String?  @map("post_id") @db.Uuid
+  post      CmsPost? @relation(fields: [postId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([kind, locale, slug])
+  @@index([pageId])
+  @@index([postId])
+  @@map("cms_old_slugs")
+}
+
+/// A page or a post as it was before a save: its history, to look back at or restore. The last
+/// 30 of each are kept; they go with the entry.
+model CmsRevision {
+  id        String   @id @default(uuid()) @db.Uuid
+  /// `page` or `post`.
+  kind      String
+  entryId   String   @map("entry_id") @db.Uuid
+  /// The entry's version this was.
+  version   Int
+  /// Its title, slug, summary, blocks, SEO and cover (a post's category, tags and flag too).
+  snapshot  Json
+  /// Who saved this version.
+  authorId  String?  @map("author_id") @db.Uuid
+  author    User?    @relation("CmsRevisionAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([kind, entryId, createdAt])
+  @@index([authorId])
+  @@map("cms_revisions")
+}
+
+/// A menu of the site in one language (`header`, `footer`): its links, `MenuItem[]` (@rawasi/cms).
+model CmsMenu {
+  id        String   @id @default(uuid()) @db.Uuid
+  key       String
+  locale    String   @default("ar")
+  items     Json     @default("[]")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([key, locale])
+  @@map("cms_menus")
+}
+
+/// The site's own details, one row (`site`). Texts are `{ ar, en }` (`Localized`): English falls
+/// back to Arabic.
+model CmsSettings {
+  id          String    @id @default("site")
+  name        Json
+  tagline     Json?
+  description Json?
+  address     Json?
+  logoId      String?   @map("logo_id") @db.Uuid
+  logo        CmsMedia? @relation("CmsSettingsLogo", fields: [logoId], references: [id], onDelete: SetNull)
+  /// The page the home page shows, in Arabic (the English home shows its translation).
+  homePageId  String?   @map("home_page_id") @db.Uuid
+  homePage    CmsPage?  @relation("CmsSettingsHome", fields: [homePageId], references: [id], onDelete: SetNull)
+  /// Where the contact form's messages are emailed, and the address the site shows.
+  email       String?
+  phone       String?
+  /// A Saudi mobile, stored `+9665…`: the site's WhatsApp button.
+  whatsapp    String?
+  /// Links by network: `{ x, instagram, snapchat, tiktok, linkedin, youtube, facebook }`.
+  social      Json      @default("{}")
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([logoId])
+  @@index([homePageId])
+  @@map("cms_settings")
+}
+
+/// A message sent from the site's contact form.
+model CmsMessage {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String
+  email     String?
+  /// A Saudi mobile, stored `+9665…`.
+  mobile    String?
+  subject   String?
+  body      String
+  /// The language of the site it was sent from.
+  locale    String    @default("ar")
+  /// When someone in the team read it; null while it is new.
+  readAt    DateTime? @map("read_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@map("cms_messages")
+}
+
+/// An old address the site sends on to another (301): a previous site's pages, a moved section.
+model CmsRedirect {
+  id        String   @id @default(uuid()) @db.Uuid
+  /// A path on the site (`/old-page`), without its query; unique.
+  fromPath  String   @unique @map("from_path")
+  /// A path on the site, or a full address elsewhere.
+  toPath    String   @map("to_path")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("cms_redirects")
 }

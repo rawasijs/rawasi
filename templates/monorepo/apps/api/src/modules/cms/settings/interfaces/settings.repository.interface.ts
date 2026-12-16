@@ -1,0 +1,32 @@
+import type { Localized } from '@rawasi/shared';
+import type { CmsMedia, CmsSettings } from '../../../../generated/prisma';
+import type { Db } from '../../../../database/prisma.service';
+
+export const CMS_SETTINGS_REPOSITORY = Symbol('CMS_SETTINGS_REPOSITORY');
+
+export interface SettingsRow extends CmsSettings {
+  logo: CmsMedia | null;
+  homePage: { id: string; title: string; slug: string } | null;
+}
+
+export interface SettingsData {
+  name: Localized;
+  tagline: Localized | null;
+  description: Localized | null;
+  address: Localized | null;
+  logoId: string | null;
+  homePageId: string | null;
+  email: string | null;
+  phone: string | null;
+  whatsapp: string | null;
+  social: Record<string, string>;
+}
+
+export interface ICmsSettingsRepository {
+  find(db?: Db): Promise<SettingsRow | null>;
+  save(data: SettingsData, db?: Db): Promise<void>;
+  /** A media row's type, or null when there is none. */
+  mediaMime(id: string, db?: Db): Promise<string | null>;
+  /** A page's language, or null when there is none. */
+  pageLocale(id: string, db?: Db): Promise<string | null>;
+}

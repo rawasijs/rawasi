@@ -38,7 +38,36 @@ describe('loadEnv', () => {
         EMAIL_FROM: 'Acme <no-reply@acme.sa>',
         RESEND_API_KEY: 're_x',
         APP_URL: 'https://app.acme.sa',
+        SITE_URL: 'https://acme.sa',
+        MEDIA_BASE_URL: 'https://api.acme.sa/api/v1/site/media',
       }),
     ).toMatchObject({ EMAIL_DRIVER: 'resend', APP_URL: 'https://app.acme.sa' });
+  });
+
+  it('keeps uploads in a folder by default; a bucket needs its name', () => {
+    expect(loadEnv(base)).toMatchObject({
+      STORAGE_DRIVER: 'local',
+      STORAGE_DIR: 'storage',
+      MEDIA_MAX_MB: 10,
+      SITE_URL: 'http://localhost:5174',
+      MEDIA_BASE_URL: 'http://localhost:3000/api/v1/site/media',
+    });
+    expect(() => loadEnv({ ...base, STORAGE_DRIVER: 's3' })).toThrow(/S3_BUCKET/);
+    expect(loadEnv({ ...base, STORAGE_DRIVER: 's3', S3_BUCKET: 'acme' })).toMatchObject({
+      S3_BUCKET: 'acme',
+    });
+  });
+
+  it('refuses, in production, uploads kept in memory and the site or its images on localhost', () => {
+    const production = {
+      ...base,
+      NODE_ENV: 'production',
+      EMAIL_DRIVER: 'resend',
+      EMAIL_FROM: 'Acme <no-reply@acme.sa>',
+      RESEND_API_KEY: 're_x',
+      APP_URL: 'https://app.acme.sa',
+      STORAGE_DRIVER: 'memory',
+    };
+    expect(() => loadEnv(production)).toThrow(/MEDIA_BASE_URL[\s\S]*SITE_URL[\s\S]*STORAGE_DRIVER/);
   });
 });

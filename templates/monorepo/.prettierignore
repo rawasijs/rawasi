@@ -10,3 +10,5 @@ packages/api-types/src/schema.d.ts
 apps/mobile/.expo
 apps/web/playwright-report
 apps/web/test-results
+apps/site/build
+apps/site/.react-router

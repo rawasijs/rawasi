@@ -6,6 +6,55 @@ import type {
   ChangePassword,
   Checkout,
   CheckoutRequest,
+  CmsCategory,
+  CmsCategoryLookupQuery,
+  CmsCategoryOption,
+  CmsCategoryQuery,
+  CmsEntryLookupQuery,
+  CmsEntryOption,
+  CmsMedia,
+  CmsMediaQuery,
+  CmsMenu,
+  CmsMessage,
+  CmsMessageQuery,
+  CmsPage,
+  CmsPageQuery,
+  CmsPageSummary,
+  CmsPost,
+  CmsPostQuery,
+  CmsPostSummary,
+  CmsRedirect,
+  CmsRedirectQuery,
+  CmsSettings,
+  CreateCmsCategory,
+  CreateCmsMessage,
+  CreateCmsPage,
+  CreateCmsPost,
+  CreateCmsRedirect,
+  FeedItem,
+  Home,
+  MenuItem,
+  PostCard,
+  Preview,
+  PreviewLink,
+  PublicCategory,
+  PublicPage,
+  PublicPost,
+  Publish,
+  Revision,
+  SearchHit,
+  Site,
+  SitemapEntry,
+  SiteLocaleQuery,
+  SitePostsQuery,
+  SiteSearchQuery,
+  UpdateCmsCategory,
+  UpdateCmsMedia,
+  UpdateCmsMessage,
+  UpdateCmsPage,
+  UpdateCmsPost,
+  UpdateCmsRedirect,
+  UpdateCmsSettings,
   CreateInvitation,
   CreateRole,
   CreateUser,
@@ -120,6 +169,8 @@ export function createApi(http: HttpClient) {
       confirm: (invoiceId: string) =>
         http.post<SubscriptionInvoice>(`subscriptions/mine/invoices/${invoiceId}/confirm`),
     },
+    cms: createCmsApi(http),
+    site: createSiteApi(http),
     // rawasi:endpoints — `pnpm rawasi make:page` adds each page's routes above this line
     /** Any module's picker (`GET /<resource>/lookup`): 15 a page, `search`, `includeIds`. */
     lookup: (resource: string, query: LookupQuery = {}) =>
@@ -128,3 +179,121 @@ export function createApi(http: HttpClient) {
 }
 
 export type Api = ReturnType<typeof createApi>;
+
+const id = (value: string) => encodeURIComponent(value);
+
+/** A page's or a post's routes: the same for both, under `cms/pages` or `cms/posts`. */
+function entryApi<Entry, Summary, Query, Create, Update>(http: HttpClient, base: string) {
+  return {
+    list: (query: Query = {} as Query) =>
+      http.get<Page<Summary>>(base, { query: query as Record<string, string | number | boolean> }),
+    lookup: (query: CmsEntryLookupQuery = {}) =>
+      http.get<Page<CmsEntryOption>>(`${base}/lookup`, { query }),
+    get: (entryId: string) => http.get<Entry>(`${base}/${id(entryId)}`),
+    create: (body: Create) => http.post<Entry>(base, body),
+    update: (entryId: string, body: Update) => http.patch<Entry>(`${base}/${id(entryId)}`, body),
+    publish: (entryId: string, body: Publish = {}) =>
+      http.post<Entry>(`${base}/${id(entryId)}/publish`, body),
+    unpublish: (entryId: string) => http.post<Entry>(`${base}/${id(entryId)}/unpublish`),
+    archive: (entryId: string) => http.post<Entry>(`${base}/${id(entryId)}/archive`),
+    remove: (entryId: string) => http.delete<void>(`${base}/${id(entryId)}`),
+    revisions: (entryId: string, query: PageQuery = {}) =>
+      http.get<Page<Revision>>(`${base}/${id(entryId)}/revisions`, { query }),
+    restore: (entryId: string, revisionId: string, version: number) =>
+      http.post<Entry>(`${base}/${id(entryId)}/revisions/${id(revisionId)}/restore`, { version }),
+    preview: (entryId: string) => http.post<PreviewLink>(`${base}/${id(entryId)}/preview`),
+  };
+}
+
+/** The admin's routes for the site's content. */
+export function createCmsApi(http: HttpClient) {
+  return {
+    pages: entryApi<CmsPage, CmsPageSummary, CmsPageQuery, CreateCmsPage, UpdateCmsPage>(
+      http,
+      'cms/pages',
+    ),
+    posts: entryApi<CmsPost, CmsPostSummary, CmsPostQuery, CreateCmsPost, UpdateCmsPost>(
+      http,
+      'cms/posts',
+    ),
+    categories: {
+      list: (query: CmsCategoryQuery = {}) =>
+        http.get<Page<CmsCategory>>('cms/categories', { query }),
+      lookup: (query: CmsCategoryLookupQuery = {}) =>
+        http.get<Page<CmsCategoryOption>>('cms/categories/lookup', { query }),
+      create: (body: CreateCmsCategory) => http.post<CmsCategory>('cms/categories', body),
+      update: (categoryId: string, body: UpdateCmsCategory) =>
+        http.patch<CmsCategory>(`cms/categories/${id(categoryId)}`, body),
+      remove: (categoryId: string) => http.delete<void>(`cms/categories/${id(categoryId)}`),
+    },
+    media: {
+      list: (query: CmsMediaQuery = {}) => http.get<Page<CmsMedia>>('cms/media', { query }),
+      /** A file from a file input (or a drop), its alt text with it. */
+      upload: (file: Blob, fields: { alt?: string; name?: string } = {}) => {
+        const form = new FormData();
+        form.append('file', file);
+        if (fields.alt) form.append('alt', fields.alt);
+        if (fields.name) form.append('name', fields.name);
+        return http.post<CmsMedia>('cms/media', form);
+      },
+      update: (mediaId: string, body: UpdateCmsMedia) =>
+        http.patch<CmsMedia>(`cms/media/${id(mediaId)}`, body),
+      remove: (mediaId: string) => http.delete<void>(`cms/media/${id(mediaId)}`),
+    },
+    menus: {
+      list: () => http.get<CmsMenu[]>('cms/menus'),
+      save: (key: 'header' | 'footer', locale: 'ar' | 'en', items: MenuItem[]) =>
+        http.put<CmsMenu>(`cms/menus/${key}/${locale}`, { items }),
+    },
+    settings: {
+      get: () => http.get<CmsSettings>('cms/settings'),
+      save: (body: UpdateCmsSettings) => http.put<CmsSettings>('cms/settings', body),
+    },
+    redirects: {
+      list: (query: CmsRedirectQuery = {}) =>
+        http.get<Page<CmsRedirect>>('cms/redirects', { query }),
+      create: (body: CreateCmsRedirect) => http.post<CmsRedirect>('cms/redirects', body),
+      update: (redirectId: string, body: UpdateCmsRedirect) =>
+        http.patch<CmsRedirect>(`cms/redirects/${id(redirectId)}`, body),
+      remove: (redirectId: string) => http.delete<void>(`cms/redirects/${id(redirectId)}`),
+    },
+    messages: {
+      list: (query: CmsMessageQuery = {}) => http.get<Page<CmsMessage>>('cms/messages', { query }),
+      update: (messageId: string, body: UpdateCmsMessage) =>
+        http.patch<CmsMessage>(`cms/messages/${id(messageId)}`, body),
+      remove: (messageId: string) => http.delete<void>(`cms/messages/${id(messageId)}`),
+    },
+  };
+}
+
+/**
+ * The public site's routes: no sign-in, published content only. The site's server calls them;
+ * `createSiteClient` makes a client with nothing else.
+ */
+export function createSiteApi(http: HttpClient) {
+  const open = { skipAuth: true } as const;
+  return {
+    details: (query: SiteLocaleQuery = {}) => http.get<Site>('site', { ...open, query }),
+    home: (query: SiteLocaleQuery = {}) => http.get<Home>('site/home', { ...open, query }),
+    page: (slug: string, query: SiteLocaleQuery = {}) =>
+      http.get<PublicPage>(`site/pages/${id(slug)}`, { ...open, query }),
+    posts: (query: SitePostsQuery = {}) =>
+      http.get<Page<PostCard>>('site/posts', { ...open, query }),
+    post: (slug: string, query: SiteLocaleQuery = {}) =>
+      http.get<PublicPost>(`site/posts/${id(slug)}`, { ...open, query }),
+    categories: (query: SiteLocaleQuery = {}) =>
+      http.get<PublicCategory[]>('site/categories', { ...open, query }),
+    search: (query: SiteSearchQuery) =>
+      http.get<Page<SearchHit>>('site/search', { ...open, query }),
+    sitemap: () => http.get<SitemapEntry[]>('site/sitemap', open),
+    feed: (query: SiteLocaleQuery = {}) => http.get<FeedItem[]>('site/feed', { ...open, query }),
+    /** Where an old address leads (a 404 when nowhere). */
+    redirect: (path: string) =>
+      http.get<{ to: string }>('site/redirect', { ...open, query: { path } }),
+    preview: (token: string) => http.get<Preview>('site/preview', { ...open, query: { token } }),
+    sendMessage: (body: CreateCmsMessage) => http.post<void>('site/messages', body, open),
+  };
+}
+
+export type CmsApi = ReturnType<typeof createCmsApi>;
+export type SiteApi = ReturnType<typeof createSiteApi>;

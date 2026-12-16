@@ -1,0 +1,133 @@
+import { rssXml, sitemapXml, type SitemapUrl } from '@rawasi/cms';
+import type { Locale } from '@rawasi/shared';
+import type { SiteApi } from '@starter/api-client';
+import type { FeedItem, SitemapEntry } from '@starter/api-types';
+import { SITE_LOCALES, sitePaths } from '@starter/shared';
+import { CACHE } from './cache';
+import { absoluteUrl } from './seo';
+
+const PATHS = { page: sitePaths.page, post: sitePaths.post, category: sitePaths.category };
+
+/** A text file's answer: its type, cached five minutes. */
+function file(body: string, type: string): Response {
+  return new Response(body, {
+    headers: { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': CACHE.file },
+  });
+}
+
+/** The hreflang links of an address in each of its languages; the Arabic one is also x-default. */
+function hreflang(links: { locale: Locale; href: string }[]): SitemapUrl['alternates'] {
+  if (links.length < 2) return [];
+  const arabic = links.find((l) => l.locale === 'ar');
+  return [
+    ...links.map((l) => ({ hreflang: l.locale, href: l.href })),
+    ...(arabic ? [{ hreflang: 'x-default', href: arabic.href }] : []),
+  ];
+}
+
+/**
+ * Every address of the site, absolute: the home page and the blog in each language, then the
+ * pages, posts and categories the API lists, each with its other languages.
+ */
+export function sitemapUrls(entries: readonly SitemapEntry[], siteUrl: string): SitemapUrl[] {
+  const url = (path: string) => absoluteUrl(siteUrl, path);
+  const newest = (locale: Locale) =>
+    entries
+      .filter((e) => e.locale === locale && e.kind === 'post')
+      .map((e) => e.updatedAt)
+      .sort()
+      .at(-1) ?? null;
+  const fixed = (path: (locale: Locale) => string): SitemapUrl[] => {
+    const links = SITE_LOCALES.map((locale) => ({ locale, href: url(path(locale)) }));
+    return SITE_LOCALES.map((locale) => ({
+      loc: url(path(locale)),
+      lastmod: newest(locale),
+      alternates: hreflang(links),
+    }));
+  };
+  return [
+    ...fixed(sitePaths.home),
+    ...fixed((locale) => sitePaths.blog(locale)),
+    ...entries.map((e) => {
+      const path = PATHS[e.kind];
+      const links = [e, ...e.alternates].map((a) => ({
+        locale: a.locale,
+        href: url(path(a.locale, a.slug)),
+      }));
+      return {
+        loc: url(path(e.locale, e.slug)),
+        lastmod: e.updatedAt,
+        alternates: hreflang(links),
+      };
+    }),
+  ];
+}
+
+/** `/sitemap.xml`. */
+export async function sitemapResponse(client: SiteApi, siteUrl: string): Promise<Response> {
+  return file(sitemapXml(sitemapUrls(await client.sitemap(), siteUrl)), 'application/xml');
+}
+
+/** Links inside a post (`href="/about"`) made absolute: feed readers show posts off the site. */
+export function absoluteLinks(html: string, siteUrl: string): string {
+  return html.replace(/(href|src)="\/(?![/\\])/g, `$1="${siteUrl}/`);
+}
+
+export interface FeedSite {
+  name: string;
+  tagline: string | null;
+  description: string | null;
+}
+
+/** The RSS feed of a language's newest posts: links absolute, each post whole. */
+export function feedXml(
+  site: FeedSite,
+  items: readonly FeedItem[],
+  siteUrl: string,
+  locale: Locale,
+): string {
+  const url = (path: string) => absoluteUrl(siteUrl, path);
+  return rssXml({
+    title: site.name,
+    link: url(sitePaths.home(locale)),
+    description: site.description || site.tagline || site.name,
+    language: locale,
+    selfUrl: url(sitePaths.rss(locale)),
+    items: items.map((i) => ({
+      title: i.title,
+      link: url(sitePaths.post(locale, i.slug)),
+      // The post's id: a reader keeps it read when its title or address changes.
+      guid: i.id,
+      publishedAt: i.publishedAt,
+      description: i.excerpt,
+      contentHtml: absoluteLinks(i.contentHtml, siteUrl),
+      categories: i.category ? [i.category] : [],
+    })),
+  });
+}
+
+/** `/rss.xml`, `/en/rss.xml`. */
+export async function rssResponse(
+  client: SiteApi,
+  siteUrl: string,
+  locale: Locale,
+): Promise<Response> {
+  const [site, items] = await Promise.all([client.details({ locale }), client.feed({ locale })]);
+  return file(feedXml(site, items, siteUrl, locale), 'application/rss+xml');
+}
+
+/** `/robots.txt`: everything open but previews, and where the sitemap is. */
+export function robotsTxt(siteUrl: string): string {
+  return [
+    'User-agent: *',
+    'Allow: /',
+    ...SITE_LOCALES.map(
+      (locale) => `Disallow: ${sitePaths.home(locale).replace(/\/$/, '')}/preview`,
+    ),
+    '',
+    `Sitemap: ${absoluteUrl(siteUrl, '/sitemap.xml')}`,
+    '',
+  ].join('\n');
+}
+
+export const robotsResponse = (siteUrl: string): Response => file(robotsTxt(siteUrl), 'text/plain');

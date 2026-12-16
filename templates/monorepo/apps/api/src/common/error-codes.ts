@@ -26,6 +26,30 @@ export const ERROR_CODES = {
   ...SUBSCRIPTION_ERROR_CODES,
   PAYMENT_DETAILS_MISSING: PAYMENT_ERROR_CODES.PAYMENT_DETAILS_MISSING,
   PAYMENT_DECLINED: PAYMENT_ERROR_CODES.PAYMENT_DECLINED,
+  /** A slug that is not one (`isSlug`, @rawasi/cms), or an address the site keeps (`meta.reason`). */
+  CMS_SLUG_INVALID: 'CMS_SLUG_INVALID',
+  /** Another page (or post) in this language has this slug. */
+  CMS_SLUG_TAKEN: 'CMS_SLUG_TAKEN',
+  /** A block of the body is wrong: `field` says which (`blocks.3.text`), `meta.reason` why. */
+  CMS_BLOCK_INVALID: 'CMS_BLOCK_INVALID',
+  /** A menu link is wrong: `field` says which (`items.2.href`), `meta.reason` why. */
+  CMS_MENU_INVALID: 'CMS_MENU_INVALID',
+  /** Someone saved this page or post after it was opened: open it again (`meta.version`). */
+  CMS_EDIT_CONFLICT: 'CMS_EDIT_CONFLICT',
+  /** The entry to translate is in the same language, is a translation, or has one already. */
+  CMS_TRANSLATION_INVALID: 'CMS_TRANSLATION_INVALID',
+  /** A category that still holds posts (`meta.postsCount`). */
+  CMS_CATEGORY_IN_USE: 'CMS_CATEGORY_IN_USE',
+  /** A file the site still shows (`meta.pages`, `meta.posts`, `meta.logo`). */
+  CMS_MEDIA_IN_USE: 'CMS_MEDIA_IN_USE',
+  /** The address moved: send the visitor on to `meta.slug` (301). */
+  CMS_MOVED: 'CMS_MOVED',
+  /** A preview link that is wrong or expired. */
+  CMS_PREVIEW_INVALID: 'CMS_PREVIEW_INVALID',
+  /** A redirect from an address that has one already. */
+  CMS_REDIRECT_TAKEN: 'CMS_REDIRECT_TAKEN',
+  /** A contact message with neither an email nor a mobile to answer it on. */
+  CMS_MESSAGE_CONTACT_REQUIRED: 'CMS_MESSAGE_CONTACT_REQUIRED',
 } as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];

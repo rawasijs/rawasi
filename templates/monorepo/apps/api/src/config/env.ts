@@ -182,14 +182,72 @@ export class Env {
   @IsOptional()
   @IsUrl({ require_tld: false, protocols: ['http', 'https'] })
   API_URL?: string;
+
+  /** The public site's address (apps/site): previews and "view on the site" links open there. */
+  @IsUrl({ require_tld: false, protocols: ['http', 'https'] })
+  SITE_URL = 'http://localhost:5174';
+
+  /**
+   * Where the media library's files are read from: this API's own `/site/media` route (the
+   * default), or a CDN in front of the bucket. Every image address the API gives starts with it.
+   */
+  @IsUrl({ require_tld: false, protocols: ['http', 'https'] })
+  MEDIA_BASE_URL = 'http://localhost:3000/api/v1/site/media';
+
+  /** The largest upload to the media library, in megabytes. */
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  MEDIA_MAX_MB = 10;
+
+  /**
+   * Where uploaded files are kept: `local` (a folder: development, or one server with a volume),
+   * `s3` (any S3-compatible bucket: AWS, Cloudflare R2, MinIO…), `memory` (tests only).
+   */
+  @IsIn(['local', 's3', 'memory'])
+  STORAGE_DRIVER: 'local' | 's3' | 'memory' = 'local';
+
+  /** The folder for `local`, relative to where the API runs. */
+  @IsString()
+  @MinLength(1)
+  STORAGE_DIR = 'storage';
+
+  @ValidateIf((e: Env) => e.STORAGE_DRIVER === 's3')
+  @IsString()
+  @MinLength(1)
+  S3_BUCKET?: string;
+
+  @IsOptional()
+  @IsString()
+  S3_REGION?: string;
+
+  /** For a bucket that is not on AWS (R2, MinIO): its address. */
+  @IsOptional()
+  @IsUrl({ require_tld: false, protocols: ['http', 'https'] })
+  S3_ENDPOINT?: string;
+
+  @IsOptional()
+  @IsString()
+  S3_ACCESS_KEY_ID?: string;
+
+  @IsOptional()
+  @IsString()
+  S3_SECRET_ACCESS_KEY?: string;
+
+  /** A folder inside the bucket, so several apps can share it. */
+  @IsOptional()
+  @IsString()
+  S3_PREFIX?: string;
 }
 
 /** The validated settings, injected where needed (never `process.env` in a feature file). */
 export const ENV = Symbol('ENV');
 
 /**
- * The validated settings. In production, two values that would quietly break the account pages
- * are refused too: emails kept in memory (`EMAIL_DRIVER=log`), and links to `localhost`.
+ * The validated settings. In production, values that would quietly break the account pages or
+ * the site are refused too: emails kept in memory (`EMAIL_DRIVER=log`), uploads kept in memory,
+ * and links or images pointing at `localhost`.
  */
 export function loadEnv(raw: Record<string, unknown> = process.env): Env {
   const env = createEnvValidator(Env)(raw);
@@ -199,6 +257,12 @@ export function loadEnv(raw: Record<string, unknown> = process.env): Env {
       '  EMAIL_DRIVER: log sends nothing; set smtp or resend (invitations, password resets)',
     /\/\/(localhost|127\.0\.0\.1)\b/.test(env.APP_URL) &&
       '  APP_URL: links in emails would open localhost; set the web app’s address',
+    /\/\/(localhost|127\.0\.0\.1)\b/.test(env.MEDIA_BASE_URL) &&
+      '  MEDIA_BASE_URL: images would point at localhost; set the API’s public address + /api/v1/site/media',
+    /\/\/(localhost|127\.0\.0\.1)\b/.test(env.SITE_URL) &&
+      '  SITE_URL: previews would open localhost; set the public site’s address',
+    env.STORAGE_DRIVER === 'memory' &&
+      '  STORAGE_DRIVER: memory forgets every upload at restart; set local or s3',
   ].filter(Boolean);
   if (problems.length) throw new Error(`Invalid environment:\n${problems.join('\n')}`);
   return env;

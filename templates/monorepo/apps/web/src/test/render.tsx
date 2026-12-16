@@ -20,7 +20,14 @@ export function renderScreen(
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  const router = createMemoryRouter([{ path, element: ui }], { initialEntries: [at] });
+  // Anywhere else the screen sends the person (after a sign-in, a reset) is a blank page here.
+  const router = createMemoryRouter(
+    [
+      { path, element: ui },
+      { path: '*', element: null },
+    ],
+    { initialEntries: [at] },
+  );
   return render(
     <QueryClientProvider client={client}>
       <PermissionsProvider permissions={permissions ?? []} isAdmin={!permissions}>

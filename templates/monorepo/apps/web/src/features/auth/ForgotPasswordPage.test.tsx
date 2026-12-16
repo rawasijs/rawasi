@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type * as Client from '@/api/client';
@@ -20,7 +20,9 @@ describe('ForgotPasswordPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'أرسل الرمز' }));
     expect(api.auth.password.forgot).toHaveBeenCalledWith({ email: 'sara@example.com' });
 
-    await userEvent.type(await screen.findByLabelText('الرمز'), '12');
+    // Another code only after a minute.
+    expect(await screen.findByRole('button', { name: 'أرسل رمزًا آخر' })).toBeDisabled();
+    await userEvent.type(screen.getByLabelText('الرمز'), '12');
     await userEvent.type(screen.getByLabelText('كلمة المرور الجديدة'), 'a-new-passphrase');
     await userEvent.click(screen.getByRole('button', { name: 'غيّر كلمة المرور' }));
     expect(await screen.findByText('الرمز ستة أرقام.')).toBeInTheDocument();
@@ -33,8 +35,10 @@ describe('ForgotPasswordPage', () => {
       code: '123456',
       password: 'a-new-passphrase',
     });
-    // Another code only after a minute.
-    expect(screen.getByRole('button', { name: 'أرسل رمزًا آخر' })).toBeDisabled();
+    // Then off to sign in with it.
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'غيّر كلمة المرور' })).not.toBeInTheDocument(),
+    );
   });
 
   it('sends it by SMS to a Saudi mobile, as +966…', async () => {

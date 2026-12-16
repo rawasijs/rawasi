@@ -15,6 +15,17 @@ export type RoleOption = Schemas['RoleLookupDto'];
 export type CreateRole = Schemas['CreateRoleDto'];
 export type UpdateRole = Schemas['UpdateRoleDto'];
 export type PermissionGroup = Schemas['PermissionResourceDto'];
+export type ForgotPassword = Schemas['ForgotPasswordDto'];
+export type ResetPassword = Schemas['ResetPasswordDto'];
+export type ChangePassword = Schemas['ChangePasswordDto'];
+export type TwoFactorSetup = Schemas['TwoFactorSetupDto'];
+export type RecoveryCodes = Schemas['RecoveryCodesDto'];
+export type DeviceSession = Schemas['DeviceSessionDto'];
+export type Invitation = Schemas['InvitationResponseDto'];
+export type CreateInvitation = Schemas['CreateInvitationDto'];
+export type InvitationPreview = Schemas['InvitationPreviewDto'];
+export type AcceptInvitation = Schemas['AcceptInvitationDto'];
+export type AcceptedInvitation = Schemas['AcceptedInvitationDto'];
 
 /** Every list: `{ data, meta }`. */
 export interface Page<T> {
@@ -36,5 +47,7 @@ export type QueryOf<P extends keyof paths> = paths[P] extends {
 export type UserQuery = QueryOf<'/api/v1/users'>;
 export type SearchQuery = QueryOf<'/api/v1/roles'>;
 export type LookupQuery = QueryOf<'/api/v1/roles/lookup'>;
+export type PageQuery = QueryOf<'/api/v1/auth/sessions'>;
+export type InvitationQuery = QueryOf<'/api/v1/invitations'>;
 
 // rawasi:types — `pnpm rawasi make:page` adds each page's types above this line

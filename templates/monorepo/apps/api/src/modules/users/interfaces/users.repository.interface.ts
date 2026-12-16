@@ -11,6 +11,9 @@ export interface UserView {
   isActive: boolean;
   isAdmin: boolean;
   locale: string;
+  mobile: string | null;
+  /** Two-step sign-in is on. */
+  twoFactor: boolean;
   role: { id: string; name: string } | null;
   lastLoginAt: Date | null;
   createdAt: Date;
@@ -31,6 +34,7 @@ export interface NewUser {
   passwordHash: string;
   roleId: string | null;
   locale: string;
+  mobile: string | null;
 }
 
 export type UserChanges = Partial<Omit<NewUser, 'email'>> & { isActive?: boolean };
@@ -44,6 +48,8 @@ export interface IUsersRepository {
   ): Promise<{ rows: { id: string; name: string; email: string }[]; total: number }>;
   findById(id: string, db?: Db): Promise<UserView | null>;
   emailTaken(email: string, db?: Db): Promise<boolean>;
+  /** Someone (other than `exceptId`) has this mobile. */
+  mobileTaken(mobile: string, exceptId?: string, db?: Db): Promise<boolean>;
   roleExists(roleId: string, db?: Db): Promise<boolean>;
   defaultRoleId(db?: Db): Promise<string | null>;
   create(data: NewUser, db?: Db): Promise<UserView>;
@@ -51,6 +57,8 @@ export interface IUsersRepository {
   delete(id: string, db?: Db): Promise<void>;
   /** Signs the person out everywhere (after a password change or deactivation). */
   revokeSessions(userId: string, at: Date, db?: Db): Promise<void>;
+  /** Their two-step sign-in off, recovery codes gone (a lost phone). */
+  turnOffTwoFactor(userId: string, db?: Db): Promise<void>;
 }
 
 export type UserRow = Prisma.UserGetPayload<{

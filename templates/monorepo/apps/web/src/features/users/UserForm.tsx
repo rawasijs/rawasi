@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { isSaudiMobile } from '@rawasi/shared';
 import type { RoleOption, User } from '@starter/api-types';
 import { LOCALE } from '@starter/shared';
 import { api, session } from '@/api/client';
@@ -29,7 +30,12 @@ const newSchema = z.object({
     .min(1, 'auth.required')
     .pipe(z.email({ error: 'auth.invalidEmail' })),
   password: z.string().min(MIN_PASSWORD, 'users.form.shortPassword'),
+  mobile: z
+    .string()
+    .trim()
+    .refine((m) => m === '' || isSaudiMobile(m), 'users.form.invalidMobile'),
   isActive: z.boolean(),
+  twoFactorOff: z.boolean(),
 });
 const editSchema = newSchema.extend({
   email: z.string(),
@@ -55,7 +61,9 @@ export function UserForm({ user, onClose }: { user?: User; onClose: () => void }
       name: user?.name ?? '',
       email: user?.email ?? '',
       password: '',
+      mobile: user?.mobile ?? '',
       isActive: user?.isActive ?? true,
+      twoFactorOff: false,
     },
   });
   const save = useMutation({
@@ -63,8 +71,10 @@ export function UserForm({ user, onClose }: { user?: User; onClose: () => void }
       user
         ? api.users.update(user.id, {
             name: v.name,
+            mobile: v.mobile || null,
             ...(v.password ? { password: v.password } : {}),
             ...(self ? {} : { roleId: role?.id ?? null, isActive: v.isActive }),
+            ...(v.twoFactorOff ? { twoFactor: false as const } : {}),
           })
         : api.users.create({
             name: v.name,
@@ -72,6 +82,7 @@ export function UserForm({ user, onClose }: { user?: User; onClose: () => void }
             password: v.password,
             roleId: role?.id,
             locale: LOCALE,
+            ...(v.mobile ? { mobile: v.mobile } : {}),
           }),
     onSuccess: (saved) => {
       void client.invalidateQueries({ queryKey: keys.users });
@@ -118,6 +129,24 @@ export function UserForm({ user, onClose }: { user?: User; onClose: () => void }
           )}
         </Field>
         <Field
+          label={`${t('users.form.mobile')} ${t('common.optional')}`}
+          hint={t('users.form.mobileHint')}
+          error={err('mobile')}
+        >
+          {(p) => (
+            <Input
+              {...p}
+              type="tel"
+              dir="ltr"
+              inputMode="tel"
+              autoComplete="off"
+              placeholder="05xxxxxxxx"
+              className="text-end"
+              {...form.register('mobile')}
+            />
+          )}
+        </Field>
+        <Field
           label={t(user ? 'users.form.newPassword' : 'users.form.password')}
           hint={t(user ? 'users.form.newPasswordHint' : 'users.form.passwordHint')}
           error={err('password')}
@@ -157,6 +186,21 @@ export function UserForm({ user, onClose }: { user?: User; onClose: () => void }
                 <span className="flex flex-col">
                   <span className="font-medium">{t('users.form.active')}</span>
                   <span className="text-[12.5px] text-faint">{t('users.form.activeHint')}</span>
+                </span>
+              </label>
+            )}
+            {user?.twoFactor && (
+              <label className="flex items-start gap-2.5">
+                <input
+                  type="checkbox"
+                  className="mt-1 size-4 accent-brand"
+                  {...form.register('twoFactorOff')}
+                />
+                <span className="flex flex-col">
+                  <span className="font-medium">{t('users.form.twoFactorOff')}</span>
+                  <span className="text-[12.5px] text-faint">
+                    {t('users.form.twoFactorOffHint')}
+                  </span>
                 </span>
               </label>
             )}

@@ -7,9 +7,14 @@ import { AUTH_REPOSITORY, type IAuthRepository } from './interfaces/auth.reposit
 
 const ISSUER = 'app';
 
+/** The signed-in device a request comes from (`principal.claims.sessionId`). */
+export const sessionIdOf = (p: Principal): string | null =>
+  typeof p.claims?.sessionId === 'string' ? p.claims.sessionId : null;
+
 /**
- * Short-lived access tokens (HS256 JWT, subject = user id). Verifying reads the user again, so
- * a deactivated person or a changed role takes effect on the next request, not at expiry.
+ * Short-lived access tokens (HS256 JWT, subject = user id, `sid` = the session). Verifying reads
+ * the user and the session again, so a deactivated person, a changed role or a session ended
+ * from another device takes effect on the next request, not at expiry.
  */
 @Injectable()
 export class AccessTokens implements AccessTokenVerifier {
@@ -27,9 +32,9 @@ export class AccessTokens implements AccessTokenVerifier {
     return this.env.ACCESS_TOKEN_MINUTES * 60;
   }
 
-  sign(userId: string): Promise<string> {
+  sign(userId: string, sessionId: string): Promise<string> {
     const iat = Math.floor(this.now().getTime() / 1000);
-    return new SignJWT({})
+    return new SignJWT({ sid: sessionId })
       .setProtectedHeader({ alg: 'HS256' })
       .setSubject(userId)
       .setIssuer(ISSUER)
@@ -40,6 +45,7 @@ export class AccessTokens implements AccessTokenVerifier {
 
   async verify(token: string): Promise<Principal | null> {
     let sub: string | undefined;
+    let sid: unknown;
     try {
       const { payload } = await jwtVerify(token, this.key, {
         algorithms: ['HS256'],
@@ -47,11 +53,12 @@ export class AccessTokens implements AccessTokenVerifier {
         currentDate: this.now(),
       });
       sub = payload.sub;
+      sid = payload.sid;
     } catch {
       return null;
     }
-    if (!sub) return null;
-    const user = await this.repo.findSessionUser(sub);
+    if (!sub || typeof sid !== 'string') return null;
+    const user = await this.repo.findSessionUser(sub, sid);
     if (!user) return null;
     return {
       type: 'user',
@@ -59,6 +66,7 @@ export class AccessTokens implements AccessTokenVerifier {
       userId: user.id,
       permissions: user.permissions,
       isAdmin: user.isAdmin,
+      claims: { sessionId: sid },
     };
   }
 }

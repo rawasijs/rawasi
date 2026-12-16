@@ -58,13 +58,13 @@
             }
           },
           "401": {
-            "description": "INVALID_CREDENTIALS"
+            "description": "INVALID_CREDENTIALS; MFA_REQUIRED: send it again with `code`; MFA_INVALID: a wrong code"
           },
           "429": {
             "description": ""
           }
         },
-        "summary": "Sign in with email and password",
+        "summary": "Sign in with email and password (and the authenticator code when it is on)",
         "tags": [
           "auth"
         ]
@@ -152,6 +152,355 @@
           }
         ],
         "summary": "Who I am and what I may do",
+        "tags": [
+          "auth"
+        ],
+        "x-person-only": true
+      }
+    },
+    "/api/v1/auth/sessions": {
+      "get": {
+        "operationId": "Auth_sessions",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DeviceSessionDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "My signed-in devices, last used first (`current`: this one)",
+        "tags": [
+          "auth"
+        ],
+        "x-person-only": true
+      },
+      "delete": {
+        "operationId": "Auth_endOtherSessions",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Sign out every other device of mine (this one stays signed in)",
+        "tags": [
+          "auth"
+        ],
+        "x-person-only": true
+      }
+    },
+    "/api/v1/auth/sessions/{id}": {
+      "delete": {
+        "operationId": "Auth_endSession",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": "Not mine, or already signed out"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Sign one of my devices out, at once",
+        "tags": [
+          "auth"
+        ],
+        "x-person-only": true
+      }
+    },
+    "/api/v1/auth/password/forgot": {
+      "post": {
+        "description": "The same answer whether or not the account exists. A code works once, for a few minutes; another is sent a minute later at the soonest.",
+        "operationId": "Password_forgot",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "summary": "Send a reset code to the account’s email or mobile",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/password/reset": {
+      "post": {
+        "operationId": "Password_reset",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "OTP_INVALID; OTP_EXPIRED: ask for a new code"
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "summary": "A new password with the code that was sent: signs out everywhere",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/password/change": {
+      "post": {
+        "operationId": "Password_change",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "CURRENT_PASSWORD_WRONG"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "My new password, with my current one: signs out my other devices",
+        "tags": [
+          "auth"
+        ],
+        "x-person-only": true
+      }
+    },
+    "/api/v1/auth/two-factor/setup": {
+      "post": {
+        "operationId": "TwoFactor_setup",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorSetupDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MFA_ALREADY_ENABLED"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "A new secret for the authenticator app (still off until enabled with a code)",
+        "tags": [
+          "auth"
+        ],
+        "x-person-only": true
+      }
+    },
+    "/api/v1/auth/two-factor/enable": {
+      "post": {
+        "operationId": "TwoFactor_enable",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorCodeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The recovery codes, shown this once",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "MFA_INVALID"
+          },
+          "409": {
+            "description": "MFA_ALREADY_ENABLED; MFA_SETUP_REQUIRED"
+          },
+          "429": {
+            "description": "RATE_LIMITED: too many codes tried"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Turn two-step sign-in on with a code from the app",
+        "tags": [
+          "auth"
+        ],
+        "x-person-only": true
+      }
+    },
+    "/api/v1/auth/two-factor/disable": {
+      "post": {
+        "operationId": "TwoFactor_disable",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorCodeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "MFA_INVALID"
+          },
+          "409": {
+            "description": "MFA_NOT_ENABLED"
+          },
+          "429": {
+            "description": "RATE_LIMITED: too many codes tried"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Turn two-step sign-in off with a code from the app or a recovery code",
         "tags": [
           "auth"
         ],
@@ -574,6 +923,323 @@
         "x-permissions": {
           "all": [
             "users:delete"
+          ]
+        }
+      }
+    },
+    "/api/v1/invitations": {
+      "get": {
+        "operationId": "Invitations_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/InvitationResponseDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Invitations not accepted yet (search by email), newest first",
+        "tags": [
+          "invitations"
+        ],
+        "x-permissions": {
+          "all": [
+            "users:view"
+          ]
+        }
+      },
+      "post": {
+        "description": "Inviting the same email again replaces the earlier invitation.",
+        "operationId": "Invitations_invite",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInvitationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "USER_EMAIL_TAKEN: they already sign in"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Invite someone by email: a link to write their name and password",
+        "tags": [
+          "invitations"
+        ],
+        "x-permissions": {
+          "all": [
+            "users:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/invitations/preview": {
+      "post": {
+        "operationId": "Invitations_preview",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationPreviewDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "INVITATION_INVALID"
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "summary": "Whose invitation a link is, while it works",
+        "tags": [
+          "invitations"
+        ]
+      }
+    },
+    "/api/v1/invitations/accept": {
+      "post": {
+        "operationId": "Invitations_accept",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptInvitationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptedInvitationDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "INVITATION_INVALID"
+          },
+          "409": {
+            "description": "USER_EMAIL_TAKEN; USER_MOBILE_TAKEN"
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "summary": "Accept: become a person here with a name and a password",
+        "tags": [
+          "invitations"
+        ]
+      }
+    },
+    "/api/v1/invitations/{id}/resend": {
+      "post": {
+        "operationId": "Invitations_resend",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "USER_EMAIL_TAKEN: they already sign in"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Send a new link (the old one stops working), valid for 7 days again",
+        "tags": [
+          "invitations"
+        ],
+        "x-permissions": {
+          "all": [
+            "users:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/invitations/{id}": {
+      "delete": {
+        "operationId": "Invitations_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Cancel an invitation: its link stops working",
+        "tags": [
+          "invitations"
+        ],
+        "x-permissions": {
+          "all": [
+            "users:create"
           ]
         }
       }
@@ -1047,6 +1713,16 @@
           "password": {
             "type": "string",
             "example": "a-long-passphrase"
+          },
+          "code": {
+            "type": "string",
+            "example": "123456",
+            "description": "With two-step sign-in on: the code from the authenticator app, or a recovery code. Without it the answer is MFA_REQUIRED."
+          },
+          "device": {
+            "type": "string",
+            "example": "Chrome · Windows",
+            "description": "What this device calls itself, for the list of signed-in devices"
           }
         },
         "required": [
@@ -1083,6 +1759,11 @@
           "name": {
             "type": "string"
           },
+          "mobile": {
+            "type": "string",
+            "nullable": true,
+            "example": "+966551234567"
+          },
           "locale": {
             "type": "string",
             "enum": [
@@ -1092,6 +1773,10 @@
           },
           "isAdmin": {
             "type": "boolean"
+          },
+          "twoFactor": {
+            "type": "boolean",
+            "description": "Two-step sign-in is on"
           },
           "role": {
             "nullable": true,
@@ -1116,6 +1801,7 @@
           "name",
           "locale",
           "isAdmin",
+          "twoFactor",
           "permissions"
         ]
       },
@@ -1161,6 +1847,154 @@
           "refreshToken"
         ]
       },
+      "DeviceSessionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "device": {
+            "type": "string",
+            "nullable": true,
+            "description": "What the device called itself at sign-in"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When it signed in"
+          },
+          "lastUsedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "current": {
+            "type": "boolean",
+            "description": "The device this request comes from"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "lastUsedAt",
+          "current"
+        ]
+      },
+      "ForgotPasswordDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "sara@example.com",
+            "description": "Or `mobile`"
+          },
+          "mobile": {
+            "type": "string",
+            "example": "0551234567",
+            "description": "Or `email`; stored as +966…"
+          }
+        }
+      },
+      "ResetPasswordDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "sara@example.com",
+            "description": "Or `mobile`"
+          },
+          "mobile": {
+            "type": "string",
+            "example": "0551234567",
+            "description": "Or `email`; stored as +966…"
+          },
+          "code": {
+            "type": "string",
+            "example": "123456",
+            "description": "The code that was sent (Arabic digits too)"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "example": "a-new-long-passphrase"
+          }
+        },
+        "required": [
+          "code",
+          "password"
+        ]
+      },
+      "ChangePasswordDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "example": "the-current-passphrase"
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 8,
+            "example": "a-new-long-passphrase"
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ]
+      },
+      "TwoFactorSetupDto": {
+        "type": "object",
+        "properties": {
+          "secret": {
+            "type": "string",
+            "description": "To type into the app by hand (base32)"
+          },
+          "otpauthUrl": {
+            "type": "string",
+            "example": "otpauth://totp/…"
+          },
+          "qrCode": {
+            "type": "string",
+            "description": "The same link as a QR code: a PNG data URL for an <img>"
+          }
+        },
+        "required": [
+          "secret",
+          "otpauthUrl",
+          "qrCode"
+        ]
+      },
+      "TwoFactorCodeDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "123456",
+            "description": "The code from the authenticator app (or, to turn it off, a recovery code)"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "RecoveryCodesDto": {
+        "type": "object",
+        "properties": {
+          "recoveryCodes": {
+            "example": [
+              "k3vq7-m2xpa"
+            ],
+            "description": "Shown once: each signs in once without the phone. Only their hashes are kept.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "recoveryCodes"
+        ]
+      },
       "UserRoleDto": {
         "type": "object",
         "properties": {
@@ -1203,6 +2037,15 @@
               "en"
             ]
           },
+          "mobile": {
+            "type": "string",
+            "nullable": true,
+            "example": "+966551234567"
+          },
+          "twoFactor": {
+            "type": "boolean",
+            "description": "Two-step sign-in is on"
+          },
           "role": {
             "nullable": true,
             "type": "object",
@@ -1233,6 +2076,7 @@
           "isActive",
           "isAdmin",
           "locale",
+          "twoFactor",
           "createdAt",
           "updatedAt"
         ]
@@ -1285,6 +2129,11 @@
               "en"
             ],
             "default": "ar"
+          },
+          "mobile": {
+            "type": "string",
+            "example": "0551234567",
+            "description": "A Saudi mobile, stored as +966…: where a password reset code can go by SMS"
           }
         },
         "required": [
@@ -1318,11 +2167,200 @@
             "format": "uuid",
             "nullable": true
           },
+          "mobile": {
+            "type": "string",
+            "example": "0551234567",
+            "nullable": true,
+            "description": "null removes it"
+          },
           "isActive": {
             "type": "boolean",
             "description": "false: cannot sign in, and is signed out"
+          },
+          "twoFactor": {
+            "type": "boolean",
+            "enum": [
+              false
+            ],
+            "description": "false turns their two-step sign-in off (a lost phone): only the person turns it on"
           }
         }
+      },
+      "InvitationRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "InvitationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "role": {
+            "nullable": true,
+            "description": "null: the default role",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InvitationRefDto"
+              }
+            ]
+          },
+          "invitedBy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InvitationRefDto"
+              }
+            ]
+          },
+          "sentAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "null: the email could not be sent (send it again)"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expired": {
+            "type": "boolean",
+            "description": "The link no longer works: send it again"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "locale",
+          "expiresAt",
+          "expired",
+          "createdAt"
+        ]
+      },
+      "CreateInvitationDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "sara@example.com"
+          },
+          "roleId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Default: the default role"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "default": "ar",
+            "description": "The email’s language"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "InvitationTokenDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "example": "inv_…",
+            "description": "From the link in the email"
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "InvitationPreviewDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "expiresAt"
+        ]
+      },
+      "AcceptInvitationDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "سارة أحمد"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "example": "a-long-passphrase"
+          },
+          "mobile": {
+            "type": "string",
+            "example": "0551234567",
+            "description": "A Saudi mobile, stored as +966…: where a password reset code can go by SMS"
+          },
+          "token": {
+            "type": "string",
+            "example": "inv_…",
+            "description": "From the link in the email"
+          }
+        },
+        "required": [
+          "name",
+          "password",
+          "token"
+        ]
+      },
+      "AcceptedInvitationDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Sign in with it and the chosen password"
+          }
+        },
+        "required": [
+          "email"
+        ]
       },
       "RoleResponseDto": {
         "type": "object",

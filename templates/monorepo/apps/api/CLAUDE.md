@@ -11,9 +11,10 @@ fixed in `rawasijs/rawasi`, not here.
 ```
 src/
 ├── main.ts  app.module.ts  bootstrap.ts   # bootstrap.ts is shared by main.ts and the e2e tests
-├── config/        # env.ts: every setting, validated at start (never process.env in a feature)
+├── config/        # env.ts: every setting, validated at start (never process.env in a feature); the SecretBox
 ├── database/      # PrismaService (one client), health checks
-├── common/        # permissions.ts (the catalog), error-codes.ts, clock.ts
+├── notify/        # Notifier (@rawasi/notify): EMAIL_DRIVER, SMS_DRIVER, every message's template (ar, en)
+├── common/        # permissions.ts (the catalog), error-codes.ts, clock.ts, passwords.ts
 └── modules/<feature>/
     ├── <feature>.module.ts  <feature>.controller.ts  <feature>.service.ts  <feature>.repository.ts
     ├── interfaces/   # I<Feature>Service + token, I<Feature>Repository + token
@@ -22,6 +23,16 @@ src/
 test/e2e/          # <feature>.e2e-spec.ts: the real app on a real database
 prisma/            # schema.prisma, one migration per table, seed.ts (idempotent)
 ```
+
+`auth` is the account: sign-in (with the authenticator code when two-step sign-in is on:
+`MFA_REQUIRED`, then `code`), sessions (one per signed-in device; the access token carries its id
+and is refused the moment it ends), password reset (a code made and sent by the `send-reset-code`
+job, so the answer never says whether the account exists) and change, two-step sign-in (the secret
+sealed with `ENCRYPTION_KEYS`, a code never accepted twice, recovery codes, a few tries per person).
+`invitations` emails a one-time link (`APP_URL/invite#<token>`, only its hash kept); accepting it
+adds the person. In the e2e tests, `sent(app)` gives what was emailed or texted (the `log` drivers
+keep it in memory) and `tokenFor(app, prisma, email)` a session without the sign-in route and its
+rate limit.
 
 `users` and `roles` are the reference modules. **Start every new feature with the generator**,
 then add its business rules:

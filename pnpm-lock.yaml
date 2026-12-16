@@ -968,6 +968,9 @@ importers:
       '@rawasi/nest-jobs':
         specifier: workspace:^
         version: link:../../../../packages/nest-jobs
+      '@rawasi/notify':
+        specifier: workspace:^
+        version: link:../../../../packages/notify
       '@rawasi/server':
         specifier: workspace:^
         version: link:../../../../packages/server
@@ -986,9 +989,15 @@ importers:
       jose:
         specifier: ^6.3.1
         version: 6.3.1
+      nodemailer:
+        specifier: ^10.6.7
+        version: 10.6.7
       prisma:
         specifier: ~6.19.3
         version: 6.19.3(typescript@6.0.3)
+      qrcode:
+        specifier: ^1.5.4
+        version: 1.5.4
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -1017,6 +1026,9 @@ importers:
       '@types/node':
         specifier: ^24.0.0
         version: 24.19.5
+      '@types/qrcode':
+        specifier: ^1.5.6
+        version: 1.5.6
       '@types/supertest':
         specifier: ^7.2.1
         version: 7.2.1

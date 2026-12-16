@@ -22,6 +22,8 @@ import { Pagination } from '@/components/Pagination';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { useToast } from '@/components/useToast';
 import { useSession } from '@/features/auth/useSession';
+import { InvitationsCard } from './InvitationsCard';
+import { InviteForm } from './InviteForm';
 import { UserForm } from './UserForm';
 
 const FILTERS = ['status'] as const;
@@ -51,7 +53,7 @@ export function UsersPage() {
     queryFn: () => api.users.list(query),
     placeholderData: keepPreviousData,
   });
-  const [editing, setEditing] = useState<User | 'new' | null>(null);
+  const [editing, setEditing] = useState<User | 'new' | 'invite' | null>(null);
   const [removing, setRemoving] = useState<User | null>(null);
   const remove = useMutation({
     mutationFn: (u: User) => api.users.remove(u.id),
@@ -70,9 +72,14 @@ export function UsersPage() {
         subtitle={t('users.subtitle')}
         actions={
           can('users:create') && (
-            <Button icon="plus" onClick={() => setEditing('new')}>
-              {t('users.add')}
-            </Button>
+            <>
+              <Button variant="secondary" icon="plus" onClick={() => setEditing('new')}>
+                {t('users.add')}
+              </Button>
+              <Button icon="mail" onClick={() => setEditing('invite')}>
+                {t('users.invite')}
+              </Button>
+            </>
           )
         }
       />
@@ -131,7 +138,8 @@ export function UsersPage() {
                               {u.name}{' '}
                               {u.id === me?.id && (
                                 <span className="font-normal text-faint">{t('common.you')}</span>
-                              )}
+                              )}{' '}
+                              {u.twoFactor && <Chip tone="plain">{t('users.twoFactor')}</Chip>}
                             </span>
                             <span className="text-[12.5px] font-normal text-faint">
                               <bdi dir="ltr">{u.email}</bdi>
@@ -187,14 +195,19 @@ export function UsersPage() {
             </>
           )}
         </Card>
-        {editing && (
-          <UserForm
-            // A new key per person: the fields start again from the one being edited.
-            key={editing === 'new' ? 'new' : editing.id}
-            user={editing === 'new' ? undefined : editing}
-            onClose={() => setEditing(null)}
-          />
+        {editing === 'invite' ? (
+          <InviteForm onClose={() => setEditing(null)} />
+        ) : (
+          editing && (
+            <UserForm
+              // A new key per person: the fields start again from the one being edited.
+              key={editing === 'new' ? 'new' : editing.id}
+              user={editing === 'new' ? undefined : editing}
+              onClose={() => setEditing(null)}
+            />
+          )
         )}
+        <InvitationsCard />
       </div>
       <ConfirmDialog
         open={removing !== null}

@@ -12,6 +12,8 @@ const user = (over: Partial<UserView> = {}): UserView => ({
   isActive: true,
   isAdmin: false,
   locale: 'ar',
+  mobile: null,
+  twoFactor: false,
   role: null,
   lastLoginAt: null,
   createdAt: NOW,
@@ -30,12 +32,14 @@ describe('UsersService', () => {
       lookup: vi.fn(),
       findById: vi.fn().mockResolvedValue(user()),
       emailTaken: vi.fn().mockResolvedValue(false),
+      mobileTaken: vi.fn().mockResolvedValue(false),
       roleExists: vi.fn().mockResolvedValue(true),
       defaultRoleId: vi.fn().mockResolvedValue('default-role'),
       create: vi.fn().mockResolvedValue(user()),
       update: vi.fn().mockResolvedValue(user()),
       delete: vi.fn(),
       revokeSessions: vi.fn(),
+      turnOffTwoFactor: vi.fn(),
     };
     const prisma = {
       $transaction: (fn: (t: unknown) => unknown) => fn(tx),
@@ -110,6 +114,35 @@ describe('UsersService', () => {
     });
     await expect(service.remove('u1', 'u1')).rejects.toMatchObject({ status: 409 });
     expect(repo.update).not.toHaveBeenCalled();
+  });
+
+  it('keeps a mobile unique, on add and on change', async () => {
+    await service.create({
+      email: 'sara@example.com',
+      name: 'Sara',
+      password: 'a-long-passphrase',
+      mobile: '+966551234567',
+    });
+    expect(repo.create.mock.calls[0]![0]).toMatchObject({ mobile: '+966551234567' });
+    repo.mobileTaken.mockResolvedValue(true);
+    await expect(
+      service.create({ email: 'b@b.co', name: 'B', password: 'xxxxxxxx', mobile: '+966551234567' }),
+    ).rejects.toMatchObject({ status: 409, response: { errors: [{ code: 'USER_MOBILE_TAKEN' }] } });
+    await expect(service.update('u1', { mobile: '+966551234567' }, 'admin')).rejects.toMatchObject({
+      status: 409,
+    });
+    expect(repo.mobileTaken).toHaveBeenLastCalledWith('+966551234567', 'u1');
+    repo.mobileTaken.mockResolvedValue(false);
+    await service.update('u1', { mobile: null }, 'admin');
+    expect(repo.update).toHaveBeenLastCalledWith('u1', { mobile: null }, tx);
+  });
+
+  it("turns someone's two-step sign-in off (a lost phone), in the same change", async () => {
+    await service.update('u1', { twoFactor: false }, 'admin');
+    expect(repo.turnOffTwoFactor).toHaveBeenCalledWith('u1', tx);
+    repo.turnOffTwoFactor.mockClear();
+    await service.update('u1', { name: 'S' }, 'admin');
+    expect(repo.turnOffTwoFactor).not.toHaveBeenCalled();
   });
 
   it('404s an unknown person', async () => {

@@ -3,13 +3,16 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Navigate, useLocation, useNavigate } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
+import { isHttpError } from '@rawasi/http';
 import { api, session } from '@/api/client';
 import { Button } from '@/components/Button';
 import { Field, Input } from '@/components/Field';
 import { Icon } from '@/components/Icon';
 import { FormError } from '@/components/States';
+import { thisDevice } from '@/lib/device';
+import { AuthLayout } from './AuthLayout';
 import { useSession } from './useSession';
 
 const schema = z.object({
@@ -22,24 +25,36 @@ const schema = z.object({
 });
 type Values = z.infer<typeof schema>;
 
-/** Sign-in: people are added by an administrator (the starter has no self sign-up). */
+/**
+ * Sign-in: people are added or invited by an administrator (the starter has no self sign-up).
+ * With two-step sign-in on, the API answers MFA_REQUIRED and the page asks for the code next.
+ */
 export function LoginPage() {
   const { t } = useTranslation();
   const { status } = useSession();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from ?? '/';
+  const state = location.state as { from?: string; notice?: string } | null;
+  const from = state?.from ?? '/';
   const [shown, setShown] = useState(false);
+  const [step, setStep] = useState<'password' | 'code'>('password');
+  const [code, setCode] = useState('');
 
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { email: '', password: '' },
   });
   const submit = useMutation({
-    mutationFn: (v: Values) => api.auth.login(v),
+    mutationFn: (v: Values & { code?: string }) => api.auth.login({ ...v, device: thisDevice() }),
     onSuccess: (s) => {
       session.start(s);
       void navigate(from, { replace: true });
+    },
+    onError: (e) => {
+      if (isHttpError(e) && e.code === 'MFA_REQUIRED') {
+        setStep('code');
+        submit.reset();
+      }
     },
   });
 
@@ -49,83 +64,109 @@ export function LoginPage() {
     return m ? t(m as 'auth.required') : undefined;
   };
 
+  if (step === 'code')
+    return (
+      <AuthLayout title={t('auth.codeTitle')} subtitle={t('auth.codeSubtitle')}>
+        <form
+          noValidate
+          className="flex flex-col gap-3.5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (code.trim()) submit.mutate({ ...form.getValues(), code: code.trim() });
+          }}
+        >
+          <Field label={t('auth.code')} hint={t('auth.codeHint')}>
+            {(p) => (
+              <Input
+                {...p}
+                dir="ltr"
+                autoComplete="one-time-code"
+                className="num text-center text-lg tracking-[0.3em]"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+            )}
+          </Field>
+          <FormError error={submit.error} />
+          <Button type="submit" busy={submit.isPending} className="min-h-12 text-[15.5px]">
+            {t('auth.verify')}
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              submit.reset();
+              setCode('');
+              setStep('password');
+            }}
+          >
+            {t('auth.back')}
+          </Button>
+        </form>
+      </AuthLayout>
+    );
+
   return (
-    <div className="flex min-h-screen flex-wrap">
-      <section className="flex flex-[1_1_440px] flex-col justify-between gap-8 bg-brand px-[clamp(24px,5%,64px)] py-10 text-white">
-        <div className="flex items-center gap-3">
-          <span
-            aria-hidden="true"
-            className="flex size-11 items-center justify-center rounded-xl bg-white/15"
-          >
-            <Icon name="logo" size={24} />
-          </span>
-          <span className="font-display text-2xl font-bold">{t('app.name')}</span>
-        </div>
-        <h1 className="max-w-[460px] font-display text-4xl leading-[1.35] font-semibold">
-          {t('auth.headline')}
-        </h1>
-        <p className="text-[13px] text-brand-soft">
-          {t('auth.copyright', { year: new Date().getFullYear() })}
+    <AuthLayout
+      title={t('auth.title')}
+      subtitle={t('auth.subtitle')}
+      footer={<p className="text-center text-[13px] text-faint">{t('auth.note')}</p>}
+    >
+      {state?.notice && (
+        <p
+          role="status"
+          className="rounded-[10px] bg-brand-soft px-3 py-2.5 text-[13.5px] text-brand"
+        >
+          {state.notice}
         </p>
-      </section>
-
-      <section className="flex flex-[1_1_440px] items-center justify-center px-6 py-10">
-        <div className="flex w-full max-w-[400px] flex-col gap-5">
-          <div className="flex flex-col gap-1">
-            <h2 className="font-display text-[26px] leading-[1.35] font-semibold">
-              {t('auth.title')}
-            </h2>
-            <p className="text-muted">{t('auth.subtitle')}</p>
-          </div>
-
-          <form
-            noValidate
-            className="flex flex-col gap-3.5"
-            onSubmit={(e) => void form.handleSubmit((v) => submit.mutate(v))(e)}
-          >
-            <Field label={t('auth.email')} error={err('email')}>
-              {(p) => (
-                <Input
-                  {...p}
-                  type="email"
-                  dir="ltr"
-                  autoComplete="email"
-                  className="text-end"
-                  {...form.register('email')}
-                />
-              )}
-            </Field>
-            <Field label={t('auth.password')} error={err('password')}>
-              {(p) => (
-                <span className="flex items-center rounded-[10px] border border-field bg-surface ps-3">
-                  <Input
-                    {...p}
-                    type={shown ? 'text' : 'password'}
-                    dir="ltr"
-                    autoComplete="current-password"
-                    className="border-0 px-0 text-end"
-                    {...form.register('password')}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShown((s) => !s)}
-                    aria-label={t(shown ? 'auth.hidePassword' : 'auth.showPassword')}
-                    aria-pressed={shown}
-                    className="flex size-11 shrink-0 items-center justify-center text-muted"
-                  >
-                    <Icon name="eye" />
-                  </button>
-                </span>
-              )}
-            </Field>
-            <FormError error={submit.error} />
-            <Button type="submit" busy={submit.isPending} className="min-h-12 text-[15.5px]">
-              {t('auth.submit')}
-            </Button>
-          </form>
-          <p className="text-center text-[13px] text-faint">{t('auth.note')}</p>
-        </div>
-      </section>
-    </div>
+      )}
+      <form
+        noValidate
+        className="flex flex-col gap-3.5"
+        onSubmit={(e) => void form.handleSubmit((v) => submit.mutate(v))(e)}
+      >
+        <Field label={t('auth.email')} error={err('email')}>
+          {(p) => (
+            <Input
+              {...p}
+              type="email"
+              dir="ltr"
+              autoComplete="email"
+              className="text-end"
+              {...form.register('email')}
+            />
+          )}
+        </Field>
+        <Field label={t('auth.password')} error={err('password')}>
+          {(p) => (
+            <span className="flex items-center rounded-[10px] border border-field bg-surface ps-3">
+              <Input
+                {...p}
+                type={shown ? 'text' : 'password'}
+                dir="ltr"
+                autoComplete="current-password"
+                className="border-0 px-0 text-end"
+                {...form.register('password')}
+              />
+              <button
+                type="button"
+                onClick={() => setShown((s) => !s)}
+                aria-label={t(shown ? 'auth.hidePassword' : 'auth.showPassword')}
+                aria-pressed={shown}
+                className="flex size-11 shrink-0 items-center justify-center text-muted"
+              >
+                <Icon name="eye" />
+              </button>
+            </span>
+          )}
+        </Field>
+        <Link to="/forgot-password" className="self-start text-[13.5px]">
+          {t('auth.forgot')}
+        </Link>
+        <FormError error={submit.error} />
+        <Button type="submit" busy={submit.isPending} className="min-h-12 text-[15.5px]">
+          {t('auth.submit')}
+        </Button>
+      </form>
+    </AuthLayout>
   );
 }

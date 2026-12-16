@@ -214,7 +214,7 @@ export function createApp(options: CreateAppOptions): string {
   return target;
 }
 
-/** The name people see: the apps' copy and the web page's title. */
+/** The name people see: the apps' copy, the web page's title and the API's emails. */
 function setTitle(target: string, title: string) {
   const strings = join(target, 'packages/strings/src/ar.ts');
   const before = `app: { name: '${STARTER_TITLE}' }`;
@@ -224,6 +224,16 @@ function setTitle(target: string, title: string) {
       readFileSync(strings, 'utf8').replace(
         before,
         `app: { name: '${title.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}' }`,
+      ),
+    );
+  // The API names the app in emails and authenticator apps (a `"` inside would end the value).
+  const env = join(target, 'apps/api/.env.example');
+  if (existsSync(env))
+    writeFileSync(
+      env,
+      readFileSync(env, 'utf8').replace(
+        `APP_NAME=${STARTER_TITLE}`,
+        `APP_NAME="${title.replace(/"/g, "'")}"`,
       ),
     );
   const html = join(target, 'apps/web/index.html');

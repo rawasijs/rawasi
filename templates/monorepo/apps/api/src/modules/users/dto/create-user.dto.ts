@@ -1,11 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsEmail, IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
+import { IsSaudiMobile } from '@rawasi/nest-common';
 import { MAX_PASSWORD_LENGTH } from '@rawasi/server';
+import { MIN_PASSWORD_LENGTH } from '../../../common/passwords';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
-
-export const MIN_PASSWORD_LENGTH = 8;
 
 export class CreateUserDto {
   @ApiProperty({ example: 'sara@example.com' })
@@ -38,4 +38,12 @@ export class CreateUserDto {
   @IsOptional()
   @IsIn(['ar', 'en'])
   locale?: 'ar' | 'en';
+
+  @ApiPropertyOptional({
+    example: '0551234567',
+    description: 'A Saudi mobile, stored as +966…: where a password reset code can go by SMS',
+  })
+  @IsOptional()
+  @IsSaudiMobile()
+  mobile?: string;
 }

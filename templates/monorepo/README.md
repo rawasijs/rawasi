@@ -2,7 +2,8 @@
 
 Started from `create-rawasi` on the `rawasijs/rawasi` packages: an API, a web app and a
 phone app in one pnpm monorepo, with sign-in, people, roles and permissions already working in
-all three. The rules are in `CLAUDE.md` (the root, then each app's own).
+all three, and the account basics: invitations by email, password resets by email or SMS, two-step
+sign-in and the list of signed-in devices. The rules are in `CLAUDE.md` (the root, then each app's own).
 
 ```
 apps/
@@ -21,8 +22,8 @@ packages/
 
 ```bash
 pnpm install
-docker compose up -d                       # PostgreSQL for the API (or any PostgreSQL 16)
-cp apps/api/.env.example apps/api/.env     # set JWT_SECRET, ADMIN_EMAIL and ADMIN_PASSWORD
+docker compose up -d                       # PostgreSQL, and Mailpit (emails at :8025)
+cp apps/api/.env.example apps/api/.env     # set JWT_SECRET, ENCRYPTION_KEYS and ADMIN_*
 pnpm db:migrate && pnpm db:seed            # the tables, the two roles, the first administrator
 pnpm dev:api                               # http://localhost:3000/api/v1, Swagger at /docs
 pnpm dev:web                               # http://localhost:5173, /api sent to :3000

@@ -37,7 +37,7 @@ A pnpm monorepo: the API, the web app and the phone app, and the packages they s
 
 ```bash
 pnpm install
-docker compose up -d                 # Postgres for the API (or any PostgreSQL 16)
+docker compose up -d                 # Postgres for the API, and Mailpit (emails at :8025)
 cp apps/api/.env.example apps/api/.env
 pnpm db:migrate && pnpm db:seed      # tables, roles, the first administrator (ADMIN_EMAIL)
 pnpm dev:api                         # http://localhost:3000/api/v1, Swagger at /docs

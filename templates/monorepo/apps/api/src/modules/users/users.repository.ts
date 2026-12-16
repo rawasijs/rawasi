@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { mobileSearchDigits } from '@rawasi/shared';
 import type { Prisma } from '../../generated/prisma';
 import { PrismaService, type Db } from '../../database/prisma.service';
 import type {
@@ -19,21 +20,25 @@ const toView = (u: UserRow): UserView => ({
   isActive: u.isActive,
   isAdmin: u.isAdmin,
   locale: u.locale,
+  mobile: u.mobile,
+  twoFactor: !!u.totpEnabledAt,
   role: u.role,
   lastLoginAt: u.lastLoginAt,
   createdAt: u.createdAt,
   updatedAt: u.updatedAt,
 });
 
-const searchWhere = (search?: string): Prisma.UserWhereInput =>
-  search
-    ? {
-        OR: [
-          { name: { contains: search, mode: 'insensitive' } },
-          { email: { contains: search, mode: 'insensitive' } },
-        ],
-      }
-    : {};
+const searchWhere = (search?: string): Prisma.UserWhereInput => {
+  if (!search) return {};
+  const digits = mobileSearchDigits(search);
+  return {
+    OR: [
+      { name: { contains: search, mode: 'insensitive' } },
+      { email: { contains: search, mode: 'insensitive' } },
+      ...(digits ? [{ mobile: { contains: digits } }] : []),
+    ],
+  };
+};
 
 @Injectable()
 export class UsersRepository implements IUsersRepository {
@@ -90,6 +95,14 @@ export class UsersRepository implements IUsersRepository {
     return (await db.user.count({ where: { email } })) > 0;
   }
 
+  async mobileTaken(mobile: string, exceptId?: string, db: Db = this.prisma) {
+    return (
+      (await db.user.count({
+        where: { mobile, ...(exceptId ? { id: { not: exceptId } } : {}) },
+      })) > 0
+    );
+  }
+
   async roleExists(roleId: string, db: Db = this.prisma) {
     return (await db.role.count({ where: { id: roleId } })) > 0;
   }
@@ -117,5 +130,14 @@ export class UsersRepository implements IUsersRepository {
       where: { userId, revokedAt: null },
       data: { revokedAt: at },
     });
+    await db.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: at } });
+  }
+
+  async turnOffTwoFactor(userId: string, db: Db = this.prisma) {
+    await db.user.update({
+      where: { id: userId },
+      data: { totpSecret: null, totpEnabledAt: null, totpLastStep: null },
+    });
+    await db.recoveryCode.deleteMany({ where: { userId } });
   }
 }

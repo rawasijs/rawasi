@@ -146,6 +146,8 @@ describe('users', () => {
       .expect(200);
     expect((res.body as User).name).toBe('Viewer Two');
     await http().post('/api/v1/auth/refresh').send({ refreshToken: s.refreshToken }).expect(401);
+    // Its sessions end now, so even its unexpired access token is refused.
+    await http().get('/api/v1/auth/me').set(bearer(s.accessToken)).expect(401);
 
     await http()
       .patch(`/api/v1/users/${seed.users.viewer.id}`)
@@ -180,6 +182,45 @@ describe('users', () => {
       'USER_SELF_CHANGE',
     );
     await http().patch(`/api/v1/users/${me}`).set(bearer(admin)).send({ name: 'Boss' }).expect(200);
+  });
+
+  it('keeps a mobile per person: normalized, unique, searchable, removable', async () => {
+    const res = await http()
+      .post('/api/v1/users')
+      .set(bearer(admin))
+      .send({
+        email: 'wafa@example.com',
+        name: 'Wafa',
+        password: 'a-long-passphrase',
+        mobile: '0551239876',
+      })
+      .expect(201);
+    const wafa = res.body as User & { mobile: string | null; twoFactor: boolean };
+    expect(wafa).toMatchObject({ mobile: '+966551239876', twoFactor: false });
+    const taken = await http()
+      .post('/api/v1/users')
+      .set(bearer(admin))
+      .send({
+        email: 'other@example.com',
+        name: 'Other',
+        password: 'a-long-passphrase',
+        mobile: '+966 55 123 9876',
+      })
+      .expect(409);
+    expect(code(taken)).toBe('USER_MOBILE_TAKEN');
+    const found = await http().get('/api/v1/users?search=0551239').set(bearer(admin)).expect(200);
+    expect((found.body as Page<User>).data.map((u) => u.email)).toEqual(['wafa@example.com']);
+    await http()
+      .post('/api/v1/users')
+      .set(bearer(admin))
+      .send({ email: 'bad@example.com', name: 'Bad', password: 'a-long-passphrase', mobile: '123' })
+      .expect(400);
+    const cleared = await http()
+      .patch(`/api/v1/users/${wafa.id}`)
+      .set(bearer(admin))
+      .send({ mobile: null })
+      .expect(200);
+    expect((cleared.body as { mobile: string | null }).mobile).toBeNull();
   });
 
   it('deletes a person', async () => {

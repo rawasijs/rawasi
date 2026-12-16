@@ -1,5 +1,16 @@
 import { Transform, Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, Max, Min, MinLength } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUrl,
+  Matches,
+  Max,
+  Min,
+  MinLength,
+  ValidateIf,
+} from 'class-validator';
 import { createEnvValidator } from '@rawasi/nest-common';
 
 const list = ({ value }: { value: unknown }) =>
@@ -59,10 +70,105 @@ export class Env {
   @IsOptional()
   @IsString()
   REDIS_URL?: string;
+
+  /** What emails call the app (their header, the authenticator app's entry). */
+  @IsString()
+  @MinLength(1)
+  APP_NAME = 'التطبيق';
+
+  /** The web app's address: links in emails (an invitation) open there. */
+  @IsUrl({ require_tld: false, protocols: ['http', 'https'] })
+  APP_URL = 'http://localhost:5173';
+
+  /**
+   * Keys that seal secrets kept in the database (authenticator secrets): `id:base64` of 32 random
+   * bytes, comma-separated, the first one sealing new values. To rotate, put a new key first and
+   * keep the old one after it.
+   */
+  @Matches(/^[A-Za-z0-9_-]+:[A-Za-z0-9+/]{43}=(,[A-Za-z0-9_-]+:[A-Za-z0-9+/]{43}=)*$/, {
+    message: 'ENCRYPTION_KEYS must be id:base64 (32 bytes), comma-separated',
+  })
+  ENCRYPTION_KEYS: string;
+
+  /** `smtp` or `resend` wherever people get emails; `log` keeps them in memory (tests). */
+  @IsIn(['smtp', 'resend', 'log'])
+  EMAIL_DRIVER: 'smtp' | 'resend' | 'log' = 'log';
+
+  /** The sender: `App <no-reply@example.com>`. */
+  @ValidateIf((e: Env) => e.EMAIL_DRIVER !== 'log')
+  @IsString()
+  @MinLength(3)
+  EMAIL_FROM?: string;
+
+  @ValidateIf((e: Env) => e.EMAIL_DRIVER === 'smtp')
+  @IsString()
+  @MinLength(1)
+  SMTP_HOST?: string;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(65_535)
+  SMTP_PORT = 587;
+
+  @IsOptional()
+  @IsString()
+  SMTP_USER?: string;
+
+  @IsOptional()
+  @IsString()
+  SMTP_PASS?: string;
+
+  @ValidateIf((e: Env) => e.EMAIL_DRIVER === 'resend')
+  @IsString()
+  @MinLength(1)
+  RESEND_API_KEY?: string;
+
+  /** Where text messages go out (a reset code by SMS); `log` keeps them in memory (tests). */
+  @IsIn(['unifonic', '4jawaly', 'taqnyat', 'msegat', 'log'])
+  SMS_DRIVER: 'unifonic' | '4jawaly' | 'taqnyat' | 'msegat' | 'log' = 'log';
+
+  /** The approved sender name. */
+  @ValidateIf((e: Env) => e.SMS_DRIVER !== 'log')
+  @IsString()
+  @MinLength(1)
+  SMS_SENDER?: string;
+
+  /** Unifonic's AppSid, Taqnyat's token, Msegat's or 4Jawaly's API key. */
+  @ValidateIf((e: Env) => e.SMS_DRIVER !== 'log')
+  @IsString()
+  @MinLength(1)
+  SMS_API_KEY?: string;
+
+  /** 4Jawaly's API secret. */
+  @ValidateIf((e: Env) => e.SMS_DRIVER === '4jawaly')
+  @IsString()
+  @MinLength(1)
+  SMS_API_SECRET?: string;
+
+  /** Msegat's user name. */
+  @ValidateIf((e: Env) => e.SMS_DRIVER === 'msegat')
+  @IsString()
+  @MinLength(1)
+  SMS_USERNAME?: string;
 }
 
 /** The validated settings, injected where needed (never `process.env` in a feature file). */
 export const ENV = Symbol('ENV');
 
-export const loadEnv = (raw: Record<string, unknown> = process.env): Env =>
-  createEnvValidator(Env)(raw);
+/**
+ * The validated settings. In production, two values that would quietly break the account pages
+ * are refused too: emails kept in memory (`EMAIL_DRIVER=log`), and links to `localhost`.
+ */
+export function loadEnv(raw: Record<string, unknown> = process.env): Env {
+  const env = createEnvValidator(Env)(raw);
+  if (env.NODE_ENV !== 'production') return env;
+  const problems = [
+    env.EMAIL_DRIVER === 'log' &&
+      '  EMAIL_DRIVER: log sends nothing; set smtp or resend (invitations, password resets)',
+    /\/\/(localhost|127\.0\.0\.1)\b/.test(env.APP_URL) &&
+      '  APP_URL: links in emails would open localhost; set the web app’s address',
+  ].filter(Boolean);
+  if (problems.length) throw new Error(`Invalid environment:\n${problems.join('\n')}`);
+  return env;
+}

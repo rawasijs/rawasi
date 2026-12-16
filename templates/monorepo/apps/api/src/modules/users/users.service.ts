@@ -54,6 +54,7 @@ export class UsersService implements IUsersService {
 
   async create(dto: CreateUserDto): Promise<UserResponseDto> {
     if (await this.users.emailTaken(dto.email)) throw this.emailTaken();
+    if (dto.mobile && (await this.users.mobileTaken(dto.mobile))) throw this.mobileTaken();
     const roleId = dto.roleId ?? (await this.users.defaultRoleId());
     if (roleId) await this.assertRole(roleId);
     try {
@@ -63,9 +64,10 @@ export class UsersService implements IUsersService {
         passwordHash: await hashPassword(dto.password),
         roleId,
         locale: dto.locale ?? 'ar',
+        mobile: dto.mobile ?? null,
       });
     } catch (e) {
-      if (isUniqueViolation(e)) throw this.emailTaken();
+      if (isUniqueViolation(e)) throw await this.whichTaken(dto.mobile);
       throw e;
     }
   }
@@ -75,19 +77,27 @@ export class UsersService implements IUsersService {
     if (id === actorId && (dto.isActive === false || dto.roleId !== undefined))
       throw this.selfChange('You cannot deactivate yourself or change your own role');
     if (dto.roleId) await this.assertRole(dto.roleId);
+    if (dto.mobile && (await this.users.mobileTaken(dto.mobile, id))) throw this.mobileTaken();
     const changes: UserChanges = {
       ...(dto.name !== undefined ? { name: dto.name } : {}),
       ...(dto.locale !== undefined ? { locale: dto.locale } : {}),
       ...(dto.roleId !== undefined ? { roleId: dto.roleId } : {}),
+      ...(dto.mobile !== undefined ? { mobile: dto.mobile } : {}),
       ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
       ...(dto.password !== undefined ? { passwordHash: await hashPassword(dto.password) } : {}),
     };
     const signOut = dto.password !== undefined || dto.isActive === false;
-    return this.prisma.$transaction(async (tx) => {
-      const user = await this.users.update(id, changes, tx);
-      if (signOut) await this.users.revokeSessions(id, this.now(), tx);
-      return user;
-    });
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        if (dto.twoFactor === false) await this.users.turnOffTwoFactor(id, tx);
+        const user = await this.users.update(id, changes, tx);
+        if (signOut) await this.users.revokeSessions(id, this.now(), tx);
+        return user;
+      });
+    } catch (e) {
+      if (isUniqueViolation(e)) throw this.mobileTaken();
+      throw e;
+    }
   }
 
   async remove(id: string, actorId: string): Promise<void> {
@@ -105,6 +115,21 @@ export class UsersService implements IUsersService {
 
   private emailTaken() {
     return AppError.conflict(ERROR_CODES.USER_EMAIL_TAKEN, 'This email is already used', 'email');
+  }
+
+  private mobileTaken() {
+    return AppError.conflict(
+      ERROR_CODES.USER_MOBILE_TAKEN,
+      'This mobile is already used',
+      'mobile',
+    );
+  }
+
+  /** Two adds racing past the checks: whichever value the other one took. */
+  private async whichTaken(mobile?: string) {
+    return mobile && (await this.users.mobileTaken(mobile))
+      ? this.mobileTaken()
+      : this.emailTaken();
   }
 
   private selfChange(message: string) {

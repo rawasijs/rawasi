@@ -11,6 +11,7 @@ import { UsersService } from './users.service';
     { provide: USERS_REPOSITORY, useClass: UsersRepository },
     { provide: USERS_SERVICE, useClass: UsersService },
   ],
-  exports: [USERS_SERVICE],
+  // The repository too: invitations add people inside their own transaction.
+  exports: [USERS_SERVICE, USERS_REPOSITORY],
 })
 export class UsersModule {}

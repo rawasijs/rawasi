@@ -1,13 +1,14 @@
 # create-rawasi
 
 Starts a new Rawasi project: a pnpm monorepo with an API, a web app and a phone app where sign-in,
-people, roles and permissions already work end to end.
+people, roles, permissions and the account basics (invitations, password resets, two-step sign-in,
+signed-in devices) already work end to end.
 
 ```bash
 npm create rawasi@latest acme -- --title "أكمي"
 cd acme && pnpm install
-docker compose up -d                     # PostgreSQL for the API
-cp apps/api/.env.example apps/api/.env   # JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD
+docker compose up -d                     # PostgreSQL, and Mailpit for emails
+cp apps/api/.env.example apps/api/.env   # JWT_SECRET, ENCRYPTION_KEYS, ADMIN_*
 pnpm db:migrate && pnpm db:seed
 pnpm dev:api                             # http://localhost:3000/docs
 pnpm dev:web                             # http://localhost:5173
@@ -22,13 +23,18 @@ change the identifier to yours before the first store build.
 ## What you get
 
 ```
-apps/api       NestJS 12 + Prisma: rotating refresh tokens, people, roles and the permission
-               catalog (fail-closed on every route), health checks, Swagger, rate limits, Arabic
-               errors, Docker, unit and e2e tests; openapi.json checked against the code
-apps/web       React + Vite + Tailwind: sign-in, home, people (search, status, paging, add, change,
-               stop, delete), roles with the permission picker; component and Playwright tests
-apps/mobile    Expo (iOS and Android), right to left: sign-in, home, people with a role picker,
-               more; jest tests and the Android and iOS bundles in verify
+apps/api       NestJS 12 + Prisma: rotating refresh tokens bound to signed-in devices (one ended
+               from another device stops at once), people, roles and the permission catalog
+               (fail-closed on every route), invitations by email, password resets by a code to
+               the email or the mobile (SMTP or Resend; Unifonic, 4Jawaly, Taqnyat or Msegat),
+               two-step sign-in (TOTP, sealed secrets, recovery codes), health checks, Swagger,
+               rate limits, Arabic errors, Docker, unit and e2e tests; openapi.json checked
+apps/web       React + Vite + Tailwind: sign-in (with the code step), a forgotten password,
+               joining from an invitation, my account (password, two-step sign-in, devices),
+               people (search, status, paging, add, invite, change, stop, delete), roles with the
+               permission picker; component and Playwright tests
+apps/mobile    Expo (iOS and Android), right to left: sign-in (with the code step), a forgotten
+               password, home, people with a role picker, more; jest tests and the bundles
 packages/      api-types (generated from openapi.json), api-client (one function per route, the
                session, the token refresh), shared, strings (Arabic), tokens (colours, fonts, icons)
 ```

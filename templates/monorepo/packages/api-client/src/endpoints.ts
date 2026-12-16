@@ -1,17 +1,30 @@
 import type { HttpClient } from '@rawasi/http';
 import type {
+  AcceptedInvitation,
+  AcceptInvitation,
+  ChangePassword,
+  CreateInvitation,
   CreateRole,
   CreateUser,
+  DeviceSession,
+  ForgotPassword,
+  Invitation,
+  InvitationPreview,
+  InvitationQuery,
   Login,
   LookupQuery,
   LookupRow,
   Me,
   Page,
+  PageQuery,
   PermissionGroup,
+  RecoveryCodes,
+  ResetPassword,
   Role,
   RoleOption,
   SearchQuery,
   Session,
+  TwoFactorSetup,
   UpdateRole,
   UpdateUser,
   User,
@@ -27,10 +40,28 @@ import type {
 export function createApi(http: HttpClient) {
   return {
     auth: {
+      /** With two-step sign-in on, the first try answers MFA_REQUIRED: send it again with `code`. */
       login: (body: Login) => http.post<Session>('auth/login', body, { skipAuth: true }),
       logout: (refreshToken: string) =>
         http.post<void>('auth/logout', { refreshToken }, { skipAuth: true }),
       me: () => http.get<Me>('auth/me'),
+      password: {
+        forgot: (body: ForgotPassword) =>
+          http.post<void>('auth/password/forgot', body, { skipAuth: true }),
+        reset: (body: ResetPassword) =>
+          http.post<void>('auth/password/reset', body, { skipAuth: true }),
+        change: (body: ChangePassword) => http.post<void>('auth/password/change', body),
+      },
+      twoFactor: {
+        setup: () => http.post<TwoFactorSetup>('auth/two-factor/setup'),
+        enable: (code: string) => http.post<RecoveryCodes>('auth/two-factor/enable', { code }),
+        disable: (code: string) => http.post<void>('auth/two-factor/disable', { code }),
+      },
+      sessions: {
+        list: (query: PageQuery = {}) => http.get<Page<DeviceSession>>('auth/sessions', { query }),
+        end: (id: string) => http.delete<void>(`auth/sessions/${id}`),
+        endOthers: () => http.delete<void>('auth/sessions'),
+      },
     },
     users: {
       list: (query: UserQuery = {}) => http.get<Page<User>>('users', { query }),
@@ -39,6 +70,17 @@ export function createApi(http: HttpClient) {
       create: (body: CreateUser) => http.post<User>('users', body),
       update: (id: string, body: UpdateUser) => http.patch<User>(`users/${id}`, body),
       remove: (id: string) => http.delete<void>(`users/${id}`),
+    },
+    invitations: {
+      list: (query: InvitationQuery = {}) => http.get<Page<Invitation>>('invitations', { query }),
+      invite: (body: CreateInvitation) => http.post<Invitation>('invitations', body),
+      resend: (id: string) => http.post<Invitation>(`invitations/${id}/resend`),
+      cancel: (id: string) => http.delete<void>(`invitations/${id}`),
+      /** The link's token (after `#` in `/invite#…`): whose invitation it is. */
+      preview: (token: string) =>
+        http.post<InvitationPreview>('invitations/preview', { token }, { skipAuth: true }),
+      accept: (body: AcceptInvitation) =>
+        http.post<AcceptedInvitation>('invitations/accept', body, { skipAuth: true }),
     },
     roles: {
       list: (query: SearchQuery = {}) => http.get<Page<Role>>('roles', { query }),

@@ -149,7 +149,11 @@ describe.skipIf(!DB)('generated pages', () => {
       now: new Date('2027-03-01T08:00:02Z'),
     });
     // What `pnpm db:migrate` and `pnpm api:types` do: the client, the document, the types.
-    const env = { DATABASE_URL: DB!, JWT_SECRET: 'make-page-test-secret-0123456789abcdef' };
+    const env = {
+      DATABASE_URL: DB!,
+      JWT_SECRET: 'make-page-test-secret-0123456789abcdef',
+      ENCRYPTION_KEYS: 'k1:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=',
+    };
     execFileSync(join(api, 'node_modules/.bin/prisma'), ['generate'], {
       cwd: api,
       env: { ...process.env, ...env },

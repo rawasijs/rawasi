@@ -69,6 +69,7 @@ export default function RootLayout() {
             </Stack.Protected>
             <Stack.Protected guard={!signedIn}>
               <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+              <Stack.Screen name="forgot-password" options={{ title: '' }} />
             </Stack.Protected>
           </Stack>
         </ToastProvider>

@@ -3,6 +3,7 @@ import {
   formatCivilDate,
   formatDate,
   formatMoney,
+  formatRelative,
   formatSaudiMobile,
   toHalalas,
 } from '@rawasi/shared';
@@ -29,6 +30,10 @@ export const civilDate = (date: string | null | undefined, withYear = true) =>
 /** An instant (ISO), read in Riyadh: 1 ديسمبر 2026, or 1 ديسمبر without the year. */
 export const instantDate = (iso: string | null | undefined, withYear = true) =>
   formatDate(iso, LOCALE, withYear ? undefined : { day: 'numeric', month: 'long' });
+
+/** How long ago an instant was: «قبل 5 دقائق», «أمس». */
+export const ago = (iso: string | null | undefined, now = new Date()) =>
+  iso ? formatRelative(iso, now, LOCALE) : '—';
 
 /** 055 123 4567: how a Saudi reads a mobile. */
 export const mobile = (e164: string | null | undefined) => (e164 ? formatSaudiMobile(e164) : '—');

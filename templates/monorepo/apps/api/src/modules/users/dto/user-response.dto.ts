@@ -12,6 +12,9 @@ export class UserResponseDto {
   @ApiProperty() isActive: boolean;
   @ApiProperty() isAdmin: boolean;
   @ApiProperty({ enum: ['ar', 'en'] }) locale: string;
+  @ApiPropertyOptional({ nullable: true, type: String, example: '+966551234567' })
+  mobile: string | null;
+  @ApiProperty({ description: 'Two-step sign-in is on' }) twoFactor: boolean;
   @ApiPropertyOptional({ type: UserRoleDto, nullable: true }) role: UserRoleDto | null;
   @ApiPropertyOptional({ nullable: true, type: Date }) lastLoginAt: Date | null;
   @ApiProperty() createdAt: Date;

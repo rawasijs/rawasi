@@ -15,36 +15,48 @@ datasource db {
 
 /// A set of permission keys (`users:view`) given to people. One role per person.
 model Role {
-  id          String   @id @default(uuid()) @db.Uuid
-  name        String   @unique
+  id          String       @id @default(uuid()) @db.Uuid
+  name        String       @unique
   description String?
-  permissions String[] @default([])
+  permissions String[]     @default([])
   /// The role new people get. Exactly one role should have it.
-  isDefault   Boolean  @default(false) @map("is_default")
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  isDefault   Boolean      @default(false) @map("is_default")
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
   users       User[]
+  invitations Invitation[]
 
   @@map("roles")
 }
 
 model User {
-  id           String    @id @default(uuid()) @db.Uuid
+  id            String    @id @default(uuid()) @db.Uuid
   /// Stored lowercase; unique.
-  email        String    @unique
-  name         String
-  passwordHash String    @map("password_hash")
-  isActive     Boolean   @default(true) @map("is_active")
+  email         String    @unique
+  name          String
+  passwordHash  String    @map("password_hash")
+  isActive      Boolean   @default(true) @map("is_active")
   /// Every permission, everywhere. Give it to as few people as possible.
-  isAdmin      Boolean   @default(false) @map("is_admin")
-  roleId       String?   @map("role_id") @db.Uuid
-  role         Role?     @relation(fields: [roleId], references: [id], onDelete: Restrict)
-  locale       String    @default("ar")
-  lastLoginAt  DateTime? @map("last_login_at") @db.Timestamptz(3)
-  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  isAdmin       Boolean   @default(false) @map("is_admin")
+  roleId        String?   @map("role_id") @db.Uuid
+  role          Role?     @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  locale        String    @default("ar")
+  /// A Saudi mobile (`+9665…`), unique: where a password reset code can go by SMS.
+  mobile        String?   @unique
+  lastLoginAt   DateTime? @map("last_login_at") @db.Timestamptz(3)
+  /// Two-step sign-in: the authenticator app's secret, sealed (`ENCRYPTION_KEYS`). Kept while it is being set up.
+  totpSecret    String?   @map("totp_secret")
+  /// When two-step sign-in was turned on; null while it is off.
+  totpEnabledAt DateTime? @map("totp_enabled_at") @db.Timestamptz(3)
+  /// The 30-second step of the last code accepted: a code never works twice.
+  totpLastStep  Int?      @map("totp_last_step")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  refreshTokens RefreshToken[]
+  refreshTokens   RefreshToken[]
+  sessions        Session[]
+  recoveryCodes   RecoveryCode[]
+  invitationsSent Invitation[]
 
   @@index([roleId])
   @@map("users")
@@ -65,4 +77,71 @@ model RefreshToken {
   @@index([familyId])
   @@index([userId])
   @@map("refresh_tokens")
+}
+
+/// A signed-in device: one per sign-in. Its id is its refresh tokens' family; ending it ends them.
+model Session {
+  id         String    @id @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// What the device calls itself (`Chrome · Windows`), as the app sent it at sign-in.
+  device     String?
+  createdAt  DateTime  @map("created_at") @db.Timestamptz(3)
+  lastUsedAt DateTime  @map("last_used_at") @db.Timestamptz(3)
+  /// When it ends unless used again (each refresh moves it on).
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+/// @rawasi/nest-auth one-time codes (a password reset by email or SMS): only hashes, minutes, a few tries.
+model OtpChallenge {
+  id          String    @id @db.Uuid
+  destination String
+  purpose     String
+  codeHash    String    @map("code_hash")
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+  attempts    Int       @default(0)
+  consumedAt  DateTime? @map("consumed_at") @db.Timestamptz(3)
+  createdAt   DateTime  @map("created_at") @db.Timestamptz(3)
+
+  @@index([destination, purpose, createdAt])
+  @@map("otp_challenges")
+}
+
+/// Two-step sign-in's recovery codes, for a lost phone: only hashes, each works once.
+model RecoveryCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String    @map("code_hash")
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([userId, codeHash])
+  @@map("recovery_codes")
+}
+
+/// An invitation to join by email. The link's token is kept only as a hash; accepting it adds the
+/// person and removes the invitation. One per email: inviting again replaces it.
+model Invitation {
+  id          String    @id @default(uuid()) @db.Uuid
+  /// Stored lowercase.
+  email       String    @unique
+  roleId      String?   @map("role_id") @db.Uuid
+  role        Role?     @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  locale      String    @default("ar")
+  tokenHash   String    @unique @map("token_hash")
+  invitedById String?   @map("invited_by_id") @db.Uuid
+  invitedBy   User?     @relation(fields: [invitedById], references: [id], onDelete: SetNull)
+  /// When the email last went out; null when it could not be sent (send it again).
+  sentAt      DateTime? @map("sent_at") @db.Timestamptz(3)
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([roleId])
+  @@index([invitedById])
+  @@map("invitations")
 }

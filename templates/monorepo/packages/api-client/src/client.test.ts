@@ -113,4 +113,39 @@ describe('createClient', () => {
     expect(urls[1]!.pathname).toBe('/api/v1/roles/lookup');
     expect(urls[1]!.searchParams.get('includeIds')).toBe('r1,r2');
   });
+
+  it('sends the public account routes without a token, and a 401 there never signs out', async () => {
+    const s = createSession(memory('refresh-1'));
+    s.start(session(1));
+    const calls: [string, string | null][] = [];
+    const fetch = vi.fn((url: string | URL | Request, init?: RequestInit) => {
+      const path = new URL(url instanceof Request ? url.url : url).pathname;
+      calls.push([path, new Headers(init?.headers).get('authorization')]);
+      return Promise.resolve(
+        path.endsWith('/auth/login')
+          ? json(401, { statusCode: 401, errors: [{ code: 'MFA_REQUIRED', message: 'x' }] })
+          : json(200, { recoveryCodes: [] }),
+      );
+    });
+    const { api } = createClient({
+      baseUrl: 'https://api.test/api/v1',
+      session: s,
+      locale: 'ar',
+      fetch,
+    });
+
+    await expect(api.auth.login({ email: 'a@b.co', password: 'x' })).rejects.toMatchObject({
+      code: 'MFA_REQUIRED',
+    });
+    await api.auth.password.forgot({ email: 'a@b.co' });
+    await api.invitations.preview('inv_token');
+    await api.auth.twoFactor.enable('123456');
+    expect(calls).toEqual([
+      ['/api/v1/auth/login', null],
+      ['/api/v1/auth/password/forgot', null],
+      ['/api/v1/invitations/preview', null],
+      ['/api/v1/auth/two-factor/enable', 'Bearer access-1'],
+    ]);
+    expect(s.get().status).toBe('signed-in');
+  });
 });

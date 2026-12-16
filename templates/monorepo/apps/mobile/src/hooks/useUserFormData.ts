@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { isSaudiMobile } from '@rawasi/shared';
 import type { RoleOption } from '@starter/api-types';
 import { LOCALE } from '@starter/shared';
 import { useToast, type LookupOption } from '@/components/common';
@@ -27,6 +28,7 @@ export function useUserFormData(id?: string) {
     name: existing?.name ?? '',
     email: existing?.email ?? '',
     password: '',
+    mobile: existing?.mobile ?? '',
     isActive: existing?.isActive ?? true,
   });
   const [role, setRole] = useState<LookupOption | null>(
@@ -46,19 +48,24 @@ export function useUserFormData(id?: string) {
       (!existing || values.password) && values.password.length < MIN_PASSWORD
         ? t('users.form.shortPassword')
         : undefined,
+    mobile:
+      values.mobile.trim() && !isSaudiMobile(values.mobile)
+        ? t('users.form.invalidMobile')
+        : undefined,
   };
   const shown = (field: keyof typeof local) =>
     (checked ? local[field] : undefined) ?? fieldError(error, field);
 
   const save = async () => {
     setChecked(true);
-    if (local.name || local.email || local.password) return;
+    if (local.name || local.email || local.password || local.mobile) return;
     setBusy(true);
     setError(null);
     try {
       if (existing) {
         await api.users.update(existing.id, {
           name: values.name.trim(),
+          mobile: values.mobile.trim() || null,
           ...(values.password ? { password: values.password } : {}),
           ...(self ? {} : { roleId: role?.id ?? null, isActive: values.isActive }),
         });
@@ -72,6 +79,7 @@ export function useUserFormData(id?: string) {
           password: values.password,
           roleId: role?.id,
           locale: LOCALE,
+          ...(values.mobile.trim() ? { mobile: values.mobile.trim() } : {}),
         });
         toast(t('users.form.created', { name: made.name }));
       }
@@ -88,7 +96,7 @@ export function useUserFormData(id?: string) {
     name: existing?.name ?? '',
     self,
     values,
-    set: (field: 'name' | 'email' | 'password') => (text: string) =>
+    set: (field: 'name' | 'email' | 'password' | 'mobile') => (text: string) =>
       setValues({ ...values, [field]: text }),
     setActive: (isActive: boolean) => setValues({ ...values, isActive }),
     role,
@@ -96,7 +104,12 @@ export function useUserFormData(id?: string) {
     loadRoles: (search: string, page: number) =>
       api.roles.lookup({ search: search || undefined, page }),
     toRoleOption: (r: RoleOption): LookupOption => ({ id: r.id, label: r.name }),
-    errors: { name: shown('name'), email: shown('email'), password: shown('password') },
+    errors: {
+      name: shown('name'),
+      email: shown('email'),
+      password: shown('password'),
+      mobile: shown('mobile'),
+    },
     busy,
     failure: error ? errorMessage(error) : null,
     save,

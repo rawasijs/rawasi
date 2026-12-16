@@ -8,7 +8,7 @@ import { useSession } from '@/features/auth/useSession';
 import { api, session } from '@/api/client';
 
 /** A page's name in the menu: a key of `nav` in the strings. */
-type NavKey = Exclude<keyof Strings['nav'], 'label' | 'signOut' | 'skip'>;
+type NavKey = Exclude<keyof Strings['nav'], 'label' | 'signOut' | 'skip' | 'account'>;
 
 /** The menu: a page shows only to someone whose permissions open it (the API checks again). */
 const LINKS: { to: string; key: NavKey; icon: IconName; permission?: string }[] = [
@@ -64,12 +64,18 @@ export function Sidebar() {
         >
           {initialsOf(user.name)}
         </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm font-semibold">{user.name}</span>
+        <NavLink
+          to="/account"
+          aria-label={`${t('nav.account')}: ${user.name}`}
+          className={({ isActive }) =>
+            `flex min-w-0 flex-1 flex-col rounded-[10px] px-1.5 py-1 no-underline ${isActive ? 'bg-brand-soft' : 'hover:bg-sunken'}`
+          }
+        >
+          <span className="truncate text-sm font-semibold text-ink">{user.name}</span>
           <span className="truncate text-[12.5px] text-faint">
             {user.role?.name ?? t('users.noRole')}
           </span>
-        </span>
+        </NavLink>
         <button
           type="button"
           onClick={signOut}

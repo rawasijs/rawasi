@@ -37,6 +37,17 @@ export default function UserFormScreen() {
         autoCorrect={false}
       />
       <TextField
+        label={`${t('users.form.mobile')} ${t('common.optional')}`}
+        value={f.values.mobile}
+        onChangeText={f.set('mobile')}
+        error={f.errors.mobile}
+        hint={t('users.form.mobileHint')}
+        keyboardType="phone-pad"
+        placeholder="05xxxxxxxx"
+        autoComplete="tel"
+        textContentType="telephoneNumber"
+      />
+      <TextField
         label={t(f.editing ? 'users.form.newPassword' : 'users.form.password')}
         value={f.values.password}
         onChangeText={f.set('password')}

@@ -143,6 +143,9 @@ describe('createApp', () => {
     expect(readFileSync(join(target, 'apps/web/index.html'), 'utf8')).toContain(
       "<title>مؤجّر 'برو'</title>",
     );
+    expect(readFileSync(join(target, 'apps/api/.env.example'), 'utf8')).toContain(
+      `APP_NAME="مؤجّر 'برو'"`,
+    );
   });
 
   it('takes a scoped name: its scope names the project’s packages', () => {

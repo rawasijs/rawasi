@@ -1,10 +1,23 @@
-import type { MeDto, SessionDto } from '../dto/session.dto';
+import type { Paginated } from '@rawasi/shared';
+import type { LoginDto } from '../dto/login.dto';
+import type { DeviceSessionDto, MeDto, SessionDto } from '../dto/session.dto';
 
 export const AUTH_SERVICE = Symbol('AUTH_SERVICE');
 
 export interface IAuthService {
-  login(email: string, password: string): Promise<SessionDto>;
+  /** With two-step sign-in on, `code` is needed too (MFA_REQUIRED without it). */
+  login(dto: LoginDto): Promise<SessionDto>;
   refresh(refreshToken: string): Promise<SessionDto>;
   logout(refreshToken: string): Promise<void>;
   me(userId: string): Promise<MeDto>;
+  /** My signed-in devices, last used first; `currentId` is the one asking. */
+  sessions(
+    userId: string,
+    currentId: string | null,
+    page: { page: number; limit: number },
+  ): Promise<Paginated<DeviceSessionDto>>;
+  /** Signs one of my devices out, at once. */
+  endSession(userId: string, sessionId: string): Promise<void>;
+  /** Signs out every device of mine but this one. */
+  endOtherSessions(userId: string, currentId: string | null): Promise<void>;
 }

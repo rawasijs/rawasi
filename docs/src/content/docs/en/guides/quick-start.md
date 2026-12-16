@@ -26,7 +26,7 @@ npm create rawasi@latest acme -- --title "Acme"
 ```bash
 cd acme
 pnpm install
-docker compose up -d                       # PostgreSQL
+docker compose up -d                       # PostgreSQL, and Mailpit for emails
 cp apps/api/.env.example apps/api/.env
 ```
 
@@ -34,6 +34,8 @@ Open `apps/api/.env` and set:
 
 - `JWT_SECRET`: a random string of 32 characters or more, such as the output of
   `openssl rand -base64 48`.
+- `ENCRYPTION_KEYS`: the key that seals secrets kept in the database (two-step sign-in's), such as
+  the output of `echo "k1:$(openssl rand -base64 32)"`.
 - `ADMIN_PASSWORD`: the first administrator's password (their email is `ADMIN_EMAIL`).
 
 Then:
@@ -46,7 +48,18 @@ pnpm dev:mobile                            # Expo
 ```
 
 Sign in to the web app with the administrator's email and password: people, roles and permissions
-already work.
+already work, and so do the account basics:
+
+- **Inviting someone by email:** a link where they write their name and choose their password (it
+  works once, for seven days).
+- **A forgotten password:** a six-digit code to the email or the mobile, once, for a few minutes.
+- **Two-step sign-in:** an authenticator app and a QR code, with ten recovery codes for a lost
+  phone.
+- **Devices:** «حسابي» lists every device signed in, and signs any of them out at once, not when its
+  token runs out.
+
+In development, emails land in Mailpit: open http://localhost:8025 to see an invitation's link or a
+reset code. Text messages need a provider (`SMS_DRIVER`: Unifonic, 4Jawaly, Taqnyat or Msegat).
 
 :::tip[The phone app on a real phone]
 A phone can't reach your computer's `localhost`. Copy `apps/mobile/.env.example` to

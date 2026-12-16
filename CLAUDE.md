@@ -70,10 +70,11 @@ package gets its table and repository in **both** templates in the same change. 
 PostgreSQL 16). Never run `prisma db push --force-reset` against anything but a throwaway database.
 
 `templates/monorepo` is the **starter** every new project begins from: a pnpm monorepo with
-`apps/api` (NestJS 12 + Prisma: sign-in with refresh rotation, people, roles and the permission
-catalog, health, OpenAPI, Docker, unit and e2e tests), `apps/web` (React + Vite: sign-in, people,
-roles), `apps/mobile` (Expo: sign-in, people) and `packages/` (api-types, api-client, shared,
-strings, tokens), all under the `@starter/` scope. `create-rawasi` publishes it and renames
+`apps/api` (NestJS 12 + Prisma: sign-in with refresh rotation bound to signed-in devices, people,
+roles and the permission catalog, invitations, password resets by email or SMS, two-step sign-in,
+health, OpenAPI, Docker, unit and e2e tests), `apps/web` (React + Vite: sign-in, my account,
+people and invitations, roles), `apps/mobile` (Expo: sign-in, a forgotten password, people) and
+`packages/` (api-types, api-client, shared, strings, tokens), all under the `@starter/` scope. `create-rawasi` publishes it and renames
 the scope to the project's. Its apps and packages are members of this workspace and are checked
 like packages: built, typechecked, linted and tested by `pnpm verify` (the API's e2e tests need
 `APP_TEMPLATE_DATABASE_URL`; one of them checks `apps/api/openapi.json` against the code, and

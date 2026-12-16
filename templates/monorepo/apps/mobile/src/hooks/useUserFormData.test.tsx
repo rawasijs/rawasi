@@ -35,6 +35,8 @@ const person = (over: Partial<User>): User => ({
   isActive: true,
   isAdmin: false,
   locale: 'ar',
+  mobile: null,
+  twoFactor: false,
   role: { id: 'r1', name: 'المبيعات' },
   lastLoginAt: null,
   createdAt: '2026-12-01T09:00:00Z',
@@ -52,6 +54,20 @@ describe('useUserFormData', () => {
         meta: { total: 2, page: 1, limit: 20, totalPages: 1 },
       },
       false,
+    );
+  });
+
+  it('takes a Saudi mobile, or none', async () => {
+    const { result } = await renderHook(() => useUserFormData('u1'));
+    await act(() => result.current.set('mobile')('123'));
+    await act(() => result.current.save());
+    expect(result.current.errors.mobile).toBe('اكتب رقم جوال سعوديًا صحيحًا، مثل 0551234567.');
+    expect(update).not.toHaveBeenCalled();
+    await act(() => result.current.set('mobile')('0551234567'));
+    await act(() => result.current.save());
+    expect(update).toHaveBeenLastCalledWith(
+      'u1',
+      expect.objectContaining({ mobile: '0551234567' }),
     );
   });
 
@@ -89,12 +105,17 @@ describe('useUserFormData', () => {
     expect(other.result.current.role).toEqual({ id: 'r1', label: 'المبيعات' });
     await act(() => other.result.current.setActive(false));
     await act(() => other.result.current.save());
-    expect(update).toHaveBeenLastCalledWith('u1', { name: 'ريم', roleId: 'r1', isActive: false });
+    expect(update).toHaveBeenLastCalledWith('u1', {
+      name: 'ريم',
+      mobile: null,
+      roleId: 'r1',
+      isActive: false,
+    });
 
     const self = await renderHook(() => useUserFormData('me'));
     expect(self.result.current.self).toBe(true);
     await act(() => self.result.current.set('name')('سارة أحمد'));
     await act(() => self.result.current.save());
-    expect(update).toHaveBeenLastCalledWith('me', { name: 'سارة أحمد' });
+    expect(update).toHaveBeenLastCalledWith('me', { name: 'سارة أحمد', mobile: null });
   });
 });

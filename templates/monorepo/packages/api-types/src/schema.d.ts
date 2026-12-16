@@ -45,7 +45,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sign in with email and password */
+        /** Sign in with email and password (and the authenticator code when it is on) */
         post: operations["Auth_login"];
         delete?: never;
         options?: never;
@@ -104,6 +104,146 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My signed-in devices, last used first (`current`: this one) */
+        get: operations["Auth_sessions"];
+        put?: never;
+        post?: never;
+        /** Sign out every other device of mine (this one stays signed in) */
+        delete: operations["Auth_endOtherSessions"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sessions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Sign one of my devices out, at once */
+        delete: operations["Auth_endSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password/forgot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a reset code to the account’s email or mobile
+         * @description The same answer whether or not the account exists. A code works once, for a few minutes; another is sent a minute later at the soonest.
+         */
+        post: operations["Password_forgot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A new password with the code that was sent: signs out everywhere */
+        post: operations["Password_reset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** My new password, with my current one: signs out my other devices */
+        post: operations["Password_change"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/two-factor/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A new secret for the authenticator app (still off until enabled with a code) */
+        post: operations["TwoFactor_setup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/two-factor/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn two-step sign-in on with a code from the app */
+        post: operations["TwoFactor_enable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/two-factor/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn two-step sign-in off with a code from the app or a recovery code */
+        post: operations["TwoFactor_disable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users": {
         parameters: {
             query?: never;
@@ -156,6 +296,95 @@ export interface paths {
         head?: never;
         /** Change a person (a new password or deactivation signs them out) */
         patch: operations["Users_update"];
+        trace?: never;
+    };
+    "/api/v1/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Invitations not accepted yet (search by email), newest first */
+        get: operations["Invitations_list"];
+        put?: never;
+        /**
+         * Invite someone by email: a link to write their name and password
+         * @description Inviting the same email again replaces the earlier invitation.
+         */
+        post: operations["Invitations_invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invitations/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Whose invitation a link is, while it works */
+        post: operations["Invitations_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invitations/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept: become a person here with a name and a password */
+        post: operations["Invitations_accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invitations/{id}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a new link (the old one stops working), valid for 7 days again */
+        post: operations["Invitations_resend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invitations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Cancel an invitation: its link stops working */
+        delete: operations["Invitations_cancel"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/roles": {
@@ -238,6 +467,16 @@ export interface components {
             email: string;
             /** @example a-long-passphrase */
             password: string;
+            /**
+             * @description With two-step sign-in on: the code from the authenticator app, or a recovery code. Without it the answer is MFA_REQUIRED.
+             * @example 123456
+             */
+            code?: string;
+            /**
+             * @description What this device calls itself, for the list of signed-in devices
+             * @example Chrome · Windows
+             */
+            device?: string;
         };
         MeRoleDto: {
             /** Format: uuid */
@@ -249,9 +488,13 @@ export interface components {
             id: string;
             email: string;
             name: string;
+            /** @example +966551234567 */
+            mobile?: string | null;
             /** @enum {string} */
             locale: "ar" | "en";
             isAdmin: boolean;
+            /** @description Two-step sign-in is on */
+            twoFactor: boolean;
             role?: components["schemas"]["MeRoleDto"] | null;
             /** @description What the UI may show; the API checks again on every call */
             permissions: string[];
@@ -270,6 +513,82 @@ export interface components {
             /** @example rt_… */
             refreshToken: string;
         };
+        DeviceSessionDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description What the device called itself at sign-in */
+            device?: string | null;
+            /**
+             * Format: date-time
+             * @description When it signed in
+             */
+            createdAt: string;
+            /** Format: date-time */
+            lastUsedAt: string;
+            /** @description The device this request comes from */
+            current: boolean;
+        };
+        ForgotPasswordDto: {
+            /**
+             * @description Or `mobile`
+             * @example sara@example.com
+             */
+            email?: string;
+            /**
+             * @description Or `email`; stored as +966…
+             * @example 0551234567
+             */
+            mobile?: string;
+        };
+        ResetPasswordDto: {
+            /**
+             * @description Or `mobile`
+             * @example sara@example.com
+             */
+            email?: string;
+            /**
+             * @description Or `email`; stored as +966…
+             * @example 0551234567
+             */
+            mobile?: string;
+            /**
+             * @description The code that was sent (Arabic digits too)
+             * @example 123456
+             */
+            code: string;
+            /** @example a-new-long-passphrase */
+            password: string;
+        };
+        ChangePasswordDto: {
+            /** @example the-current-passphrase */
+            currentPassword: string;
+            /** @example a-new-long-passphrase */
+            newPassword: string;
+        };
+        TwoFactorSetupDto: {
+            /** @description To type into the app by hand (base32) */
+            secret: string;
+            /** @example otpauth://totp/… */
+            otpauthUrl: string;
+            /** @description The same link as a QR code: a PNG data URL for an <img> */
+            qrCode: string;
+        };
+        TwoFactorCodeDto: {
+            /**
+             * @description The code from the authenticator app (or, to turn it off, a recovery code)
+             * @example 123456
+             */
+            code: string;
+        };
+        RecoveryCodesDto: {
+            /**
+             * @description Shown once: each signs in once without the phone. Only their hashes are kept.
+             * @example [
+             *       "k3vq7-m2xpa"
+             *     ]
+             */
+            recoveryCodes: string[];
+        };
         UserRoleDto: {
             /** Format: uuid */
             id: string;
@@ -284,6 +603,10 @@ export interface components {
             isAdmin: boolean;
             /** @enum {string} */
             locale: "ar" | "en";
+            /** @example +966551234567 */
+            mobile?: string | null;
+            /** @description Two-step sign-in is on */
+            twoFactor: boolean;
             role?: components["schemas"]["UserRoleDto"] | null;
             /** Format: date-time */
             lastLoginAt?: string | null;
@@ -315,6 +638,11 @@ export interface components {
              * @enum {string}
              */
             locale?: "ar" | "en";
+            /**
+             * @description A Saudi mobile, stored as +966…: where a password reset code can go by SMS
+             * @example 0551234567
+             */
+            mobile?: string;
         };
         UpdateUserDto: {
             /** @example سارة أحمد */
@@ -328,8 +656,91 @@ export interface components {
             locale?: "ar" | "en";
             /** Format: uuid */
             roleId?: string | null;
+            /**
+             * @description null removes it
+             * @example 0551234567
+             */
+            mobile?: string | null;
             /** @description false: cannot sign in, and is signed out */
             isActive?: boolean;
+            /**
+             * @description false turns their two-step sign-in off (a lost phone): only the person turns it on
+             * @enum {boolean}
+             */
+            twoFactor?: false;
+        };
+        InvitationRefDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        InvitationResponseDto: {
+            /** Format: uuid */
+            id: string;
+            email: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            /** @description null: the default role */
+            role?: components["schemas"]["InvitationRefDto"] | null;
+            invitedBy?: components["schemas"]["InvitationRefDto"] | null;
+            /**
+             * Format: date-time
+             * @description null: the email could not be sent (send it again)
+             */
+            sentAt?: string | null;
+            /** Format: date-time */
+            expiresAt: string;
+            /** @description The link no longer works: send it again */
+            expired: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CreateInvitationDto: {
+            /** @example sara@example.com */
+            email: string;
+            /**
+             * Format: uuid
+             * @description Default: the default role
+             */
+            roleId?: string;
+            /**
+             * @description The email’s language
+             * @default ar
+             * @enum {string}
+             */
+            locale?: "ar" | "en";
+        };
+        InvitationTokenDto: {
+            /**
+             * @description From the link in the email
+             * @example inv_…
+             */
+            token: string;
+        };
+        InvitationPreviewDto: {
+            email: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        AcceptInvitationDto: {
+            /** @example سارة أحمد */
+            name: string;
+            /** @example a-long-passphrase */
+            password: string;
+            /**
+             * @description A Saudi mobile, stored as +966…: where a password reset code can go by SMS
+             * @example 0551234567
+             */
+            mobile?: string;
+            /**
+             * @description From the link in the email
+             * @example inv_…
+             */
+            token: string;
+        };
+        AcceptedInvitationDto: {
+            /** @description Sign in with it and the chosen password */
+            email: string;
         };
         RoleResponseDto: {
             /** Format: uuid */
@@ -469,7 +880,7 @@ export interface operations {
                     "application/json": components["schemas"]["SessionDto"];
                 };
             };
-            /** @description INVALID_CREDENTIALS */
+            /** @description INVALID_CREDENTIALS; MFA_REQUIRED: send it again with `code`; MFA_INVALID: a wrong code */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -551,6 +962,281 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MeDto"];
                 };
+            };
+        };
+    };
+    Auth_sessions: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeviceSessionDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    Auth_endOtherSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Auth_endSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not mine, or already signed out */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Password_forgot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgotPasswordDto"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Password_reset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description OTP_INVALID; OTP_EXPIRED: ask for a new code */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Password_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CURRENT_PASSWORD_WRONG */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TwoFactor_setup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorSetupDto"];
+                };
+            };
+            /** @description MFA_ALREADY_ENABLED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TwoFactor_enable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorCodeDto"];
+            };
+        };
+        responses: {
+            /** @description The recovery codes, shown this once */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodesDto"];
+                };
+            };
+            /** @description MFA_INVALID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description MFA_ALREADY_ENABLED; MFA_SETUP_REQUIRED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RATE_LIMITED: too many codes tried */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TwoFactor_disable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorCodeDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description MFA_INVALID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description MFA_NOT_ENABLED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RATE_LIMITED: too many codes tried */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -740,6 +1426,205 @@ export interface operations {
             };
             /** @description USER_SELF_CHANGE */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Invitations_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InvitationResponseDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    Invitations_invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateInvitationDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationResponseDto"];
+                };
+            };
+            /** @description USER_EMAIL_TAKEN: they already sign in */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Invitations_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationTokenDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationPreviewDto"];
+                };
+            };
+            /** @description INVITATION_INVALID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Invitations_accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptInvitationDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcceptedInvitationDto"];
+                };
+            };
+            /** @description INVITATION_INVALID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description USER_EMAIL_TAKEN; USER_MOBILE_TAKEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Invitations_resend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationResponseDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description USER_EMAIL_TAKEN: they already sign in */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Invitations_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

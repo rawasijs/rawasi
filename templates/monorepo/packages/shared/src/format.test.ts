@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ago,
   civilDate,
   initialsOf,
   instantDate,
@@ -42,6 +43,13 @@ describe('dates, mobiles and names', () => {
     // 22:30 UTC on the 30th is already the 1st in Riyadh (UTC+3).
     expect(instantDate('2026-11-30T22:30:00Z')).toBe('1 ديسمبر 2026');
     expect(instantDate('2026-11-30T22:30:00Z', false)).toBe('1 ديسمبر');
+  });
+
+  it('says how long ago something happened', () => {
+    const now = new Date('2026-12-14T09:00:00Z');
+    expect(ago('2026-12-14T08:55:00Z', now)).toBe('قبل 5 دقائق');
+    expect(ago('2026-12-13T09:00:00Z', now)).toBe('أمس');
+    expect(ago(null, now)).toBe('—');
   });
 
   it('knows the business day in Riyadh', () => {

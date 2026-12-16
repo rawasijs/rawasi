@@ -1,4 +1,5 @@
-# Local Postgres for the API (development and tests): `docker compose up -d`
+# Local Postgres for the API (development and tests), and Mailpit: every email the API sends in
+# development lands at http://localhost:8025 (EMAIL_DRIVER=smtp, SMTP_HOST=localhost, SMTP_PORT=1025)
 services:
   postgres:
     image: postgres:16
@@ -8,5 +9,8 @@ services:
       POSTGRES_DB: app
     ports: ['5432:5432']
     volumes: [pgdata:/var/lib/postgresql/data]
+  mailpit:
+    image: axllent/mailpit
+    ports: ['1025:1025', '8025:8025']
 volumes:
   pgdata:

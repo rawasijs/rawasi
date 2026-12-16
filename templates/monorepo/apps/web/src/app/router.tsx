@@ -17,6 +17,7 @@ const pages: RouteObject[] = [
   { index: true, lazy: page(() => import('@/features/home/HomePage'), 'HomePage') },
   { path: 'users', lazy: page(() => import('@/features/users/UsersPage'), 'UsersPage') },
   { path: 'roles', lazy: page(() => import('@/features/roles/RolesPage'), 'RolesPage') },
+  { path: 'account', lazy: page(() => import('@/features/account/AccountPage'), 'AccountPage') },
   // rawasi:routes — `pnpm rawasi make:page` adds each page's route above this line
   { path: '*', lazy: page(() => import('@/features/NotFoundPage'), 'NotFoundPage') },
 ];
@@ -27,6 +28,12 @@ export const router = createBrowserRouter([
     HydrateFallback: () => null,
     children: [
       { path: '/login', lazy: page(() => import('@/features/auth/LoginPage'), 'LoginPage') },
+      {
+        path: '/forgot-password',
+        lazy: page(() => import('@/features/auth/ForgotPasswordPage'), 'ForgotPasswordPage'),
+      },
+      // An invitation's link: /invite#<token>.
+      { path: '/invite', lazy: page(() => import('@/features/auth/InvitePage'), 'InvitePage') },
       {
         element: (
           <RequireAuth>

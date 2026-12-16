@@ -25,15 +25,23 @@ docker run --env-file api.env -p 3000:3000 acme-api
 
 The production settings in `api.env`:
 
-| Variable           | Value                                                         |
-| ------------------ | ------------------------------------------------------------- |
-| `NODE_ENV`         | `production`                                                  |
-| `DATABASE_URL`     | the production database                                       |
-| `JWT_SECRET`       | a random string of 32 characters or more, for production only |
-| `CORS_ORIGINS`     | the apps' origins, when they are not on the API's own origin  |
-| `TRUST_PROXY_HOPS` | `1` behind one load balancer                                  |
-| `JOBS_DRIVER`      | `bullmq`, so background jobs survive restarts and retry       |
-| `REDIS_URL`        | with `bullmq`: `redis://…`                                    |
+| Variable           | Value                                                                                                |
+| ------------------ | ---------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`         | `production`                                                                                         |
+| `DATABASE_URL`     | the production database                                                                              |
+| `JWT_SECRET`       | a random string of 32 characters or more, for production only                                        |
+| `ENCRYPTION_KEYS`  | `k1:` and 32 random bytes in base64, for production only. To rotate: the new one first, then the old |
+| `APP_NAME`         | the app's name in emails and in the authenticator app                                                |
+| `APP_URL`          | the web app's address: invitation links open there                                                   |
+| `EMAIL_DRIVER`     | `smtp` or `resend`, with `EMAIL_FROM` and `SMTP_*` or `RESEND_API_KEY`                               |
+| `SMS_DRIVER`       | `unifonic`, `4jawaly`, `taqnyat` or `msegat`, with `SMS_SENDER` and `SMS_API_KEY`                    |
+| `CORS_ORIGINS`     | the apps' origins, when they are not on the API's own origin                                         |
+| `TRUST_PROXY_HOPS` | `1` behind one load balancer                                                                         |
+| `JOBS_DRIVER`      | `bullmq`, so background jobs survive restarts and retry                                              |
+| `REDIS_URL`        | with `bullmq`: `redis://…`                                                                           |
+
+In production the API refuses to start with `EMAIL_DRIVER=log` (it sends nothing) or an `APP_URL`
+on `localhost`: invitations and password resets need real emails and working links.
 
 Health is at `/api/v1/health`, and Swagger at `/docs`.
 

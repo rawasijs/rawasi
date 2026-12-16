@@ -1,6 +1,19 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+} from '@nestjs/common';
 import {
   ApiNoContentResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -9,12 +22,14 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, Public, SkipPermissionCheck, type Principal } from '@rawasi/nest-auth';
+import { ApiPaginatedResponse, PaginationQueryDto } from '@rawasi/nest-common';
+import { sessionIdOf } from './access-tokens';
 import { LoginDto, RefreshDto } from './dto/login.dto';
-import { MeDto, SessionDto } from './dto/session.dto';
+import { DeviceSessionDto, MeDto, SessionDto } from './dto/session.dto';
 import { AUTH_SERVICE, type IAuthService } from './interfaces/auth.service.interface';
 
-/** Sign-in attempts per address per minute. */
-const SIGN_IN_LIMIT = { default: { limit: 10, ttl: 60_000 } };
+/** Sign-in attempts per address per minute (resets and codes share it). */
+export const SIGN_IN_LIMIT = { default: { limit: 10, ttl: 60_000 } };
 
 @ApiTags('auth')
 @Controller('auth')
@@ -25,12 +40,17 @@ export class AuthController {
   @Public()
   @Throttle(SIGN_IN_LIMIT)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Sign in with email and password' })
+  @ApiOperation({
+    summary: 'Sign in with email and password (and the authenticator code when it is on)',
+  })
   @ApiOkResponse({ type: SessionDto })
-  @ApiUnauthorizedResponse({ description: 'INVALID_CREDENTIALS' })
+  @ApiUnauthorizedResponse({
+    description:
+      'INVALID_CREDENTIALS; MFA_REQUIRED: send it again with `code`; MFA_INVALID: a wrong code',
+  })
   @ApiTooManyRequestsResponse()
   login(@Body() dto: LoginDto) {
-    return this.auth.login(dto.email, dto.password);
+    return this.auth.login(dto);
   }
 
   @Post('refresh')
@@ -54,10 +74,37 @@ export class AuthController {
   }
 
   @Get('me')
-  @SkipPermissionCheck()
+  @SkipPermissionCheck() // a person's own account
   @ApiOperation({ summary: 'Who I am and what I may do' })
   @ApiOkResponse({ type: MeDto })
   me(@CurrentPrincipal() me: Principal) {
     return this.auth.me(me.userId);
+  }
+
+  @Get('sessions')
+  @SkipPermissionCheck() // a person's own devices
+  @ApiOperation({ summary: 'My signed-in devices, last used first (`current`: this one)' })
+  @ApiPaginatedResponse(DeviceSessionDto)
+  sessions(@Query() q: PaginationQueryDto, @CurrentPrincipal() me: Principal) {
+    return this.auth.sessions(me.userId, sessionIdOf(me), q);
+  }
+
+  @Delete('sessions')
+  @SkipPermissionCheck() // a person's own devices
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Sign out every other device of mine (this one stays signed in)' })
+  @ApiNoContentResponse()
+  endOtherSessions(@CurrentPrincipal() me: Principal) {
+    return this.auth.endOtherSessions(me.userId, sessionIdOf(me));
+  }
+
+  @Delete('sessions/:id')
+  @SkipPermissionCheck() // a person's own devices
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Sign one of my devices out, at once' })
+  @ApiNoContentResponse()
+  @ApiNotFoundResponse({ description: 'Not mine, or already signed out' })
+  endSession(@Param('id', ParseUUIDPipe) id: string, @CurrentPrincipal() me: Principal) {
+    return this.auth.endSession(me.userId, id);
   }
 }

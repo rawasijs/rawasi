@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Page, User } from '@starter/api-types';
+import type { Invitation, Page, User } from '@starter/api-types';
 import type * as Client from '@/api/client';
 import { renderScreen } from '@/test/render';
 import { UsersPage } from './UsersPage';
@@ -10,6 +10,7 @@ vi.mock('@/api/client', async (original) => ({
   ...(await original<typeof Client>()),
   api: {
     users: { list: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn() },
+    invitations: { list: vi.fn(), invite: vi.fn(), resend: vi.fn(), cancel: vi.fn() },
     roles: { lookup: vi.fn() },
     auth: { me: vi.fn() },
   },
@@ -22,13 +23,27 @@ const person = (over: Partial<User>): User => ({
   isActive: true,
   isAdmin: false,
   locale: 'ar',
+  mobile: null,
+  twoFactor: false,
   role: { id: 'r1', name: 'المبيعات' },
   lastLoginAt: null,
   createdAt: '2026-12-01T09:00:00Z',
   updatedAt: '2026-12-01T09:00:00Z',
   ...over,
 });
-const page = (data: User[]): Page<User> => ({
+const invitation = (over: Partial<Invitation> = {}): Invitation => ({
+  id: 'i1',
+  email: 'sami@example.com',
+  locale: 'ar',
+  role: null,
+  invitedBy: { id: 'u1', name: 'سارة أحمد' },
+  sentAt: '2026-12-14T09:00:00Z',
+  expiresAt: '2026-12-21T09:00:00Z',
+  expired: false,
+  createdAt: '2026-12-14T09:00:00Z',
+  ...over,
+});
+const page = <T,>(data: T[]): Page<T> => ({
   data,
   meta: { total: data.length, page: 1, limit: 20, totalPages: 1 },
 });
@@ -43,6 +58,8 @@ describe('UsersPage', () => {
         person({ id: 'u2', name: 'نواف', email: 'nawaf@example.com', isActive: false }),
       ]),
     );
+    vi.mocked(api.invitations.list).mockReset();
+    vi.mocked(api.invitations.list).mockResolvedValue(page<Invitation>([]));
   });
 
   it('lists people with their role and status, 20 a page', async () => {
@@ -91,10 +108,46 @@ describe('UsersPage', () => {
     expect(await screen.findByText('أُضيف ريم.')).toBeInTheDocument();
   });
 
+  it('invites someone by email', async () => {
+    const { api } = await import('@/api/client');
+    vi.mocked(api.invitations.invite).mockResolvedValue(invitation({ email: 'reem@example.com' }));
+    renderScreen(<UsersPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'ادعُ شخصًا' }));
+    const form = screen.getByRole('complementary', { name: 'دعوة شخص' });
+    await userEvent.type(within(form).getByLabelText('البريد الإلكتروني'), ' reem@example.com ');
+    await userEvent.click(within(form).getByRole('button', { name: 'أرسل الدعوة' }));
+    await waitFor(() =>
+      expect(api.invitations.invite).toHaveBeenCalledWith({
+        email: 'reem@example.com',
+        roleId: undefined,
+        locale: 'ar',
+      }),
+    );
+    expect(await screen.findByText('أُرسلت الدعوة إلى reem@example.com.')).toBeInTheDocument();
+  });
+
+  it('lists the invitations waiting, to send again or cancel', async () => {
+    const { api } = await import('@/api/client');
+    vi.mocked(api.invitations.list).mockResolvedValue(page([invitation()]));
+    vi.mocked(api.invitations.resend).mockResolvedValue(invitation());
+    vi.mocked(api.invitations.cancel).mockResolvedValue(undefined);
+    renderScreen(<UsersPage />);
+    const card = await screen.findByRole('region', { name: 'الدعوات' });
+    expect(within(card).getByText('بانتظار القبول')).toBeInTheDocument();
+    await userEvent.click(
+      within(card).getByRole('button', { name: 'أعد إرسال دعوة sami@example.com' }),
+    );
+    expect(api.invitations.resend).toHaveBeenCalledWith('i1');
+    await userEvent.click(within(card).getByRole('button', { name: 'ألغِ دعوة sami@example.com' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'نعم، ألغِها' }));
+    await waitFor(() => expect(api.invitations.cancel).toHaveBeenCalledWith('i1'));
+  });
+
   it('shows only what the person may do', async () => {
     renderScreen(<UsersPage />, { permissions: ['users:view'] });
     await screen.findByRole('rowheader', { name: /سارة أحمد/ });
     expect(screen.queryByRole('button', { name: 'أضف شخصًا' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'ادعُ شخصًا' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /تعديل/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /حذف/ })).not.toBeInTheDocument();
   });

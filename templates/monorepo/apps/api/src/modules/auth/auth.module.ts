@@ -4,6 +4,7 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 import {
   ACCESS_TOKEN_VERIFIER,
   AuthenticationGuard,
+  OtpChallenges,
   PEOPLE_ONLY_PERMISSIONS,
   PermissionsGuard,
   RefreshTokens,
@@ -16,11 +17,22 @@ import { AuthRepository } from './auth.repository';
 import { AuthService } from './auth.service';
 import { AUTH_REPOSITORY, type IAuthRepository } from './interfaces/auth.repository.interface';
 import { AUTH_SERVICE } from './interfaces/auth.service.interface';
+import { OTP_REPOSITORY, type IOtpRepository } from './interfaces/otp.repository.interface';
+import { PASSWORD_SERVICE } from './interfaces/password.service.interface';
+import { TWO_FACTOR_SERVICE } from './interfaces/two-factor.service.interface';
+import { SendResetCodeHandler } from './jobs/send-reset-code.handler';
+import { OtpRepository } from './otp.repository';
+import { PasswordController } from './password.controller';
+import { PasswordService } from './password.service';
+import { TwoFactorController } from './two-factor.controller';
+import { TwoFactorService } from './two-factor.service';
 
 @Module({
-  controllers: [AuthController],
+  controllers: [AuthController, PasswordController, TwoFactorController],
   providers: [
+    SendResetCodeHandler,
     { provide: AUTH_REPOSITORY, useClass: AuthRepository },
+    { provide: OTP_REPOSITORY, useClass: OtpRepository },
     AccessTokens,
     { provide: ACCESS_TOKEN_VERIFIER, useExisting: AccessTokens },
     {
@@ -29,7 +41,14 @@ import { AUTH_SERVICE } from './interfaces/auth.service.interface';
       useFactory: (repo: IAuthRepository, env: Env) =>
         new RefreshTokens(repo, { ttlDays: env.REFRESH_TOKEN_DAYS }),
     },
+    {
+      provide: OtpChallenges,
+      inject: [OTP_REPOSITORY],
+      useFactory: (store: IOtpRepository) => new OtpChallenges(store),
+    },
     { provide: AUTH_SERVICE, useClass: AuthService },
+    { provide: PASSWORD_SERVICE, useClass: PasswordService },
+    { provide: TWO_FACTOR_SERVICE, useClass: TwoFactorService },
     { provide: PEOPLE_ONLY_PERMISSIONS, useValue: PEOPLE_ONLY },
     // In this order for every route: rate limit, who is calling, may they do it (fail closed).
     { provide: APP_GUARD, useClass: ThrottlerGuard },

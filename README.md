@@ -1,7 +1,7 @@
 # Rawasi · رواسي
 
 The foundation for NestJS, React and Expo apps made for Saudi Arabia and the Arabic world: a
-project starter where sign-in, people and permissions already work, generators that write a
+project starter where sign-in, people, permissions and the account basics already work, generators that write a
 feature from its table to its phone screen, and the packages such projects would otherwise each
 write on their own.
 
@@ -16,8 +16,8 @@ write on their own.
 ```bash
 npm create rawasi@latest acme            # an API, a web app and a phone app
 cd acme && pnpm install
-docker compose up -d                     # PostgreSQL
-cp apps/api/.env.example apps/api/.env   # then set JWT_SECRET and ADMIN_PASSWORD in it
+docker compose up -d                     # PostgreSQL, and Mailpit for emails
+cp apps/api/.env.example apps/api/.env   # then set JWT_SECRET, ENCRYPTION_KEYS and ADMIN_PASSWORD
 pnpm db:migrate && pnpm db:seed && pnpm dev:api
 ```
 
@@ -34,6 +34,7 @@ pnpm -w rawasi make:page invoices        # its list and form, on the web and the
 
 - **A working project from the first minute** ([`create-rawasi`](packages/create-app)): a NestJS +
   Prisma API, a React web app and an Expo phone app with sign-in, people, roles and permissions,
+  invitations by email, password resets by email or SMS, two-step sign-in and signed-in devices,
   Arabic and right to left, tests and CI.
 - **Generators** ([`@rawasi/make`](packages/make)): a whole module (model, migration, layers,
   permissions, unit and e2e tests), its screens in both apps, background jobs. What they write

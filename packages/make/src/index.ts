@@ -11,6 +11,7 @@ import { insertBefore, MakeError, requireAccounts, writeAll } from './write';
 export { FIELD_TYPES, parseFields, type Field, type FieldType } from './fields';
 export { names, singularize, type Names } from './names';
 export { insertBefore, MakeError } from './write';
+export { addCommand, type AddCommandOptions } from './add';
 export { makeJob, type MakeJobOptions } from './job';
 export { vendor, vendorOff, workspaceMembers, type VendorOptions } from './vendor';
 export { nextMigrationStamp } from './project';

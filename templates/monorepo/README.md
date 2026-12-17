@@ -124,6 +124,23 @@ running API; CI runs them too, on a database of their own.
 
 <!-- rawasi:end accounts -->
 
+## Features added later
+
+A feature the project was made without comes in later, with the ones it needs:
+
+```bash
+pnpm rawasi add accounts             # sign-in, people, staff roles and permissions
+pnpm rawasi add organizations        # each customer an organization (accounts come with it)
+pnpm rawasi add billing              # subscriptions (organizations come with them)
+pnpm rawasi add cms                  # the site's content
+```
+
+It makes the starter twice the way this project was made (`"rawasi"` in `package.json`), without
+and with the feature, and merges the difference into the project's files, keeping your changes:
+lines you and the feature both changed are marked `<<<<<<<` for you. Its migrations run after the
+project's own, `apps/api/.env` gets the settings it lacks, then it installs the packages. After it:
+`pnpm db:setup`, `pnpm verify`, and `git diff` to review.
+
 ## The @rawasi packages
 
 They come from npm, like every other dependency. To keep them in the repository instead (no

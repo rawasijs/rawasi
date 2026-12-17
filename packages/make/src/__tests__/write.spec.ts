@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { makeModule, makePage, removeModule } from '../index';
+import { addCommand, makeModule, makePage, removeModule } from '../index';
 import { MakeError, NO_ACCOUNTS, requireAccounts, writeAll } from '../write';
 
 describe('writeAll', () => {
@@ -63,5 +63,40 @@ describe('a project without accounts (its structure only)', () => {
     mkdirSync(join(d, 'apps/api/src/common'));
     writeFileSync(join(d, 'apps/api/src/common/permissions.ts'), 'export {};\n');
     expect(() => requireAccounts(join(d, 'apps/api'))).not.toThrow();
+  });
+});
+
+describe('rawasi add', () => {
+  const dirs: string[] = [];
+  afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
+  const project = (manifest?: object) => {
+    const d = mkdtempSync(join(resolve(__dirname, '../..'), '.add-test-'));
+    dirs.push(d);
+    writeFileSync(join(d, 'package.json'), JSON.stringify({ name: 'acme', rawasi: manifest }));
+    return d;
+  };
+
+  it('runs the create-rawasi the project was made with, from the registry or a checkout', () => {
+    const d = project({ version: '0.23.0', features: [] });
+    expect(addCommand(d, ['accounts'])).toEqual({
+      command: 'pnpm',
+      args: ['dlx', 'create-rawasi@0.23.0', 'add', 'accounts', '--dir', d],
+    });
+    const checkout = resolve(__dirname, '../../../..');
+    const cli = join(checkout, 'packages/create-app/dist/cli.js');
+    if (existsSync(cli))
+      expect(addCommand(d, ['cms'], { from: checkout, yes: true }).args).toEqual([
+        cli,
+        'add',
+        'cms',
+        '--dir',
+        d,
+        '--yes',
+      ]);
+  });
+
+  it('refuses a project made before manifests, and an empty list', () => {
+    expect(() => addCommand(project(), ['accounts'])).toThrow(/older create-rawasi/);
+    expect(() => addCommand(project({ version: '1.0.0' }), [])).toThrow(/Name a feature/);
   });
 });

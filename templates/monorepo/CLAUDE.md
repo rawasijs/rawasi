@@ -61,5 +61,6 @@ pnpm api:types                       # after an API change: openapi.json → pac
 pnpm rawasi make:page invoices        # a module's screens in both apps, from openapi.json
 # rawasi:end accounts
 pnpm verify                          # everything (the API's e2e tests need DATABASE_URL)
+pnpm rawasi add accounts             # a feature it was made without (and what it needs), merged in
 pnpm rawasi vendor --from ../platform # the @rawasi packages in vendor/, no registry token
 ```

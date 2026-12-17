@@ -99,6 +99,26 @@ packages/      api-types (generated from openapi.json), api-client (one function
 the real API. Every feature then starts from the generators: see
 [`@rawasi/make`](https://github.com/rawasijs/rawasi/tree/main/packages/make).
 
+## A feature added later
+
+A project made without a feature takes it later, with the ones it needs (`create-rawasi add`, run
+by `pnpm rawasi add` with the version the project was made with):
+
+```bash
+pnpm rawasi add accounts        # in the project: sign-in, people, staff roles, permissions
+pnpm rawasi add organizations   # accounts come with them when the project has none
+```
+
+The project's root `package.json` says how it was made (`"rawasi"`: the version, apps, features,
+database). The starter is made twice that way, without and with the features, laid out by the
+project's Prettier, and the difference is merged into its files (`git merge-file`), its own changes
+kept: where both only added lines at one place (a generated module and the feature's, above a
+marker), both stay; lines both changed are marked `<<<<<<<`. `apps/api/openapi.json` and the
+manifests are joined key by key, the types made again from the document, the new migrations
+renamed to run after the project's own, and `apps/api/.env` given the settings it lacks (fresh
+secrets, the first administrator's password). Then `pnpm install`; after it, `pnpm db:setup`,
+`pnpm verify`, and `git diff` to review.
+
 ## Packages in the repository instead of npm
 
 To keep the `@rawasi` packages in the project (a fork of Rawasi, or no network for them), pack

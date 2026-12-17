@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import * as p from '@clack/prompts';
 import { vendor } from '@rawasi/make';
+import { addFeatures, parseAddFeatures, readManifest, withNeeds } from './add';
 import { banner, colorWanted } from './brand';
 import {
   APP_NAMES,
@@ -66,7 +67,16 @@ in a terminal and it asks.
   --vendor     pack the @rawasi packages from a built checkout of rawasijs/rawasi into the
                project's vendor/: install and CI then need no registry token
 
-Needs Node.js 22.12 or newer, and pnpm (it offers to install pnpm when it is missing).`;
+Needs Node.js 22.12 or newer, and pnpm (it offers to install pnpm when it is missing).
+
+create-rawasi add <feature...> [--dir <project>]
+
+Adds features to a project made without them (accounts, organizations, billing, cms; the ones
+they need come with them): the starter is made twice the way the project was, and what the
+features change between the two is merged into its files, its own changes kept (git merge-file;
+lines both changed are marked <<<<<<< for you). New migrations run after the project's own, its
+.env gets the settings it lacks, and pnpm install runs (--no-install skips it). In a project,
+pnpm rawasi add <feature> runs this with the create-rawasi its project was made with.`;
 
 const PRESETS: { value: AppName[]; label: string; hint: string }[] = [
   {
@@ -115,6 +125,97 @@ function run(cmd: string, args: string[], cwd: string): Promise<{ ok: boolean; o
 }
 
 const tail = (text: string, lines = 15) => text.trimEnd().split('\n').slice(-lines).join('\n');
+
+/** `create-rawasi add <feature...>`: the features (and what they need) merged into a project. */
+async function add(
+  names: string[],
+  o: { dir?: string; install?: boolean; interactive: boolean },
+): Promise<number> {
+  const root = resolve(o.dir ?? '.');
+  try {
+    const features = parseAddFeatures(names);
+    const manifest = readManifest(root);
+    const adding = withNeeds([...manifest.features, ...features]).filter(
+      (f) => !manifest.features.includes(f),
+    );
+    if (adding.length === 0) {
+      p.log.info(`${basename(root)} has ${features.join(', ')} already`);
+      return 0;
+    }
+    p.intro(`Adding ${adding.join(', ')} to ${basename(root)}`);
+    const needed = adding.filter((f) => !features.includes(f));
+    if (needed.length)
+      p.log.info(
+        `${needed.join(', ')} come${needed.length === 1 ? 's' : ''} too: what you asked for needs it`,
+      );
+    // The feature alone in `git diff` afterwards: the project's own changes committed first.
+    const status = spawnSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' });
+    if (status.status === 0 && status.stdout.trim())
+      p.log.warn('Uncommitted changes: commit them first, and git diff shows the feature alone');
+    const own = ownVersion();
+    if (own && own !== manifest.version)
+      p.log.warn(
+        `It was made with ${manifest.version}; this is ${own}'s starter (pnpm rawasi add uses the project's own)`,
+      );
+    if (o.interactive) {
+      const go = answer(
+        await p.confirm({
+          message: 'Merge them in? Your own changes stay; git diff shows everything after',
+        }),
+      );
+      if (!go) return 0;
+    }
+    const s = process.stdout.isTTY
+      ? p.spinner()
+      : {
+          start: (m: string) => p.log.step(m),
+          stop: (m: string) => p.log.success(m),
+          error: (m: string) => p.log.error(m),
+        };
+    s.start('Making the starter without and with them, and merging the difference in');
+    const r = addFeatures({ root, features });
+    s.stop(
+      `Added ${r.added.join(', ')}: ${r.written.length} files written, ${r.merged.length} merged`,
+    );
+    if (r.conflicts.length)
+      p.log.warn(
+        `Merged with conflicts (both changed the same lines; look for <<<<<<<):\n${r.conflicts.join('\n')}`,
+      );
+    if (r.kept.length)
+      p.log.warn(`Left as they are (you removed or changed them):\n${r.kept.join('\n')}`);
+    if (r.migrations.length) p.log.info(`New migrations:\n${r.migrations.join('\n')}`);
+    if (r.env.length) p.log.info(`apps/api/.env: ${r.env.join(', ')} added`);
+    if (r.admin)
+      p.log.info(`First administrator: ${r.admin.email} / ${r.admin.password}  (in apps/api/.env)`);
+    let installed = false;
+    if (o.install !== false) {
+      s.start('Installing the new packages (pnpm install)');
+      const done = await run('pnpm', ['install'], root);
+      if (done.ok) s.stop('Packages installed');
+      else {
+        s.error('pnpm install failed: run it again in the project');
+        p.log.message(tail(done.output));
+      }
+      installed = done.ok;
+    }
+    p.note(
+      [
+        ...(installed ? [] : ['pnpm install']),
+        'pnpm db:setup   # the new tables (and the first administrator)',
+        'pnpm verify     # everything, with the new features',
+      ].join('\n'),
+      'Next',
+    );
+    p.outro('Review the change: git diff');
+    return r.conflicts.length ? 1 : 0;
+  } catch (e) {
+    if (e instanceof CreateAppError) {
+      p.log.error(e.message);
+      return 1;
+    }
+    throw e;
+  }
+}
 
 function emptyOrMissing(dir: string): boolean {
   const path = resolve(dir);
@@ -492,6 +593,7 @@ async function main(): Promise<number> {
       install: { type: 'boolean' },
       setup: { type: 'boolean' },
       git: { type: 'boolean' },
+      dir: { type: 'string' },
       yes: { type: 'boolean', short: 'y' },
       help: { type: 'boolean', short: 'h' },
     },
@@ -509,6 +611,10 @@ async function main(): Promise<number> {
   const color = colorWanted(process.env, process.stdout.isTTY);
   const interactive =
     !values.yes && Boolean(process.stdin.isTTY && process.stdout.isTTY) && !p.isCI();
+  if (positionals[0] === 'add') {
+    process.stdout.write(`${banner({ color, version: ownVersion() })}\n`);
+    return add(positionals.slice(1), { dir: values.dir, install: values.install, interactive });
+  }
   const dirArg = positionals[0];
   if (!interactive && !dirArg) {
     process.stdout.write(`${HELP}\n`);

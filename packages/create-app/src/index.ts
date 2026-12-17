@@ -287,6 +287,15 @@ export function createApp(options: CreateAppOptions): string {
       pkg.name = name;
       pkg.version = '0.1.0';
       pkg.description = '';
+      // How it was made: what `rawasi add` makes the starter again from, to add a feature later.
+      pkg.rawasi = {
+        version,
+        apps,
+        features,
+        database: options.database ?? 'embedded',
+        ...(options.title ? { title: options.title } : {}),
+        ...(options.ports && Object.keys(options.ports).length ? { ports: options.ports } : {}),
+      };
     }
     writeJson(file, pkg);
   }

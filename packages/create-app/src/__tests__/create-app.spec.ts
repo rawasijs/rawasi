@@ -619,6 +619,16 @@ describe('the features kept', () => {
       'packages/api-client/src/session.ts',
     ])
       expect(existsSync(join(target, path)), path).toBe(false);
+    // How it was made, for `rawasi add` to make the starter again that way.
+    expect(
+      (JSON.parse(readFileSync(join(target, 'package.json'), 'utf8')) as { rawasi: unknown })
+        .rawasi,
+    ).toEqual({
+      version: '1.0.0',
+      apps: ['api', 'web', 'mobile'],
+      features: [],
+      database: 'embedded',
+    });
     // The API keeps its pipeline: health, the document, jobs, emails; no table yet.
     expect(existsSync(join(target, 'apps/api/src/database/database.module.ts'))).toBe(true);
     expect(

@@ -1,6 +1,8 @@
+import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
+import { addCommand } from './add';
 import { FIELD_TYPES } from './fields';
 import {
   DATA_DIR,
@@ -16,7 +18,7 @@ import {
   vendorOff,
 } from './index';
 
-const HELP = `rawasi make:module <resource> … | rawasi make:job <name> --module <module> … | rawasi remove:module <resource> | rawasi db start|stop|status
+const HELP = `rawasi make:module <resource> … | rawasi make:job <name> --module <module> … | rawasi remove:module <resource> | rawasi add <feature> | rawasi db start|stop|status
 
 rawasi make:module <resource> [--fields "<name:type[?]> …"] [--singular <word>] [--label-ar <text>]
 
@@ -74,6 +76,19 @@ text, numbers, money, yes/no, dates, a fixed list, a Saudi mobile, a picker for 
 Example:
   pnpm rawasi make:page invoices --labels-ar "number=رقم الفاتورة, amount=المبلغ, dueDate=تاريخ الاستحقاق"
 
+rawasi add <feature…> [--from <rawasi checkout>] [--yes]
+
+Adds features this project was made without: accounts, organizations, billing or cms (the ones
+they need come with them), from the create-rawasi it was made with. The starter is made twice the
+way the project was, without and with them, and the difference is merged into the project's files,
+its own changes kept (git merge-file; lines both changed are marked <<<<<<<). New migrations run
+after the project's own; apps/api/.env gets the settings it lacks; then pnpm install. After it:
+pnpm db:setup, pnpm verify, and git diff to review. --from takes create-rawasi from a built
+checkout of rawasijs/rawasi instead of the registry.
+
+Example:
+  pnpm rawasi add accounts
+
 rawasi vendor [--from <platform checkout>] | rawasi vendor --off
 
 Puts the @rawasi packages this project uses (and those they need) in vendor/ and points
@@ -102,10 +117,24 @@ async function main(): Promise<number> {
       cron: { type: 'string' },
       from: { type: 'string' },
       off: { type: 'boolean' },
+      yes: { type: 'boolean', short: 'y' },
       help: { type: 'boolean', short: 'h' },
     },
   });
   const [command, resource] = positionals;
+  if (command === 'add' && !values.help) {
+    try {
+      const { command: cmd, args } = addCommand(monorepoRoot(process.cwd()), positionals.slice(1), {
+        from: values.from,
+        yes: values.yes,
+      });
+      const r = spawnSync(cmd, args, { stdio: 'inherit', shell: process.platform === 'win32' });
+      return r.status ?? 1;
+    } catch (e) {
+      process.stderr.write(`${e instanceof Error ? e.message : String(e)}\n`);
+      return 1;
+    }
+  }
   if (command === 'db') {
     const root = monorepoRoot(process.cwd());
     try {

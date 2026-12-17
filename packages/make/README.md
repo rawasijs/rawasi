@@ -69,6 +69,17 @@ anything still points at it:
 pnpm rawasi remove:module invoices
 ```
 
+## A feature added later
+
+A feature the project was made without (`accounts`, `organizations`, `billing`, `cms`), with the
+ones it needs, merged into its files by the create-rawasi it was made with (its root
+`package.json`'s `"rawasi"`), its own changes kept:
+
+```bash
+pnpm rawasi add accounts
+pnpm rawasi add cms --from ../rawasi   # create-rawasi from a built checkout, not the registry
+```
+
 ## The project's own database
 
 A project made with `create-rawasi --db embedded` (the default) runs PostgreSQL for development

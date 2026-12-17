@@ -137,6 +137,21 @@ DATABASE_URL=postgresql://app:app@127.0.0.1:54329/app_test pnpm verify
 
 :::
 
+## Add a feature later
+
+A feature you started without comes in whenever you want it, with the ones it needs:
+
+```bash
+pnpm rawasi add accounts        # sign-in, people, staff roles and permissions
+pnpm rawasi add organizations   # organizations (accounts come with them if missing)
+```
+
+It makes the starter twice the way your project was made (without and with the feature) and merges
+the difference into your files, keeping your changes: what you and the feature both added at one
+place both stays, and lines you both changed are marked `<<<<<<<` for you to choose. Its tables
+come after yours, `apps/api/.env` gets the settings it lacks, then the packages are installed.
+After it: `pnpm db:setup`, then `pnpm verify`, and `git diff` to see everything that changed.
+
 ## Next
 
 Write your first feature with the [generators](../generators/), and get to know the

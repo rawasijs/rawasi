@@ -70,6 +70,47 @@
         ]
       }
     },
+    "/api/v1/auth/sign-up": {
+      "post": {
+        "operationId": "Auth_signUp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignUpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SIGN_UP_CLOSED"
+          },
+          "409": {
+            "description": "USER_EMAIL_TAKEN; USER_MOBILE_TAKEN"
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "summary": "Sign up: my account and my organization, of which I am the owner (SIGN_UP=open)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/auth/refresh": {
       "post": {
         "operationId": "Auth_refresh",
@@ -507,9 +548,168 @@
         "x-person-only": true
       }
     },
-    "/api/v1/users": {
+    "/api/v1/organization": {
       "get": {
-        "operationId": "Users_list",
+        "operationId": "Organization_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "This organization’s details",
+        "tags": [
+          "organization"
+        ],
+        "x-permissions": {
+          "all": [
+            "organization:view"
+          ]
+        }
+      },
+      "patch": {
+        "operationId": "Organization_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrganizationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Change this organization’s name, language, CR or VAT number",
+        "tags": [
+          "organization"
+        ],
+        "x-permissions": {
+          "all": [
+            "organization:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/organizations": {
+      "post": {
+        "operationId": "MyOrganizations_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrganizationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyOrganizationDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SIGN_UP_CLOSED"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Make an organization of my own (only while sign-up is open)",
+        "tags": [
+          "organization"
+        ],
+        "x-person-only": true
+      }
+    },
+    "/api/v1/organizations/{id}/membership": {
+      "delete": {
+        "operationId": "MyOrganizations_leave",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": "ORGANIZATION_NOT_MEMBER"
+          },
+          "409": {
+            "description": "ORGANIZATION_LAST_OWNER: make another owner first"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Leave an organization",
+        "tags": [
+          "organization"
+        ],
+        "x-person-only": true
+      }
+    },
+    "/api/v1/members": {
+      "get": {
+        "operationId": "Members_list",
         "parameters": [
           {
             "name": "page",
@@ -545,17 +745,20 @@
             "name": "roleId",
             "required": false,
             "in": "query",
+            "description": "Holding this role",
             "schema": {
               "format": "uuid",
               "type": "string"
             }
           },
           {
-            "name": "isActive",
+            "name": "teamId",
             "required": false,
             "in": "query",
+            "description": "In this team",
             "schema": {
-              "type": "boolean"
+              "format": "uuid",
+              "type": "string"
             }
           }
         ],
@@ -574,7 +777,7 @@
                     "data": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/UserResponseDto"
+                        "$ref": "#/components/schemas/MemberResponseDto"
                       }
                     },
                     "meta": {
@@ -608,72 +811,28 @@
         },
         "security": [
           {
-            "access-token": []
+            "access-token": [],
+            "organization": []
           },
           {
-            "api-key": []
+            "api-key": [],
+            "organization": []
           }
         ],
-        "summary": "List people (search by name or email, filter by role and status)",
+        "summary": "The members (search by name, email or mobile; by role or team)",
         "tags": [
-          "users"
+          "members"
         ],
         "x-permissions": {
           "all": [
-            "users:view"
-          ]
-        }
-      },
-      "post": {
-        "operationId": "Users_create",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateUserDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserResponseDto"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "USER_EMAIL_TAKEN"
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          },
-          {
-            "api-key": []
-          }
-        ],
-        "summary": "Add a person with a first password",
-        "tags": [
-          "users"
-        ],
-        "x-permissions": {
-          "all": [
-            "users:create"
+            "members:view"
           ]
         }
       }
     },
-    "/api/v1/users/lookup": {
+    "/api/v1/members/lookup": {
       "get": {
-        "operationId": "Users_lookup",
+        "operationId": "Members_lookup",
         "parameters": [
           {
             "name": "page",
@@ -730,7 +889,7 @@
                     "data": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/UserLookupDto"
+                        "$ref": "#/components/schemas/MemberLookupDto"
                       }
                     },
                     "meta": {
@@ -764,26 +923,28 @@
         },
         "security": [
           {
-            "access-token": []
+            "access-token": [],
+            "organization": []
           },
           {
-            "api-key": []
+            "api-key": [],
+            "organization": []
           }
         ],
-        "summary": "Pick a person: 15 per page, search, includeIds",
+        "summary": "Pick a member, by the person’s id (what `ref:users` fields hold): 15 per page",
         "tags": [
-          "users"
+          "members"
         ],
         "x-permissions": {
           "all": [
-            "users:view"
+            "members:view"
           ]
         }
       }
     },
-    "/api/v1/users/{id}": {
+    "/api/v1/members/{id}": {
       "get": {
-        "operationId": "Users_get",
+        "operationId": "Members_get",
         "parameters": [
           {
             "name": "id",
@@ -800,7 +961,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserResponseDto"
+                  "$ref": "#/components/schemas/MemberResponseDto"
                 }
               }
             }
@@ -811,24 +972,26 @@
         },
         "security": [
           {
-            "access-token": []
+            "access-token": [],
+            "organization": []
           },
           {
-            "api-key": []
+            "api-key": [],
+            "organization": []
           }
         ],
-        "summary": "A person",
+        "summary": "A member",
         "tags": [
-          "users"
+          "members"
         ],
         "x-permissions": {
           "all": [
-            "users:view"
+            "members:view"
           ]
         }
       },
       "patch": {
-        "operationId": "Users_update",
+        "operationId": "Members_changeRole",
         "parameters": [
           {
             "name": "id",
@@ -844,7 +1007,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateUserDto"
+                "$ref": "#/components/schemas/ChangeMemberRoleDto"
               }
             }
           }
@@ -855,38 +1018,43 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserResponseDto"
+                  "$ref": "#/components/schemas/MemberResponseDto"
                 }
               }
             }
+          },
+          "403": {
+            "description": "ORGANIZATION_OWNER_ONLY, ORGANIZATION_KEYS_NOT_HELD"
           },
           "404": {
             "description": ""
           },
           "409": {
-            "description": "USER_SELF_CHANGE"
+            "description": "ORGANIZATION_SELF_CHANGE, ORGANIZATION_LAST_OWNER"
           }
         },
         "security": [
           {
-            "access-token": []
+            "access-token": [],
+            "organization": []
           },
           {
-            "api-key": []
+            "api-key": [],
+            "organization": []
           }
         ],
-        "summary": "Change a person (a new password or deactivation signs them out)",
+        "summary": "Give a member another role",
         "tags": [
-          "users"
+          "members"
         ],
         "x-permissions": {
           "all": [
-            "users:update"
+            "members:update"
           ]
         }
       },
       "delete": {
-        "operationId": "Users_remove",
+        "operationId": "Members_remove",
         "parameters": [
           {
             "name": "id",
@@ -901,345 +1069,33 @@
           "204": {
             "description": ""
           },
-          "404": {
-            "description": ""
-          },
-          "409": {
-            "description": "USER_SELF_CHANGE"
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          },
-          {
-            "api-key": []
-          }
-        ],
-        "summary": "Delete a person",
-        "tags": [
-          "users"
-        ],
-        "x-permissions": {
-          "all": [
-            "users:delete"
-          ]
-        }
-      }
-    },
-    "/api/v1/invitations": {
-      "get": {
-        "operationId": "Invitations_list",
-        "parameters": [
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "default": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20,
-              "type": "number"
-            }
-          },
-          {
-            "name": "search",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "maxLength": 100,
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/InvitationResponseDto"
-                      }
-                    },
-                    "meta": {
-                      "type": "object",
-                      "required": [
-                        "total",
-                        "page",
-                        "limit",
-                        "totalPages"
-                      ],
-                      "properties": {
-                        "total": {
-                          "type": "integer"
-                        },
-                        "page": {
-                          "type": "integer"
-                        },
-                        "limit": {
-                          "type": "integer"
-                        },
-                        "totalPages": {
-                          "type": "integer"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          },
-          {
-            "api-key": []
-          }
-        ],
-        "summary": "Invitations not accepted yet (search by email), newest first",
-        "tags": [
-          "invitations"
-        ],
-        "x-permissions": {
-          "all": [
-            "users:view"
-          ]
-        }
-      },
-      "post": {
-        "description": "Inviting the same email again replaces the earlier invitation.",
-        "operationId": "Invitations_invite",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateInvitationDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvitationResponseDto"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "USER_EMAIL_TAKEN: they already sign in"
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          },
-          {
-            "api-key": []
-          }
-        ],
-        "summary": "Invite someone by email: a link to write their name and password",
-        "tags": [
-          "invitations"
-        ],
-        "x-permissions": {
-          "all": [
-            "users:create"
-          ]
-        }
-      }
-    },
-    "/api/v1/invitations/preview": {
-      "post": {
-        "operationId": "Invitations_preview",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/InvitationTokenDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvitationPreviewDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "INVITATION_INVALID"
-          },
-          "429": {
-            "description": ""
-          }
-        },
-        "summary": "Whose invitation a link is, while it works",
-        "tags": [
-          "invitations"
-        ]
-      }
-    },
-    "/api/v1/invitations/accept": {
-      "post": {
-        "operationId": "Invitations_accept",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AcceptInvitationDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AcceptedInvitationDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "INVITATION_INVALID"
-          },
-          "409": {
-            "description": "USER_EMAIL_TAKEN; USER_MOBILE_TAKEN"
-          },
-          "429": {
-            "description": ""
-          }
-        },
-        "summary": "Accept: become a person here with a name and a password",
-        "tags": [
-          "invitations"
-        ]
-      }
-    },
-    "/api/v1/invitations/{id}/resend": {
-      "post": {
-        "operationId": "Invitations_resend",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvitationResponseDto"
-                }
-              }
-            }
+          "403": {
+            "description": "ORGANIZATION_OWNER_ONLY"
           },
           "404": {
             "description": ""
           },
           "409": {
-            "description": "USER_EMAIL_TAKEN: they already sign in"
+            "description": "ORGANIZATION_SELF_CHANGE, ORGANIZATION_LAST_OWNER"
           }
         },
         "security": [
           {
-            "access-token": []
+            "access-token": [],
+            "organization": []
           },
           {
-            "api-key": []
+            "api-key": [],
+            "organization": []
           }
         ],
-        "summary": "Send a new link (the old one stops working), valid for 7 days again",
+        "summary": "Take a member out of the organization (their account stays)",
         "tags": [
-          "invitations"
+          "members"
         ],
         "x-permissions": {
           "all": [
-            "users:create"
-          ]
-        }
-      }
-    },
-    "/api/v1/invitations/{id}": {
-      "delete": {
-        "operationId": "Invitations_cancel",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          },
-          {
-            "api-key": []
-          }
-        ],
-        "summary": "Cancel an invitation: its link stops working",
-        "tags": [
-          "invitations"
-        ],
-        "x-permissions": {
-          "all": [
-            "users:create"
+            "members:delete"
           ]
         }
       }
@@ -1328,13 +1184,15 @@
         },
         "security": [
           {
-            "access-token": []
+            "access-token": [],
+            "organization": []
           },
           {
-            "api-key": []
+            "api-key": [],
+            "organization": []
           }
         ],
-        "summary": "List roles",
+        "summary": "This organization’s roles, the owners’ first",
         "tags": [
           "roles"
         ],
@@ -1368,16 +1226,24 @@
               }
             }
           },
+          "400": {
+            "description": "ORGANIZATION_ROLE_KEYS_INVALID"
+          },
+          "403": {
+            "description": "ORGANIZATION_KEYS_NOT_HELD"
+          },
           "409": {
             "description": "ROLE_NAME_TAKEN"
           }
         },
         "security": [
           {
-            "access-token": []
+            "access-token": [],
+            "organization": []
           },
           {
-            "api-key": []
+            "api-key": [],
+            "organization": []
           }
         ],
         "summary": "Create a role",
@@ -1484,10 +1350,12 @@
         },
         "security": [
           {
-            "access-token": []
+            "access-token": [],
+            "organization": []
           },
           {
-            "api-key": []
+            "api-key": [],
+            "organization": []
           }
         ],
         "summary": "Pick a role: 15 per page, search, includeIds",
@@ -1513,7 +1381,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/PermissionResourceDto"
+                    "$ref": "#/components/schemas/RolePermissionGroupDto"
                   }
                 }
               }
@@ -1522,13 +1390,15 @@
         },
         "security": [
           {
-            "access-token": []
+            "access-token": [],
+            "organization": []
           },
           {
-            "api-key": []
+            "api-key": [],
+            "organization": []
           }
         ],
-        "summary": "Every permission, grouped by resource, for the role editor",
+        "summary": "The keys a role here may hold, grouped by resource",
         "tags": [
           "roles"
         ],
@@ -1569,10 +1439,12 @@
         },
         "security": [
           {
-            "access-token": []
+            "access-token": [],
+            "organization": []
           },
           {
-            "api-key": []
+            "api-key": [],
+            "organization": []
           }
         ],
         "summary": "A role",
@@ -1618,22 +1490,27 @@
               }
             }
           },
+          "403": {
+            "description": "ORGANIZATION_KEYS_NOT_HELD"
+          },
           "404": {
             "description": ""
           },
           "409": {
-            "description": "ROLE_NAME_TAKEN"
+            "description": "ROLE_NAME_TAKEN, ORGANIZATION_ROLE_PROTECTED"
           }
         },
         "security": [
           {
-            "access-token": []
+            "access-token": [],
+            "organization": []
           },
           {
-            "api-key": []
+            "api-key": [],
+            "organization": []
           }
         ],
-        "summary": "Change a role",
+        "summary": "Change a role (never the owners’)",
         "tags": [
           "roles"
         ],
@@ -1663,24 +1540,1055 @@
             "description": ""
           },
           "409": {
-            "description": "ROLE_IN_USE"
+            "description": "ORGANIZATION_ROLE_IN_USE, ORGANIZATION_ROLE_PROTECTED"
           }
         },
         "security": [
           {
-            "access-token": []
+            "access-token": [],
+            "organization": []
           },
           {
-            "api-key": []
+            "api-key": [],
+            "organization": []
           }
         ],
-        "summary": "Delete a role nobody holds",
+        "summary": "Delete a role nobody holds (never the owners’ or the default)",
         "tags": [
           "roles"
         ],
         "x-permissions": {
           "all": [
             "roles:delete"
+          ]
+        }
+      }
+    },
+    "/api/v1/invitations": {
+      "get": {
+        "operationId": "Invitations_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/InvitationResponseDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Invitations not accepted yet (search by email), newest first",
+        "tags": [
+          "invitations"
+        ],
+        "x-permissions": {
+          "all": [
+            "members:view"
+          ]
+        }
+      },
+      "post": {
+        "description": "Inviting the same email again replaces the earlier invitation.",
+        "operationId": "Invitations_invite",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInvitationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ORGANIZATION_OWNER_ONLY, ORGANIZATION_KEYS_NOT_HELD"
+          },
+          "409": {
+            "description": "ORGANIZATION_ALREADY_MEMBER, ORGANIZATION_MEMBER_LIMIT (`meta.limit`)"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Invite someone by email to this organization, with one of its roles",
+        "tags": [
+          "invitations"
+        ],
+        "x-permissions": {
+          "all": [
+            "members:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/invitations/preview": {
+      "post": {
+        "operationId": "Invitations_preview",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationPreviewDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "INVITATION_INVALID"
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "summary": "Whose invitation a link is, while it works",
+        "tags": [
+          "invitations"
+        ]
+      }
+    },
+    "/api/v1/invitations/accept": {
+      "post": {
+        "operationId": "Invitations_accept",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptInvitationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptedInvitationDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "INVITATION_INVALID"
+          },
+          "409": {
+            "description": "USER_MOBILE_TAKEN"
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "summary": "Accept: join the organization (someone new writes a name and a password)",
+        "tags": [
+          "invitations"
+        ]
+      }
+    },
+    "/api/v1/invitations/{id}/resend": {
+      "post": {
+        "operationId": "Invitations_resend",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "ORGANIZATION_ALREADY_MEMBER: they joined already"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Send a new link (the old one stops working), valid for 7 days again",
+        "tags": [
+          "invitations"
+        ],
+        "x-permissions": {
+          "all": [
+            "members:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/invitations/{id}": {
+      "delete": {
+        "operationId": "Invitations_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Cancel an invitation: its link stops working",
+        "tags": [
+          "invitations"
+        ],
+        "x-permissions": {
+          "all": [
+            "members:delete"
+          ]
+        }
+      }
+    },
+    "/api/v1/teams": {
+      "get": {
+        "operationId": "Teams_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TeamResponseDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "The teams, with their size and leads",
+        "tags": [
+          "teams"
+        ],
+        "x-permissions": {
+          "all": [
+            "teams:view"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "Teams_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTeamDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "TEAM_NAME_TAKEN"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Create a team",
+        "tags": [
+          "teams"
+        ],
+        "x-permissions": {
+          "all": [
+            "teams:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/teams/lookup": {
+      "get": {
+        "operationId": "Teams_lookup",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 15,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeIds",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated ids to include first",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TeamLookupDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Pick a team: 15 per page, search, includeIds",
+        "tags": [
+          "teams"
+        ],
+        "x-permissions": {
+          "all": [
+            "teams:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/teams/{id}": {
+      "get": {
+        "operationId": "Teams_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "A team",
+        "tags": [
+          "teams"
+        ],
+        "x-permissions": {
+          "all": [
+            "teams:view"
+          ]
+        }
+      },
+      "patch": {
+        "operationId": "Teams_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTeamDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "TEAM_NAME_TAKEN"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Change a team",
+        "tags": [
+          "teams"
+        ],
+        "x-permissions": {
+          "all": [
+            "teams:update"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "Teams_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Delete a team (its members stay in the organization)",
+        "tags": [
+          "teams"
+        ],
+        "x-permissions": {
+          "all": [
+            "teams:delete"
+          ]
+        }
+      }
+    },
+    "/api/v1/teams/{id}/members": {
+      "get": {
+        "operationId": "Teams_members",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TeamMemberDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Who is in a team, its leads first",
+        "tags": [
+          "teams"
+        ],
+        "x-permissions": {
+          "all": [
+            "teams:view"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "Teams_addMember",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddTeamMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamMemberDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "ALREADY_EXISTS"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Put a member in a team",
+        "tags": [
+          "teams"
+        ],
+        "x-permissions": {
+          "all": [
+            "teams:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/teams/{id}/members/{membershipId}": {
+      "patch": {
+        "operationId": "Teams_updateMember",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTeamMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamMemberDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Make a team member a lead, or not",
+        "tags": [
+          "teams"
+        ],
+        "x-permissions": {
+          "all": [
+            "teams:update"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "Teams_removeMember",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Take a member out of a team",
+        "tags": [
+          "teams"
+        ],
+        "x-permissions": {
+          "all": [
+            "teams:update"
           ]
         }
       }
@@ -1728,10 +2636,12 @@
         },
         "security": [
           {
-            "access-token": []
+            "access-token": [],
+            "organization": []
           },
           {
-            "api-key": []
+            "api-key": [],
+            "organization": []
           }
         ],
         "summary": "My subscription, its plan, the invoice to pay, and my access",
@@ -1771,10 +2681,12 @@
         },
         "security": [
           {
-            "access-token": []
+            "access-token": [],
+            "organization": []
           },
           {
-            "api-key": []
+            "api-key": [],
+            "organization": []
           }
         ],
         "summary": "Subscribe: a trial, or the first invoice to pay",
@@ -1816,10 +2728,12 @@
         },
         "security": [
           {
-            "access-token": []
+            "access-token": [],
+            "organization": []
           },
           {
-            "api-key": []
+            "api-key": [],
+            "organization": []
           }
         ],
         "summary": "Change plan, interval or quantity (dearer now, cheaper at the period’s end)",
@@ -1861,10 +2775,12 @@
         },
         "security": [
           {
-            "access-token": []
+            "access-token": [],
+            "organization": []
           },
           {
-            "api-key": []
+            "api-key": [],
+            "organization": []
           }
         ],
         "summary": "Cancel at the period’s end, or at once",
@@ -1896,10 +2812,12 @@
         },
         "security": [
           {
-            "access-token": []
+            "access-token": [],
+            "organization": []
           },
           {
-            "api-key": []
+            "api-key": [],
+            "organization": []
           }
         ],
         "summary": "Take back a cancellation at the period’s end",
@@ -1931,10 +2849,12 @@
         },
         "security": [
           {
-            "access-token": []
+            "access-token": [],
+            "organization": []
           },
           {
-            "api-key": []
+            "api-key": [],
+            "organization": []
           }
         ],
         "summary": "Forget my kept card: renewals then wait for a payment by link",
@@ -2023,10 +2943,12 @@
         },
         "security": [
           {
-            "access-token": []
+            "access-token": [],
+            "organization": []
           },
           {
-            "api-key": []
+            "api-key": [],
+            "organization": []
           }
         ],
         "summary": "My invoices, newest first",
@@ -2077,10 +2999,12 @@
         },
         "security": [
           {
-            "access-token": []
+            "access-token": [],
+            "organization": []
           },
           {
-            "api-key": []
+            "api-key": [],
+            "organization": []
           }
         ],
         "summary": "Pay an invoice on the gateway’s page (the card is kept for renewals)",
@@ -2121,10 +3045,12 @@
         },
         "security": [
           {
-            "access-token": []
+            "access-token": [],
+            "organization": []
           },
           {
-            "api-key": []
+            "api-key": [],
+            "organization": []
           }
         ],
         "summary": "Back from the gateway: ask it what became of the payment",
@@ -2310,6 +3236,1123 @@
         "x-permissions": {
           "all": [
             "subscriptions:manage"
+          ]
+        }
+      }
+    },
+    "/api/v1/platform/organizations": {
+      "get": {
+        "operationId": "PlatformOrganizations_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "isActive",
+            "required": false,
+            "in": "query",
+            "description": "false: the suspended ones",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PlatformOrganizationDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Every organization (search by name, CR or VAT number), the newest first",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "organizations:view"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "PlatformOrganizations_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePlatformOrganizationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformOrganizationDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Take on an organization: its first owner added, or invited by email",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "organizations:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/platform/organizations/{id}": {
+      "get": {
+        "operationId": "PlatformOrganizations_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformOrganizationDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "An organization, with its owners",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "organizations:view"
+          ]
+        }
+      },
+      "patch": {
+        "operationId": "PlatformOrganizations_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePlatformOrganizationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformOrganizationDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Rename an organization, or suspend it (`isActive: false`) and back",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "organizations:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/platform/users": {
+      "get": {
+        "operationId": "Users_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "staffRoleId",
+            "required": false,
+            "in": "query",
+            "description": "Staff holding this role",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "isActive",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/UserResponseDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Every account (search by name, email or mobile; filter by staff role and status)",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "users:view"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "Users_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "USER_EMAIL_TAKEN"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Add an account with a first password (staff, or someone to add)",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "users:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/platform/users/lookup": {
+      "get": {
+        "operationId": "Users_lookup",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 15,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeIds",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated ids to include first",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/UserLookupDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Pick an account: 15 per page, search, includeIds",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "users:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/platform/users/{id}": {
+      "get": {
+        "operationId": "Users_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "An account, with its organizations",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "users:view"
+          ]
+        }
+      },
+      "patch": {
+        "operationId": "Users_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "USER_SELF_CHANGE"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Change an account (a new password or deactivation signs them out everywhere)",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "users:update"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "Users_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "USER_SELF_CHANGE"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Delete an account (and its memberships)",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "users:delete"
+          ]
+        }
+      }
+    },
+    "/api/v1/platform/roles": {
+      "get": {
+        "operationId": "StaffRoles_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/StaffRoleResponseDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "List the staff roles",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "staff-roles:view"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "StaffRoles_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStaffRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffRoleResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ROLE_NAME_TAKEN"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Create a staff role",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "staff-roles:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/platform/roles/lookup": {
+      "get": {
+        "operationId": "StaffRoles_lookup",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 15,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeIds",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated ids to include first",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/StaffRoleLookupDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Pick a staff role: 15 per page, search, includeIds",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "staff-roles:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/platform/roles/permissions": {
+      "get": {
+        "operationId": "StaffRoles_permissions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PermissionResourceDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Every permission, grouped by resource, for the staff role editor",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "staff-roles:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/platform/roles/{id}": {
+      "get": {
+        "operationId": "StaffRoles_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffRoleResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "A staff role",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "staff-roles:view"
+          ]
+        }
+      },
+      "patch": {
+        "operationId": "StaffRoles_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateStaffRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffRoleResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "ROLE_NAME_TAKEN"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Change a staff role",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "staff-roles:update"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "StaffRoles_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "ROLE_IN_USE"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Delete a staff role nobody holds",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "staff-roles:delete"
           ]
         }
       }
@@ -5991,6 +8034,12 @@
         "scheme": "bearer",
         "bearerFormat": "JWT",
         "type": "http"
+      },
+      "organization": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-organization-id",
+        "description": "The organization the request acts in (its id)"
       }
     },
     "schemas": {
@@ -6037,6 +8086,59 @@
           "name"
         ]
       },
+      "MembershipRoleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isOwner": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "isOwner"
+        ]
+      },
+      "MyOrganizationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "False while it is suspended: its routes refuse its members"
+          },
+          "role": {
+            "$ref": "#/components/schemas/MembershipRoleDto"
+          },
+          "permissions": {
+            "description": "The organization keys I hold there (my staff role’s count too)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "isActive",
+          "role",
+          "permissions"
+        ]
+      },
       "MeDto": {
         "type": "object",
         "properties": {
@@ -6069,8 +8171,9 @@
             "type": "boolean",
             "description": "Two-step sign-in is on"
           },
-          "role": {
+          "staffRole": {
             "nullable": true,
+            "description": "My role among the app’s staff; null for everyone else",
             "type": "object",
             "allOf": [
               {
@@ -6079,10 +8182,17 @@
             ]
           },
           "permissions": {
-            "description": "What the UI may show; the API checks again on every call",
+            "description": "My staff role’s keys (their organization keys count in every organization). What the UI may show; the API checks again on every call",
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "organizations": {
+            "description": "The organizations I belong to: send one’s id in x-organization-id to act there",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyOrganizationDto"
             }
           }
         },
@@ -6093,7 +8203,8 @@
           "locale",
           "isAdmin",
           "twoFactor",
-          "permissions"
+          "permissions",
+          "organizations"
         ]
       },
       "SessionDto": {
@@ -6124,6 +8235,52 @@
           "refreshToken",
           "refreshExpiresAt",
           "user"
+        ]
+      },
+      "SignUpDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "sara@example.com"
+          },
+          "name": {
+            "type": "string",
+            "example": "سارة أحمد"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "example": "a-long-passphrase"
+          },
+          "organizationName": {
+            "type": "string",
+            "example": "مؤسسة الرواسي التجارية",
+            "description": "My organization’s name"
+          },
+          "mobile": {
+            "type": "string",
+            "example": "0551234567",
+            "description": "A Saudi mobile, stored as +966…"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "default": "ar"
+          },
+          "device": {
+            "type": "string",
+            "example": "Chrome · Windows"
+          }
+        },
+        "required": [
+          "email",
+          "name",
+          "password",
+          "organizationName"
         ]
       },
       "RefreshDto": {
@@ -6286,7 +8443,7 @@
           "recoveryCodes"
         ]
       },
-      "UserRoleDto": {
+      "OrganizationResponseDto": {
         "type": "object",
         "properties": {
           "id": {
@@ -6295,31 +8452,6 @@
           },
           "name": {
             "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ]
-      },
-      "UserResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "email": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "isActive": {
-            "type": "boolean"
-          },
-          "isAdmin": {
-            "type": "boolean"
           },
           "locale": {
             "type": "string",
@@ -6328,28 +8460,20 @@
               "en"
             ]
           },
-          "mobile": {
-            "type": "string",
-            "nullable": true,
-            "example": "+966551234567"
-          },
-          "twoFactor": {
-            "type": "boolean",
-            "description": "Two-step sign-in is on"
-          },
-          "role": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/UserRoleDto"
-              }
-            ]
-          },
-          "lastLoginAt": {
-            "format": "date-time",
+          "crNumber": {
             "type": "string",
             "nullable": true
+          },
+          "vatNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "False while the people who run the app have suspended it"
+          },
+          "membersCount": {
+            "type": "number"
           },
           "createdAt": {
             "format": "date-time",
@@ -6362,22 +8486,172 @@
         },
         "required": [
           "id",
-          "email",
           "name",
-          "isActive",
-          "isAdmin",
           "locale",
-          "twoFactor",
+          "isActive",
+          "membersCount",
           "createdAt",
           "updatedAt"
         ]
       },
-      "UserLookupDto": {
+      "UpdateOrganizationDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "مؤسسة الرواسي التجارية"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "crNumber": {
+            "type": "string",
+            "example": "1010123456",
+            "nullable": true
+          },
+          "vatNumber": {
+            "type": "string",
+            "example": "310123456700003",
+            "nullable": true
+          }
+        }
+      },
+      "CreateOrganizationDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "مؤسسة الرواسي التجارية"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "default": "ar"
+          },
+          "crNumber": {
+            "type": "string",
+            "example": "1010123456",
+            "nullable": true,
+            "description": "The commercial registration number: 10 digits"
+          },
+          "vatNumber": {
+            "type": "string",
+            "example": "310123456700003",
+            "nullable": true,
+            "description": "The VAT registration number: 15 digits, starting and ending with 3"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "MemberRoleDto": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isOwner": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "isOwner"
+        ]
+      },
+      "MemberTeamDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isLead": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "isLead"
+        ]
+      },
+      "MemberResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The membership"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The person (their account)"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "mobile": {
+            "type": "string",
+            "nullable": true,
+            "example": "+966551234567"
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "Their account can sign in"
+          },
+          "role": {
+            "$ref": "#/components/schemas/MemberRoleDto"
+          },
+          "teams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemberTeamDto"
+            }
+          },
+          "joinedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "userId",
+          "name",
+          "email",
+          "isActive",
+          "role",
+          "teams",
+          "joinedAt"
+        ]
+      },
+      "MemberLookupDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The person’s id"
           },
           "name": {
             "type": "string"
@@ -6392,88 +8666,192 @@
           "email"
         ]
       },
-      "CreateUserDto": {
+      "ChangeMemberRoleDto": {
         "type": "object",
         "properties": {
-          "email": {
-            "type": "string",
-            "example": "sara@example.com"
-          },
-          "name": {
-            "type": "string",
-            "example": "سارة أحمد"
-          },
-          "password": {
-            "type": "string",
-            "minLength": 8,
-            "example": "a-long-passphrase"
-          },
           "roleId": {
             "type": "string",
             "format": "uuid",
-            "description": "Default: the default role"
-          },
-          "locale": {
-            "type": "string",
-            "enum": [
-              "ar",
-              "en"
-            ],
-            "default": "ar"
-          },
-          "mobile": {
-            "type": "string",
-            "example": "0551234567",
-            "description": "A Saudi mobile, stored as +966…: where a password reset code can go by SMS"
+            "description": "One of this organization’s roles"
           }
         },
         "required": [
-          "email",
-          "name",
-          "password"
+          "roleId"
         ]
       },
-      "UpdateUserDto": {
+      "RoleResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "permissions": {
+            "description": "What it holds (the owners’: every organization key, whatever is stored)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isOwner": {
+            "type": "boolean",
+            "description": "The owners’ role: never changed or deleted"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "membersCount": {
+            "type": "number",
+            "description": "Members holding this role"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "permissions",
+          "isOwner",
+          "isDefault",
+          "membersCount",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "RoleLookupDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isOwner": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "isOwner"
+        ]
+      },
+      "RoleLabelDto": {
+        "type": "object",
+        "properties": {
+          "ar": {
+            "type": "string",
+            "example": "الأعضاء والدعوات"
+          },
+          "en": {
+            "type": "string",
+            "example": "Members and invitations"
+          }
+        },
+        "required": [
+          "ar",
+          "en"
+        ]
+      },
+      "RolePermissionGroupDto": {
+        "type": "object",
+        "properties": {
+          "resource": {
+            "type": "string",
+            "example": "members"
+          },
+          "label": {
+            "$ref": "#/components/schemas/RoleLabelDto"
+          },
+          "keys": {
+            "example": [
+              "members:view",
+              "members:create"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "resource",
+          "label",
+          "keys"
+        ]
+      },
+      "CreateRoleDto": {
         "type": "object",
         "properties": {
           "name": {
             "type": "string",
-            "example": "سارة أحمد"
+            "example": "المبيعات"
           },
-          "password": {
+          "description": {
             "type": "string",
-            "minLength": 8,
-            "example": "a-long-passphrase"
+            "example": "Sales: deals and customers"
           },
-          "locale": {
-            "type": "string",
-            "enum": [
-              "ar",
-              "en"
+          "permissions": {
+            "example": [
+              "members:view",
+              "teams:view"
             ],
-            "default": "ar"
+            "description": "Organization keys only (GET /roles/permissions)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
-          "roleId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "mobile": {
-            "type": "string",
-            "example": "0551234567",
-            "nullable": true,
-            "description": "null removes it"
-          },
-          "isActive": {
+          "isDefault": {
             "type": "boolean",
-            "description": "false: cannot sign in, and is signed out"
+            "description": "The role an invitation gives when it names none (only one role has it)"
+          }
+        },
+        "required": [
+          "name",
+          "permissions"
+        ]
+      },
+      "UpdateRoleDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "المبيعات"
           },
-          "twoFactor": {
-            "type": "boolean",
-            "enum": [
-              false
+          "description": {
+            "type": "string",
+            "example": "Sales: deals and customers"
+          },
+          "permissions": {
+            "example": [
+              "members:view",
+              "teams:view"
             ],
-            "description": "false turns their two-step sign-in off (a lost phone): only the person turns it on"
+            "description": "Organization keys only (GET /roles/permissions)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isDefault": {
+            "type": "boolean",
+            "description": "The role an invitation gives when it names none (only one role has it)"
           }
         }
       },
@@ -6512,7 +8890,7 @@
           },
           "role": {
             "nullable": true,
-            "description": "null: the default role",
+            "description": "null: the organization’s default role",
             "type": "object",
             "allOf": [
               {
@@ -6567,7 +8945,7 @@
           "roleId": {
             "type": "string",
             "format": "uuid",
-            "description": "Default: the default role"
+            "description": "One of this organization’s roles; default: its default role"
           },
           "locale": {
             "type": "string",
@@ -6602,14 +8980,28 @@
           "email": {
             "type": "string"
           },
+          "organization": {
+            "description": "The organization it is to",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InvitationRefDto"
+              }
+            ]
+          },
           "expiresAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "hasAccount": {
+            "type": "boolean",
+            "description": "The email signs in already: joining needs no name or password"
           }
         },
         "required": [
           "email",
-          "expiresAt"
+          "organization",
+          "expiresAt",
+          "hasAccount"
         ]
       },
       "AcceptInvitationDto": {
@@ -6636,8 +9028,6 @@
           }
         },
         "required": [
-          "name",
-          "password",
           "token"
         ]
       },
@@ -6646,14 +9036,39 @@
         "properties": {
           "email": {
             "type": "string",
-            "description": "Sign in with it and the chosen password"
+            "description": "Sign in with it"
+          },
+          "organization": {
+            "$ref": "#/components/schemas/InvitationRefDto"
+          },
+          "newAccount": {
+            "type": "boolean",
+            "description": "An account was made with the name and password given"
           }
         },
         "required": [
-          "email"
+          "email",
+          "organization",
+          "newAccount"
         ]
       },
-      "RoleResponseDto": {
+      "TeamLeadDto": {
+        "type": "object",
+        "properties": {
+          "membershipId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "membershipId",
+          "name"
+        ]
+      },
+      "TeamResponseDto": {
         "type": "object",
         "properties": {
           "id": {
@@ -6667,18 +9082,14 @@
             "type": "string",
             "nullable": true
           },
-          "permissions": {
+          "membersCount": {
+            "type": "number"
+          },
+          "leads": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/TeamLeadDto"
             }
-          },
-          "isDefault": {
-            "type": "boolean"
-          },
-          "usersCount": {
-            "type": "number",
-            "description": "People holding this role"
           },
           "createdAt": {
             "format": "date-time",
@@ -6692,14 +9103,13 @@
         "required": [
           "id",
           "name",
-          "permissions",
-          "isDefault",
-          "usersCount",
+          "membersCount",
+          "leads",
           "createdAt",
           "updatedAt"
         ]
       },
-      "RoleLookupDto": {
+      "TeamLookupDto": {
         "type": "object",
         "properties": {
           "id": {
@@ -6715,105 +9125,96 @@
           "name"
         ]
       },
-      "LocalizedLabelDto": {
-        "type": "object",
-        "properties": {
-          "ar": {
-            "type": "string",
-            "example": "المستخدمون"
-          },
-          "en": {
-            "type": "string",
-            "example": "Users"
-          }
-        },
-        "required": [
-          "ar",
-          "en"
-        ]
-      },
-      "PermissionResourceDto": {
-        "type": "object",
-        "properties": {
-          "resource": {
-            "type": "string",
-            "example": "users"
-          },
-          "label": {
-            "$ref": "#/components/schemas/LocalizedLabelDto"
-          },
-          "keys": {
-            "example": [
-              "users:view",
-              "users:create"
-            ],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "resource",
-          "label",
-          "keys"
-        ]
-      },
-      "CreateRoleDto": {
+      "CreateTeamDto": {
         "type": "object",
         "properties": {
           "name": {
             "type": "string",
-            "example": "Sales"
+            "example": "فرع الرياض"
           },
           "description": {
             "type": "string",
-            "example": "Sales team: deals and customers"
-          },
-          "permissions": {
-            "example": [
-              "users:view"
-            ],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "isDefault": {
-            "type": "boolean",
-            "description": "The role new people get (only one role has it)"
+            "example": "The Riyadh branch’s sales team"
           }
         },
         "required": [
-          "name",
-          "permissions"
+          "name"
         ]
       },
-      "UpdateRoleDto": {
+      "UpdateTeamDto": {
         "type": "object",
         "properties": {
           "name": {
             "type": "string",
-            "example": "Sales"
+            "example": "فرع الرياض"
           },
           "description": {
             "type": "string",
-            "example": "Sales team: deals and customers"
-          },
-          "permissions": {
-            "example": [
-              "users:view"
-            ],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "isDefault": {
-            "type": "boolean",
-            "description": "The role new people get (only one role has it)"
+            "example": "The Riyadh branch’s sales team"
           }
         }
+      },
+      "TeamMemberDto": {
+        "type": "object",
+        "properties": {
+          "membershipId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "isLead": {
+            "type": "boolean"
+          },
+          "addedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "membershipId",
+          "userId",
+          "name",
+          "email",
+          "isLead",
+          "addedAt"
+        ]
+      },
+      "AddTeamMemberDto": {
+        "type": "object",
+        "properties": {
+          "membershipId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A member of this organization (`/members`)"
+          },
+          "isLead": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "membershipId"
+        ]
+      },
+      "UpdateTeamMemberDto": {
+        "type": "object",
+        "properties": {
+          "isLead": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "isLead"
+        ]
       },
       "SubscriptionPlanNameDto": {
         "type": "object",
@@ -7388,6 +9789,514 @@
         "required": [
           "outcome"
         ]
+      },
+      "OrganizationOwnerDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "email"
+        ]
+      },
+      "PlatformOrganizationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "crNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "vatNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "False while the people who run the app have suspended it"
+          },
+          "membersCount": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "owners": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrganizationOwnerDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "locale",
+          "isActive",
+          "membersCount",
+          "createdAt",
+          "updatedAt",
+          "owners"
+        ]
+      },
+      "CreatePlatformOrganizationDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "مؤسسة الرواسي التجارية"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "default": "ar"
+          },
+          "crNumber": {
+            "type": "string",
+            "example": "1010123456",
+            "nullable": true,
+            "description": "The commercial registration number: 10 digits"
+          },
+          "vatNumber": {
+            "type": "string",
+            "example": "310123456700003",
+            "nullable": true,
+            "description": "The VAT registration number: 15 digits, starting and ending with 3"
+          },
+          "ownerEmail": {
+            "type": "string",
+            "example": "owner@example.com",
+            "description": "Its first owner: added at once when the email signs in already, else invited by email"
+          }
+        },
+        "required": [
+          "name",
+          "ownerEmail"
+        ]
+      },
+      "UpdatePlatformOrganizationDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "مؤسسة الرواسي التجارية"
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "false suspends it: its members are kept out at once; true lets them back"
+          }
+        }
+      },
+      "UserRoleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "UserOrganizationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "description": "Its role’s name there"
+          },
+          "isOwner": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "isOwner"
+        ]
+      },
+      "UserResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "isAdmin": {
+            "type": "boolean"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "mobile": {
+            "type": "string",
+            "nullable": true,
+            "example": "+966551234567"
+          },
+          "twoFactor": {
+            "type": "boolean",
+            "description": "Two-step sign-in is on"
+          },
+          "staffRole": {
+            "nullable": true,
+            "description": "Their role among the app’s staff; null for everyone else",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserRoleDto"
+              }
+            ]
+          },
+          "organizations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserOrganizationDto"
+            }
+          },
+          "lastLoginAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "name",
+          "isActive",
+          "isAdmin",
+          "locale",
+          "twoFactor",
+          "organizations",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "UserLookupDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email"
+        ]
+      },
+      "CreateUserDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "sara@example.com"
+          },
+          "name": {
+            "type": "string",
+            "example": "سارة أحمد"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "example": "a-long-passphrase"
+          },
+          "staffRoleId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Their role among the app’s staff; none for a customer"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "default": "ar"
+          },
+          "mobile": {
+            "type": "string",
+            "example": "0551234567",
+            "description": "A Saudi mobile, stored as +966…: where a password reset code can go by SMS"
+          }
+        },
+        "required": [
+          "email",
+          "name",
+          "password"
+        ]
+      },
+      "UpdateUserDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "سارة أحمد"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "example": "a-long-passphrase"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "default": "ar"
+          },
+          "staffRoleId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Their staff role; null takes it away"
+          },
+          "mobile": {
+            "type": "string",
+            "example": "0551234567",
+            "nullable": true,
+            "description": "null removes it"
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "false: cannot sign in, and is signed out"
+          },
+          "twoFactor": {
+            "type": "boolean",
+            "enum": [
+              false
+            ],
+            "description": "false turns their two-step sign-in off (a lost phone): only the person turns it on"
+          }
+        }
+      },
+      "StaffRoleResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "usersCount": {
+            "type": "number",
+            "description": "Staff holding this role"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "permissions",
+          "usersCount",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "StaffRoleLookupDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "LocalizedLabelDto": {
+        "type": "object",
+        "properties": {
+          "ar": {
+            "type": "string",
+            "example": "الأعضاء والدعوات"
+          },
+          "en": {
+            "type": "string",
+            "example": "Members and invitations"
+          }
+        },
+        "required": [
+          "ar",
+          "en"
+        ]
+      },
+      "PermissionResourceDto": {
+        "type": "object",
+        "properties": {
+          "resource": {
+            "type": "string",
+            "example": "members"
+          },
+          "label": {
+            "$ref": "#/components/schemas/LocalizedLabelDto"
+          },
+          "keys": {
+            "example": [
+              "members:view",
+              "members:create"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "platform": {
+            "type": "boolean",
+            "description": "Held only by the app’s staff (the site, every organization), never in one"
+          }
+        },
+        "required": [
+          "resource",
+          "label",
+          "keys",
+          "platform"
+        ]
+      },
+      "CreateStaffRoleDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Support"
+          },
+          "description": {
+            "type": "string",
+            "example": "Sees every organization to help its people"
+          },
+          "permissions": {
+            "example": [
+              "organizations:view",
+              "members:view"
+            ],
+            "description": "Any key of the catalog: its organization keys count in every organization",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "permissions"
+        ]
+      },
+      "UpdateStaffRoleDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Support"
+          },
+          "description": {
+            "type": "string",
+            "example": "Sees every organization to help its people"
+          },
+          "permissions": {
+            "example": [
+              "organizations:view",
+              "members:view"
+            ],
+            "description": "Any key of the catalog: its organization keys count in every organization",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
       },
       "HeadingBlockDto": {
         "type": "object",

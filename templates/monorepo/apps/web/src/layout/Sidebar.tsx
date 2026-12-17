@@ -78,7 +78,7 @@ export function Sidebar() {
         >
           <span className="truncate text-sm font-semibold text-ink">{user.name}</span>
           <span className="truncate text-[12.5px] text-faint">
-            {user.role?.name ?? t('users.noRole')}
+            {user.staffRole?.name ?? t('users.noRole')}
           </span>
         </NavLink>
         <button

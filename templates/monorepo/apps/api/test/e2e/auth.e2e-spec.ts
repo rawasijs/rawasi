@@ -3,7 +3,15 @@ import { PrismaClient } from '../../src/generated/prisma';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { bearer, createTestApp, PASSWORD, resetDatabase, signIn, type ErrorBody } from './harness';
+import {
+  bearer,
+  createTestApp,
+  PASSWORD,
+  resetDatabase,
+  signIn,
+  TEST_ORGANIZATION_ID,
+  type ErrorBody,
+} from './harness';
 
 describe('auth', () => {
   const prisma = new PrismaClient();
@@ -40,7 +48,13 @@ describe('auth', () => {
     expect(body.expiresIn).toBe(900);
     expect(body.user.permissions).toContain('users:create');
     const me = await http().get('/api/v1/auth/me').set(bearer(body.accessToken)).expect(200);
-    expect(me.body).toMatchObject({ email: 'admin@example.com', role: { name: 'Administrator' } });
+    expect(me.body).toMatchObject({
+      email: 'admin@example.com',
+      staffRole: { name: 'Administrator' },
+      organizations: [
+        { id: TEST_ORGANIZATION_ID, name: 'Test Org', role: { name: 'Owner', isOwner: true } },
+      ],
+    });
   });
 
   it('refuses a wrong password, an unknown email and a deactivated person alike', async () => {

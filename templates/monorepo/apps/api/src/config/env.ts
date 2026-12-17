@@ -81,6 +81,14 @@ export class Env {
   APP_URL = 'http://localhost:5173';
 
   /**
+   * `open`: anyone may sign up, which makes their account and their organization, and a signed-in
+   * person may make another organization. `closed`: the app's staff add organizations and people
+   * join by invitation (one company's own app, or customers taken on by hand).
+   */
+  @IsIn(['open', 'closed'])
+  SIGN_UP: 'open' | 'closed' = 'closed';
+
+  /**
    * Keys that seal secrets kept in the database (authenticator secrets): `id:base64` of 32 random
    * bytes, comma-separated, the first one sealing new values. To rotate, put a new key first and
    * keep the old one after it.

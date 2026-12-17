@@ -50,13 +50,13 @@ export function UsersPage() {
   };
   const q = useQuery({
     queryKey: [...keys.users, query],
-    queryFn: () => api.users.list(query),
+    queryFn: () => api.platform.users.list(query),
     placeholderData: keepPreviousData,
   });
   const [editing, setEditing] = useState<User | 'new' | 'invite' | null>(null);
   const [removing, setRemoving] = useState<User | null>(null);
   const remove = useMutation({
-    mutationFn: (u: User) => api.users.remove(u.id),
+    mutationFn: (u: User) => api.platform.users.remove(u.id),
     onSuccess: (_, u) => {
       void client.invalidateQueries({ queryKey: keys.users });
       void client.invalidateQueries({ queryKey: keys.roles });
@@ -146,7 +146,7 @@ export function UsersPage() {
                             </span>
                           </span>
                         </th>
-                        <td>{u.role?.name ?? t('users.noRole')}</td>
+                        <td>{u.staffRole?.name ?? t('users.noRole')}</td>
                         <td>
                           <Chip tone={activeTone(u.isActive)}>
                             {t(u.isActive ? 'users.status.active' : 'users.status.inactive')}

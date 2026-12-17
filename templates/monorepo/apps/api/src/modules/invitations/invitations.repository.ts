@@ -4,11 +4,15 @@ import { PrismaService, type Db } from '../../database/prisma.service';
 import type {
   IInvitationsRepository,
   InvitationRow,
+  InvitedRole,
+  NewAccount,
   NewInvitation,
 } from './interfaces/invitations.repository.interface';
 
 const select = {
   id: true,
+  organizationId: true,
+  organization: { select: { id: true, name: true } },
   email: true,
   locale: true,
   roleId: true,
@@ -19,14 +23,17 @@ const select = {
   createdAt: true,
 } as const satisfies Prisma.InvitationSelect;
 
+const roleSelect = { id: true, isOwner: true, permissions: true } as const;
+
 @Injectable()
 export class InvitationsRepository implements IInvitationsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findPage(q: { search?: string; skip: number; take: number }) {
-    const where: Prisma.InvitationWhereInput = q.search
-      ? { email: { contains: q.search, mode: 'insensitive' } }
-      : {};
+  async findPage(organizationId: string, q: { search?: string; skip: number; take: number }) {
+    const where: Prisma.InvitationWhereInput = {
+      organizationId,
+      ...(q.search ? { email: { contains: q.search, mode: 'insensitive' } } : {}),
+    };
     const [rows, total] = await Promise.all([
       this.prisma.invitation.findMany({
         where,
@@ -40,8 +47,8 @@ export class InvitationsRepository implements IInvitationsRepository {
     return { rows, total };
   }
 
-  findById(id: string): Promise<InvitationRow | null> {
-    return this.prisma.invitation.findUnique({ where: { id }, select });
+  findById(organizationId: string, id: string): Promise<InvitationRow | null> {
+    return this.prisma.invitation.findFirst({ where: { id, organizationId }, select });
   }
 
   findUsable(tokenHash: string, now: Date): Promise<InvitationRow | null> {
@@ -54,7 +61,7 @@ export class InvitationsRepository implements IInvitationsRepository {
   upsert(data: NewInvitation): Promise<InvitationRow> {
     const fields = { ...data, sentAt: null };
     return this.prisma.invitation.upsert({
-      where: { email: data.email },
+      where: { organizationId_email: { organizationId: data.organizationId, email: data.email } },
       create: fields,
       update: fields,
       select,
@@ -73,11 +80,60 @@ export class InvitationsRepository implements IInvitationsRepository {
     return this.prisma.invitation.update({ where: { id }, data: { sentAt: at }, select });
   }
 
-  async delete(id: string) {
-    return (await this.prisma.invitation.deleteMany({ where: { id } })).count === 1;
+  async delete(organizationId: string, id: string) {
+    return (await this.prisma.invitation.deleteMany({ where: { id, organizationId } })).count === 1;
   }
 
   async consume(id: string, tokenHash: string, db: Db = this.prisma) {
     return (await db.invitation.deleteMany({ where: { id, tokenHash } })).count === 1;
+  }
+
+  async seats(organizationId: string, now: Date, exceptEmail: string) {
+    const [members, invitations] = await Promise.all([
+      this.prisma.membership.count({ where: { organizationId } }),
+      this.prisma.invitation.count({
+        where: { organizationId, expiresAt: { gt: now }, email: { not: exceptEmail } },
+      }),
+    ]);
+    return members + invitations;
+  }
+
+  findRole(organizationId: string, roleId: string): Promise<InvitedRole | null> {
+    return this.prisma.organizationRole.findFirst({
+      where: { id: roleId, organizationId },
+      select: roleSelect,
+    });
+  }
+
+  defaultRole(organizationId: string, db: Db = this.prisma): Promise<InvitedRole | null> {
+    return db.organizationRole.findFirst({
+      where: { organizationId, isDefault: true },
+      select: roleSelect,
+    });
+  }
+
+  findAccount(email: string, db: Db = this.prisma) {
+    return db.user.findUnique({ where: { email }, select: { id: true } });
+  }
+
+  async isMember(organizationId: string, userId: string, db: Db = this.prisma) {
+    return (await db.membership.count({ where: { organizationId, userId } })) > 0;
+  }
+
+  async mobileTaken(mobile: string) {
+    return (await this.prisma.user.count({ where: { mobile } })) > 0;
+  }
+
+  createAccount(data: NewAccount, db: Db = this.prisma) {
+    return db.user.create({ data, select: { id: true } });
+  }
+
+  async addMembership(
+    organizationId: string,
+    userId: string,
+    roleId: string,
+    db: Db = this.prisma,
+  ) {
+    await db.membership.create({ data: { organizationId, userId, roleId } });
   }
 }

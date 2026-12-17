@@ -21,20 +21,26 @@ export const TEMPLATES = {
   invitation: {
     key: 'users.invitation',
     email: {
-      subject: { ar: 'دعوة للانضمام إلى {{app}}', en: 'Your invitation to {{app}}' },
+      subject: {
+        ar: 'دعوة للانضمام إلى {{organization}}',
+        en: 'Your invitation to join {{organization}}',
+      },
       body: {
-        ar: 'دعاك {{inviter}} للانضمام إلى {{app}}.\n\nافتح هذا الرابط لتكتب اسمك وتختار كلمة مرورك:\n{{link}}\n\nيعمل الرابط مرة واحدة، حتى {{expires}}. إن لم تكن تنتظر هذه الدعوة فتجاهلها.',
-        en: '{{inviter}} invited you to join {{app}}.\n\nOpen this link to enter your name and choose your password:\n{{link}}\n\nThe link works once, until {{expires}}. If you were not expecting this invitation, ignore it.',
+        ar: 'دعاك {{inviter}} للانضمام إلى {{organization}} في {{app}}.\n\nافتح هذا الرابط لتنضم (ومن لا حساب له يكتب اسمه ويختار كلمة مروره):\n{{link}}\n\nيعمل الرابط مرة واحدة، حتى {{expires}}. إن لم تكن تنتظر هذه الدعوة فتجاهلها.',
+        en: '{{inviter}} invited you to join {{organization}} on {{app}}.\n\nOpen this link to join (without an account yet, you enter your name and choose a password):\n{{link}}\n\nThe link works once, until {{expires}}. If you were not expecting this invitation, ignore it.',
       },
     },
   },
   invoiceDue: {
     key: 'billing.invoice-due',
     email: {
-      subject: { ar: 'فاتورة اشتراكك بانتظار الدفع', en: 'Your subscription invoice is due' },
+      subject: {
+        ar: 'فاتورة اشتراك {{organization}} بانتظار الدفع',
+        en: 'The {{organization}} subscription invoice is due',
+      },
       body: {
-        ar: 'فاتورة اشتراكك في {{app}} بمبلغ {{amount}} لم تُدفع بعد.\n\nادفعها من صفحة اشتراكك:\n{{link}}\n\nيبقى اشتراكك يعمل أيامًا قليلة قبل أن يتوقف.',
-        en: 'Your {{app}} subscription invoice of {{amount}} is not paid yet.\n\nPay it on your subscription page:\n{{link}}\n\nYour subscription keeps working for a few days before it stops.',
+        ar: 'فاتورة اشتراك {{organization}} في {{app}} بمبلغ {{amount}} لم تُدفع بعد.\n\nادفعها من صفحة الاشتراك:\n{{link}}\n\nيبقى الاشتراك يعمل أيامًا قليلة قبل أن يتوقف.',
+        en: 'The {{organization}} subscription invoice on {{app}}, {{amount}}, is not paid yet.\n\nPay it on the subscription page:\n{{link}}\n\nThe subscription keeps working for a few days before it stops.',
       },
     },
   },

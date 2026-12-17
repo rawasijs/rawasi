@@ -6,7 +6,7 @@ import { usePagedList } from './usePagedList';
 import { useCan, useSession } from './useSession';
 
 const fetchPage = (f: UsersFilters, page: number) =>
-  api.users.list({
+  api.platform.users.list({
     search: f.search || undefined,
     ...userStatusQuery(f.status),
     page,

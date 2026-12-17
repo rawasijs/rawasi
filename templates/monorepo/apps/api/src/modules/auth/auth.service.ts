@@ -4,8 +4,16 @@ import { hashPassword, needsRehash, verifyPassword } from '@rawasi/server';
 import { paginated } from '@rawasi/shared';
 import { CLOCK, type Clock } from '../../common/clock';
 import { AppError, ERROR_CODES } from '../../common/error-codes';
+import { keysIn } from '../../common/organization';
+import { ENV, type Env } from '../../config/env';
+import { isUniqueViolation } from '../../database/prisma-errors';
+import { PrismaService } from '../../database/prisma.service';
+import {
+  ORGANIZATIONS_SERVICE,
+  type IOrganizationsService,
+} from '../organizations/interfaces/organizations.service.interface';
 import { AccessTokens } from './access-tokens';
-import type { LoginDto } from './dto/login.dto';
+import type { LoginDto, SignUpDto } from './dto/login.dto';
 import type { DeviceSessionDto, MeDto, SessionDto } from './dto/session.dto';
 import {
   AUTH_REPOSITORY,
@@ -38,8 +46,43 @@ export class AuthService implements IAuthService {
     private readonly accessTokens: AccessTokens,
     private readonly refreshTokens: RefreshTokens,
     @Inject(TWO_FACTOR_SERVICE) private readonly twoFactor: ITwoFactorService,
+    @Inject(ORGANIZATIONS_SERVICE) private readonly organizations: IOrganizationsService,
+    private readonly prisma: PrismaService,
+    @Inject(ENV) private readonly env: Env,
     @Inject(CLOCK) private readonly now: Clock,
   ) {}
+
+  async signUp(dto: SignUpDto): Promise<SessionDto> {
+    if (this.env.SIGN_UP !== 'open')
+      throw AppError.of(
+        HttpStatus.FORBIDDEN,
+        ERROR_CODES.SIGN_UP_CLOSED,
+        'Signing up is closed: ask for an invitation',
+      );
+    if (await this.repo.emailTaken(dto.email)) throw emailTaken();
+    if (dto.mobile && (await this.repo.mobileTaken(dto.mobile))) throw mobileTaken();
+    const passwordHash = await hashPassword(dto.password);
+    const locale = dto.locale ?? 'ar';
+    let userId: string;
+    try {
+      userId = await this.prisma.$transaction(async (tx) => {
+        const { id } = await this.repo.createAccount(
+          { email: dto.email, name: dto.name, passwordHash, locale, mobile: dto.mobile ?? null },
+          tx,
+        );
+        await this.organizations.create({ name: dto.organizationName, locale }, id, tx);
+        return id;
+      });
+    } catch (e) {
+      if (isUniqueViolation(e))
+        throw dto.mobile && (await this.repo.mobileTaken(dto.mobile))
+          ? mobileTaken()
+          : emailTaken();
+      throw e;
+    }
+    await this.repo.recordLogin(userId, this.now());
+    return this.startSession(userId, dto.device ?? null);
+  }
 
   async login(dto: LoginDto): Promise<SessionDto> {
     const candidate = await this.repo.findForLogin(dto.email);
@@ -82,7 +125,7 @@ export class AuthService implements IAuthService {
   async me(userId: string): Promise<MeDto> {
     const user = await this.repo.findSessionUser(userId);
     if (!user) throw signInAgain();
-    return toMe(user);
+    return this.toMe(user);
   }
 
   async sessions(userId: string, currentId: string | null, q: { page: number; limit: number }) {
@@ -135,19 +178,39 @@ export class AuthService implements IAuthService {
       expiresIn: this.accessTokens.ttlSeconds,
       refreshToken,
       refreshExpiresAt,
-      user: toMe(user),
+      user: await this.toMe(user),
+    };
+  }
+
+  /** Who I am, and in each of my organizations my role and what I may do there. */
+  private async toMe(u: SessionUser): Promise<MeDto> {
+    const memberships = await this.repo.findMemberships(u.id);
+    return {
+      id: u.id,
+      email: u.email,
+      name: u.name,
+      mobile: u.mobile,
+      locale: u.locale,
+      isAdmin: u.isAdmin,
+      twoFactor: u.twoFactor,
+      staffRole: u.staffRole,
+      permissions: u.permissions,
+      organizations: memberships.map((m) => ({
+        id: m.organization.id,
+        name: m.organization.name,
+        isActive: m.organization.isActive,
+        role: { id: m.role.id, name: m.role.name, isOwner: m.role.isOwner },
+        permissions: keysIn(m.role, u),
+      })),
     };
   }
 }
 
-const toMe = (u: SessionUser): MeDto => ({
-  id: u.id,
-  email: u.email,
-  name: u.name,
-  mobile: u.mobile,
-  locale: u.locale,
-  isAdmin: u.isAdmin,
-  twoFactor: u.twoFactor,
-  role: u.role,
-  permissions: u.permissions,
-});
+const emailTaken = () =>
+  AppError.conflict(
+    ERROR_CODES.USER_EMAIL_TAKEN,
+    'Someone already signs in with this email',
+    'email',
+  );
+const mobileTaken = () =>
+  AppError.conflict(ERROR_CODES.USER_MOBILE_TAKEN, 'This mobile is already used', 'mobile');

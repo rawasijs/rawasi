@@ -224,7 +224,7 @@ describe.skipIf(!DB)('generated pages', () => {
     const form = (f: string) => readFileSync(join(project, 'packages/shared/src/forms', f), 'utf8');
     expect(form('invoices.ts')).toContain('customerId');
     const web = readFileSync(join(project, 'apps/web/src/features/tags/TagForm.tsx'), 'utf8');
-    expect(web).toContain("api.lookup('users'");
+    expect(web).toContain("api.lookup('members'");
     expect(web).toContain("'name'");
   });
 

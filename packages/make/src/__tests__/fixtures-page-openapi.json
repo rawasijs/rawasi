@@ -1,8 +1,8 @@
 {
   "paths": {
-    "/api/v1/users/lookup": {
+    "/api/v1/members/lookup": {
       "get": {
-        "operationId": "Users_lookup",
+        "operationId": "Members_lookup",
         "parameters": [
           {
             "name": "page",
@@ -56,7 +56,7 @@
                     "data": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/UserLookupDto"
+                        "$ref": "#/components/schemas/MemberLookupDto"
                       }
                     },
                     "meta": {
@@ -1110,7 +1110,7 @@
           }
         }
       },
-      "UserLookupDto": {
+      "MemberLookupDto": {
         "type": "object",
         "properties": {
           "id": {

@@ -3,8 +3,9 @@ title: Generators
 description: Write a whole feature, from its table to its screens on the web and the phone, with its tests.
 ---
 
-The `rawasi` command in a project writes a feature in the same shape as the starter's own `users`
-module. What it writes compiles and passes its own tests as it is; then you add your business rules.
+The `rawasi` command in a project writes a feature in the same shape as the starter's own
+`members`, `roles` and `teams` modules. What it writes compiles and passes its own tests as it is;
+then you add your business rules.
 
 ## A module: `make:module`
 

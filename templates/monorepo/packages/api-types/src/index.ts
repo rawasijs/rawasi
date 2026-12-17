@@ -5,16 +5,44 @@ export type Schemas = components['schemas'];
 
 export type Session = Schemas['SessionDto'];
 export type Me = Schemas['MeDto'];
+export type MyOrganization = Schemas['MyOrganizationDto'];
 export type Login = Schemas['LoginDto'];
-export type User = Schemas['UserResponseDto'];
-export type UserOption = Schemas['UserLookupDto'];
-export type CreateUser = Schemas['CreateUserDto'];
-export type UpdateUser = Schemas['UpdateUserDto'];
+export type SignUp = Schemas['SignUpDto'];
+
+// The organization a request acts in: its details, members, roles and teams.
+export type Organization = Schemas['OrganizationResponseDto'];
+export type CreateOrganization = Schemas['CreateOrganizationDto'];
+export type UpdateOrganization = Schemas['UpdateOrganizationDto'];
+export type Member = Schemas['MemberResponseDto'];
+export type MemberOption = Schemas['MemberLookupDto'];
+export type ChangeMemberRole = Schemas['ChangeMemberRoleDto'];
 export type Role = Schemas['RoleResponseDto'];
 export type RoleOption = Schemas['RoleLookupDto'];
 export type CreateRole = Schemas['CreateRoleDto'];
 export type UpdateRole = Schemas['UpdateRoleDto'];
-export type PermissionGroup = Schemas['PermissionResourceDto'];
+export type PermissionGroup = Schemas['RolePermissionGroupDto'];
+export type Team = Schemas['TeamResponseDto'];
+export type TeamOption = Schemas['TeamLookupDto'];
+export type CreateTeam = Schemas['CreateTeamDto'];
+export type UpdateTeam = Schemas['UpdateTeamDto'];
+export type TeamMember = Schemas['TeamMemberDto'];
+export type AddTeamMember = Schemas['AddTeamMemberDto'];
+export type UpdateTeamMember = Schemas['UpdateTeamMemberDto'];
+
+// For the people who run the app: every organization, every account, their staff roles.
+export type PlatformOrganization = Schemas['PlatformOrganizationDto'];
+export type CreatePlatformOrganization = Schemas['CreatePlatformOrganizationDto'];
+export type UpdatePlatformOrganization = Schemas['UpdatePlatformOrganizationDto'];
+export type User = Schemas['UserResponseDto'];
+export type UserOption = Schemas['UserLookupDto'];
+export type CreateUser = Schemas['CreateUserDto'];
+export type UpdateUser = Schemas['UpdateUserDto'];
+export type StaffRole = Schemas['StaffRoleResponseDto'];
+export type StaffRoleOption = Schemas['StaffRoleLookupDto'];
+export type CreateStaffRole = Schemas['CreateStaffRoleDto'];
+export type UpdateStaffRole = Schemas['UpdateStaffRoleDto'];
+export type StaffPermissionGroup = Schemas['PermissionResourceDto'];
+
 export type ForgotPassword = Schemas['ForgotPasswordDto'];
 export type ResetPassword = Schemas['ResetPasswordDto'];
 export type ChangePassword = Schemas['ChangePasswordDto'];
@@ -102,7 +130,9 @@ export type QueryOf<P extends keyof paths> = paths[P] extends {
   : never;
 
 /** The list routes' queries. */
-export type UserQuery = QueryOf<'/api/v1/users'>;
+export type UserQuery = QueryOf<'/api/v1/platform/users'>;
+export type MemberQuery = QueryOf<'/api/v1/members'>;
+export type PlatformOrganizationQuery = QueryOf<'/api/v1/platform/organizations'>;
 export type SearchQuery = QueryOf<'/api/v1/roles'>;
 export type LookupQuery = QueryOf<'/api/v1/roles/lookup'>;
 export type PageQuery = QueryOf<'/api/v1/auth/sessions'>;

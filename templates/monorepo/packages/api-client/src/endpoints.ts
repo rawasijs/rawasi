@@ -55,8 +55,14 @@ import type {
   UpdateCmsPost,
   UpdateCmsRedirect,
   UpdateCmsSettings,
+  AddTeamMember,
+  ChangeMemberRole,
   CreateInvitation,
+  CreateOrganization,
+  CreatePlatformOrganization,
   CreateRole,
+  CreateStaffRole,
+  CreateTeam,
   CreateUser,
   DeviceSession,
   ForgotPassword,
@@ -67,23 +73,42 @@ import type {
   LookupQuery,
   LookupRow,
   Me,
+  Member,
+  MemberOption,
+  MemberQuery,
+  MyOrganization,
   MySubscription,
+  Organization,
   Page,
   PageQuery,
   PermissionGroup,
   Plan,
   PlanChoice,
+  PlatformOrganization,
+  PlatformOrganizationQuery,
   RecoveryCodes,
   ResetPassword,
   Role,
   RoleOption,
   SearchQuery,
   Session,
+  SignUp,
+  StaffPermissionGroup,
+  StaffRole,
+  StaffRoleOption,
   Subscription,
   SubscriptionInvoice,
   SubscriptionResult,
+  Team,
+  TeamMember,
+  TeamOption,
   TwoFactorSetup,
+  UpdateOrganization,
+  UpdatePlatformOrganization,
   UpdateRole,
+  UpdateStaffRole,
+  UpdateTeam,
+  UpdateTeamMember,
   UpdateUser,
   User,
   UserOption,
@@ -100,6 +125,8 @@ export function createApi(http: HttpClient) {
     auth: {
       /** With two-step sign-in on, the first try answers MFA_REQUIRED: send it again with `code`. */
       login: (body: Login) => http.post<Session>('auth/login', body, { skipAuth: true }),
+      /** A new account and its organization, signed in (only while the app takes sign-ups). */
+      signUp: (body: SignUp) => http.post<Session>('auth/sign-up', body, { skipAuth: true }),
       logout: (refreshToken: string) =>
         http.post<void>('auth/logout', { refreshToken }, { skipAuth: true }),
       me: () => http.get<Me>('auth/me'),
@@ -121,13 +148,40 @@ export function createApi(http: HttpClient) {
         endOthers: () => http.delete<void>('auth/sessions'),
       },
     },
-    users: {
-      list: (query: UserQuery = {}) => http.get<Page<User>>('users', { query }),
-      lookup: (query: LookupQuery = {}) => http.get<Page<UserOption>>('users/lookup', { query }),
-      get: (id: string) => http.get<User>(`users/${id}`),
-      create: (body: CreateUser) => http.post<User>('users', body),
-      update: (id: string, body: UpdateUser) => http.patch<User>(`users/${id}`, body),
-      remove: (id: string) => http.delete<void>(`users/${id}`),
+    /** The organization the session acts in (`x-organization-id`), and a person's own. */
+    organization: {
+      get: () => http.get<Organization>('organization'),
+      update: (body: UpdateOrganization) => http.patch<Organization>('organization', body),
+      /** Make an organization of my own (only while the app takes sign-ups). */
+      create: (body: CreateOrganization) => http.post<MyOrganization>('organizations', body),
+      /** Leave one of my organizations. */
+      leave: (organizationId: string) =>
+        http.delete<void>(`organizations/${organizationId}/membership`),
+    },
+    members: {
+      list: (query: MemberQuery = {}) => http.get<Page<Member>>('members', { query }),
+      /** By the person's id: what fields pointing at people hold. */
+      lookup: (query: LookupQuery = {}) =>
+        http.get<Page<MemberOption>>('members/lookup', { query }),
+      get: (id: string) => http.get<Member>(`members/${id}`),
+      changeRole: (id: string, body: ChangeMemberRole) => http.patch<Member>(`members/${id}`, body),
+      remove: (id: string) => http.delete<void>(`members/${id}`),
+    },
+    teams: {
+      list: (query: SearchQuery = {}) => http.get<Page<Team>>('teams', { query }),
+      lookup: (query: LookupQuery = {}) => http.get<Page<TeamOption>>('teams/lookup', { query }),
+      get: (id: string) => http.get<Team>(`teams/${id}`),
+      create: (body: CreateTeam) => http.post<Team>('teams', body),
+      update: (id: string, body: UpdateTeam) => http.patch<Team>(`teams/${id}`, body),
+      remove: (id: string) => http.delete<void>(`teams/${id}`),
+      members: (id: string, query: SearchQuery = {}) =>
+        http.get<Page<TeamMember>>(`teams/${id}/members`, { query }),
+      addMember: (id: string, body: AddTeamMember) =>
+        http.post<TeamMember>(`teams/${id}/members`, body),
+      updateMember: (id: string, membershipId: string, body: UpdateTeamMember) =>
+        http.patch<TeamMember>(`teams/${id}/members/${membershipId}`, body),
+      removeMember: (id: string, membershipId: string) =>
+        http.delete<void>(`teams/${id}/members/${membershipId}`),
     },
     invitations: {
       list: (query: InvitationQuery = {}) => http.get<Page<Invitation>>('invitations', { query }),
@@ -140,6 +194,7 @@ export function createApi(http: HttpClient) {
       accept: (body: AcceptInvitation) =>
         http.post<AcceptedInvitation>('invitations/accept', body, { skipAuth: true }),
     },
+    /** The organization's own roles. */
     roles: {
       list: (query: SearchQuery = {}) => http.get<Page<Role>>('roles', { query }),
       lookup: (query: LookupQuery = {}) => http.get<Page<RoleOption>>('roles/lookup', { query }),
@@ -148,6 +203,38 @@ export function createApi(http: HttpClient) {
       create: (body: CreateRole) => http.post<Role>('roles', body),
       update: (id: string, body: UpdateRole) => http.patch<Role>(`roles/${id}`, body),
       remove: (id: string) => http.delete<void>(`roles/${id}`),
+    },
+    /** For the people who run the app: every organization, every account, their staff roles. */
+    platform: {
+      organizations: {
+        list: (query: PlatformOrganizationQuery = {}) =>
+          http.get<Page<PlatformOrganization>>('platform/organizations', { query }),
+        get: (id: string) => http.get<PlatformOrganization>(`platform/organizations/${id}`),
+        create: (body: CreatePlatformOrganization) =>
+          http.post<PlatformOrganization>('platform/organizations', body),
+        update: (id: string, body: UpdatePlatformOrganization) =>
+          http.patch<PlatformOrganization>(`platform/organizations/${id}`, body),
+      },
+      users: {
+        list: (query: UserQuery = {}) => http.get<Page<User>>('platform/users', { query }),
+        lookup: (query: LookupQuery = {}) =>
+          http.get<Page<UserOption>>('platform/users/lookup', { query }),
+        get: (id: string) => http.get<User>(`platform/users/${id}`),
+        create: (body: CreateUser) => http.post<User>('platform/users', body),
+        update: (id: string, body: UpdateUser) => http.patch<User>(`platform/users/${id}`, body),
+        remove: (id: string) => http.delete<void>(`platform/users/${id}`),
+      },
+      roles: {
+        list: (query: SearchQuery = {}) => http.get<Page<StaffRole>>('platform/roles', { query }),
+        lookup: (query: LookupQuery = {}) =>
+          http.get<Page<StaffRoleOption>>('platform/roles/lookup', { query }),
+        permissions: () => http.get<StaffPermissionGroup[]>('platform/roles/permissions'),
+        get: (id: string) => http.get<StaffRole>(`platform/roles/${id}`),
+        create: (body: CreateStaffRole) => http.post<StaffRole>('platform/roles', body),
+        update: (id: string, body: UpdateStaffRole) =>
+          http.patch<StaffRole>(`platform/roles/${id}`, body),
+        remove: (id: string) => http.delete<void>(`platform/roles/${id}`),
+      },
     },
     /** My subscription: the plans, subscribing and changing, its invoices and paying them. */
     subscriptions: {

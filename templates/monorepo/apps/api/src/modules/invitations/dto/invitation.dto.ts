@@ -1,12 +1,15 @@
-import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PartialType, PickType } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
 import { SearchPaginationQueryDto } from '@rawasi/nest-common';
-import { CreateUserDto } from '../../users/dto/create-user.dto';
+import { CreateUserDto } from '../../platform/users/dto/create-user.dto';
 
 export class FilterInvitationDto extends SearchPaginationQueryDto {}
 
 export class CreateInvitationDto extends PickType(CreateUserDto, ['email'] as const) {
-  @ApiPropertyOptional({ format: 'uuid', description: 'Default: the default role' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'One of this organization’s roles; default: its default role',
+  })
   @IsOptional()
   @IsUUID()
   roleId?: string;
@@ -25,12 +28,13 @@ export class InvitationTokenDto {
   token: string;
 }
 
-/** The invitee's own name, password and (optionally) mobile; the email is the invitation's. */
-export class AcceptInvitationDto extends PickType(CreateUserDto, [
-  'name',
-  'password',
-  'mobile',
-] as const) {
+/**
+ * Accepting: someone with no account yet writes their name and password (and a mobile if they
+ * like); someone who signs in with the invited email already sends the token alone.
+ */
+export class AcceptInvitationDto extends PartialType(
+  PickType(CreateUserDto, ['name', 'password', 'mobile'] as const),
+) {
   @ApiProperty({ example: 'inv_…', description: 'From the link in the email' })
   @IsString()
   @MinLength(10)

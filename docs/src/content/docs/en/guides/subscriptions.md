@@ -28,7 +28,7 @@ export const PLANS: Plan[] = [
       { interval: 'month', amount: 4_900 }, // 49 SAR a month, VAT included
       { interval: 'year', amount: 49_000 },
     ],
-    limits: { users: 5 },
+    limits: { members: 5 }, // the organization's people, invitations waiting included
   },
   {
     key: 'pro',
@@ -89,11 +89,11 @@ exportReport() {}
 
 ## Who pays
 
-The signed-in person: each has their own subscription. The default role holds
-`subscriptions:view` and `subscriptions:update` (their own subscription only), and the
-administrator `subscriptions:manage`: every subscription, and resolving the invoices set aside. For
-one subscription per organization, pass `subscriberOf: (user) => user.orgId` in
-`modules/billing/billing.module.ts`.
+The organization the request acts in (`x-organization-id`): each has one subscription. Its owners
+and managers hold `subscriptions:update` (subscribe, change the plan, cancel), its members
+`subscriptions:view` (the subscription and its invoices), and the app's staff
+`subscriptions:manage`: every subscription, and resolving the invoices set aside. The invoice-due
+email goes to the organization's owners, and the plan's `limits.members` caps its people.
 
 On each invoice paid (`onInvoicePaid`), issue your tax invoice from its lines with
 `@rawasi/invoicing` and `@rawasi/zatca`.

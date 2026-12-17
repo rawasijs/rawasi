@@ -20,8 +20,25 @@ export interface SessionUser {
   locale: string;
   isAdmin: boolean;
   twoFactor: boolean;
-  role: { id: string; name: string } | null;
+  /** Their role among the app's staff; null for everyone else. */
+  staffRole: { id: string; name: string } | null;
+  /** The staff role's keys (organization keys among them count in every organization). */
   permissions: string[];
+}
+
+/** One of a person's organizations, with their role there. */
+export interface MembershipRow {
+  organization: { id: string; name: string; isActive: boolean };
+  role: { id: string; name: string; isOwner: boolean; permissions: string[] };
+}
+
+/** A new account, made by signing up. */
+export interface NewAccount {
+  email: string;
+  name: string;
+  passwordHash: string;
+  locale: string;
+  mobile: string | null;
 }
 
 /** A signed-in device, as its owner sees it. */
@@ -67,6 +84,11 @@ export interface IAuthRepository extends RefreshTokenStore {
   /** Null when the user is gone or deactivated, or (with `sessionId`) that session has ended. */
   findSessionUser(userId: string, sessionId?: string): Promise<SessionUser | null>;
   recordLogin(userId: string, at: Date, newPasswordHash?: string): Promise<void>;
+  /** The organizations a person belongs to, by name. */
+  findMemberships(userId: string): Promise<MembershipRow[]>;
+  emailTaken(email: string): Promise<boolean>;
+  mobileTaken(mobile: string): Promise<boolean>;
+  createAccount(data: NewAccount, db?: Db): Promise<{ id: string }>;
 
   createSession(session: NewSession): Promise<void>;
   /** A refresh: the session was used and lasts longer. False when it has ended. */

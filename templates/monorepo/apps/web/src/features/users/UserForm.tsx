@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { isSaudiMobile } from '@rawasi/shared';
-import type { RoleOption, User } from '@starter/api-types';
+import type { StaffRoleOption, User } from '@starter/api-types';
 import { LOCALE } from '@starter/shared';
 import { api, session } from '@/api/client';
 import { keys } from '@/api/keys';
@@ -54,7 +54,7 @@ export function UserForm({ user, onClose }: { user?: User; onClose: () => void }
   const client = useQueryClient();
   const { user: me } = useSession();
   const self = !!user && user.id === me?.id;
-  const [role, setRole] = useState<RoleOption | null>(user?.role ?? null);
+  const [role, setRole] = useState<StaffRoleOption | null>(user?.staffRole ?? null);
   const form = useForm<Values>({
     resolver: zodResolver(user ? editSchema : newSchema),
     defaultValues: {
@@ -69,18 +69,18 @@ export function UserForm({ user, onClose }: { user?: User; onClose: () => void }
   const save = useMutation({
     mutationFn: (v: Values) =>
       user
-        ? api.users.update(user.id, {
+        ? api.platform.users.update(user.id, {
             name: v.name,
             mobile: v.mobile || null,
             ...(v.password ? { password: v.password } : {}),
-            ...(self ? {} : { roleId: role?.id ?? null, isActive: v.isActive }),
+            ...(self ? {} : { staffRoleId: role?.id ?? null, isActive: v.isActive }),
             ...(v.twoFactorOff ? { twoFactor: false as const } : {}),
           })
-        : api.users.create({
+        : api.platform.users.create({
             name: v.name,
             email: v.email,
             password: v.password,
-            roleId: role?.id,
+            staffRoleId: role?.id,
             locale: LOCALE,
             ...(v.mobile ? { mobile: v.mobile } : {}),
           }),
@@ -164,17 +164,19 @@ export function UserForm({ user, onClose }: { user?: User; onClose: () => void }
         </Field>
         {!self && (
           <>
-            <Combobox<RoleOption>
+            <Combobox<StaffRoleOption>
               label={t('users.form.role')}
               value={role?.id ?? null}
               valueLabel={role?.name}
               placeholder={t('users.form.rolePlaceholder')}
               searchPlaceholder={t('users.form.roleSearch')}
               onChange={setRole}
-              fetchPage={(p) => api.roles.lookup({ ...p, includeIds: p.includeIds?.join(',') })}
+              fetchPage={(p) =>
+                api.platform.roles.lookup({ ...p, includeIds: p.includeIds?.join(',') })
+              }
               getId={(r) => r.id}
               render={(r) => ({ primary: r.name })}
-              error={fieldError(save.error, 'roleId')}
+              error={fieldError(save.error, 'staffRoleId')}
             />
             {user && (
               <label className="flex items-start gap-2.5">

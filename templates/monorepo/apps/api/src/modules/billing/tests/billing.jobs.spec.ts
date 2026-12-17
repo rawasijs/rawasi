@@ -2,7 +2,7 @@ import type { StoredInvoice, SubscriptionsService } from '@rawasi/nest-subscript
 import type { Notifier } from '@rawasi/notify';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadEnv } from '../../../config/env';
-import type { IUsersService } from '../../users/interfaces/users.service.interface';
+import type { IOrganizationsService } from '../../organizations/interfaces/organizations.service.interface';
 import type { BillingRepository } from '../billing.repository';
 import { RunRenewalsHandler } from '../jobs/run-renewals.handler';
 import { RUN_RENEWALS } from '../jobs/run-renewals.job';
@@ -30,46 +30,59 @@ describe('RunRenewalsHandler', () => {
 });
 
 describe('SendInvoiceDueHandler', () => {
-  const invoice = { id: 'i1', subscriberId: 'u1', total: 14_900, status: 'open' } as StoredInvoice;
-  const person = { id: 'u1', email: 'sara@example.com', name: 'Sara', locale: 'en' };
+  const invoice = { id: 'i1', subscriberId: 'o1', total: 14_900, status: 'open' } as StoredInvoice;
+  const organization = { id: 'o1', name: 'Acme Co' };
+  const owners = [
+    { name: 'Sara', email: 'sara@example.com', mobile: null, locale: 'en' },
+    { name: 'Noura', email: 'noura@example.com', mobile: null, locale: 'ar' },
+  ];
   let billing: { findInvoice: ReturnType<typeof vi.fn> };
-  let users: { get: ReturnType<typeof vi.fn> };
+  let organizations: { get: ReturnType<typeof vi.fn>; owners: ReturnType<typeof vi.fn> };
   let notifier: { notify: ReturnType<typeof vi.fn> };
   let handler: SendInvoiceDueHandler;
 
   beforeEach(() => {
     billing = { findInvoice: vi.fn().mockResolvedValue(invoice) };
-    users = { get: vi.fn().mockResolvedValue(person) };
+    organizations = {
+      get: vi.fn().mockResolvedValue(organization),
+      owners: vi.fn().mockResolvedValue(owners),
+    };
     notifier = { notify: vi.fn().mockResolvedValue([{ status: 'sent' }]) };
     handler = new SendInvoiceDueHandler(
       billing as unknown as BillingRepository,
-      users as unknown as IUsersService,
+      organizations as unknown as IOrganizationsService,
       notifier as unknown as Notifier,
       env,
     );
   });
 
-  it('emails the amount and the subscription page, in the person’s language', async () => {
+  it('emails each owner the amount and the subscription page, in their language', async () => {
     await handler.handle({ invoiceId: 'i1' }, ctx('send-invoice-due'));
+    expect(organizations.owners).toHaveBeenCalledWith('o1');
+    expect(notifier.notify).toHaveBeenCalledTimes(2);
     expect(notifier.notify).toHaveBeenCalledWith({
       templateKey: 'billing.invoice-due',
-      recipient: { userId: 'u1', locale: 'en', email: 'sara@example.com' },
+      recipient: { locale: 'en', email: 'sara@example.com' },
       vars: {
         app: 'Acme',
+        organization: 'Acme Co',
         amount: expect.stringContaining('149.00') as unknown,
         link: 'https://app.example.com/subscription',
       },
       channels: ['email'],
     });
+    expect(notifier.notify.mock.calls[1]![0]).toMatchObject({
+      recipient: { locale: 'ar', email: 'noura@example.com' },
+    });
     expect(SEND_INVOICE_DUE.name).toBe('send-invoice-due');
   });
 
-  it('sends nothing once it is paid, or when the person is gone', async () => {
+  it('sends nothing once it is paid, or when the organization is gone', async () => {
     billing.findInvoice.mockResolvedValueOnce({ ...invoice, status: 'paid' });
     await handler.handle({ invoiceId: 'i1' }, ctx('send-invoice-due'));
     billing.findInvoice.mockResolvedValueOnce(null);
     await handler.handle({ invoiceId: 'i1' }, ctx('send-invoice-due'));
-    users.get.mockRejectedValueOnce(new Error('not found'));
+    organizations.get.mockRejectedValueOnce(new Error('not found'));
     await handler.handle({ invoiceId: 'i1' }, ctx('send-invoice-due'));
     expect(notifier.notify).not.toHaveBeenCalled();
   });

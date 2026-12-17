@@ -4,13 +4,16 @@ import { Notifier } from '@rawasi/notify';
 import { formatMoney, isLocale } from '@rawasi/shared';
 import { ENV, type Env } from '../../../config/env';
 import { TEMPLATES } from '../../../notify/templates';
-import { USERS_SERVICE, type IUsersService } from '../../users/interfaces/users.service.interface';
+import {
+  ORGANIZATIONS_SERVICE,
+  type IOrganizationsService,
+} from '../../organizations/interfaces/organizations.service.interface';
 import { BillingRepository } from '../billing.repository';
 import { SEND_INVOICE_DUE, type SendInvoiceDueData } from './send-invoice-due.job';
 
 /**
- * Tells the subscriber, by email, that an invoice waits for payment, with the link to their
- * subscription page. Nothing is sent once it is paid or void, or when the person is gone.
+ * Tells the organization's owners, by email, that an invoice waits for payment, with the link to
+ * its subscription page. Nothing is sent once it is paid or void, or when the organization is gone.
  */
 @Injectable()
 @HandlesJob(SEND_INVOICE_DUE)
@@ -19,7 +22,7 @@ export class SendInvoiceDueHandler implements JobHandler<SendInvoiceDueData> {
 
   constructor(
     private readonly billing: BillingRepository,
-    @Inject(USERS_SERVICE) private readonly users: IUsersService,
+    @Inject(ORGANIZATIONS_SERVICE) private readonly organizations: IOrganizationsService,
     private readonly notifier: Notifier,
     @Inject(ENV) private readonly env: Env,
   ) {}
@@ -27,20 +30,23 @@ export class SendInvoiceDueHandler implements JobHandler<SendInvoiceDueData> {
   async handle({ invoiceId }: SendInvoiceDueData, ctx: JobContext): Promise<void> {
     const invoice = await this.billing.findInvoice(invoiceId);
     if (invoice?.status !== 'open') return;
-    const person = await this.users.get(invoice.subscriberId).catch(() => null);
-    if (!person) return;
-    const locale = isLocale(person.locale) ? person.locale : 'ar';
-    const [sent] = await this.notifier.notify({
-      templateKey: TEMPLATES.invoiceDue.key,
-      recipient: { userId: person.id, locale, email: person.email },
-      vars: {
-        app: this.env.APP_NAME,
-        amount: formatMoney(invoice.total, locale),
-        link: `${this.env.APP_URL}/subscription`,
-      },
-      channels: ['email'],
-    });
-    if (sent?.status !== 'sent')
-      this.logger.warn(`${ctx.name} #${ctx.id}: the email was not sent (${sent?.reason ?? '-'})`);
+    const organization = await this.organizations.get(invoice.subscriberId).catch(() => null);
+    if (!organization) return;
+    for (const owner of await this.organizations.owners(organization.id)) {
+      const locale = isLocale(owner.locale) ? owner.locale : 'ar';
+      const [sent] = await this.notifier.notify({
+        templateKey: TEMPLATES.invoiceDue.key,
+        recipient: { locale, email: owner.email },
+        vars: {
+          app: this.env.APP_NAME,
+          organization: organization.name,
+          amount: formatMoney(invoice.total, locale),
+          link: `${this.env.APP_URL}/subscription`,
+        },
+        channels: ['email'],
+      });
+      if (sent?.status !== 'sent')
+        this.logger.warn(`${ctx.name} #${ctx.id}: an email was not sent (${sent?.reason ?? '-'})`);
+    }
   }
 }

@@ -14,10 +14,12 @@ type User = {
   email: string;
   name: string;
   isActive: boolean;
-  role: { name: string } | null;
+  staffRole: { name: string } | null;
+  organizations: { name: string; role: string; isOwner: boolean }[];
 };
 
-describe('users', () => {
+/** Every account in the app, for the people who run it (`/platform/users`, platform keys). */
+describe('users (every account)', () => {
   const prisma = new PrismaClient();
   let app: INestApplication<App>;
   let seed: Awaited<ReturnType<typeof resetDatabase>>;
@@ -38,29 +40,31 @@ describe('users', () => {
   });
 
   it('lists people with search, filters and paging', async () => {
-    const all = (await http().get('/api/v1/users').set(bearer(viewer)).expect(200))
+    const all = (await http().get('/api/v1/platform/users').set(bearer(viewer)).expect(200))
       .body as Page<User>;
-    expect(all.meta).toEqual({ total: 3, page: 1, limit: 20, totalPages: 1 });
+    expect(all.meta).toEqual({ total: 4, page: 1, limit: 20, totalPages: 1 });
     expect(JSON.stringify(all)).not.toContain('password');
 
-    const found = (await http().get('/api/v1/users?search=VIEW').set(bearer(viewer)).expect(200))
-      .body as Page<User>;
+    const found = (
+      await http().get('/api/v1/platform/users?search=VIEW').set(bearer(viewer)).expect(200)
+    ).body as Page<User>;
     expect(found.data.map((u) => u.email)).toEqual(['viewer@example.com']);
     const inactive = (
-      await http().get('/api/v1/users?isActive=false').set(bearer(viewer)).expect(200)
+      await http().get('/api/v1/platform/users?isActive=false').set(bearer(viewer)).expect(200)
     ).body as Page<User>;
     expect(inactive.data.map((u) => u.email)).toEqual(['inactive@example.com']);
-    const paged = (await http().get('/api/v1/users?limit=2&page=2').set(bearer(viewer)).expect(200))
-      .body as Page<User>;
-    expect(paged.meta).toMatchObject({ total: 3, totalPages: 2 });
-    expect(paged.data).toHaveLength(1);
-    await http().get('/api/v1/users?limit=500').set(bearer(viewer)).expect(400);
+    const paged = (
+      await http().get('/api/v1/platform/users?limit=2&page=2').set(bearer(viewer)).expect(200)
+    ).body as Page<User>;
+    expect(paged.meta).toMatchObject({ total: 4, totalPages: 2 });
+    expect(paged.data).toHaveLength(2);
+    await http().get('/api/v1/platform/users?limit=500').set(bearer(viewer)).expect(400);
   });
 
   it('serves a dropdown: active people, the current selection first', async () => {
     const res = (
       await http()
-        .get(`/api/v1/users/lookup?includeIds=${seed.users.inactive.id}`)
+        .get(`/api/v1/platform/users/lookup?includeIds=${seed.users.inactive.id}`)
         .set(bearer(viewer))
         .expect(200)
     ).body as Page<{ id: string; name: string }>;
@@ -69,31 +73,58 @@ describe('users', () => {
     expect(res.data.map((u) => u.id)).toContain(seed.users.admin.id);
   });
 
-  it('needs a token and the permission', async () => {
-    await http().get('/api/v1/users').expect(401);
+  it('needs a token and the permission: an organization’s owner is not the app’s staff', async () => {
+    await http().get('/api/v1/platform/users').expect(401);
     const res = await http()
-      .post('/api/v1/users')
+      .post('/api/v1/platform/users')
       .set(bearer(viewer))
       .send({ email: 'x@example.com', name: 'X', password: PASSWORD })
       .expect(403);
     expect(code(res)).toBe('FORBIDDEN');
+    const owner = (await signIn(app, 'other@example.com')).accessToken;
+    await http().get('/api/v1/platform/users').set(bearer(owner)).expect(403);
   });
 
-  it('adds a person with the default role, once per email', async () => {
+  it('shows the organizations an account belongs to, and its role in each', async () => {
+    const res = (
+      await http()
+        .get(`/api/v1/platform/users/${seed.users.admin.id}`)
+        .set(bearer(viewer))
+        .expect(200)
+    ).body as User;
+    expect(res).toMatchObject({
+      staffRole: { name: 'Administrator' },
+      organizations: [{ name: 'Test Org', role: 'Owner', isOwner: true }],
+    });
+  });
+
+  it('adds an account, with no staff role unless given one, once per email', async () => {
     const res = await http()
-      .post('/api/v1/users')
+      .post('/api/v1/platform/users')
       .set(bearer(admin))
       .send({ email: 'Sara@Example.com', name: 'سارة', password: PASSWORD })
       .expect(201);
     expect(res.body).toMatchObject({
       email: 'sara@example.com',
-      role: { name: 'Viewer' },
+      staffRole: null,
+      organizations: [],
       isActive: true,
     });
+    const support = await http()
+      .post('/api/v1/platform/users')
+      .set(bearer(admin))
+      .send({
+        email: 'support@example.com',
+        name: 'Support',
+        password: PASSWORD,
+        staffRoleId: seed.staffRoles.viewer.id,
+      })
+      .expect(201);
+    expect((support.body as User).staffRole).toMatchObject({ name: 'Viewer' });
     await signIn(app, 'sara@example.com');
 
     const again = await http()
-      .post('/api/v1/users')
+      .post('/api/v1/platform/users')
       .set(bearer(admin))
       .send({ email: 'sara@example.com', name: 'Sara', password: PASSWORD })
       .expect(409);
@@ -105,7 +136,7 @@ describe('users', () => {
 
   it('validates input and the role', async () => {
     const bad = await http()
-      .post('/api/v1/users')
+      .post('/api/v1/platform/users')
       .set(bearer(admin))
       .send({ email: 'nope', name: 'S', password: 'short', extra: 1 })
       .expect(400);
@@ -113,34 +144,37 @@ describe('users', () => {
       expect.arrayContaining(['email', 'name', 'password']),
     );
     const role = await http()
-      .post('/api/v1/users')
+      .post('/api/v1/platform/users')
       .set(bearer(admin))
       .send({
         email: 'r@example.com',
         name: 'Role',
         password: PASSWORD,
-        roleId: '00000000-0000-4000-8000-000000000000',
+        staffRoleId: '00000000-0000-4000-8000-000000000000',
       })
       .expect(400);
     expect((role.body as ErrorBody).errors[0]).toMatchObject({
       code: 'NOT_FOUND',
-      field: 'roleId',
+      field: 'staffRoleId',
     });
   });
 
   it('reads one person, or 404', async () => {
-    await http().get(`/api/v1/users/${seed.users.viewer.id}`).set(bearer(viewer)).expect(200);
     await http()
-      .get('/api/v1/users/00000000-0000-4000-8000-000000000000')
+      .get(`/api/v1/platform/users/${seed.users.viewer.id}`)
+      .set(bearer(viewer))
+      .expect(200);
+    await http()
+      .get('/api/v1/platform/users/00000000-0000-4000-8000-000000000000')
       .set(bearer(viewer))
       .expect(404);
-    await http().get('/api/v1/users/not-a-uuid').set(bearer(viewer)).expect(400);
+    await http().get('/api/v1/platform/users/not-a-uuid').set(bearer(viewer)).expect(400);
   });
 
   it('changes a person; a new password or deactivation signs them out', async () => {
     const s = await signIn(app, 'viewer@example.com');
     const res = await http()
-      .patch(`/api/v1/users/${seed.users.viewer.id}`)
+      .patch(`/api/v1/platform/users/${seed.users.viewer.id}`)
       .set(bearer(admin))
       .send({ name: 'Viewer Two', password: 'a-new-long-password' })
       .expect(200);
@@ -150,12 +184,12 @@ describe('users', () => {
     await http().get('/api/v1/auth/me').set(bearer(s.accessToken)).expect(401);
 
     await http()
-      .patch(`/api/v1/users/${seed.users.viewer.id}`)
+      .patch(`/api/v1/platform/users/${seed.users.viewer.id}`)
       .set(bearer(admin))
       .send({ isActive: false })
       .expect(200);
     // The access token is still unexpired, but the person is now off: refused at once.
-    await http().get('/api/v1/users').set(bearer(viewer)).expect(401);
+    await http().get('/api/v1/platform/users').set(bearer(viewer)).expect(401);
   });
 
   it('never lets someone deactivate, re-role or delete themselves', async () => {
@@ -163,7 +197,7 @@ describe('users', () => {
     expect(
       code(
         await http()
-          .patch(`/api/v1/users/${me}`)
+          .patch(`/api/v1/platform/users/${me}`)
           .set(bearer(admin))
           .send({ isActive: false })
           .expect(409),
@@ -172,21 +206,25 @@ describe('users', () => {
     expect(
       code(
         await http()
-          .patch(`/api/v1/users/${me}`)
+          .patch(`/api/v1/platform/users/${me}`)
           .set(bearer(admin))
-          .send({ roleId: null })
+          .send({ staffRoleId: null })
           .expect(409),
       ),
     ).toBe('USER_SELF_CHANGE');
-    expect(code(await http().delete(`/api/v1/users/${me}`).set(bearer(admin)).expect(409))).toBe(
-      'USER_SELF_CHANGE',
-    );
-    await http().patch(`/api/v1/users/${me}`).set(bearer(admin)).send({ name: 'Boss' }).expect(200);
+    expect(
+      code(await http().delete(`/api/v1/platform/users/${me}`).set(bearer(admin)).expect(409)),
+    ).toBe('USER_SELF_CHANGE');
+    await http()
+      .patch(`/api/v1/platform/users/${me}`)
+      .set(bearer(admin))
+      .send({ name: 'Boss' })
+      .expect(200);
   });
 
   it('keeps a mobile per person: normalized, unique, searchable, removable', async () => {
     const res = await http()
-      .post('/api/v1/users')
+      .post('/api/v1/platform/users')
       .set(bearer(admin))
       .send({
         email: 'wafa@example.com',
@@ -198,25 +236,28 @@ describe('users', () => {
     const wafa = res.body as User & { mobile: string | null; twoFactor: boolean };
     expect(wafa).toMatchObject({ mobile: '+966551239876', twoFactor: false });
     const taken = await http()
-      .post('/api/v1/users')
+      .post('/api/v1/platform/users')
       .set(bearer(admin))
       .send({
-        email: 'other@example.com',
-        name: 'Other',
+        email: 'another@example.com',
+        name: 'Another',
         password: 'a-long-passphrase',
         mobile: '+966 55 123 9876',
       })
       .expect(409);
     expect(code(taken)).toBe('USER_MOBILE_TAKEN');
-    const found = await http().get('/api/v1/users?search=0551239').set(bearer(admin)).expect(200);
+    const found = await http()
+      .get('/api/v1/platform/users?search=0551239')
+      .set(bearer(admin))
+      .expect(200);
     expect((found.body as Page<User>).data.map((u) => u.email)).toEqual(['wafa@example.com']);
     await http()
-      .post('/api/v1/users')
+      .post('/api/v1/platform/users')
       .set(bearer(admin))
       .send({ email: 'bad@example.com', name: 'Bad', password: 'a-long-passphrase', mobile: '123' })
       .expect(400);
     const cleared = await http()
-      .patch(`/api/v1/users/${wafa.id}`)
+      .patch(`/api/v1/platform/users/${wafa.id}`)
       .set(bearer(admin))
       .send({ mobile: null })
       .expect(200);
@@ -224,7 +265,13 @@ describe('users', () => {
   });
 
   it('deletes a person', async () => {
-    await http().delete(`/api/v1/users/${seed.users.inactive.id}`).set(bearer(admin)).expect(204);
-    await http().delete(`/api/v1/users/${seed.users.inactive.id}`).set(bearer(admin)).expect(404);
+    await http()
+      .delete(`/api/v1/platform/users/${seed.users.inactive.id}`)
+      .set(bearer(admin))
+      .expect(204);
+    await http()
+      .delete(`/api/v1/platform/users/${seed.users.inactive.id}`)
+      .set(bearer(admin))
+      .expect(404);
   });
 });

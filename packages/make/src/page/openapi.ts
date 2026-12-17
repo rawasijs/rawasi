@@ -127,6 +127,12 @@ function kindOf(s: Schema): PageKind | undefined {
   return undefined;
 }
 
+/**
+ * Where a ref's record is picked, when not from its own module: a person (`ref:users`) is picked
+ * among the organization's members, whose picker answers with the person's id.
+ */
+const PICKED_FROM: Record<string, string> = { users: 'members' };
+
 /** A picker row's name property: `label` (generated modules), else `name`, else the first text. */
 function labelKey(row: Schema | undefined): string | undefined {
   const props = row?.properties ?? {};
@@ -186,11 +192,12 @@ export function describeResource(
     if (kind === 'enum') field.values = s.enum!.map(String);
     if (kind === 'uuid') {
       const target = refTargets.get(name) ?? guessTarget(doc, prefix, name);
-      const picker = target ? doc.paths[`${prefix}/${target}/lookup`]?.get : undefined;
+      const from = target && (PICKED_FROM[target] ?? target);
+      const picker = from ? doc.paths[`${prefix}/${from}/lookup`]?.get : undefined;
       const key = labelKey(schemaOf(doc, listRow(picker)));
-      if (target && picker && key) {
+      if (from && picker && key) {
         field.kind = 'ref';
-        field.ref = { resource: target, labelKey: key };
+        field.ref = { resource: from, labelKey: key };
       }
     }
     fields.push(field);

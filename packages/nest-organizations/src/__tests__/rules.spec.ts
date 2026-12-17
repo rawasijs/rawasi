@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AppError } from '@rawasi/nest-common';
 import {
+  checkGrantable,
   checkLeave,
   checkMemberLimit,
   checkNewMember,
@@ -163,6 +164,22 @@ describe('checkMemberLimit', () => {
       meta: { limit: 5 },
     });
     expect(refusal(() => checkMemberLimit(3, 5, 3))?.code).toBe('ORGANIZATION_MEMBER_LIMIT');
+  });
+});
+
+describe('checkGrantable', () => {
+  it('lets someone give what they hold', () => {
+    expect(refusal(() => checkGrantable(['invoices:view'], KEYS))).toBeNull();
+    expect(refusal(() => checkGrantable([], []))).toBeNull();
+  });
+  it('refuses what they do not hold, naming it once', () => {
+    expect(
+      refusal(() => checkGrantable(['invoices:view', 'invoices:delete', 'invoices:delete'], KEYS)),
+    ).toEqual({
+      status: 403,
+      code: 'ORGANIZATION_KEYS_NOT_HELD',
+      meta: { keys: ['invoices:delete'] },
+    });
   });
 });
 

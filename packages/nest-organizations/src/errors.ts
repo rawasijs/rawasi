@@ -24,6 +24,8 @@ export const ORGANIZATION_ERROR_CODES = {
   ORGANIZATION_ROLE_IN_USE: 'ORGANIZATION_ROLE_IN_USE',
   /** Keys a role inside an organization cannot hold (`meta.keys`): unknown, or the platform's (400). */
   ORGANIZATION_ROLE_KEYS_INVALID: 'ORGANIZATION_ROLE_KEYS_INVALID',
+  /** Giving keys one does not hold oneself (`meta.keys`): to a role, or a role to someone (403). */
+  ORGANIZATION_KEYS_NOT_HELD: 'ORGANIZATION_KEYS_NOT_HELD',
 } as const;
 
 export type OrganizationErrorCode =

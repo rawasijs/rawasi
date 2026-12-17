@@ -13,20 +13,111 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-/// A set of permission keys (`users:view`) given to people. One role per person.
+/// A role of the app's own staff, the people who run it: its keys count in every organization
+/// (support, the site's editors). Customers hold none: their roles are their organization's.
 model Role {
-  id          String       @id @default(uuid()) @db.Uuid
-  name        String       @unique
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique
   description String?
-  permissions String[]     @default([])
-  /// The role new people get. Exactly one role should have it.
-  isDefault   Boolean      @default(false) @map("is_default")
-  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  permissions String[] @default([])
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
   users       User[]
-  invitations Invitation[]
 
   @@map("roles")
+}
+
+/// A customer of the app (a company, a clinic, a shop): its own members, roles, teams and data.
+/// Every route that names an organization key acts in one (`x-organization-id`).
+model Organization {
+  id          String             @id @default(uuid()) @db.Uuid
+  name        String
+  /// Its language: its emails and the names of its first roles.
+  locale      String             @default("ar")
+  /// The commercial registration number (السجل التجاري), when it has one.
+  crNumber    String?            @map("cr_number")
+  /// The VAT registration number (15 digits), for its tax invoices.
+  vatNumber   String?            @map("vat_number")
+  /// False while the people who run the app have suspended it: its members are kept out.
+  isActive    Boolean            @default(true) @map("is_active")
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  roles       OrganizationRole[]
+  members     Membership[]
+  teams       Team[]
+  invitations Invitation[]
+
+  @@map("organizations")
+}
+
+/// A role inside one organization, which its own people edit: organization keys only. The
+/// owners' role (`isOwner`) holds every one of them whatever is stored, and is never changed.
+model OrganizationRole {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  description    String?
+  permissions    String[]     @default([])
+  isOwner        Boolean      @default(false) @map("is_owner")
+  /// The role an invitation gives when it names none: one per organization.
+  isDefault      Boolean      @default(false) @map("is_default")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  members        Membership[]
+  invitations    Invitation[]
+
+  @@unique([organizationId, name])
+  @@map("organization_roles")
+}
+
+/// A person in an organization, with one role there.
+model Membership {
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String           @map("user_id") @db.Uuid
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roleId         String           @map("role_id") @db.Uuid
+  role           OrganizationRole @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  teams          TeamMember[]
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+  @@index([roleId])
+  @@map("memberships")
+}
+
+/// A group of an organization's members (a branch, a department, a shift): for assigning work and
+/// seeing it together. Its members are memberships of the same organization.
+model Team {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  description    String?
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  members        TeamMember[]
+
+  @@unique([organizationId, name])
+  @@map("teams")
+}
+
+/// A member in a team; leaving the organization takes them out of its teams.
+model TeamMember {
+  teamId       String     @map("team_id") @db.Uuid
+  team         Team       @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  membershipId String     @map("membership_id") @db.Uuid
+  membership   Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  /// Leads the team.
+  isLead       Boolean    @default(false) @map("is_lead")
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([teamId, membershipId])
+  @@index([membershipId])
+  @@map("team_members")
 }
 
 model User {
@@ -36,8 +127,9 @@ model User {
   name          String
   passwordHash  String    @map("password_hash")
   isActive      Boolean   @default(true) @map("is_active")
-  /// Every permission, everywhere. Give it to as few people as possible.
+  /// Every permission, in every organization: the app's own. Give it to as few people as possible.
   isAdmin       Boolean   @default(false) @map("is_admin")
+  /// The app's staff only: their role across every organization. Customers have none.
   roleId        String?   @map("role_id") @db.Uuid
   role          Role?     @relation(fields: [roleId], references: [id], onDelete: Restrict)
   locale        String    @default("ar")
@@ -56,6 +148,7 @@ model User {
   refreshTokens   RefreshToken[]
   sessions        Session[]
   recoveryCodes   RecoveryCode[]
+  memberships     Membership[]
   invitationsSent Invitation[]
   cmsPagesEdited  CmsPage[]      @relation("CmsPageEditor")
   cmsPostsWritten CmsPost[]      @relation("CmsPostAuthor")
@@ -128,23 +221,28 @@ model RecoveryCode {
   @@map("recovery_codes")
 }
 
-/// An invitation to join by email. The link's token is kept only as a hash; accepting it adds the
-/// person and removes the invitation. One per email: inviting again replaces it.
+/// An invitation to join an organization by email. The link's token is kept only as a hash;
+/// accepting it adds the person (a new account, or the one that email signs in with). One per
+/// organization and email: inviting again replaces it.
 model Invitation {
-  id          String    @id @default(uuid()) @db.Uuid
+  id             String            @id @default(uuid()) @db.Uuid
+  organizationId String            @map("organization_id") @db.Uuid
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   /// Stored lowercase.
-  email       String    @unique
-  roleId      String?   @map("role_id") @db.Uuid
-  role        Role?     @relation(fields: [roleId], references: [id], onDelete: SetNull)
-  locale      String    @default("ar")
-  tokenHash   String    @unique @map("token_hash")
-  invitedById String?   @map("invited_by_id") @db.Uuid
-  invitedBy   User?     @relation(fields: [invitedById], references: [id], onDelete: SetNull)
+  email          String
+  /// Null: the organization's default role.
+  roleId         String?           @map("role_id") @db.Uuid
+  role           OrganizationRole? @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  locale         String            @default("ar")
+  tokenHash      String            @unique @map("token_hash")
+  invitedById    String?           @map("invited_by_id") @db.Uuid
+  invitedBy      User?             @relation(fields: [invitedById], references: [id], onDelete: SetNull)
   /// When the email last went out; null when it could not be sent (send it again).
-  sentAt      DateTime? @map("sent_at") @db.Timestamptz(3)
-  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  sentAt         DateTime?         @map("sent_at") @db.Timestamptz(3)
+  expiresAt      DateTime          @map("expires_at") @db.Timestamptz(3)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
 
+  @@unique([organizationId, email])
   @@index([roleId])
   @@index([invitedById])
   @@map("invitations")
@@ -154,7 +252,7 @@ model Invitation {
 /// followed by a new one). The state @rawasi/subscriptions works on; civil dates as DATE.
 model Subscription {
   id                String                @id @db.Uuid
-  /// Who pays: the user's id here (`subscriberOf` in modules/billing for an organization's).
+  /// Who pays: the organization's id (`subscriberOf` in modules/billing).
   subscriberId      String                @map("subscriber_id")
   plan              String
   interval          String

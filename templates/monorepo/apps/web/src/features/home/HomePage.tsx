@@ -33,7 +33,7 @@ function UsersCard() {
   const { t } = useTranslation();
   const q = useQuery({
     queryKey: [...keys.users, { limit: 1 }],
-    queryFn: () => api.users.list({ limit: 1 }),
+    queryFn: () => api.platform.users.list({ limit: 1 }),
   });
   return (
     <PlaceCard

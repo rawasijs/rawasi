@@ -12,6 +12,10 @@ vi.mock('@/api/client', async (original) => ({
     users: { list: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn() },
     invitations: { list: vi.fn(), invite: vi.fn(), resend: vi.fn(), cancel: vi.fn() },
     roles: { lookup: vi.fn() },
+    platform: {
+      users: { list: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn() },
+      roles: { lookup: vi.fn() },
+    },
     auth: { me: vi.fn() },
   },
 }));
@@ -25,7 +29,8 @@ const person = (over: Partial<User>): User => ({
   locale: 'ar',
   mobile: null,
   twoFactor: false,
-  role: { id: 'r1', name: 'المبيعات' },
+  staffRole: { id: 'r1', name: 'المبيعات' },
+  organizations: [],
   lastLoginAt: null,
   createdAt: '2026-12-01T09:00:00Z',
   updatedAt: '2026-12-01T09:00:00Z',
@@ -51,8 +56,8 @@ const page = <T,>(data: T[]): Page<T> => ({
 describe('UsersPage', () => {
   beforeEach(async () => {
     const { api } = await import('@/api/client');
-    vi.mocked(api.users.list).mockReset();
-    vi.mocked(api.users.list).mockResolvedValue(
+    vi.mocked(api.platform.users.list).mockReset();
+    vi.mocked(api.platform.users.list).mockResolvedValue(
       page([
         person({}),
         person({ id: 'u2', name: 'نواف', email: 'nawaf@example.com', isActive: false }),
@@ -69,7 +74,7 @@ describe('UsersPage', () => {
     expect(within(row).getByText('المبيعات')).toBeInTheDocument();
     expect(within(row).getByText('يدخل')).toBeInTheDocument();
     expect(screen.getByText('موقوف', { selector: 'td span' })).toBeInTheDocument();
-    expect(api.users.list).toHaveBeenCalledWith({ page: 1, limit: 20 });
+    expect(api.platform.users.list).toHaveBeenCalledWith({ page: 1, limit: 20 });
   });
 
   it('asks the API for the view picked', async () => {
@@ -77,13 +82,17 @@ describe('UsersPage', () => {
     renderScreen(<UsersPage />);
     await userEvent.click(await screen.findByRole('button', { name: 'موقوف' }));
     await waitFor(() =>
-      expect(api.users.list).toHaveBeenLastCalledWith({ page: 1, limit: 20, isActive: false }),
+      expect(api.platform.users.list).toHaveBeenLastCalledWith({
+        page: 1,
+        limit: 20,
+        isActive: false,
+      }),
     );
   });
 
   it('adds a person with a first password long enough', async () => {
     const { api } = await import('@/api/client');
-    vi.mocked(api.users.create).mockResolvedValue(person({ id: 'u3', name: 'ريم' }));
+    vi.mocked(api.platform.users.create).mockResolvedValue(person({ id: 'u3', name: 'ريم' }));
     renderScreen(<UsersPage />);
     await userEvent.click(await screen.findByRole('button', { name: 'أضف شخصًا' }));
     const form = screen.getByRole('complementary', { name: 'شخص جديد' });
@@ -92,16 +101,16 @@ describe('UsersPage', () => {
     await userEvent.type(within(form).getByLabelText('كلمة المرور'), 'short');
     await userEvent.click(within(form).getByRole('button', { name: 'أضف' }));
     expect(await within(form).findByText('كلمة المرور 8 أحرف على الأقل.')).toBeInTheDocument();
-    expect(api.users.create).not.toHaveBeenCalled();
+    expect(api.platform.users.create).not.toHaveBeenCalled();
 
     await userEvent.type(within(form).getByLabelText('كلمة المرور'), '-and-longer');
     await userEvent.click(within(form).getByRole('button', { name: 'أضف' }));
     await waitFor(() =>
-      expect(api.users.create).toHaveBeenCalledWith({
+      expect(api.platform.users.create).toHaveBeenCalledWith({
         name: 'ريم',
         email: 'reem@example.com',
         password: 'short-and-longer',
-        roleId: undefined,
+        staffRoleId: undefined,
         locale: 'ar',
       }),
     );

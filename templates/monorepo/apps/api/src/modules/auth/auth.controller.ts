@@ -12,6 +12,9 @@ import {
   Query,
 } from '@nestjs/common';
 import {
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -24,7 +27,7 @@ import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, Public, SkipPermissionCheck, type Principal } from '@rawasi/nest-auth';
 import { ApiPaginatedResponse, PaginationQueryDto } from '@rawasi/nest-common';
 import { sessionIdOf } from './access-tokens';
-import { LoginDto, RefreshDto } from './dto/login.dto';
+import { LoginDto, RefreshDto, SignUpDto } from './dto/login.dto';
 import { DeviceSessionDto, MeDto, SessionDto } from './dto/session.dto';
 import { AUTH_SERVICE, type IAuthService } from './interfaces/auth.service.interface';
 
@@ -51,6 +54,20 @@ export class AuthController {
   @ApiTooManyRequestsResponse()
   login(@Body() dto: LoginDto) {
     return this.auth.login(dto);
+  }
+
+  @Post('sign-up')
+  @Public()
+  @Throttle(SIGN_IN_LIMIT)
+  @ApiOperation({
+    summary: 'Sign up: my account and my organization, of which I am the owner (SIGN_UP=open)',
+  })
+  @ApiCreatedResponse({ type: SessionDto })
+  @ApiForbiddenResponse({ description: 'SIGN_UP_CLOSED' })
+  @ApiConflictResponse({ description: 'USER_EMAIL_TAKEN; USER_MOBILE_TAKEN' })
+  @ApiTooManyRequestsResponse()
+  signUp(@Body() dto: SignUpDto) {
+    return this.auth.signUp(dto);
   }
 
   @Post('refresh')

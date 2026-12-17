@@ -27,7 +27,7 @@ export const PLANS: Plan[] = [
       { interval: 'month', amount: 4_900 }, // 49 ر.س شهرياً، شامل الضريبة
       { interval: 'year', amount: 49_000 },
     ],
-    limits: { users: 5 },
+    limits: { members: 5 }, // أشخاص المنشأة، والدعوات المنتظرة محسوبة
   },
   {
     key: 'pro',
@@ -86,10 +86,10 @@ exportReport() {}
 
 ## من يدفع
 
-الشخص المسجّل دخوله، ولكل شخص اشتراكه. الدور الافتراضي يملك `subscriptions:view` و
-`subscriptions:update` (اشتراكه هو فقط)، و`subscriptions:manage` للمسؤول: يرى كل الاشتراكات ويحسم
-الفواتير الموضوعة جانباً. لاشتراك واحد لكل منشأة مرّر `subscriberOf: (user) => user.orgId` في
-`modules/billing/billing.module.ts`.
+المنشأة التي يعمل فيها الطلب (`x-organization-id`)، ولكل منشأة اشتراك واحد. مالكها ومديرها يملكان
+`subscriptions:update` (يشتركان ويغيّران الباقة ويلغيان)، والعضو `subscriptions:view` (يرى الاشتراك
+وفواتيره)، و`subscriptions:manage` لموظفي التطبيق: يرون كل الاشتراكات ويحسمون الفواتير الموضوعة
+جانباً. بريد الفاتورة المستحقة يصل إلى ملّاك المنشأة، و`limits.members` في الباقة يحدّ عدد أشخاصها.
 
 عند كل فاتورة مدفوعة (`onInvoicePaid`) أصدر فاتورتك الضريبية من بنودها، بـ`@rawasi/invoicing`
 و`@rawasi/zatca`.

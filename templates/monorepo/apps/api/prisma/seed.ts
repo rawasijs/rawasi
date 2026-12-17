@@ -1,28 +1,46 @@
 // pnpm db:seed — idempotent: run it any number of times.
-// Creates the roles every installation starts with, the first administrator and, once, the site's
-// first pages and menus (the CMS), so the public site shows something from the start.
+// Creates the staff role every installation starts with, the first administrator and their first
+// organization (named APP_NAME: a one-company app needs no other), and, once, the site's first
+// pages and menus (the CMS), so the public site shows something from the start.
 import { Logger } from '@nestjs/common';
 import { blocksToText, excerptOf, slugify, type Block } from '@rawasi/cms';
+import { defaultOrganizationRoles, ORGANIZATION_ROLE_NAMES } from '@rawasi/nest-organizations';
 import { hashPassword } from '@rawasi/server';
 import { normalizeArabic } from '@rawasi/shared';
 import type { Prisma } from '../src/generated/prisma';
 import { PrismaClient } from '../src/generated/prisma';
-import { PERMISSION_KEYS } from '../src/common/permissions';
+import { ORGANIZATION_KEYS, PERMISSION_KEYS } from '../src/common/permissions';
 
-const ROLES = [
+/** The app's own staff roles; customers' roles are their organization's. */
+const STAFF_ROLES = [
   {
     name: 'Administrator',
-    description: 'Everything',
+    description: 'Everything, in every organization',
     permissions: [...PERMISSION_KEYS],
-    isDefault: false,
-  },
-  {
-    name: 'Viewer',
-    description: 'Sees everything; changes nothing but their own subscription',
-    permissions: [...PERMISSION_KEYS.filter((k) => k.endsWith(':view')), 'subscriptions:update'],
-    isDefault: true,
   },
 ];
+
+/** The administrator's first organization, with the roles every organization starts with. */
+async function seedOrganization(prisma: PrismaClient, ownerId: string) {
+  if (await prisma.membership.count({ where: { userId: ownerId } })) return;
+  const roles = defaultOrganizationRoles(ORGANIZATION_KEYS, {
+    names: ORGANIZATION_ROLE_NAMES.ar,
+  }).map(({ name, permissions, isOwner, isDefault }) => ({
+    name,
+    permissions,
+    isOwner,
+    isDefault,
+  }));
+  await prisma.$transaction(async (tx) => {
+    const organization = await tx.organization.create({
+      data: { name: process.env.APP_NAME?.trim() || 'منشأتي', roles: { create: roles } },
+      select: { id: true, roles: { where: { isOwner: true }, select: { id: true } } },
+    });
+    await tx.membership.create({
+      data: { organizationId: organization.id, userId: ownerId, roleId: organization.roles[0]!.id },
+    });
+  });
+}
 
 /** The site's first pages: published, edited from the admin afterwards. */
 const PAGES: { title: string; summary: string; blocks: Block[] }[] = [
@@ -143,12 +161,12 @@ async function seedSite(prisma: PrismaClient) {
 async function main() {
   const prisma = new PrismaClient();
   try {
-    for (const role of ROLES) {
+    for (const role of STAFF_ROLES) {
       await prisma.role.upsert({
         where: { name: role.name },
         create: role,
-        // New permission keys reach the administrator on every run; other roles keep their edits.
-        update: role.name === 'Administrator' ? { permissions: role.permissions } : {},
+        // New permission keys reach the administrator on every run.
+        update: { permissions: role.permissions },
       });
     }
     await seedSite(prisma);
@@ -159,7 +177,7 @@ async function main() {
       return;
     }
     const admin = await prisma.role.findUniqueOrThrow({ where: { name: 'Administrator' } });
-    await prisma.user.upsert({
+    const user = await prisma.user.upsert({
       where: { email },
       create: {
         email,
@@ -170,6 +188,9 @@ async function main() {
       },
       update: {},
     });
+    // Organizations' new features reach their owners at once (they hold every key); give them to
+    // other roles in each organization's «الأدوار».
+    await seedOrganization(prisma, user.id);
   } finally {
     await prisma.$disconnect();
   }

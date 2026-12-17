@@ -29,7 +29,8 @@ const me = (twoFactor: boolean): Me => ({
   locale: 'ar',
   isAdmin: false,
   twoFactor,
-  role: null,
+  staffRole: null,
+  organizations: [],
   permissions: [],
 });
 const device = (over: Partial<DeviceSession>): DeviceSession => ({

@@ -4,6 +4,8 @@ import { PrismaService, type Db } from '../../database/prisma.service';
 import type {
   Contact,
   IAuthRepository,
+  MembershipRow,
+  NewAccount,
   NewSession,
   SessionUser,
 } from './interfaces/auth.repository.interface';
@@ -45,9 +47,32 @@ export class AuthRepository implements IAuthRepository {
       locale: u.locale,
       isAdmin: u.isAdmin,
       twoFactor: !!u.totpEnabledAt,
-      role: u.role ? { id: u.role.id, name: u.role.name } : null,
+      staffRole: u.role ? { id: u.role.id, name: u.role.name } : null,
       permissions: u.role?.permissions ?? [],
     };
+  }
+
+  findMemberships(userId: string): Promise<MembershipRow[]> {
+    return this.prisma.membership.findMany({
+      where: { userId },
+      select: {
+        organization: { select: { id: true, name: true, isActive: true } },
+        role: { select: { id: true, name: true, isOwner: true, permissions: true } },
+      },
+      orderBy: [{ organization: { name: 'asc' } }, { id: 'asc' }],
+    });
+  }
+
+  async emailTaken(email: string) {
+    return (await this.prisma.user.count({ where: { email } })) > 0;
+  }
+
+  async mobileTaken(mobile: string) {
+    return (await this.prisma.user.count({ where: { mobile } })) > 0;
+  }
+
+  createAccount(data: NewAccount, db: Db = this.prisma) {
+    return db.user.create({ data, select: { id: true } });
   }
 
   async recordLogin(userId: string, at: Date, newPasswordHash?: string) {

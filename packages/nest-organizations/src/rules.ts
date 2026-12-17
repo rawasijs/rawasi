@@ -141,6 +141,25 @@ export function cleanRoleKeys(
   return organizationKeys.filter((k) => wanted.has(k));
 }
 
+/**
+ * Nobody gives what they do not hold: keys added to a role, or a role given to someone (an
+ * invitation, a change of role), must all be among the giver's own keys there
+ * (`OrganizationContext.permissions`: an owner and a platform admin hold every one). A 403 naming
+ * the missing keys.
+ */
+export function checkGrantable(keys: readonly string[], held: readonly string[]): void {
+  const mine = new Set(held);
+  const missing = [...new Set(keys.filter((k) => !mine.has(k)))];
+  if (missing.length > 0) {
+    throw AppError.of(
+      HttpStatus.FORBIDDEN,
+      E.ORGANIZATION_KEYS_NOT_HELD,
+      `You cannot give what you do not hold: ${missing.join(', ')}`,
+      { meta: { keys: missing } },
+    );
+  }
+}
+
 /** The owners' role is never changed: they hold every organization key, always. */
 export function checkRoleChangeable(role: { isOwner: boolean }): void {
   if (role.isOwner)

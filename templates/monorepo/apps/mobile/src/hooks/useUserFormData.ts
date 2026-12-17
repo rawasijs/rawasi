@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { isSaudiMobile } from '@rawasi/shared';
-import type { RoleOption } from '@starter/api-types';
+import type { StaffRoleOption } from '@starter/api-types';
 import { LOCALE } from '@starter/shared';
 import { useToast, type LookupOption } from '@/components/common';
 import { api, session } from '@/services/api';
@@ -32,7 +32,7 @@ export function useUserFormData(id?: string) {
     isActive: existing?.isActive ?? true,
   });
   const [role, setRole] = useState<LookupOption | null>(
-    existing?.role ? { id: existing.role.id, label: existing.role.name } : null,
+    existing?.staffRole ? { id: existing.staffRole.id, label: existing.staffRole.name } : null,
   );
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -63,21 +63,21 @@ export function useUserFormData(id?: string) {
     setError(null);
     try {
       if (existing) {
-        await api.users.update(existing.id, {
+        await api.platform.users.update(existing.id, {
           name: values.name.trim(),
           mobile: values.mobile.trim() || null,
           ...(values.password ? { password: values.password } : {}),
-          ...(self ? {} : { roleId: role?.id ?? null, isActive: values.isActive }),
+          ...(self ? {} : { staffRoleId: role?.id ?? null, isActive: values.isActive }),
         });
         // The «more» tab shows the signed-in person's name: read it again after they change it.
         if (self) void api.auth.me().then(session.setUser, () => undefined);
         toast(t('users.form.saved'));
       } else {
-        const made = await api.users.create({
+        const made = await api.platform.users.create({
           name: values.name.trim(),
           email: values.email.trim(),
           password: values.password,
-          roleId: role?.id,
+          staffRoleId: role?.id,
           locale: LOCALE,
           ...(values.mobile.trim() ? { mobile: values.mobile.trim() } : {}),
         });
@@ -102,8 +102,8 @@ export function useUserFormData(id?: string) {
     role,
     setRole,
     loadRoles: (search: string, page: number) =>
-      api.roles.lookup({ search: search || undefined, page }),
-    toRoleOption: (r: RoleOption): LookupOption => ({ id: r.id, label: r.name }),
+      api.platform.roles.lookup({ search: search || undefined, page }),
+    toRoleOption: (r: StaffRoleOption): LookupOption => ({ id: r.id, label: r.name }),
     errors: {
       name: shown('name'),
       email: shown('email'),

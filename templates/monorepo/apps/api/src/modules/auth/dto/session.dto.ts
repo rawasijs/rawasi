@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { MyOrganizationDto } from '../../organizations/dto/organization.dto';
 
 export class MeRoleDto {
   @ApiProperty({ format: 'uuid' }) id: string;
@@ -14,12 +15,23 @@ export class MeDto {
   @ApiProperty({ enum: ['ar', 'en'] }) locale: string;
   @ApiProperty() isAdmin: boolean;
   @ApiProperty({ description: 'Two-step sign-in is on' }) twoFactor: boolean;
-  @ApiPropertyOptional({ type: MeRoleDto, nullable: true }) role: MeRoleDto | null;
+  @ApiPropertyOptional({
+    type: MeRoleDto,
+    nullable: true,
+    description: 'My role among the app’s staff; null for everyone else',
+  })
+  staffRole: MeRoleDto | null;
   @ApiProperty({
     type: [String],
-    description: 'What the UI may show; the API checks again on every call',
+    description:
+      'My staff role’s keys (their organization keys count in every organization). What the UI may show; the API checks again on every call',
   })
   permissions: string[];
+  @ApiProperty({
+    type: [MyOrganizationDto],
+    description: 'The organizations I belong to: send one’s id in x-organization-id to act there',
+  })
+  organizations: MyOrganizationDto[];
 }
 
 export class SessionDto {

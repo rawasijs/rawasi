@@ -53,6 +53,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/sign-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign up: my account and my organization, of which I am the owner (SIGN_UP=open) */
+        post: operations["Auth_signUp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/refresh": {
         parameters: {
             query?: never;
@@ -244,33 +261,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/users": {
+    "/api/v1/organization": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List people (search by name or email, filter by role and status) */
-        get: operations["Users_list"];
+        /** This organization’s details */
+        get: operations["Organization_get"];
         put?: never;
-        /** Add a person with a first password */
-        post: operations["Users_create"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change this organization’s name, language, CR or VAT number */
+        patch: operations["Organization_update"];
+        trace?: never;
+    };
+    "/api/v1/organizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make an organization of my own (only while sign-up is open) */
+        post: operations["MyOrganizations_create"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/users/lookup": {
+    "/api/v1/organizations/{id}/membership": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Pick a person: 15 per page, search, includeIds */
-        get: operations["Users_lookup"];
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Leave an organization */
+        delete: operations["MyOrganizations_leave"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The members (search by name, email or mobile; by role or team) */
+        get: operations["Members_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -279,23 +330,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/users/{id}": {
+    "/api/v1/members/lookup": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** A person */
-        get: operations["Users_get"];
+        /** Pick a member, by the person’s id (what `ref:users` fields hold): 15 per page */
+        get: operations["Members_lookup"];
         put?: never;
         post?: never;
-        /** Delete a person */
-        delete: operations["Users_remove"];
+        delete?: never;
         options?: never;
         head?: never;
-        /** Change a person (a new password or deactivation signs them out) */
-        patch: operations["Users_update"];
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/members/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A member */
+        get: operations["Members_get"];
+        put?: never;
+        post?: never;
+        /** Take a member out of the organization (their account stays) */
+        delete: operations["Members_remove"];
+        options?: never;
+        head?: never;
+        /** Give a member another role */
+        patch: operations["Members_changeRole"];
+        trace?: never;
+    };
+    "/api/v1/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** This organization’s roles, the owners’ first */
+        get: operations["Roles_list"];
+        put?: never;
+        /** Create a role */
+        post: operations["Roles_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roles/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pick a role: 15 per page, search, includeIds */
+        get: operations["Roles_lookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roles/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The keys a role here may hold, grouped by resource */
+        get: operations["Roles_permissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A role */
+        get: operations["Roles_get"];
+        put?: never;
+        post?: never;
+        /** Delete a role nobody holds (never the owners’ or the default) */
+        delete: operations["Roles_remove"];
+        options?: never;
+        head?: never;
+        /** Change a role (never the owners’) */
+        patch: operations["Roles_update"];
         trace?: never;
     };
     "/api/v1/invitations": {
@@ -309,7 +448,7 @@ export interface paths {
         get: operations["Invitations_list"];
         put?: never;
         /**
-         * Invite someone by email: a link to write their name and password
+         * Invite someone by email to this organization, with one of its roles
          * @description Inviting the same email again replaces the earlier invitation.
          */
         post: operations["Invitations_invite"];
@@ -345,7 +484,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Accept: become a person here with a name and a password */
+        /** Accept: join the organization (someone new writes a name and a password) */
         post: operations["Invitations_accept"];
         delete?: never;
         options?: never;
@@ -387,33 +526,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/roles": {
+    "/api/v1/teams": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List roles */
-        get: operations["Roles_list"];
+        /** The teams, with their size and leads */
+        get: operations["Teams_list"];
         put?: never;
-        /** Create a role */
-        post: operations["Roles_create"];
+        /** Create a team */
+        post: operations["Teams_create"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/roles/lookup": {
+    "/api/v1/teams/lookup": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Pick a role: 15 per page, search, includeIds */
-        get: operations["Roles_lookup"];
+        /** Pick a team: 15 per page, search, includeIds */
+        get: operations["Teams_lookup"];
         put?: never;
         post?: never;
         delete?: never;
@@ -422,40 +561,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/roles/permissions": {
+    "/api/v1/teams/{id}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Every permission, grouped by resource, for the role editor */
-        get: operations["Roles_permissions"];
+        /** A team */
+        get: operations["Teams_get"];
         put?: never;
         post?: never;
+        /** Delete a team (its members stay in the organization) */
+        delete: operations["Teams_remove"];
+        options?: never;
+        head?: never;
+        /** Change a team */
+        patch: operations["Teams_update"];
+        trace?: never;
+    };
+    "/api/v1/teams/{id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who is in a team, its leads first */
+        get: operations["Teams_members"];
+        put?: never;
+        /** Put a member in a team */
+        post: operations["Teams_addMember"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/roles/{id}": {
+    "/api/v1/teams/{id}/members/{membershipId}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** A role */
-        get: operations["Roles_get"];
+        get?: never;
         put?: never;
         post?: never;
-        /** Delete a role nobody holds */
-        delete: operations["Roles_remove"];
+        /** Take a member out of a team */
+        delete: operations["Teams_removeMember"];
         options?: never;
         head?: never;
-        /** Change a role */
-        patch: operations["Roles_update"];
+        /** Make a team member a lead, or not */
+        patch: operations["Teams_updateMember"];
         trace?: never;
     };
     "/api/v1/subscriptions/plans": {
@@ -661,6 +819,167 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/organizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every organization (search by name, CR or VAT number), the newest first */
+        get: operations["PlatformOrganizations_list"];
+        put?: never;
+        /** Take on an organization: its first owner added, or invited by email */
+        post: operations["PlatformOrganizations_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/organizations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An organization, with its owners */
+        get: operations["PlatformOrganizations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename an organization, or suspend it (`isActive: false`) and back */
+        patch: operations["PlatformOrganizations_update"];
+        trace?: never;
+    };
+    "/api/v1/platform/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every account (search by name, email or mobile; filter by staff role and status) */
+        get: operations["Users_list"];
+        put?: never;
+        /** Add an account with a first password (staff, or someone to add) */
+        post: operations["Users_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/users/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pick an account: 15 per page, search, includeIds */
+        get: operations["Users_lookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An account, with its organizations */
+        get: operations["Users_get"];
+        put?: never;
+        post?: never;
+        /** Delete an account (and its memberships) */
+        delete: operations["Users_remove"];
+        options?: never;
+        head?: never;
+        /** Change an account (a new password or deactivation signs them out everywhere) */
+        patch: operations["Users_update"];
+        trace?: never;
+    };
+    "/api/v1/platform/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the staff roles */
+        get: operations["StaffRoles_list"];
+        put?: never;
+        /** Create a staff role */
+        post: operations["StaffRoles_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/roles/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pick a staff role: 15 per page, search, includeIds */
+        get: operations["StaffRoles_lookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/roles/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every permission, grouped by resource, for the staff role editor */
+        get: operations["StaffRoles_permissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/roles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A staff role */
+        get: operations["StaffRoles_get"];
+        put?: never;
+        post?: never;
+        /** Delete a staff role nobody holds */
+        delete: operations["StaffRoles_remove"];
+        options?: never;
+        head?: never;
+        /** Change a staff role */
+        patch: operations["StaffRoles_update"];
         trace?: never;
     };
     "/api/v1/cms/pages": {
@@ -1419,6 +1738,22 @@ export interface components {
             id: string;
             name: string;
         };
+        MembershipRoleDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            isOwner: boolean;
+        };
+        MyOrganizationDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description False while it is suspended: its routes refuse its members */
+            isActive: boolean;
+            role: components["schemas"]["MembershipRoleDto"];
+            /** @description The organization keys I hold there (my staff role’s count too) */
+            permissions: string[];
+        };
         MeDto: {
             /** Format: uuid */
             id: string;
@@ -1431,9 +1766,12 @@ export interface components {
             isAdmin: boolean;
             /** @description Two-step sign-in is on */
             twoFactor: boolean;
-            role?: components["schemas"]["MeRoleDto"] | null;
-            /** @description What the UI may show; the API checks again on every call */
+            /** @description My role among the app’s staff; null for everyone else */
+            staffRole?: components["schemas"]["MeRoleDto"] | null;
+            /** @description My staff role’s keys (their organization keys count in every organization). What the UI may show; the API checks again on every call */
             permissions: string[];
+            /** @description The organizations I belong to: send one’s id in x-organization-id to act there */
+            organizations: components["schemas"]["MyOrganizationDto"][];
         };
         SessionDto: {
             accessToken: string;
@@ -1444,6 +1782,31 @@ export interface components {
             /** Format: date-time */
             refreshExpiresAt: string;
             user: components["schemas"]["MeDto"];
+        };
+        SignUpDto: {
+            /** @example sara@example.com */
+            email: string;
+            /** @example سارة أحمد */
+            name: string;
+            /** @example a-long-passphrase */
+            password: string;
+            /**
+             * @description My organization’s name
+             * @example مؤسسة الرواسي التجارية
+             */
+            organizationName: string;
+            /**
+             * @description A Saudi mobile, stored as +966…
+             * @example 0551234567
+             */
+            mobile?: string;
+            /**
+             * @default ar
+             * @enum {string}
+             */
+            locale?: "ar" | "en";
+            /** @example Chrome · Windows */
+            device?: string;
         };
         RefreshDto: {
             /** @example rt_… */
@@ -1525,85 +1888,173 @@ export interface components {
              */
             recoveryCodes: string[];
         };
-        UserRoleDto: {
+        OrganizationResponseDto: {
             /** Format: uuid */
             id: string;
             name: string;
-        };
-        UserResponseDto: {
-            /** Format: uuid */
-            id: string;
-            email: string;
-            name: string;
-            isActive: boolean;
-            isAdmin: boolean;
             /** @enum {string} */
             locale: "ar" | "en";
-            /** @example +966551234567 */
-            mobile?: string | null;
-            /** @description Two-step sign-in is on */
-            twoFactor: boolean;
-            role?: components["schemas"]["UserRoleDto"] | null;
-            /** Format: date-time */
-            lastLoginAt?: string | null;
+            crNumber?: string | null;
+            vatNumber?: string | null;
+            /** @description False while the people who run the app have suspended it */
+            isActive: boolean;
+            membersCount: number;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
         };
-        UserLookupDto: {
+        UpdateOrganizationDto: {
+            /** @example مؤسسة الرواسي التجارية */
+            name?: string;
+            /** @enum {string} */
+            locale?: "ar" | "en";
+            /** @example 1010123456 */
+            crNumber?: string | null;
+            /** @example 310123456700003 */
+            vatNumber?: string | null;
+        };
+        CreateOrganizationDto: {
+            /** @example مؤسسة الرواسي التجارية */
+            name: string;
+            /**
+             * @default ar
+             * @enum {string}
+             */
+            locale?: "ar" | "en";
+            /**
+             * @description The commercial registration number: 10 digits
+             * @example 1010123456
+             */
+            crNumber?: string | null;
+            /**
+             * @description The VAT registration number: 15 digits, starting and ending with 3
+             * @example 310123456700003
+             */
+            vatNumber?: string | null;
+        };
+        MemberRoleDto: {
             /** Format: uuid */
+            id: string;
+            name: string;
+            isOwner: boolean;
+        };
+        MemberTeamDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            isLead: boolean;
+        };
+        MemberResponseDto: {
+            /**
+             * Format: uuid
+             * @description The membership
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description The person (their account)
+             */
+            userId: string;
+            name: string;
+            email: string;
+            /** @example +966551234567 */
+            mobile?: string | null;
+            /** @description Their account can sign in */
+            isActive: boolean;
+            role: components["schemas"]["MemberRoleDto"];
+            teams: components["schemas"]["MemberTeamDto"][];
+            /** Format: date-time */
+            joinedAt: string;
+        };
+        MemberLookupDto: {
+            /**
+             * Format: uuid
+             * @description The person’s id
+             */
             id: string;
             name: string;
             email: string;
         };
-        CreateUserDto: {
-            /** @example sara@example.com */
-            email: string;
-            /** @example سارة أحمد */
-            name: string;
-            /** @example a-long-passphrase */
-            password: string;
+        ChangeMemberRoleDto: {
             /**
              * Format: uuid
-             * @description Default: the default role
+             * @description One of this organization’s roles
              */
-            roleId?: string;
-            /**
-             * @default ar
-             * @enum {string}
-             */
-            locale?: "ar" | "en";
-            /**
-             * @description A Saudi mobile, stored as +966…: where a password reset code can go by SMS
-             * @example 0551234567
-             */
-            mobile?: string;
+            roleId: string;
         };
-        UpdateUserDto: {
-            /** @example سارة أحمد */
-            name?: string;
-            /** @example a-long-passphrase */
-            password?: string;
-            /**
-             * @default ar
-             * @enum {string}
-             */
-            locale?: "ar" | "en";
+        RoleResponseDto: {
             /** Format: uuid */
-            roleId?: string | null;
+            id: string;
+            name: string;
+            description?: string | null;
+            /** @description What it holds (the owners’: every organization key, whatever is stored) */
+            permissions: string[];
+            /** @description The owners’ role: never changed or deleted */
+            isOwner: boolean;
+            isDefault: boolean;
+            /** @description Members holding this role */
+            membersCount: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        RoleLookupDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            isOwner: boolean;
+        };
+        RoleLabelDto: {
+            /** @example الأعضاء والدعوات */
+            ar: string;
+            /** @example Members and invitations */
+            en: string;
+        };
+        RolePermissionGroupDto: {
+            /** @example members */
+            resource: string;
+            label: components["schemas"]["RoleLabelDto"];
             /**
-             * @description null removes it
-             * @example 0551234567
+             * @example [
+             *       "members:view",
+             *       "members:create"
+             *     ]
              */
-            mobile?: string | null;
-            /** @description false: cannot sign in, and is signed out */
-            isActive?: boolean;
+            keys: string[];
+        };
+        CreateRoleDto: {
+            /** @example المبيعات */
+            name: string;
+            /** @example Sales: deals and customers */
+            description?: string;
             /**
-             * @description false turns their two-step sign-in off (a lost phone): only the person turns it on
-             * @enum {boolean}
+             * @description Organization keys only (GET /roles/permissions)
+             * @example [
+             *       "members:view",
+             *       "teams:view"
+             *     ]
              */
-            twoFactor?: false;
+            permissions: string[];
+            /** @description The role an invitation gives when it names none (only one role has it) */
+            isDefault?: boolean;
+        };
+        UpdateRoleDto: {
+            /** @example المبيعات */
+            name?: string;
+            /** @example Sales: deals and customers */
+            description?: string;
+            /**
+             * @description Organization keys only (GET /roles/permissions)
+             * @example [
+             *       "members:view",
+             *       "teams:view"
+             *     ]
+             */
+            permissions?: string[];
+            /** @description The role an invitation gives when it names none (only one role has it) */
+            isDefault?: boolean;
         };
         InvitationRefDto: {
             /** Format: uuid */
@@ -1616,7 +2067,7 @@ export interface components {
             email: string;
             /** @enum {string} */
             locale: "ar" | "en";
-            /** @description null: the default role */
+            /** @description null: the organization’s default role */
             role?: components["schemas"]["InvitationRefDto"] | null;
             invitedBy?: components["schemas"]["InvitationRefDto"] | null;
             /**
@@ -1636,7 +2087,7 @@ export interface components {
             email: string;
             /**
              * Format: uuid
-             * @description Default: the default role
+             * @description One of this organization’s roles; default: its default role
              */
             roleId?: string;
             /**
@@ -1655,14 +2106,18 @@ export interface components {
         };
         InvitationPreviewDto: {
             email: string;
+            /** @description The organization it is to */
+            organization: components["schemas"]["InvitationRefDto"];
             /** Format: date-time */
             expiresAt: string;
+            /** @description The email signs in already: joining needs no name or password */
+            hasAccount: boolean;
         };
         AcceptInvitationDto: {
             /** @example سارة أحمد */
-            name: string;
+            name?: string;
             /** @example a-long-passphrase */
-            password: string;
+            password?: string;
             /**
              * @description A Saudi mobile, stored as +966…: where a password reset code can go by SMS
              * @example 0551234567
@@ -1675,73 +2130,68 @@ export interface components {
             token: string;
         };
         AcceptedInvitationDto: {
-            /** @description Sign in with it and the chosen password */
+            /** @description Sign in with it */
             email: string;
+            organization: components["schemas"]["InvitationRefDto"];
+            /** @description An account was made with the name and password given */
+            newAccount: boolean;
         };
-        RoleResponseDto: {
+        TeamLeadDto: {
+            /** Format: uuid */
+            membershipId: string;
+            name: string;
+        };
+        TeamResponseDto: {
             /** Format: uuid */
             id: string;
             name: string;
             description?: string | null;
-            permissions: string[];
-            isDefault: boolean;
-            /** @description People holding this role */
-            usersCount: number;
+            membersCount: number;
+            leads: components["schemas"]["TeamLeadDto"][];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
         };
-        RoleLookupDto: {
+        TeamLookupDto: {
             /** Format: uuid */
             id: string;
             name: string;
         };
-        LocalizedLabelDto: {
-            /** @example المستخدمون */
-            ar: string;
-            /** @example Users */
-            en: string;
-        };
-        PermissionResourceDto: {
-            /** @example users */
-            resource: string;
-            label: components["schemas"]["LocalizedLabelDto"];
-            /**
-             * @example [
-             *       "users:view",
-             *       "users:create"
-             *     ]
-             */
-            keys: string[];
-        };
-        CreateRoleDto: {
-            /** @example Sales */
+        CreateTeamDto: {
+            /** @example فرع الرياض */
             name: string;
-            /** @example Sales team: deals and customers */
+            /** @example The Riyadh branch’s sales team */
             description?: string;
-            /**
-             * @example [
-             *       "users:view"
-             *     ]
-             */
-            permissions: string[];
-            /** @description The role new people get (only one role has it) */
-            isDefault?: boolean;
         };
-        UpdateRoleDto: {
-            /** @example Sales */
+        UpdateTeamDto: {
+            /** @example فرع الرياض */
             name?: string;
-            /** @example Sales team: deals and customers */
+            /** @example The Riyadh branch’s sales team */
             description?: string;
+        };
+        TeamMemberDto: {
+            /** Format: uuid */
+            membershipId: string;
+            /** Format: uuid */
+            userId: string;
+            name: string;
+            email: string;
+            isLead: boolean;
+            /** Format: date-time */
+            addedAt: string;
+        };
+        AddTeamMemberDto: {
             /**
-             * @example [
-             *       "users:view"
-             *     ]
+             * Format: uuid
+             * @description A member of this organization (`/members`)
              */
-            permissions?: string[];
-            /** @description The role new people get (only one role has it) */
-            isDefault?: boolean;
+            membershipId: string;
+            /** @default false */
+            isLead?: boolean;
+        };
+        UpdateTeamMemberDto: {
+            isLead: boolean;
         };
         SubscriptionPlanNameDto: {
             ar: string;
@@ -1922,6 +2372,216 @@ export interface components {
              * @enum {string}
              */
             outcome: "paid" | "unpaid";
+        };
+        OrganizationOwnerDto: {
+            name: string;
+            email: string;
+        };
+        PlatformOrganizationDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            crNumber?: string | null;
+            vatNumber?: string | null;
+            /** @description False while the people who run the app have suspended it */
+            isActive: boolean;
+            membersCount: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            owners: components["schemas"]["OrganizationOwnerDto"][];
+        };
+        CreatePlatformOrganizationDto: {
+            /** @example مؤسسة الرواسي التجارية */
+            name: string;
+            /**
+             * @default ar
+             * @enum {string}
+             */
+            locale?: "ar" | "en";
+            /**
+             * @description The commercial registration number: 10 digits
+             * @example 1010123456
+             */
+            crNumber?: string | null;
+            /**
+             * @description The VAT registration number: 15 digits, starting and ending with 3
+             * @example 310123456700003
+             */
+            vatNumber?: string | null;
+            /**
+             * @description Its first owner: added at once when the email signs in already, else invited by email
+             * @example owner@example.com
+             */
+            ownerEmail: string;
+        };
+        UpdatePlatformOrganizationDto: {
+            /** @example مؤسسة الرواسي التجارية */
+            name?: string;
+            /** @description false suspends it: its members are kept out at once; true lets them back */
+            isActive?: boolean;
+        };
+        UserRoleDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        UserOrganizationDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description Its role’s name there */
+            role: string;
+            isOwner: boolean;
+        };
+        UserResponseDto: {
+            /** Format: uuid */
+            id: string;
+            email: string;
+            name: string;
+            isActive: boolean;
+            isAdmin: boolean;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            /** @example +966551234567 */
+            mobile?: string | null;
+            /** @description Two-step sign-in is on */
+            twoFactor: boolean;
+            /** @description Their role among the app’s staff; null for everyone else */
+            staffRole?: components["schemas"]["UserRoleDto"] | null;
+            organizations: components["schemas"]["UserOrganizationDto"][];
+            /** Format: date-time */
+            lastLoginAt?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        UserLookupDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email: string;
+        };
+        CreateUserDto: {
+            /** @example sara@example.com */
+            email: string;
+            /** @example سارة أحمد */
+            name: string;
+            /** @example a-long-passphrase */
+            password: string;
+            /**
+             * Format: uuid
+             * @description Their role among the app’s staff; none for a customer
+             */
+            staffRoleId?: string;
+            /**
+             * @default ar
+             * @enum {string}
+             */
+            locale?: "ar" | "en";
+            /**
+             * @description A Saudi mobile, stored as +966…: where a password reset code can go by SMS
+             * @example 0551234567
+             */
+            mobile?: string;
+        };
+        UpdateUserDto: {
+            /** @example سارة أحمد */
+            name?: string;
+            /** @example a-long-passphrase */
+            password?: string;
+            /**
+             * @default ar
+             * @enum {string}
+             */
+            locale?: "ar" | "en";
+            /**
+             * Format: uuid
+             * @description Their staff role; null takes it away
+             */
+            staffRoleId?: string | null;
+            /**
+             * @description null removes it
+             * @example 0551234567
+             */
+            mobile?: string | null;
+            /** @description false: cannot sign in, and is signed out */
+            isActive?: boolean;
+            /**
+             * @description false turns their two-step sign-in off (a lost phone): only the person turns it on
+             * @enum {boolean}
+             */
+            twoFactor?: false;
+        };
+        StaffRoleResponseDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            description?: string | null;
+            permissions: string[];
+            /** @description Staff holding this role */
+            usersCount: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        StaffRoleLookupDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        LocalizedLabelDto: {
+            /** @example الأعضاء والدعوات */
+            ar: string;
+            /** @example Members and invitations */
+            en: string;
+        };
+        PermissionResourceDto: {
+            /** @example members */
+            resource: string;
+            label: components["schemas"]["LocalizedLabelDto"];
+            /**
+             * @example [
+             *       "members:view",
+             *       "members:create"
+             *     ]
+             */
+            keys: string[];
+            /** @description Held only by the app’s staff (the site, every organization), never in one */
+            platform: boolean;
+        };
+        CreateStaffRoleDto: {
+            /** @example Support */
+            name: string;
+            /** @example Sees every organization to help its people */
+            description?: string;
+            /**
+             * @description Any key of the catalog: its organization keys count in every organization
+             * @example [
+             *       "organizations:view",
+             *       "members:view"
+             *     ]
+             */
+            permissions: string[];
+        };
+        UpdateStaffRoleDto: {
+            /** @example Support */
+            name?: string;
+            /** @example Sees every organization to help its people */
+            description?: string;
+            /**
+             * @description Any key of the catalog: its organization keys count in every organization
+             * @example [
+             *       "organizations:view",
+             *       "members:view"
+             *     ]
+             */
+            permissions?: string[];
         };
         HeadingBlockDto: {
             /** @enum {string} */
@@ -2803,6 +3463,49 @@ export interface operations {
             };
         };
     };
+    Auth_signUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignUpDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionDto"];
+                };
+            };
+            /** @description SIGN_UP_CLOSED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description USER_EMAIL_TAKEN; USER_MOBILE_TAKEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     Auth_refresh: {
         parameters: {
             query?: never;
@@ -3148,14 +3851,121 @@ export interface operations {
             };
         };
     };
-    Users_list: {
+    Organization_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationResponseDto"];
+                };
+            };
+        };
+    };
+    Organization_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateOrganizationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationResponseDto"];
+                };
+            };
+        };
+    };
+    MyOrganizations_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateOrganizationDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyOrganizationDto"];
+                };
+            };
+            /** @description SIGN_UP_CLOSED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MyOrganizations_leave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ORGANIZATION_NOT_MEMBER */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ORGANIZATION_LAST_OWNER: make another owner first */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Members_list: {
         parameters: {
             query?: {
                 page?: number;
                 limit?: number;
                 search?: string;
+                /** @description Holding this role */
                 roleId?: string;
-                isActive?: boolean;
+                /** @description In this team */
+                teamId?: string;
             };
             header?: never;
             path?: never;
@@ -3169,7 +3979,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["UserResponseDto"][];
+                        data: components["schemas"]["MemberResponseDto"][];
                         meta: {
                             total: number;
                             page: number;
@@ -3181,37 +3991,7 @@ export interface operations {
             };
         };
     };
-    Users_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateUserDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserResponseDto"];
-                };
-            };
-            /** @description USER_EMAIL_TAKEN */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    Users_lookup: {
+    Members_lookup: {
         parameters: {
             query?: {
                 page?: number;
@@ -3232,7 +4012,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["UserLookupDto"][];
+                        data: components["schemas"]["MemberLookupDto"][];
                         meta: {
                             total: number;
                             page: number;
@@ -3244,7 +4024,7 @@ export interface operations {
             };
         };
     };
-    Users_get: {
+    Members_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -3260,7 +4040,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserResponseDto"];
+                    "application/json": components["schemas"]["MemberResponseDto"];
                 };
             };
             404: {
@@ -3271,7 +4051,245 @@ export interface operations {
             };
         };
     };
-    Users_remove: {
+    Members_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ORGANIZATION_OWNER_ONLY */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ORGANIZATION_SELF_CHANGE, ORGANIZATION_LAST_OWNER */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Members_changeRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeMemberRoleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberResponseDto"];
+                };
+            };
+            /** @description ORGANIZATION_OWNER_ONLY, ORGANIZATION_KEYS_NOT_HELD */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ORGANIZATION_SELF_CHANGE, ORGANIZATION_LAST_OWNER */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Roles_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RoleResponseDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    Roles_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRoleDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleResponseDto"];
+                };
+            };
+            /** @description ORGANIZATION_ROLE_KEYS_INVALID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ORGANIZATION_KEYS_NOT_HELD */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ROLE_NAME_TAKEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Roles_lookup: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Comma-separated ids to include first */
+                includeIds?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RoleLookupDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    Roles_permissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RolePermissionGroupDto"][];
+                };
+            };
+        };
+    };
+    Roles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleResponseDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Roles_remove: {
         parameters: {
             query?: never;
             header?: never;
@@ -3294,7 +4312,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description USER_SELF_CHANGE */
+            /** @description ORGANIZATION_ROLE_IN_USE, ORGANIZATION_ROLE_PROTECTED */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3303,7 +4321,7 @@ export interface operations {
             };
         };
     };
-    Users_update: {
+    Roles_update: {
         parameters: {
             query?: never;
             header?: never;
@@ -3314,7 +4332,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateUserDto"];
+                "application/json": components["schemas"]["UpdateRoleDto"];
             };
         };
         responses: {
@@ -3323,8 +4341,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserResponseDto"];
+                    "application/json": components["schemas"]["RoleResponseDto"];
                 };
+            };
+            /** @description ORGANIZATION_KEYS_NOT_HELD */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             404: {
                 headers: {
@@ -3332,7 +4357,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description USER_SELF_CHANGE */
+            /** @description ROLE_NAME_TAKEN, ORGANIZATION_ROLE_PROTECTED */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3393,7 +4418,14 @@ export interface operations {
                     "application/json": components["schemas"]["InvitationResponseDto"];
                 };
             };
-            /** @description USER_EMAIL_TAKEN: they already sign in */
+            /** @description ORGANIZATION_OWNER_ONLY, ORGANIZATION_KEYS_NOT_HELD */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ORGANIZATION_ALREADY_MEMBER, ORGANIZATION_MEMBER_LIMIT (`meta.limit`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3466,7 +4498,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description USER_EMAIL_TAKEN; USER_MOBILE_TAKEN */
+            /** @description USER_MOBILE_TAKEN */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3506,7 +4538,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description USER_EMAIL_TAKEN: they already sign in */
+            /** @description ORGANIZATION_ALREADY_MEMBER: they joined already */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3540,7 +4572,7 @@ export interface operations {
             };
         };
     };
-    Roles_list: {
+    Teams_list: {
         parameters: {
             query?: {
                 page?: number;
@@ -3559,7 +4591,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["RoleResponseDto"][];
+                        data: components["schemas"]["TeamResponseDto"][];
                         meta: {
                             total: number;
                             page: number;
@@ -3571,7 +4603,7 @@ export interface operations {
             };
         };
     };
-    Roles_create: {
+    Teams_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -3580,7 +4612,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateRoleDto"];
+                "application/json": components["schemas"]["CreateTeamDto"];
             };
         };
         responses: {
@@ -3589,10 +4621,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RoleResponseDto"];
+                    "application/json": components["schemas"]["TeamResponseDto"];
                 };
             };
-            /** @description ROLE_NAME_TAKEN */
+            /** @description TEAM_NAME_TAKEN */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3601,7 +4633,7 @@ export interface operations {
             };
         };
     };
-    Roles_lookup: {
+    Teams_lookup: {
         parameters: {
             query?: {
                 page?: number;
@@ -3622,7 +4654,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["RoleLookupDto"][];
+                        data: components["schemas"]["TeamLookupDto"][];
                         meta: {
                             total: number;
                             page: number;
@@ -3634,26 +4666,7 @@ export interface operations {
             };
         };
     };
-    Roles_permissions: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PermissionResourceDto"][];
-                };
-            };
-        };
-    };
-    Roles_get: {
+    Teams_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -3669,7 +4682,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RoleResponseDto"];
+                    "application/json": components["schemas"]["TeamResponseDto"];
                 };
             };
             404: {
@@ -3680,7 +4693,7 @@ export interface operations {
             };
         };
     };
-    Roles_remove: {
+    Teams_remove: {
         parameters: {
             query?: never;
             header?: never;
@@ -3703,16 +4716,9 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description ROLE_IN_USE */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
         };
     };
-    Roles_update: {
+    Teams_update: {
         parameters: {
             query?: never;
             header?: never;
@@ -3723,7 +4729,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateRoleDto"];
+                "application/json": components["schemas"]["UpdateTeamDto"];
             };
         };
         responses: {
@@ -3732,7 +4738,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RoleResponseDto"];
+                    "application/json": components["schemas"]["TeamResponseDto"];
                 };
             };
             404: {
@@ -3741,8 +4747,143 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description ROLE_NAME_TAKEN */
+            /** @description TEAM_NAME_TAKEN */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Teams_members: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TeamMemberDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Teams_addMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddTeamMemberDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamMemberDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ALREADY_EXISTS */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Teams_removeMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                membershipId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Teams_updateMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                membershipId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTeamMemberDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamMemberDto"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4041,6 +5182,524 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SubscriptionInvoiceDto"];
                 };
+            };
+        };
+    };
+    PlatformOrganizations_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description false: the suspended ones */
+                isActive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformOrganizationDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    PlatformOrganizations_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePlatformOrganizationDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformOrganizationDto"];
+                };
+            };
+        };
+    };
+    PlatformOrganizations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformOrganizationDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PlatformOrganizations_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePlatformOrganizationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformOrganizationDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Users_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Staff holding this role */
+                staffRoleId?: string;
+                isActive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["UserResponseDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    Users_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateUserDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResponseDto"];
+                };
+            };
+            /** @description USER_EMAIL_TAKEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Users_lookup: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Comma-separated ids to include first */
+                includeIds?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["UserLookupDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    Users_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResponseDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Users_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description USER_SELF_CHANGE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Users_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateUserDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResponseDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description USER_SELF_CHANGE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffRoles_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffRoleResponseDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    StaffRoles_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateStaffRoleDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRoleResponseDto"];
+                };
+            };
+            /** @description ROLE_NAME_TAKEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffRoles_lookup: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Comma-separated ids to include first */
+                includeIds?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffRoleLookupDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    StaffRoles_permissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionResourceDto"][];
+                };
+            };
+        };
+    };
+    StaffRoles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRoleResponseDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffRoles_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ROLE_IN_USE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffRoles_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateStaffRoleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRoleResponseDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ROLE_NAME_TAKEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -29,18 +29,36 @@ prisma/            # schema.prisma, one migration per table, seed.ts (idempotent
 and is refused the moment it ends), password reset (a code made and sent by the `send-reset-code`
 job, so the answer never says whether the account exists) and change, two-step sign-in (the secret
 sealed with `ENCRYPTION_KEYS`, a code never accepted twice, recovery codes, a few tries per person).
+**Organizations.** Every customer is an organization (`modules/organizations`), with its own
+members (`members`), roles (`roles`, which its own people edit), invitations (`invitations`) and
+teams (`teams`). A route that names an **organization key** acts in the organization the request
+sends in `x-organization-id`: `@rawasi/nest-organizations` (`OrganizationAccessModule` in
+`app.module.ts`) checks the caller's role there on every request, and the route takes its id with
+`@OrganizationId()`; **every query of such a route filters by it**. Keys marked `platform` in
+`common/permissions.ts` are the app's own staff's (their staff role, `users.roleId`, or
+`isAdmin`): the site's content, and under `/platform` every organization, every account and the
+staff roles. A staff role's organization keys count in every organization (support). The owners'
+rules (one owner at least, only owners touch owners, nobody changes their own role, nobody gives
+keys they do not hold, the plan's `members` limit) come from the package. `SIGN_UP=open` lets
+anyone sign up (`/auth/sign-up`: their account and their organization) and make more; closed, the
+staff take organizations on (`/platform/organizations`) and people join by invitation. A
+one-company app keeps the seed's organization (named `APP_NAME`) and needs nothing else.
+
 `invitations` emails a one-time link (`APP_URL/invite#<token>`, only its hash kept); accepting it
-adds the person. In the e2e tests, `sent(app)` gives what was emailed or texted (the `log` drivers
-keep it in memory) and `tokenFor(app, prisma, email)` a session without the sign-in route and its
-rate limit.
+adds the person to the organization (someone new writes a name and a password; someone who signs
+in already just joins). In the e2e tests, `resetDatabase` makes two organizations and their
+people, `bearer(token)` acts in the test organization (`bearer(token, id)` in another, `null` in
+none), `sent(app)` gives what was emailed or texted (the `log` drivers keep it in memory) and
+`tokenFor(app, prisma, email)` a session without the sign-in route and its rate limit.
 
 `billing` is plans and subscriptions (@rawasi/nest-subscriptions): the plans in
 `modules/billing/plans.ts`, the routes under `/subscriptions` (my subscription and its invoices,
 everyone's for `subscriptions:manage`), payment on the gateway's page (`PAYMENT_DRIVER`: tap,
 paytabs or moyasar; `PAYMENT_GATEWAY` in `payments/`, a stand-in in the e2e tests), the gateway's
 webhook (the app is created with `rawBody`), renewals charged to the kept card by the daily
-`run-renewals` job, and the `send-invoice-due` email. `@RequiresFeature('exports')` guards a route by
-what the plan opens. Who pays is the signed-in person; for an organization, `subscriberOf`.
+`run-renewals` job, and the `send-invoice-due` email to the organization's owners.
+`@RequiresFeature('exports')` guards a route by what the plan opens; `PLAN_LIMITS` tells the rest of
+the app the plan's `limits`. Who pays is the organization the request acts in.
 
 `cms` is the site's content, one module with a folder per part: `pages` and `posts` (blocks
 checked by `@rawasi/cms`, slugs made from titles and numbered, drafts, `publish` its own
@@ -54,7 +72,7 @@ served at `/site/media/<key>`, a file in use refused deletion), `menus`, `settin
 `sitePath` = the site's addresses). Tables, routes (`/cms`, `/site`) and permissions (`cms-*`) are
 prefixed: a generated module never collides with them.
 
-`users` and `roles` are the reference modules. **Start every new feature with the generator**,
+`members`, `roles` and `teams` are the reference modules. **Start every new feature with the generator**,
 then add its business rules:
 
 ```bash

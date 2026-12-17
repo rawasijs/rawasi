@@ -66,7 +66,7 @@ describe('createClient', () => {
       fetch,
     });
 
-    await expect(api.users.list()).resolves.toEqual(page);
+    await expect(api.platform.users.list()).resolves.toEqual(page);
     expect(s.get().accessToken).toBe('access-2');
     expect(s.refreshToken()).toBe('refresh-2');
     expect(fetch).toHaveBeenCalledTimes(3);
@@ -101,9 +101,9 @@ describe('createClient', () => {
       fetch,
     });
 
-    await api.users.list({ search: 'سارة', isActive: false, page: 2, limit: 20 });
+    await api.platform.users.list({ search: 'سارة', isActive: false, page: 2, limit: 20 });
     await api.roles.lookup({ includeIds: 'r1,r2' });
-    expect(urls[0]!.pathname).toBe('/api/v1/users');
+    expect(urls[0]!.pathname).toBe('/api/v1/platform/users');
     expect(Object.fromEntries(urls[0]!.searchParams)).toEqual({
       search: 'سارة',
       isActive: 'false',

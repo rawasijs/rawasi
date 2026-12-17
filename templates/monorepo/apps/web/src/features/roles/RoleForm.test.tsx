@@ -31,7 +31,8 @@ describe('RoleForm', () => {
       Promise.resolve({
         id: 'r9',
         description: null,
-        usersCount: 0,
+        isOwner: false,
+        membersCount: 0,
         createdAt: '',
         updatedAt: '',
         isDefault: false,

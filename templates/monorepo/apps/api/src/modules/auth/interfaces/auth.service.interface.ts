@@ -1,5 +1,5 @@
 import type { Paginated } from '@rawasi/shared';
-import type { LoginDto } from '../dto/login.dto';
+import type { LoginDto, SignUpDto } from '../dto/login.dto';
 import type { DeviceSessionDto, MeDto, SessionDto } from '../dto/session.dto';
 
 export const AUTH_SERVICE = Symbol('AUTH_SERVICE');
@@ -7,6 +7,8 @@ export const AUTH_SERVICE = Symbol('AUTH_SERVICE');
 export interface IAuthService {
   /** With two-step sign-in on, `code` is needed too (MFA_REQUIRED without it). */
   login(dto: LoginDto): Promise<SessionDto>;
+  /** A new account and its organization (`SIGN_UP=open`), signed in. */
+  signUp(dto: SignUpDto): Promise<SessionDto>;
   refresh(refreshToken: string): Promise<SessionDto>;
   logout(refreshToken: string): Promise<void>;
   me(userId: string): Promise<MeDto>;

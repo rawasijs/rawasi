@@ -25,7 +25,7 @@ import {
   type OrganizationResolver,
 } from '../access';
 import { documentOrganizationHeader } from '../openapi';
-import { OrganizationsModule } from '../organizations.module';
+import { OrganizationAccessModule } from '../organization-access.module';
 
 const ORG_A = '11111111-1111-4111-8111-111111111111';
 const ORG_B = '22222222-2222-4222-8222-222222222222'; // suspended
@@ -125,7 +125,7 @@ class PlatformController {
 let app: INestApplication;
 beforeAll(async () => {
   const moduleRef = await Test.createTestingModule({
-    imports: [OrganizationsModule.forRoot({ organizationKeys: ORGANIZATION_KEYS, resolver })],
+    imports: [OrganizationAccessModule.forRoot({ organizationKeys: ORGANIZATION_KEYS, resolver })],
     controllers: [InvoicesController, PlatformController],
     providers: [
       {

@@ -23,9 +23,15 @@ describe('InvitePage', () => {
     const { api } = await import('@/api/client');
     vi.mocked(api.invitations.preview).mockResolvedValue({
       email: 'reem@example.com',
+      organization: { id: 'o1', name: 'Acme' },
       expiresAt: '2026-12-21T09:00:00Z',
+      hasAccount: false,
     });
-    vi.mocked(api.invitations.accept).mockResolvedValue({ email: 'reem@example.com' });
+    vi.mocked(api.invitations.accept).mockResolvedValue({
+      email: 'reem@example.com',
+      organization: { id: 'o1', name: 'Acme' },
+      newAccount: true,
+    });
     vi.mocked(api.auth.login).mockRejectedValue(new Error('not in this test'));
     renderScreen(<InvitePage />, { path: '/invite', at: '/invite#inv_token' });
     expect(await screen.findByText(/reem@example.com/)).toBeInTheDocument();

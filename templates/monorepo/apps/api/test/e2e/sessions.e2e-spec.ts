@@ -118,7 +118,7 @@ describe('signed-in devices', () => {
     const person = await addPerson(prisma, 'lina@example.com', viewerRole);
     const s = await signIn(app, 'lina@example.com');
     await http()
-      .patch(`/api/v1/users/${person.id}`)
+      .patch(`/api/v1/platform/users/${person.id}`)
       .set(bearer(admin))
       .send({ isActive: false })
       .expect(200);

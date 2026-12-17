@@ -1,7 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsEmail, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsSaudiMobile } from '@rawasi/nest-common';
 import { MAX_PASSWORD_LENGTH } from '@rawasi/server';
+import { MIN_PASSWORD_LENGTH } from '../../../common/passwords';
 import { cleanCode } from './two-factor.dto';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
@@ -53,4 +55,52 @@ export class RefreshDto {
   @MinLength(10)
   @MaxLength(200)
   refreshToken: string;
+}
+
+/** Signing up (`SIGN_UP=open`): my account and my organization, of which I am the owner. */
+export class SignUpDto {
+  @ApiProperty({ example: 'sara@example.com' })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
+  @IsEmail()
+  @MaxLength(254)
+  email: string;
+
+  @ApiProperty({ example: 'سارة أحمد' })
+  @Transform(trim)
+  @IsString()
+  @MinLength(2)
+  @MaxLength(120)
+  name: string;
+
+  @ApiProperty({ minLength: MIN_PASSWORD_LENGTH, example: 'a-long-passphrase' })
+  @IsString()
+  @MinLength(MIN_PASSWORD_LENGTH)
+  @MaxLength(MAX_PASSWORD_LENGTH)
+  password: string;
+
+  @ApiProperty({ example: 'مؤسسة الرواسي التجارية', description: 'My organization’s name' })
+  @Transform(trim)
+  @IsString()
+  @MinLength(2)
+  @MaxLength(120)
+  organizationName: string;
+
+  @ApiPropertyOptional({ example: '0551234567', description: 'A Saudi mobile, stored as +966…' })
+  @IsOptional()
+  @IsSaudiMobile()
+  mobile?: string;
+
+  @ApiPropertyOptional({ enum: ['ar', 'en'], default: 'ar' })
+  @IsOptional()
+  @IsIn(['ar', 'en'])
+  locale?: 'ar' | 'en';
+
+  @ApiPropertyOptional({ example: 'Chrome · Windows' })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(MAX_DEVICE_LENGTH)
+  device?: string;
 }

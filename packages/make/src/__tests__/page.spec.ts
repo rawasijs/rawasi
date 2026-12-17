@@ -86,10 +86,10 @@ describe('describeResource', () => {
     create.properties!.legacyId = { type: 'string', format: 'uuid' };
     const spec = describeResource(doc, 'invoices', new Map([['openedById', 'users']]));
     const field = (name: string) => spec.fields.find((f) => f.name === name);
-    // users' own picker names its rows `name`.
+    // A person is picked among the organization's members, whose picker names its rows `name`.
     expect(field('openedById')).toMatchObject({
       kind: 'ref',
-      ref: { resource: 'users', labelKey: 'name' },
+      ref: { resource: 'members', labelKey: 'name' },
     });
     expect(field('legacyId')).toMatchObject({ kind: 'uuid' });
     expect(field('legacyId')!.ref).toBeUndefined();

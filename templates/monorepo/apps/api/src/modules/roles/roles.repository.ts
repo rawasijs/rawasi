@@ -1,89 +1,98 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma, Role } from '../../generated/prisma';
+import type { Prisma } from '../../generated/prisma';
 import { PrismaService, type Db } from '../../database/prisma.service';
-import type {
-  IRolesRepository,
-  RoleData,
-  RoleWithCount,
-} from './interfaces/roles.repository.interface';
+import type { IRolesRepository, RoleData, RoleView } from './interfaces/roles.repository.interface';
 
-const withCount = { _count: { select: { users: true } } } as const;
-type RoleRow = Prisma.RoleGetPayload<{ include: typeof withCount }>;
-const toRole = ({ _count, ...role }: RoleRow): RoleWithCount => ({
+const withCount = { _count: { select: { members: true } } } as const;
+type RoleRow = Prisma.OrganizationRoleGetPayload<{ include: typeof withCount }>;
+const toView = ({ _count, organizationId: _organizationId, ...role }: RoleRow): RoleView => ({
   ...role,
-  usersCount: _count.users,
+  membersCount: _count.members,
 });
+const named = (organizationId: string, search?: string): Prisma.OrganizationRoleWhereInput => ({
+  organizationId,
+  ...(search ? { name: { contains: search, mode: 'insensitive' } } : {}),
+});
+// The owners' role first, then by name.
+const order = [{ isOwner: 'desc' }, { name: 'asc' }, { id: 'asc' }] as const;
 
 @Injectable()
 export class RolesRepository implements IRolesRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findPage(q: { search?: string; skip: number; take: number }, db: Db = this.prisma) {
-    const where: Prisma.RoleWhereInput = q.search
-      ? { name: { contains: q.search, mode: 'insensitive' } }
-      : {};
+  async findPage(
+    organizationId: string,
+    q: { search?: string; skip: number; take: number },
+    db: Db = this.prisma,
+  ) {
+    const where = named(organizationId, q.search);
     const [rows, total] = await Promise.all([
-      db.role.findMany({
+      db.organizationRole.findMany({
         where,
         include: withCount,
-        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        orderBy: [...order],
         skip: q.skip,
         take: q.take,
       }),
-      db.role.count({ where }),
+      db.organizationRole.count({ where }),
     ]);
-    return { rows: rows.map(toRole), total };
+    return { rows: rows.map(toView), total };
   }
 
   async lookup(
+    organizationId: string,
     q: { search?: string; skip: number; take: number; ids: string[] },
     db: Db = this.prisma,
   ) {
-    const select = { id: true, name: true } as const;
-    const where: Prisma.RoleWhereInput = q.search
-      ? { name: { contains: q.search, mode: 'insensitive' } }
-      : {};
+    const select = { id: true, name: true, isOwner: true } as const;
+    const where = named(organizationId, q.search);
     const [rows, total, pinned] = await Promise.all([
-      db.role.findMany({
+      db.organizationRole.findMany({
         where,
         select,
-        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        orderBy: [...order],
         skip: q.skip,
         take: q.take,
       }),
-      db.role.count({ where }),
+      db.organizationRole.count({ where }),
       q.skip === 0 && q.ids.length > 0
-        ? db.role.findMany({ where: { id: { in: q.ids } }, select })
+        ? db.organizationRole.findMany({ where: { organizationId, id: { in: q.ids } }, select })
         : Promise.resolve([]),
     ]);
     const pinnedIds = new Set(pinned.map((r) => r.id));
     return { rows: [...pinned, ...rows.filter((r) => !pinnedIds.has(r.id))], total };
   }
 
-  async findById(id: string, db: Db = this.prisma) {
-    const row = await db.role.findUnique({ where: { id }, include: withCount });
-    return row ? toRole(row) : null;
+  async findById(organizationId: string, id: string, db: Db = this.prisma) {
+    const row = await db.organizationRole.findFirst({
+      where: { id, organizationId },
+      include: withCount,
+    });
+    return row ? toView(row) : null;
   }
 
-  findByName(name: string, db: Db = this.prisma): Promise<Role | null> {
-    return db.role.findFirst({ where: { name: { equals: name, mode: 'insensitive' } } });
+  findByName(organizationId: string, name: string, db: Db = this.prisma) {
+    return db.organizationRole.findFirst({
+      where: { organizationId, name: { equals: name, mode: 'insensitive' } },
+      select: { id: true },
+    });
   }
 
-  create(data: RoleData, db: Db = this.prisma): Promise<Role> {
-    return db.role.create({ data });
+  create(organizationId: string, data: RoleData, db: Db = this.prisma) {
+    return db.organizationRole.create({ data: { ...data, organizationId }, select: { id: true } });
   }
 
-  update(id: string, data: Partial<RoleData>, db: Db = this.prisma): Promise<Role> {
-    return db.role.update({ where: { id }, data });
+  async update(organizationId: string, id: string, data: Partial<RoleData>, db: Db = this.prisma) {
+    await db.organizationRole.updateMany({ where: { id, organizationId }, data });
   }
 
-  async delete(id: string, db: Db = this.prisma): Promise<void> {
-    await db.role.delete({ where: { id } });
+  async delete(organizationId: string, id: string, db: Db = this.prisma) {
+    await db.organizationRole.deleteMany({ where: { id, organizationId } });
   }
 
-  async clearDefault(exceptId: string | null, db: Db = this.prisma): Promise<void> {
-    await db.role.updateMany({
-      where: { isDefault: true, ...(exceptId ? { id: { not: exceptId } } : {}) },
+  async clearDefault(organizationId: string, exceptId: string, db: Db = this.prisma) {
+    await db.organizationRole.updateMany({
+      where: { organizationId, isDefault: true, id: { not: exceptId } },
       data: { isDefault: false },
     });
   }

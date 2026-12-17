@@ -12,7 +12,7 @@ export const PLANS: Plan[] = [
       { interval: 'month', amount: 4_900 },
       { interval: 'year', amount: 49_000 },
     ],
-    limits: { users: 5 },
+    limits: { members: 5 },
   },
   {
     key: 'pro',
@@ -23,9 +23,13 @@ export const PLANS: Plan[] = [
     ],
     trialDays: 14,
     features: ['exports'],
-    limits: { users: 50 },
+    limits: { members: 50 },
   },
 ];
 
-/** What a plan opens: guard a route with `@RequiresFeature(FEATURES.exports)`. */
+/**
+ * What a plan opens: guard a route with `@RequiresFeature(FEATURES.exports)`. Its `limits` are
+ * read through `PLAN_LIMITS` (`members`: how many people an organization may have, invitations
+ * waiting included).
+ */
 export const FEATURES = { exports: 'exports' } as const;

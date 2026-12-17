@@ -3,13 +3,15 @@ import { RefreshTokens } from '@rawasi/nest-auth';
 import { hashPassword } from '@rawasi/server';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Env } from '../../../config/env';
+import type { PrismaService } from '../../../database/prisma.service';
+import type { IOrganizationsService } from '../../organizations/interfaces/organizations.service.interface';
 import { AccessTokens, sessionIdOf } from '../access-tokens';
 import { AuthService } from '../auth.service';
 import type { IAuthRepository, SessionUser } from '../interfaces/auth.repository.interface';
 import type { ITwoFactorService } from '../interfaces/two-factor.service.interface';
 
 const NOW = new Date('2026-12-14T09:00:00Z');
-const env = { JWT_SECRET: 'x'.repeat(40), ACCESS_TOKEN_MINUTES: 15 } as Env;
+const env = { JWT_SECRET: 'x'.repeat(40), ACCESS_TOKEN_MINUTES: 15, SIGN_UP: 'open' } as Env;
 const sessionUser: SessionUser = {
   id: 'u1',
   email: 'sara@example.com',
@@ -18,15 +20,21 @@ const sessionUser: SessionUser = {
   locale: 'ar',
   isAdmin: false,
   twoFactor: false,
-  role: { id: 'r', name: 'Sales' },
-  permissions: ['users:view'],
+  staffRole: { id: 'r', name: 'Support' },
+  permissions: ['users:view', 'members:view'],
 };
+const membership = (isOwner: boolean, permissions: string[]) => ({
+  organization: { id: 'o1', name: 'Acme', isActive: true },
+  role: { id: 'or1', name: isOwner ? 'Owner' : 'Clerk', isOwner, permissions },
+});
 const login = { email: 'sara@example.com', password: 'right-password' };
 
 describe('AuthService', () => {
   let hash: string;
   let repo: { [K in keyof IAuthRepository]: ReturnType<typeof vi.fn> };
   let twoFactor: { [K in keyof ITwoFactorService]: ReturnType<typeof vi.fn> };
+  let organizations: { create: ReturnType<typeof vi.fn> };
+  let signUpEnv: Env;
   let tokens: AccessTokens;
   let service: AuthService;
   let now = NOW;
@@ -48,6 +56,10 @@ describe('AuthService', () => {
         !sessionId || sessions.has(sessionId) ? sessionUser : null,
       ),
       recordLogin: vi.fn(),
+      findMemberships: vi.fn().mockResolvedValue([]),
+      emailTaken: vi.fn().mockResolvedValue(false),
+      mobileTaken: vi.fn().mockResolvedValue(false),
+      createAccount: vi.fn().mockResolvedValue({ id: 'u1' }),
       createSession: vi.fn((s: { id: string }) => void sessions.add(s.id)),
       touchSession: vi.fn((id: string) => sessions.has(id)),
       findSessions: vi.fn(),
@@ -74,21 +86,30 @@ describe('AuthService', () => {
       revokeFamily: vi.fn((familyId: string) => void sessions.delete(familyId)),
     };
     twoFactor = { setup: vi.fn(), enable: vi.fn(), disable: vi.fn(), check: vi.fn() };
+    organizations = { create: vi.fn().mockResolvedValue({ id: 'o1', ownerRoleId: 'or1' }) };
+    signUpEnv = { ...env };
     const clock = () => now;
     const r = repo as unknown as IAuthRepository;
+    const prisma = { $transaction: (fn: (tx: unknown) => unknown) => fn('tx') };
     tokens = new AccessTokens(env, r, clock);
     service = new AuthService(
       r,
       tokens,
       new RefreshTokens(r),
       twoFactor as unknown as ITwoFactorService,
+      organizations as unknown as IOrganizationsService,
+      prisma as unknown as PrismaService,
+      signUpEnv,
       clock,
     );
   });
 
   it('signs in: a session for this device, and tokens the verifier accepts', async () => {
     const s = await service.login({ ...login, device: 'Chrome · Windows' });
-    expect(s).toMatchObject({ expiresIn: 900, user: { permissions: ['users:view'] } });
+    expect(s).toMatchObject({
+      expiresIn: 900,
+      user: { permissions: ['users:view', 'members:view'] },
+    });
     expect(repo.recordLogin).toHaveBeenCalledWith('u1', NOW, undefined);
     const session = repo.createSession.mock.calls[0]![0] as { id: string; device: string };
     expect(session).toMatchObject({ userId: 'u1', device: 'Chrome · Windows', createdAt: NOW });
@@ -97,7 +118,7 @@ describe('AuthService', () => {
       type: 'user',
       id: 'u1',
       userId: 'u1',
-      permissions: ['users:view'],
+      permissions: ['users:view', 'members:view'],
       isAdmin: false,
       claims: { sessionId: session.id },
     });
@@ -251,10 +272,75 @@ describe('AuthService', () => {
     expect(await service.me('u1')).toMatchObject({
       email: 'sara@example.com',
       twoFactor: false,
-      role: { name: 'Sales' },
+      staffRole: { name: 'Support' },
+      organizations: [],
     });
     repo.findSessionUser.mockResolvedValue(null);
     await expect(service.me('u1')).rejects.toMatchObject({ status: 401 });
+  });
+
+  it('lists my organizations, with what I may do in each', async () => {
+    repo.findMemberships.mockResolvedValue([membership(false, ['teams:view', 'cms-pages:view'])]);
+    const me = await service.me('u1');
+    // The role's organization keys, and the staff role's (they count everywhere); never a
+    // platform key a role in an organization was given.
+    expect(me.organizations).toEqual([
+      {
+        id: 'o1',
+        name: 'Acme',
+        isActive: true,
+        role: { id: 'or1', name: 'Clerk', isOwner: false },
+        permissions: ['members:view', 'teams:view'],
+      },
+    ]);
+    repo.findMemberships.mockResolvedValue([membership(true, [])]);
+    expect((await service.me('u1')).organizations[0]!.permissions).toContain('roles:delete');
+  });
+
+  it('signs up: an account and its organization in one write, then signed in', async () => {
+    const s = await service.signUp({
+      email: 'noura@example.com',
+      name: 'Noura',
+      password: 'a-long-passphrase',
+      organizationName: 'Noura Trading',
+      device: 'Safari · iPhone',
+    });
+    expect(repo.createAccount).toHaveBeenCalledWith(
+      expect.objectContaining({ email: 'noura@example.com', name: 'Noura', locale: 'ar' }),
+      'tx',
+    );
+    expect(organizations.create).toHaveBeenCalledWith(
+      { name: 'Noura Trading', locale: 'ar' },
+      'u1',
+      'tx',
+    );
+    expect(repo.createSession.mock.calls[0]![0]).toMatchObject({ device: 'Safari · iPhone' });
+    expect(s.accessToken).toBeTruthy();
+  });
+
+  it('refuses signing up while it is closed, and a taken email or mobile', async () => {
+    const body = {
+      email: 'noura@example.com',
+      name: 'Noura',
+      password: 'a-long-passphrase',
+      organizationName: 'Noura Trading',
+      mobile: '+966551234567',
+    };
+    repo.emailTaken.mockResolvedValueOnce(true);
+    await expect(service.signUp(body)).rejects.toMatchObject({
+      status: 409,
+      response: { errors: [{ code: 'USER_EMAIL_TAKEN' }] },
+    });
+    repo.mobileTaken.mockResolvedValueOnce(true);
+    await expect(service.signUp(body)).rejects.toMatchObject({
+      response: { errors: [{ code: 'USER_MOBILE_TAKEN' }] },
+    });
+    signUpEnv.SIGN_UP = 'closed';
+    await expect(service.signUp(body)).rejects.toMatchObject({
+      status: 403,
+      response: { errors: [{ code: 'SIGN_UP_CLOSED' }] },
+    });
+    expect(repo.createAccount).not.toHaveBeenCalled();
   });
 
   it('signs out: the family (and its session) ends', async () => {

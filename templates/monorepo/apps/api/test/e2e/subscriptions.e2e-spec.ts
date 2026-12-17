@@ -16,6 +16,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FEATURES } from '../../src/modules/billing/plans';
 import { PAYMENT_GATEWAY } from '../../src/payments/payments.module';
 import {
+  addOrganization,
   addPerson,
   bearer,
   createTestApp,
@@ -119,19 +120,24 @@ describe('subscriptions', () => {
   let viewer: string;
   let sara: string;
   let omar: string;
+  /** Sara's and Omar's organizations: each pays for its own subscription. */
+  let saraOrg: string;
+  let omarOrg: string;
   const http = () => request(app.getHttpServer());
   const code = (res: { body: unknown }) => (res.body as ErrorBody).errors[0]!.code;
-  const mine = async (token: string) =>
-    (await http().get('/api/v1/subscriptions/mine').set(bearer(token)).expect(200)).body as Mine;
+  const mine = async (token: string, organizationId?: string) =>
+    (await http().get('/api/v1/subscriptions/mine').set(bearer(token, organizationId)).expect(200))
+      .body as Mine;
 
   beforeAll(async () => {
     await resetDatabase(prisma);
-    // People manage their own subscription: view and update (the seed's default role has both).
-    const member = await prisma.role.create({
-      data: { name: 'Member', permissions: ['subscriptions:view', 'subscriptions:update'] },
-    });
-    await addPerson(prisma, 'sara@example.com', member.id);
-    await addPerson(prisma, 'omar@example.com', member.id);
+    // An organization's owners manage its subscription (they hold every organization key).
+    const saras = await addOrganization(prisma, 'Sara Co');
+    const omars = await addOrganization(prisma, 'Omar Co');
+    saraOrg = saras.id;
+    omarOrg = omars.id;
+    await addPerson(prisma, 'sara@example.com', saras.roles.owner.id);
+    await addPerson(prisma, 'omar@example.com', omars.roles.owner.id);
     app = await createTestApp(
       (b) => b.overrideProvider(PAYMENT_GATEWAY).useValue(gateway),
       [ExportsProbeModule],
@@ -157,7 +163,11 @@ describe('subscriptions', () => {
       { interval: 'month', amount: 4_900 },
       { interval: 'year', amount: 49_000 },
     ]);
-    expect(plans[1]).toMatchObject({ trialDays: 14, features: ['exports'], limits: { users: 50 } });
+    expect(plans[1]).toMatchObject({
+      trialDays: 14,
+      features: ['exports'],
+      limits: { members: 50 },
+    });
   });
 
   it('shows nobody’s subscription before they subscribe; asks for a session', async () => {
@@ -176,18 +186,18 @@ describe('subscriptions', () => {
     await http().post('/api/v1/subscriptions/mine').set(bearer(viewer)).send(choice).expect(403);
     const unknown = await http()
       .post('/api/v1/subscriptions/mine')
-      .set(bearer(sara))
+      .set(bearer(sara, saraOrg))
       .send({ plan: 'gold', interval: 'month' })
       .expect(400);
     expect(code(unknown)).toBe('PLAN_NOT_FOUND');
     await http()
       .post('/api/v1/subscriptions/mine')
-      .set(bearer(sara))
+      .set(bearer(sara, saraOrg))
       .send({ plan: 'basic', interval: 'week' })
       .expect(400);
     await http()
       .post('/api/v1/subscriptions/mine')
-      .set(bearer(sara))
+      .set(bearer(sara, saraOrg))
       .send({ plan: 'basic', interval: 'month', quantity: 0 })
       .expect(400);
   });
@@ -196,7 +206,7 @@ describe('subscriptions', () => {
     const started = (
       await http()
         .post('/api/v1/subscriptions/mine')
-        .set(bearer(sara))
+        .set(bearer(sara, saraOrg))
         .send({ plan: 'basic', interval: 'month' })
         .expect(201)
     ).body as Started;
@@ -207,14 +217,14 @@ describe('subscriptions', () => {
     const invoiceId = started.invoice!.id;
     const again = await http()
       .post('/api/v1/subscriptions/mine')
-      .set(bearer(sara))
+      .set(bearer(sara, saraOrg))
       .send({ plan: 'pro', interval: 'month' })
       .expect(409);
     expect(code(again)).toBe('SUBSCRIPTION_EXISTS');
 
     const checkout = await http()
       .post(`/api/v1/subscriptions/mine/invoices/${invoiceId}/checkout`)
-      .set(bearer(sara))
+      .set(bearer(sara, saraOrg))
       .send({ locale: 'ar' })
       .expect(200);
     expect(checkout.body).toEqual({ redirectUrl: 'https://pay.example/pay_1' });
@@ -224,27 +234,27 @@ describe('subscriptions', () => {
       saveCard: true,
       locale: 'ar',
       returnUrl: `http://localhost:5173/subscription?invoice=${invoiceId}`,
-      customer: { givenName: 'sara', email: 'sara@example.com' },
+      customer: { givenName: 'Sara Co', email: 'sara@example.com' },
     });
     // Someone else's invoice, or none at all.
     await http()
       .post(`/api/v1/subscriptions/mine/invoices/${invoiceId}/checkout`)
-      .set(bearer(omar))
+      .set(bearer(omar, omarOrg))
       .send({})
       .expect(404);
     await http()
       .post('/api/v1/subscriptions/mine/invoices/not-a-uuid/checkout')
-      .set(bearer(sara))
+      .set(bearer(sara, saraOrg))
       .send({})
       .expect(400);
 
     gateway.answers.set('pay_1', { outcome: 'succeeded', amount: 4_900, savedCard: CARD });
     const paid = await http()
       .post(`/api/v1/subscriptions/mine/invoices/${invoiceId}/confirm`)
-      .set(bearer(sara))
+      .set(bearer(sara, saraOrg))
       .expect(200);
     expect(paid.body).toMatchObject({ status: 'paid' });
-    expect(await mine(sara)).toMatchObject({
+    expect(await mine(sara, saraOrg)).toMatchObject({
       subscription: { status: 'active', card: { brand: 'MADA', last4: '4242' } },
       plan: { key: 'basic' },
       openInvoice: null,
@@ -266,21 +276,21 @@ describe('subscriptions', () => {
       .send(body)
       .expect(200);
     const invoices = (
-      await http().get('/api/v1/subscriptions/mine/invoices').set(bearer(sara)).expect(200)
+      await http().get('/api/v1/subscriptions/mine/invoices').set(bearer(sara, saraOrg)).expect(200)
     ).body as { data: { status: string }[]; meta: { total: number } };
     expect(invoices.meta.total).toBe(1);
     expect(invoices.data[0]!.status).toBe('paid');
   });
 
   it('renews on the renewal date, charging the kept card', async () => {
-    const before = (await mine(sara)).subscription!;
+    const before = (await mine(sara, saraOrg)).subscription!;
     const run = await app.get(SubscriptionsService).runDue(before.periodEnd);
     expect(run).toMatchObject({ renewed: 1, paid: 1, failed: 0 });
     expect(gateway.charges.at(-1)).toMatchObject({ amount: 4_900, card: CARD });
-    const after = (await mine(sara)).subscription!;
+    const after = (await mine(sara, saraOrg)).subscription!;
     expect(after.periodEnd > before.periodEnd).toBe(true);
     const invoices = (
-      await http().get('/api/v1/subscriptions/mine/invoices').set(bearer(sara)).expect(200)
+      await http().get('/api/v1/subscriptions/mine/invoices').set(bearer(sara, saraOrg)).expect(200)
     ).body as { meta: { total: number } };
     expect(invoices.meta.total).toBe(2);
   });
@@ -289,21 +299,21 @@ describe('subscriptions', () => {
     const trial = (
       await http()
         .post('/api/v1/subscriptions/mine')
-        .set(bearer(omar))
+        .set(bearer(omar, omarOrg))
         .send({ plan: 'pro', interval: 'month' })
         .expect(201)
     ).body as Started;
     expect(trial).toMatchObject({ subscription: { status: 'trialing' }, invoice: null });
-    const { trialEnd } = (await mine(omar)).subscription!;
+    const { trialEnd } = (await mine(omar, omarOrg)).subscription!;
     await app.get(SubscriptionsService).runDue(trialEnd!);
-    expect(await mine(omar)).toMatchObject({
+    expect(await mine(omar, omarOrg)).toMatchObject({
       subscription: { status: 'past_due' },
       openInvoice: { total: 14_900 },
       access: true,
     });
     const { emails } = await sent(app);
     const due = emails.find((e) => e.to === 'omar@example.com');
-    expect(due?.subject).toBe('فاتورة اشتراكك بانتظار الدفع');
+    expect(due?.subject).toBe('فاتورة اشتراك Omar Co بانتظار الدفع');
     expect(due?.text).toContain('http://localhost:5173/subscription');
   });
 
@@ -312,23 +322,23 @@ describe('subscriptions', () => {
     // Signed in without a subscription: the plan is asked for, so the sign-in was read first.
     const none = await http().get('/api/v1/exports-probe').set(bearer(viewer)).expect(402);
     expect(code(none)).toBe('SUBSCRIPTION_REQUIRED');
-    const basic = await http().get('/api/v1/exports-probe').set(bearer(sara)).expect(403);
+    const basic = await http().get('/api/v1/exports-probe').set(bearer(sara, saraOrg)).expect(403);
     expect(code(basic)).toBe('PLAN_FEATURE_MISSING');
     // Pro opens it, its charge being tried again meanwhile.
-    await http().get('/api/v1/exports-probe').set(bearer(omar)).expect(200);
+    await http().get('/api/v1/exports-probe').set(bearer(omar, omarOrg)).expect(200);
   });
 
   it('cancels at the period’s end, takes it back, forgets the card', async () => {
     const leaving = await http()
       .post('/api/v1/subscriptions/mine/cancel')
-      .set(bearer(sara))
+      .set(bearer(sara, saraOrg))
       .send({})
       .expect(200);
     expect(leaving.body).toMatchObject({ cancelAtPeriodEnd: true, status: 'active' });
-    await http().post('/api/v1/subscriptions/mine/resume').set(bearer(sara)).expect(200);
+    await http().post('/api/v1/subscriptions/mine/resume').set(bearer(sara, saraOrg)).expect(200);
     const forgotten = await http()
       .delete('/api/v1/subscriptions/mine/card')
-      .set(bearer(sara))
+      .set(bearer(sara, saraOrg))
       .expect(200);
     expect(forgotten.body).toMatchObject({ card: null, cancelAtPeriodEnd: false });
     await http().post('/api/v1/subscriptions/mine/cancel').set(bearer(viewer)).send({}).expect(403);
@@ -340,7 +350,7 @@ describe('subscriptions', () => {
   });
 
   it('lists every subscription and resolves invoices for those who run the app', async () => {
-    await http().get('/api/v1/subscriptions').set(bearer(sara)).expect(403);
+    await http().get('/api/v1/subscriptions').set(bearer(sara, saraOrg)).expect(403);
     const all = (
       await http().get('/api/v1/subscriptions?status=past_due').set(bearer(admin)).expect(200)
     ).body as { data: { plan: string }[]; meta: { total: number } };
@@ -349,7 +359,7 @@ describe('subscriptions', () => {
     await http().get('/api/v1/subscriptions?status=late').set(bearer(admin)).expect(400);
 
     const paid = (
-      await http().get('/api/v1/subscriptions/mine/invoices').set(bearer(sara)).expect(200)
+      await http().get('/api/v1/subscriptions/mine/invoices').set(bearer(sara, saraOrg)).expect(200)
     ).body as { data: { id: string }[] };
     const notOpen = await http()
       .post(`/api/v1/subscriptions/invoices/${paid.data[0]!.id}/resolve`)
@@ -369,7 +379,7 @@ describe('subscriptions', () => {
       .expect(400);
     await http()
       .post(`/api/v1/subscriptions/invoices/${paid.data[0]!.id}/resolve`)
-      .set(bearer(sara))
+      .set(bearer(sara, saraOrg))
       .send({ outcome: 'paid' })
       .expect(403);
   });

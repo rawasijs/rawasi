@@ -20,7 +20,7 @@ export function UserRow({ user, me, onPress }: { user: User; me: boolean; onPres
             {user.email}
           </Text>
           <Text variant="caption" color="faint" numberOfLines={1} start>
-            {user.role?.name ?? t('users.noRole')}
+            {user.staffRole?.name ?? t('users.noRole')}
           </Text>
         </View>
         <Chip

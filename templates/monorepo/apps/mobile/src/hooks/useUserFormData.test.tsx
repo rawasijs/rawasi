@@ -13,8 +13,7 @@ const mockSignedIn = {
 };
 jest.mock('@/services/api', () => ({
   api: {
-    users: { create: jest.fn(), update: jest.fn() },
-    roles: { lookup: jest.fn() },
+    platform: { users: { create: jest.fn(), update: jest.fn() }, roles: { lookup: jest.fn() } },
     auth: { me: jest.fn(() => new Promise(() => undefined)) },
   },
   session: {
@@ -25,8 +24,8 @@ jest.mock('@/services/api', () => ({
 }));
 jest.mock('expo-router', () => ({ router: { back: jest.fn() } }));
 
-const create = api.users.create as jest.MockedFunction<typeof api.users.create>;
-const update = api.users.update as jest.MockedFunction<typeof api.users.update>;
+const create = api.platform.users.create as jest.MockedFunction<typeof api.platform.users.create>;
+const update = api.platform.users.update as jest.MockedFunction<typeof api.platform.users.update>;
 
 const person = (over: Partial<User>): User => ({
   id: 'u1',
@@ -37,7 +36,8 @@ const person = (over: Partial<User>): User => ({
   locale: 'ar',
   mobile: null,
   twoFactor: false,
-  role: { id: 'r1', name: 'المبيعات' },
+  staffRole: { id: 'r1', name: 'المبيعات' },
+  organizations: [],
   lastLoginAt: null,
   createdAt: '2026-12-01T09:00:00Z',
   updatedAt: '2026-12-01T09:00:00Z',
@@ -93,7 +93,7 @@ describe('useUserFormData', () => {
       name: 'نواف',
       email: 'nawaf@example.com',
       password: 'a-long-first-password',
-      roleId: undefined,
+      staffRoleId: undefined,
       locale: 'ar',
     });
     expect(useUsersStore.getState().stale).toBe(true);
@@ -108,7 +108,7 @@ describe('useUserFormData', () => {
     expect(update).toHaveBeenLastCalledWith('u1', {
       name: 'ريم',
       mobile: null,
-      roleId: 'r1',
+      staffRoleId: 'r1',
       isActive: false,
     });
 

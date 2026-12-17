@@ -35,6 +35,7 @@
     "@rawasi/nest-auth": "workspace:^",
     "@rawasi/nest-common": "workspace:^",
     "@rawasi/nest-jobs": "workspace:^",
+    "@rawasi/nest-organizations": "workspace:^",
     "@rawasi/nest-subscriptions": "workspace:^",
     "@rawasi/notify": "workspace:^",
     "@rawasi/payments": "workspace:^",

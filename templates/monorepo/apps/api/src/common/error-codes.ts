@@ -1,5 +1,6 @@
 import { BASE_ERROR_CODES } from '@rawasi/shared';
 import { appErrorFor } from '@rawasi/nest-common';
+import { ORGANIZATION_ERROR_CODES } from '@rawasi/nest-organizations';
 import { SUBSCRIPTIONS_ERROR_CODES } from '@rawasi/nest-subscriptions';
 import { PAYMENT_ERROR_CODES } from '@rawasi/payments';
 import { SUBSCRIPTION_ERROR_CODES } from '@rawasi/subscriptions';
@@ -21,6 +22,11 @@ export const ERROR_CODES = {
   ROLE_NAME_TAKEN: 'ROLE_NAME_TAKEN',
   ROLE_IN_USE: 'ROLE_IN_USE',
   UNKNOWN_PERMISSION: 'UNKNOWN_PERMISSION',
+  // Organizations: who acts where, and the owners' rules (@rawasi/nest-organizations).
+  ...ORGANIZATION_ERROR_CODES,
+  /** Signing up is closed (`SIGN_UP=closed`): the app's staff add organizations. */
+  SIGN_UP_CLOSED: 'SIGN_UP_CLOSED',
+  TEAM_NAME_TAKEN: 'TEAM_NAME_TAKEN',
   // Subscriptions: the module's codes, the plans' rules, and what the payment gateway refused.
   ...SUBSCRIPTIONS_ERROR_CODES,
   ...SUBSCRIPTION_ERROR_CODES,

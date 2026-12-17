@@ -112,7 +112,7 @@ export function RolesPage() {
                           {t('roles.permissions', { count: r.permissions.length })}
                         </td>
                         <td className="num text-muted">
-                          {t('roles.holders', { count: r.usersCount })}
+                          {t('roles.holders', { count: r.membersCount })}
                         </td>
                         <td>
                           <span className="flex justify-end gap-1.5">

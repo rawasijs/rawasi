@@ -117,7 +117,9 @@ describe('createApp', () => {
       expect(existsSync(join(target, gone)), gone).toBe(false);
 
     // The parts every app needs: the API's modules and migrations, the contract, the apps.
-    expect(existsSync(join(target, 'apps/api/src/modules/users/users.service.ts'))).toBe(true);
+    expect(
+      existsSync(join(target, 'apps/api/src/modules/organizations/organizations.service.ts')),
+    ).toBe(true);
     expect(existsSync(join(target, 'apps/api/prisma/migrations/migration_lock.toml'))).toBe(true);
     expect(existsSync(join(target, 'apps/api/openapi.json'))).toBe(true);
     expect(existsSync(join(target, 'packages/api-types/src/schema.d.ts'))).toBe(true);

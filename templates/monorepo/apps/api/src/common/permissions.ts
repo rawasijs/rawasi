@@ -1,14 +1,35 @@
-import { catalogKeys, CRUD_ACTIONS, peopleOnlyKeys, type PermissionResource } from '@rawasi/shared';
+import {
+  catalogKeys,
+  CRUD_ACTIONS,
+  organizationKeys,
+  peopleOnlyKeys,
+  platformKeys,
+  type PermissionResource,
+} from '@rawasi/shared';
 
 /**
  * Every permission in the app, one entry per resource. A new feature adds its resource here
  * first; every route then names its key with `@RequirePermissions('<resource>:<action>')`.
- * Labels feed the role editor's permission picker.
+ * Labels feed the role editors' permission pickers.
+ *
+ * Two kinds of keys. **Organization keys** (the default) are held through a role inside each
+ * organization, which that organization's own people edit: every route naming one acts in the
+ * organization sent in `x-organization-id`. **Platform keys** (`platform`) are held only by the
+ * app's own staff (their staff role, or `isAdmin`): the site's content, every organization,
+ * every account. A staff role's organization keys count in every organization: support.
  */
 export const PERMISSION_CATALOG: readonly PermissionResource[] = [
+  // Inside each organization.
   {
-    resource: 'users',
-    label: { ar: 'المستخدمون', en: 'Users' },
+    resource: 'organization',
+    label: { ar: 'بيانات المنشأة', en: 'Organization details' },
+    actions: ['view', 'update'],
+    peopleOnly: ['update'],
+  },
+  {
+    resource: 'members',
+    label: { ar: 'الأعضاء والدعوات', en: 'Members and invitations' },
+    // create: invite; update: change a member's role; delete: remove a member, cancel an invitation.
     actions: CRUD_ACTIONS,
     peopleOnly: ['create', 'update', 'delete'],
   },
@@ -19,11 +40,42 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     peopleOnly: ['create', 'update', 'delete'],
   },
   {
+    resource: 'teams',
+    label: { ar: 'الفرق', en: 'Teams' },
+    actions: CRUD_ACTIONS,
+  },
+  {
     resource: 'subscriptions',
     label: { ar: 'الاشتراك', en: 'Subscription' },
-    // view and update: a person's own subscription; manage: everyone's, for those who run the app.
+    // view and update: the organization's own subscription; manage: everyone's, for the staff.
     actions: ['view', 'update', 'manage'],
     peopleOnly: ['update', 'manage'],
+    platform: ['manage'],
+  },
+  // An organization's own features: `pnpm rawasi make:module` adds them here.
+  // rawasi:catalog — `pnpm rawasi make:module` adds resources above this line
+
+  // For the people who run the app, across every organization.
+  {
+    resource: 'organizations',
+    label: { ar: 'كل المنشآت', en: 'All organizations' },
+    actions: ['view', 'create', 'update'],
+    peopleOnly: ['create', 'update'],
+    platform: ['view', 'create', 'update'],
+  },
+  {
+    resource: 'users',
+    label: { ar: 'كل الحسابات', en: 'All accounts' },
+    actions: CRUD_ACTIONS,
+    peopleOnly: ['create', 'update', 'delete'],
+    platform: CRUD_ACTIONS,
+  },
+  {
+    resource: 'staff-roles',
+    label: { ar: 'أدوار فريق التشغيل', en: 'Staff roles' },
+    actions: CRUD_ACTIONS,
+    peopleOnly: ['create', 'update', 'delete'],
+    platform: CRUD_ACTIONS,
   },
   // The site's content (modules/cms): publishing is its own key, so writers can draft and
   // editors decide what goes public.
@@ -32,60 +84,72 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     label: { ar: 'صفحات الموقع', en: 'Site pages' },
     actions: [...CRUD_ACTIONS, 'publish'],
     peopleOnly: ['delete', 'publish'],
+    platform: [...CRUD_ACTIONS, 'publish'],
   },
   {
     resource: 'cms-posts',
     label: { ar: 'المقالات والأخبار', en: 'Posts' },
     actions: [...CRUD_ACTIONS, 'publish'],
     peopleOnly: ['delete', 'publish'],
+    platform: [...CRUD_ACTIONS, 'publish'],
   },
   {
     resource: 'cms-categories',
     label: { ar: 'تصنيفات المقالات', en: 'Post categories' },
     actions: CRUD_ACTIONS,
+    platform: CRUD_ACTIONS,
   },
   {
     resource: 'cms-media',
     label: { ar: 'مكتبة الوسائط', en: 'Media library' },
     actions: CRUD_ACTIONS,
     peopleOnly: ['delete'],
+    platform: CRUD_ACTIONS,
   },
   {
     resource: 'cms-menus',
     label: { ar: 'قوائم الموقع', en: 'Site menus' },
     actions: ['view', 'update'],
     peopleOnly: ['update'],
+    platform: ['view', 'update'],
   },
   {
     resource: 'cms-settings',
     label: { ar: 'إعدادات الموقع', en: 'Site settings' },
     actions: ['view', 'update'],
     peopleOnly: ['update'],
+    platform: ['view', 'update'],
   },
   {
     resource: 'cms-redirects',
     label: { ar: 'تحويلات العناوين', en: 'Redirects' },
     actions: CRUD_ACTIONS,
     peopleOnly: ['create', 'update', 'delete'],
+    platform: CRUD_ACTIONS,
   },
   {
     resource: 'cms-messages',
     label: { ar: 'رسائل التواصل', en: 'Contact messages' },
     actions: ['view', 'update', 'delete'],
     peopleOnly: ['delete'],
+    platform: ['view', 'update', 'delete'],
   },
-  // rawasi:catalog — `pnpm rawasi make:module` adds resources above this line
 ];
 
 export const PERMISSION_KEYS: readonly string[] = catalogKeys(PERMISSION_CATALOG);
 export const PEOPLE_ONLY: readonly string[] = peopleOnlyKeys(PERMISSION_CATALOG);
+/** What a role inside an organization may hold. */
+export const ORGANIZATION_KEYS: readonly string[] = organizationKeys(PERMISSION_CATALOG);
+/** What only the app's staff hold. */
+export const PLATFORM_KEYS: readonly string[] = platformKeys(PERMISSION_CATALOG);
 
 export const PERMISSIONS = {
-  users: {
-    view: 'users:view',
-    create: 'users:create',
-    update: 'users:update',
-    delete: 'users:delete',
+  organization: { view: 'organization:view', update: 'organization:update' },
+  members: {
+    view: 'members:view',
+    create: 'members:create',
+    update: 'members:update',
+    delete: 'members:delete',
   },
   roles: {
     view: 'roles:view',
@@ -93,10 +157,33 @@ export const PERMISSIONS = {
     update: 'roles:update',
     delete: 'roles:delete',
   },
+  teams: {
+    view: 'teams:view',
+    create: 'teams:create',
+    update: 'teams:update',
+    delete: 'teams:delete',
+  },
   subscriptions: {
     view: 'subscriptions:view',
     update: 'subscriptions:update',
     manage: 'subscriptions:manage',
+  },
+  organizations: {
+    view: 'organizations:view',
+    create: 'organizations:create',
+    update: 'organizations:update',
+  },
+  users: {
+    view: 'users:view',
+    create: 'users:create',
+    update: 'users:update',
+    delete: 'users:delete',
+  },
+  staffRoles: {
+    view: 'staff-roles:view',
+    create: 'staff-roles:create',
+    update: 'staff-roles:update',
+    delete: 'staff-roles:delete',
   },
   cmsPages: {
     view: 'cms-pages:view',

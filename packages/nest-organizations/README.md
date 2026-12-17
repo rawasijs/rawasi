@@ -39,7 +39,7 @@ export const ORGANIZATION_KEYS = organizationKeys(PERMISSION_CATALOG); // @rawas
 
 ```ts
 // app.module.ts, beside the module that registers AuthenticationGuard and PermissionsGuard
-OrganizationsModule.forRootAsync({
+OrganizationAccessModule.forRootAsync({
   inject: [PrismaService],
   useFactory: (prisma: PrismaService) => ({
     organizationKeys: ORGANIZATION_KEYS,

@@ -4,7 +4,7 @@
 ---
 
 New package `@rawasi/nest-organizations`: organizations for a NestJS app. Its
-`OrganizationAccessChecker` (provided as `ACCESS_CHECKER` by `OrganizationsModule`) makes every
+`OrganizationAccessChecker` (provided as `ACCESS_CHECKER` by `OrganizationAccessModule`) makes every
 route that names an organization key act in the organization sent in `x-organization-id`: the
 caller's role there gives its keys (an owner every one), their platform role's keys count in every
 organization (the people who run the app), platform keys come only from the platform role, and an
@@ -13,7 +13,7 @@ API key bound to an organization never holds more than its maker does there. It 
 `ORGANIZATION_NOT_FOUND`. `@ActiveOrganization()`, `@OrganizationId()`, `organizationOf(request)`
 and `currentOrganization()` give the organization to routes and services. The owner rules in one
 place: `checkNewMember`, `checkRoleChange` (an owner may step down while another remains),
-`checkRemoval`, `checkLeave`, `checkMemberLimit`, `cleanRoleKeys`, `checkRoleDeletable`, and
+`checkRemoval`, `checkLeave`, `checkMemberLimit`, `cleanRoleKeys`, `checkGrantable` (nobody gives what they do not hold), `checkRoleDeletable`, and
 `defaultOrganizationRoles` (owners, a manager, a default member). `documentOrganizationHeader` adds
 the header to the OpenAPI document as a security scheme. The `OrganizationResolver` port, with its
 tables (`organizations`, `organization_roles`, `memberships`) in the Prisma and TypeORM templates.

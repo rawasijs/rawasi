@@ -1170,6 +1170,9 @@ importers:
       '@rawasi/nest-jobs':
         specifier: workspace:^
         version: link:../../../../packages/nest-jobs
+      '@rawasi/nest-organizations':
+        specifier: workspace:^
+        version: link:../../../../packages/nest-organizations
       '@rawasi/nest-subscriptions':
         specifier: workspace:^
         version: link:../../../../packages/nest-subscriptions

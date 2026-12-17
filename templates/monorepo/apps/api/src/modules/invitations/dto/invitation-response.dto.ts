@@ -12,7 +12,7 @@ export class InvitationResponseDto {
   @ApiPropertyOptional({
     type: InvitationRefDto,
     nullable: true,
-    description: 'null: the default role',
+    description: 'null: the organization’s default role',
   })
   role: InvitationRefDto | null;
   @ApiPropertyOptional({ type: InvitationRefDto, nullable: true })
@@ -30,9 +30,18 @@ export class InvitationResponseDto {
 
 export class InvitationPreviewDto {
   @ApiProperty() email: string;
+  @ApiProperty({ type: InvitationRefDto, description: 'The organization it is to' })
+  organization: InvitationRefDto;
   @ApiProperty() expiresAt: Date;
+  @ApiProperty({
+    description: 'The email signs in already: joining needs no name or password',
+  })
+  hasAccount: boolean;
 }
 
 export class AcceptedInvitationDto {
-  @ApiProperty({ description: 'Sign in with it and the chosen password' }) email: string;
+  @ApiProperty({ description: 'Sign in with it' }) email: string;
+  @ApiProperty({ type: InvitationRefDto }) organization: InvitationRefDto;
+  @ApiProperty({ description: 'An account was made with the name and password given' })
+  newAccount: boolean;
 }

@@ -18,7 +18,7 @@ export function useHomeData() {
     setStatus('loading');
     try {
       const [people, roles] = await Promise.all([
-        seePeople ? api.users.list({ limit: 1 }) : null,
+        seePeople ? api.platform.users.list({ limit: 1 }) : null,
         seeRoles ? api.roles.list({ limit: 1 }) : null,
       ]);
       setCounts({ people: people?.meta.total ?? null, roles: roles?.meta.total ?? null });

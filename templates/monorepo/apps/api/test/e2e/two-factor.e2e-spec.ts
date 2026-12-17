@@ -137,14 +137,14 @@ describe('two-step sign-in', () => {
     const admin = await tokenFor(app, prisma, 'admin@example.com');
     const person = await prisma.user.findUniqueOrThrow({ where: { email: 'hind@example.com' } });
     const res = await http()
-      .patch(`/api/v1/users/${person.id}`)
+      .patch(`/api/v1/platform/users/${person.id}`)
       .set(bearer(admin))
       .send({ twoFactor: false })
       .expect(200);
     expect((res.body as { twoFactor: boolean }).twoFactor).toBe(false);
     await login('hind@example.com').expect(200);
     await http()
-      .patch(`/api/v1/users/${person.id}`)
+      .patch(`/api/v1/platform/users/${person.id}`)
       .set(bearer(admin))
       .send({ twoFactor: true })
       .expect(400);

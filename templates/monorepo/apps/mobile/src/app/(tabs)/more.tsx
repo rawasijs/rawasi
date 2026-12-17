@@ -57,7 +57,7 @@ export default function MoreScreen() {
                 {m.user.email}
               </Text>
               <Text variant="caption" color="faint" start>
-                {m.user.role?.name ?? t('users.noRole')}
+                {m.user.staffRole?.name ?? t('users.noRole')}
               </Text>
             </View>
           </Card>

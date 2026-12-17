@@ -12,6 +12,21 @@ import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:net';
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { FEATURE_NAMES, type FeatureName, settleProject } from './features';
+
+export {
+  cutOpenApi,
+  cutTypes,
+  FEATURE_NAMES,
+  FEATURES,
+  FeatureMarkerError,
+  matchPaths,
+  settleFeatures,
+  type Feature,
+  type FeatureName,
+  type OpenApiCut,
+  type OpenApiDocument,
+} from './features';
 
 /**
  * The starter's apps. The API is always there: the web app, the phone app and the public site are
@@ -75,6 +90,11 @@ export interface CreateAppOptions {
   database?: Database;
   /** Ports other than the starter's, when something on this computer holds those. */
   ports?: Ports;
+  /**
+   * The features to keep (default: all). The rest is left out: its API module and tables, its
+   * screens and words, its settings and dependencies. The public site needs `cms`.
+   */
+  features?: readonly FeatureName[];
 }
 
 /** npm's rules for a package name, scoped or not. */
@@ -130,6 +150,10 @@ const TEXT = new Set([
 ]);
 
 export class CreateAppError extends Error {}
+
+/** Whether the starter's file at `path` is text it may change (code, settings, docs, schema). */
+const isText = (path: string) =>
+  TEXT.has(extname(path)) || basename(path) === 'Dockerfile' || path.endsWith('.prisma');
 
 /**
  * Whether a starter path is left behind: see `SKIP`, plus the generated Prisma client, the public
@@ -217,10 +241,20 @@ export function createApp(options: CreateAppOptions): string {
     throw new CreateAppError(`No starter at ${template}`);
   const version = options.version ?? ownVersion();
   const apps = normalizeApps(options.apps ?? APP_NAMES);
+  const features = normalizeFeatures(options.features ?? FEATURE_NAMES);
+  if (apps.includes('site') && !features.includes('cms'))
+    throw new CreateAppError(
+      "The public site shows the CMS's content: keep cms, or leave the site out",
+    );
   const scope = `${scopeOf(name)}/`;
 
   cpSync(template, target, { recursive: true, filter: (src) => !skipped(src) });
   trimApps(target, apps);
+  settleProject(
+    target,
+    features,
+    [...files(target)].filter((f) => isText(f)),
+  );
   setDatabase(target, {
     apps,
     database: options.database ?? 'embedded',
@@ -233,7 +267,7 @@ export function createApp(options: CreateAppOptions): string {
 
   // The project's own packages are @<scope>/…, wherever the starter names them.
   for (const file of files(target)) {
-    if (!TEXT.has(extname(file)) && basename(file) !== 'Dockerfile') continue;
+    if (!isText(file)) continue;
     const text = readFileSync(file, 'utf8');
     if (text.includes(STARTER_SCOPE)) writeFileSync(file, text.replaceAll(STARTER_SCOPE, scope));
   }
@@ -316,6 +350,30 @@ function setTitle(target: string, title: string) {
     );
 }
 
+/** The features in the starter's order; an unknown name is refused. */
+function normalizeFeatures(features: readonly string[]): FeatureName[] {
+  for (const f of features)
+    if (!(FEATURE_NAMES as readonly string[]).includes(f))
+      throw new CreateAppError(`"${f}" is not a feature: choose from ${FEATURE_NAMES.join(', ')}`);
+  return FEATURE_NAMES.filter((f) => features.includes(f));
+}
+
+/**
+ * `--features` as typed: `all`, `none`, or names separated by commas (`cms`, `billing,cms`).
+ */
+export function parseFeatures(text: string): FeatureName[] {
+  const parts = text
+    .split(',')
+    .map((p) => p.trim().toLowerCase())
+    .filter(Boolean);
+  if (parts.length === 0) throw new CreateAppError('--features needs all, none or names');
+  if (parts.includes('none')) {
+    if (parts.length > 1) throw new CreateAppError('--features none goes alone');
+    return [];
+  }
+  return normalizeFeatures(parts.includes('all') ? FEATURE_NAMES : parts);
+}
+
 /** The apps in the starter's order, the API always among them; an unknown name is refused. */
 function normalizeApps(apps: readonly string[]): AppName[] {
   for (const a of apps)
@@ -383,6 +441,42 @@ function trimApps(target: string, apps: readonly AppName[]) {
         lines[i] = `└── ${lines[i]!.slice(4)}`;
     writeFileSync(readme, lines.join('\n'));
   }
+
+  // CLAUDE.md's map: the rows of what went, the rest of the table aligned again.
+  const claude = join(target, 'CLAUDE.md');
+  if (existsSync(claude)) {
+    const lines = readFileSync(claude, 'utf8').split('\n');
+    const goneRow = (l: string) => folders.some((f) => l.startsWith(`| \`${f}\``));
+    if (lines.some(goneRow)) {
+      const kept = lines.filter((l) => !goneRow(l));
+      const first = kept.findIndex((l) => l.startsWith('| '));
+      let last = first;
+      while (kept[last + 1]?.startsWith('| ')) last++;
+      kept.splice(first, last - first + 1, ...alignTable(kept.slice(first, last + 1)));
+      writeFileSync(claude, kept.join('\n'));
+    }
+  }
+}
+
+/**
+ * A Markdown table laid out as Prettier does: every cell padded to its column's widest, the
+ * separator row in dashes as wide.
+ */
+export function alignTable(rows: readonly string[]): string[] {
+  const cells = rows.map((r) =>
+    r
+      .replace(/^\|/, '')
+      .replace(/\|$/, '')
+      .split(' | ')
+      .map((c) => c.trim()),
+  );
+  const widths = cells[0]!.map((_, i) =>
+    Math.max(...cells.map((row, r) => (r === 1 ? 3 : (row[i] ?? '').length))),
+  );
+  return cells.map(
+    (row, r) =>
+      `| ${widths.map((w, i) => (r === 1 ? '-'.repeat(w) : (row[i] ?? '').padEnd(w))).join(' | ')} |`,
+  );
 }
 
 export interface PreparedEnv {
@@ -581,6 +675,8 @@ export function nextSteps(o: {
   apps: readonly AppName[];
   database?: Database;
   installed?: boolean;
+  /** Prettier already laid out the code for the project's name (it comes with the install). */
+  formatted?: boolean;
   /** `pnpm db:setup` already ran. */
   ready?: boolean;
   vendored?: boolean;
@@ -591,6 +687,7 @@ export function nextSteps(o: {
   if (o.dir !== '.') steps.push([`cd ${o.dir}`]);
   if (o.vendored) steps.push(['# the @rawasi packages are in vendor/']);
   if (!o.installed) steps.push(['pnpm install']);
+  if (!o.formatted) steps.push(['pnpm format', "the code laid out for the project's name"]);
   if (!o.ready)
     steps.push([
       'pnpm db:setup',

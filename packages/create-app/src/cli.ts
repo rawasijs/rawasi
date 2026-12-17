@@ -15,11 +15,14 @@ import {
   DATABASES,
   DEFAULT_PORTS,
   defaultDatabaseUrl,
+  FEATURE_NAMES,
+  type FeatureName,
   freePort,
   isDatabaseUrl,
   nextSteps,
   nodeAtLeast,
   parseApps,
+  parseFeatures,
   type Ports,
   portFree,
   prepareEnv,
@@ -35,6 +38,9 @@ with no options in a terminal and it asks.
 
   --apps       the apps to keep: all (default), or some of api,web,mobile,site (the API comes
                with any choice)
+  --features   the features to keep: all (default), none, or some of billing,cms (billing:
+               plans and subscriptions paid on the gateway's page; cms: the site's pages, posts and
+               media, which the public site needs: without cms, the apps by default leave it out)
   --name       the root package's name (default: the folder's); its scope names the project's own
                packages: acme → @acme/api, @acme/web, @acme/mobile, @acme/shared…
   --title      the name the apps show (default: «التطبيق»)
@@ -117,10 +123,23 @@ function answer<T>(value: T): Exclude<T, symbol> {
   return value as Exclude<T, symbol>;
 }
 
+/** What each feature brings, as the question shows it. */
+const FEATURE_CHOICES: Record<FeatureName, { label: string; hint: string }> = {
+  billing: {
+    label: 'Subscriptions',
+    hint: 'plans, paying on the gateway’s page, renewals and invoices',
+  },
+  cms: {
+    label: 'Site content (CMS)',
+    hint: 'pages, posts, media and menus; the public site shows them',
+  },
+};
+
 interface Answers {
   dir: string;
   title?: string;
   apps: AppName[];
+  features: FeatureName[];
   database: Database;
   databaseUrl?: string;
   install: boolean;
@@ -138,6 +157,7 @@ async function ask(given: {
   name?: string;
   title?: string;
   apps?: AppName[];
+  features?: FeatureName[];
   database?: Database;
   databaseUrl?: string;
   install?: boolean;
@@ -187,6 +207,25 @@ async function ask(given: {
       }),
     );
     apps = parseApps(v);
+  }
+
+  let features = given.features;
+  if (!features) {
+    features = answer(
+      await p.multiselect<FeatureName>({
+        message: 'Which features? (space to choose, enter to go on)',
+        options: FEATURE_NAMES.map((f) => ({ value: f, ...FEATURE_CHOICES[f] })),
+        initialValues: [...FEATURE_NAMES],
+        required: false,
+      }),
+    );
+  }
+  // The public site shows the CMS's content: it stays with the site.
+  if (apps.includes('site') && !features.includes('cms')) {
+    p.log.warn(
+      'The public site shows the CMS’s content: the CMS stays (leave the site out to drop it)',
+    );
+    features = FEATURE_NAMES.filter((f) => f === 'cms' || features!.includes(f));
   }
 
   let database = given.database;
@@ -282,7 +321,7 @@ async function ask(given: {
       git = v;
     } else git = false;
   }
-  return { dir, title, apps, database, databaseUrl, install, setup, git };
+  return { dir, title, apps, features, database, databaseUrl, install, setup, git };
 }
 
 /** pnpm is missing: offer to install it (npm install -g); returns whether it is there now. */
@@ -386,6 +425,7 @@ async function main(): Promise<number> {
       title: { type: 'string' },
       vendor: { type: 'string' },
       apps: { type: 'string' },
+      features: { type: 'string' },
       env: { type: 'boolean' },
       db: { type: 'string' },
       'database-url': { type: 'string' },
@@ -419,6 +459,7 @@ async function main(): Promise<number> {
     let pnpm = has('pnpm');
     const gitFound = has('git');
     const apps = values.apps === undefined ? undefined : parseApps(values.apps);
+    const features = values.features === undefined ? undefined : parseFeatures(values.features);
     const urlArg = values['database-url'];
     if (urlArg !== undefined && !isDatabaseUrl(urlArg))
       throw new CreateAppError(`--database-url: "${urlArg}" is not a postgresql:// address`);
@@ -440,6 +481,7 @@ async function main(): Promise<number> {
         name: values.name,
         title: values.title,
         apps,
+        features,
         database: dbArg,
         databaseUrl: urlArg,
         install: values.install,
@@ -453,7 +495,10 @@ async function main(): Promise<number> {
       a = {
         dir: dirArg!,
         title: values.title,
-        apps: apps ?? [...APP_NAMES],
+        // The public site shows the CMS's content: without it, the site is not among the defaults.
+        apps:
+          apps ?? APP_NAMES.filter((x) => x !== 'site' || !features || features.includes('cms')),
+        features: features ?? [...FEATURE_NAMES],
         database: dbArg ?? 'embedded',
         databaseUrl:
           dbArg === 'local'
@@ -483,11 +528,15 @@ async function main(): Promise<number> {
       name: values.name,
       title: a.title,
       apps: a.apps,
+      features: a.features,
       database: a.database,
       ports,
     });
     if (values.vendor) vendor({ root: target, from: values.vendor });
-    s.stop(`Created ${relative(process.cwd(), target) || '.'} (${a.apps.join(' + ')})`);
+    const left = FEATURE_NAMES.filter((f) => !a.features.includes(f));
+    s.stop(
+      `Created ${relative(process.cwd(), target) || '.'} (${a.apps.join(' + ')}${left.length ? `, without ${left.join(' and ')}` : ''})`,
+    );
 
     // The database's address in .env (the example already names the project's own or Docker's).
     const env =
@@ -508,6 +557,20 @@ async function main(): Promise<number> {
         p.log.message(tail(r.output));
       }
       installed = r.ok;
+    }
+
+    // The starter's lines were laid out for `@starter`: a longer or shorter name moves some past
+    // Prettier's width, or back under it. The project's own Prettier lays them out again.
+    let formatted = false;
+    if (installed) {
+      s.start("Laying out the code for the project's name (Prettier)");
+      const r = await run('pnpm', ['exec', 'prettier', '--write', '.'], target);
+      if (r.ok) s.stop('Code laid out');
+      else {
+        s.error('Prettier could not lay out the code: run pnpm format inside the project');
+        p.log.message(tail(r.output));
+      }
+      formatted = r.ok;
     }
 
     let ready = false;
@@ -544,6 +607,7 @@ async function main(): Promise<number> {
       apps: a.apps,
       database: a.database,
       installed,
+      formatted,
       ready,
       vendored: Boolean(values.vendor),
     });

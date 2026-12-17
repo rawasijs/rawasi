@@ -107,8 +107,10 @@ describe('StaffRolesService', () => {
   it('builds the whole catalog for the editor, marking the platform’s', () => {
     const catalog = service.permissionCatalog();
     expect(catalog.find((r) => r.resource === 'members')).toMatchObject({ platform: false });
-    expect(catalog.find((r) => r.resource === 'cms-pages')).toMatchObject({ platform: true });
+    expect(catalog.find((r) => r.resource === 'organizations')).toMatchObject({ platform: true });
+    // rawasi:feature billing
     // Its everyone's-subscriptions key is the platform's; the rest are each organization's.
     expect(catalog.find((r) => r.resource === 'subscriptions')).toMatchObject({ platform: false });
+    // rawasi:end billing
   });
 });

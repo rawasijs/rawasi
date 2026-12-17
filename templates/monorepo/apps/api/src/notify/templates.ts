@@ -31,6 +31,7 @@ export const TEMPLATES = {
       },
     },
   },
+  // rawasi:feature billing
   invoiceDue: {
     key: 'billing.invoice-due',
     email: {
@@ -44,6 +45,8 @@ export const TEMPLATES = {
       },
     },
   },
+  // rawasi:end billing
+  // rawasi:feature cms
   cmsMessage: {
     key: 'cms.message',
     email: {
@@ -57,4 +60,5 @@ export const TEMPLATES = {
       },
     },
   },
+  // rawasi:end cms
 } satisfies Record<string, NotificationTemplate>;

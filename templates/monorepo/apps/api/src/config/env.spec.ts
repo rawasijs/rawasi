@@ -18,11 +18,16 @@ describe('loadEnv', () => {
         .map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]),
     );
     const env = loadEnv({ ...example, ...base });
-    expect(env).toMatchObject({ PAYMENT_DRIVER: 'none', STORAGE_DRIVER: 'local' });
-    expect(env.API_URL).toBeUndefined();
-    expect(env.S3_ENDPOINT).toBeUndefined();
-    expect(env.PAYMENT_WEBHOOK_SECRET).toBeUndefined();
     expect(env.CORS_ORIGINS).toEqual([]);
+    // rawasi:feature billing
+    expect(env).toMatchObject({ PAYMENT_DRIVER: 'none' });
+    expect(env.API_URL).toBeUndefined();
+    expect(env.PAYMENT_WEBHOOK_SECRET).toBeUndefined();
+    // rawasi:end billing
+    // rawasi:feature cms
+    expect(env).toMatchObject({ STORAGE_DRIVER: 'local' });
+    expect(env.S3_ENDPOINT).toBeUndefined();
+    // rawasi:end cms
   });
 
   it('takes the defaults in development: emails kept in memory, the local web app', () => {
@@ -86,6 +91,7 @@ describe('loadEnv', () => {
       }),
     ).toMatchObject({ EMAIL_DRIVER: 'resend', APP_URL: 'https://app.acme.sa' });
   });
+  // rawasi:feature cms
 
   it('keeps uploads in a folder by default; a bucket needs its name', () => {
     expect(loadEnv(base)).toMatchObject({
@@ -113,4 +119,5 @@ describe('loadEnv', () => {
     };
     expect(() => loadEnv(production)).toThrow(/MEDIA_BASE_URL[\s\S]*SITE_URL[\s\S]*STORAGE_DRIVER/);
   });
+  // rawasi:end cms
 });

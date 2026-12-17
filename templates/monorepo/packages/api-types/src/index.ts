@@ -55,6 +55,7 @@ export type CreateInvitation = Schemas['CreateInvitationDto'];
 export type InvitationPreview = Schemas['InvitationPreviewDto'];
 export type AcceptInvitation = Schemas['AcceptInvitationDto'];
 export type AcceptedInvitation = Schemas['AcceptedInvitationDto'];
+// rawasi:feature billing
 export type Plan = Schemas['SubscriptionPlanDto'];
 export type MySubscription = Schemas['SubscriptionSummaryDto'];
 export type Subscription = Schemas['SubscriptionDto'];
@@ -64,6 +65,8 @@ export type PlanChoice = Schemas['SubscriptionPlanChoiceBody'];
 export type CheckoutRequest = Schemas['SubscriptionCheckoutBody'];
 export type Checkout = Schemas['SubscriptionCheckoutDto'];
 export type CancelSubscription = Schemas['CancelSubscriptionBody'];
+// rawasi:end billing
+// rawasi:feature cms
 
 // The site's content (the CMS): the admin's shapes, then the public site's.
 export type Block = Schemas['CmsPageDto']['blocks'][number];
@@ -113,6 +116,7 @@ export type SitemapEntry = Schemas['SitemapEntryDto'];
 export type FeedItem = Schemas['FeedItemDto'];
 export type Preview = Schemas['PreviewDto'];
 export type Alternate = Schemas['AlternateDto'];
+// rawasi:end cms
 
 /** Every list: `{ data, meta }`. */
 export interface Page<T> {
@@ -138,6 +142,7 @@ export type SearchQuery = QueryOf<'/api/v1/roles'>;
 export type LookupQuery = QueryOf<'/api/v1/roles/lookup'>;
 export type PageQuery = QueryOf<'/api/v1/auth/sessions'>;
 export type InvitationQuery = QueryOf<'/api/v1/invitations'>;
+// rawasi:feature cms
 export type CmsPageQuery = QueryOf<'/api/v1/cms/pages'>;
 export type CmsPostQuery = QueryOf<'/api/v1/cms/posts'>;
 export type CmsEntryLookupQuery = QueryOf<'/api/v1/cms/pages/lookup'>;
@@ -149,5 +154,6 @@ export type CmsRedirectQuery = QueryOf<'/api/v1/cms/redirects'>;
 export type SiteLocaleQuery = QueryOf<'/api/v1/site'>;
 export type SitePostsQuery = QueryOf<'/api/v1/site/posts'>;
 export type SiteSearchQuery = QueryOf<'/api/v1/site/search'>;
+// rawasi:end cms
 
 // rawasi:types — `pnpm rawasi make:page` adds each page's types above this line

@@ -2,10 +2,72 @@ import type { HttpClient } from '@rawasi/http';
 import type {
   AcceptedInvitation,
   AcceptInvitation,
-  CancelSubscription,
   ChangePassword,
+  AddTeamMember,
+  ChangeMemberRole,
+  CreateInvitation,
+  CreateOrganization,
+  CreatePlatformOrganization,
+  CreateRole,
+  CreateStaffRole,
+  CreateTeam,
+  CreateUser,
+  DeviceSession,
+  ForgotPassword,
+  Invitation,
+  InvitationPreview,
+  InvitationQuery,
+  Login,
+  LookupQuery,
+  LookupRow,
+  Me,
+  Member,
+  MemberOption,
+  MemberQuery,
+  MyOrganization,
+  Organization,
+  Page,
+  PageQuery,
+  PermissionGroup,
+  PlatformOrganization,
+  PlatformOrganizationQuery,
+  RecoveryCodes,
+  ResetPassword,
+  Role,
+  RoleOption,
+  SearchQuery,
+  Session,
+  SignUp,
+  SignUpStatus,
+  StaffPermissionGroup,
+  StaffRole,
+  StaffRoleOption,
+  Team,
+  TeamMember,
+  TeamOption,
+  TwoFactorSetup,
+  UpdateOrganization,
+  UpdatePlatformOrganization,
+  UpdateRole,
+  UpdateStaffRole,
+  UpdateTeam,
+  UpdateTeamMember,
+  UpdateUser,
+  User,
+  UserOption,
+  UserQuery,
+  // rawasi:feature billing
+  CancelSubscription,
   Checkout,
   CheckoutRequest,
+  MySubscription,
+  Plan,
+  PlanChoice,
+  Subscription,
+  SubscriptionInvoice,
+  SubscriptionResult,
+  // rawasi:end billing
+  // rawasi:feature cms
   CmsCategory,
   CmsCategoryLookupQuery,
   CmsCategoryOption,
@@ -55,65 +117,7 @@ import type {
   UpdateCmsPost,
   UpdateCmsRedirect,
   UpdateCmsSettings,
-  AddTeamMember,
-  ChangeMemberRole,
-  CreateInvitation,
-  CreateOrganization,
-  CreatePlatformOrganization,
-  CreateRole,
-  CreateStaffRole,
-  CreateTeam,
-  CreateUser,
-  DeviceSession,
-  ForgotPassword,
-  Invitation,
-  InvitationPreview,
-  InvitationQuery,
-  Login,
-  LookupQuery,
-  LookupRow,
-  Me,
-  Member,
-  MemberOption,
-  MemberQuery,
-  MyOrganization,
-  MySubscription,
-  Organization,
-  Page,
-  PageQuery,
-  PermissionGroup,
-  Plan,
-  PlanChoice,
-  PlatformOrganization,
-  PlatformOrganizationQuery,
-  RecoveryCodes,
-  ResetPassword,
-  Role,
-  RoleOption,
-  SearchQuery,
-  Session,
-  SignUp,
-  SignUpStatus,
-  StaffPermissionGroup,
-  StaffRole,
-  StaffRoleOption,
-  Subscription,
-  SubscriptionInvoice,
-  SubscriptionResult,
-  Team,
-  TeamMember,
-  TeamOption,
-  TwoFactorSetup,
-  UpdateOrganization,
-  UpdatePlatformOrganization,
-  UpdateRole,
-  UpdateStaffRole,
-  UpdateTeam,
-  UpdateTeamMember,
-  UpdateUser,
-  User,
-  UserOption,
-  UserQuery,
+  // rawasi:end cms
   // rawasi:imports — `pnpm rawasi make:page` adds each page's types above this line
 } from '@starter/api-types';
 
@@ -239,6 +243,7 @@ export function createApi(http: HttpClient) {
         remove: (id: string) => http.delete<void>(`platform/roles/${id}`),
       },
     },
+    // rawasi:feature billing
     /** My subscription: the plans, subscribing and changing, its invoices and paying them. */
     subscriptions: {
       plans: () => http.get<Plan[]>('subscriptions/plans'),
@@ -259,8 +264,11 @@ export function createApi(http: HttpClient) {
       confirm: (invoiceId: string) =>
         http.post<SubscriptionInvoice>(`subscriptions/mine/invoices/${invoiceId}/confirm`),
     },
+    // rawasi:end billing
+    // rawasi:feature cms
     cms: createCmsApi(http),
     site: createSiteApi(http),
+    // rawasi:end cms
     // rawasi:endpoints — `pnpm rawasi make:page` adds each page's routes above this line
     /** Any module's picker (`GET /<resource>/lookup`): 15 a page, `search`, `includeIds`. */
     lookup: (resource: string, query: LookupQuery = {}) =>
@@ -269,6 +277,7 @@ export function createApi(http: HttpClient) {
 }
 
 export type Api = ReturnType<typeof createApi>;
+// rawasi:feature cms
 
 const id = (value: string) => encodeURIComponent(value);
 
@@ -387,3 +396,4 @@ export function createSiteApi(http: HttpClient) {
 
 export type CmsApi = ReturnType<typeof createCmsApi>;
 export type SiteApi = ReturnType<typeof createSiteApi>;
+// rawasi:end cms

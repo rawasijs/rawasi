@@ -165,6 +165,7 @@ export class Env {
   @IsString()
   @MinLength(1)
   SMS_USERNAME?: string;
+  // rawasi:feature billing
 
   /**
    * The gateway subscriptions are paid through. Tap and PayTabs keep the card on their page, so
@@ -196,6 +197,8 @@ export class Env {
   @IsOptional()
   @IsUrl({ require_tld: false, protocols: ['http', 'https'] })
   API_URL?: string;
+  // rawasi:end billing
+  // rawasi:feature cms
 
   /** The public site's address (apps/site): previews and "view on the site" links open there. */
   @IsUrl({ require_tld: false, protocols: ['http', 'https'] })
@@ -253,6 +256,7 @@ export class Env {
   @IsOptional()
   @IsString()
   S3_PREFIX?: string;
+  // rawasi:end cms
 }
 
 /** The validated settings, injected where needed (never `process.env` in a feature file). */
@@ -277,12 +281,14 @@ export function loadEnv(raw: Record<string, unknown> = process.env): Env {
       '  SMS_DRIVER: console prints reset codes in the log; set an SMS provider, or log for none',
     /\/\/(localhost|127\.0\.0\.1)\b/.test(env.APP_URL) &&
       '  APP_URL: links in emails would open localhost; set the web app’s address',
+    // rawasi:feature cms
     /\/\/(localhost|127\.0\.0\.1)\b/.test(env.MEDIA_BASE_URL) &&
       '  MEDIA_BASE_URL: images would point at localhost; set the API’s public address + /api/v1/site/media',
     /\/\/(localhost|127\.0\.0\.1)\b/.test(env.SITE_URL) &&
       '  SITE_URL: previews would open localhost; set the public site’s address',
     env.STORAGE_DRIVER === 'memory' &&
       '  STORAGE_DRIVER: memory forgets every upload at restart; set local or s3',
+    // rawasi:end cms
   ].filter(Boolean);
   if (problems.length) throw new Error(`Invalid environment:\n${problems.join('\n')}`);
   return env;

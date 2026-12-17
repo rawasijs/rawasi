@@ -1,4 +1,7 @@
-/** What an organization's plan allows: modules/billing provides it (without it, no limits). */
+/**
+ * What an organization's plan allows: the subscriptions provide it, when the app has them (without
+ * them, no limits).
+ */
 export const PLAN_LIMITS = Symbol('PLAN_LIMITS');
 
 export interface PlanLimits {
@@ -6,5 +9,5 @@ export interface PlanLimits {
   limitOf(organizationId: string, key: string): Promise<number | null>;
 }
 
-/** The limits the app's plans set (`limits` in modules/billing/plans.ts). */
+/** The limits the app's plans set (each plan's `limits`). */
 export const LIMITS = { members: 'members' } as const;

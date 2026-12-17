@@ -29,7 +29,9 @@ export function HomePage() {
         {active && can('members:view') && <MembersCard />}
         {active && can('teams:view') && <TeamsCard />}
         {active && can('roles:view') && <RolesCard />}
+        {/* rawasi:feature cms */}
         {can('cms-messages:view') && <SiteCard />}
+        {/* rawasi:end cms */}
       </div>
     </>
   );
@@ -86,6 +88,7 @@ function RolesCard() {
     />
   );
 }
+// rawasi:feature cms
 
 /** The site's new contact messages: the place to look first. */
 function SiteCard() {
@@ -104,6 +107,7 @@ function SiteCard() {
     />
   );
 }
+// rawasi:end cms
 
 function PlaceCard({
   to,

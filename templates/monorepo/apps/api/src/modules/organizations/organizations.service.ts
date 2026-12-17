@@ -4,7 +4,9 @@ import {
   defaultOrganizationRoles,
   ORGANIZATION_ROLE_NAMES,
 } from '@rawasi/nest-organizations';
+// rawasi:feature billing
 import type { PaymentCustomer } from '@rawasi/payments';
+// rawasi:end billing
 import { AppError, ERROR_CODES } from '../../common/error-codes';
 import { ORGANIZATION_KEYS } from '../../common/permissions';
 import { ENV, type Env } from '../../config/env';
@@ -109,6 +111,7 @@ export class OrganizationsService implements IOrganizationsService {
   owners(organizationId: string) {
     return this.organizations.owners(organizationId);
   }
+  // rawasi:feature billing
 
   async payer(organizationId: string): Promise<PaymentCustomer | undefined> {
     const organization = await this.organizations.findById(organizationId);
@@ -120,4 +123,5 @@ export class OrganizationsService implements IOrganizationsService {
       ...(owner?.mobile ? { phone: owner.mobile } : {}),
     };
   }
+  // rawasi:end billing
 }

@@ -280,7 +280,9 @@ describe('AuthService', () => {
   });
 
   it('lists my organizations, with what I may do in each', async () => {
-    repo.findMemberships.mockResolvedValue([membership(false, ['teams:view', 'cms-pages:view'])]);
+    repo.findMemberships.mockResolvedValue([
+      membership(false, ['teams:view', 'organizations:view']),
+    ]);
     const me = await service.me('u1');
     // The role's organization keys, and the staff role's (they count everywhere); never a
     // platform key a role in an organization was given.

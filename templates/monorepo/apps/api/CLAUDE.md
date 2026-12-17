@@ -51,6 +51,8 @@ people, `bearer(token)` acts in the test organization (`bearer(token, id)` in an
 none), `sent(app)` gives what was emailed or texted (the `log` drivers keep it in memory) and
 `tokenFor(app, prisma, email)` a session without the sign-in route and its rate limit.
 
+<!-- rawasi:feature billing -->
+
 `billing` is plans and subscriptions (@rawasi/nest-subscriptions): the plans in
 `modules/billing/plans.ts`, the routes under `/subscriptions` (my subscription and its invoices,
 everyone's for `subscriptions:manage`), payment on the gateway's page (`PAYMENT_DRIVER`: tap,
@@ -59,6 +61,9 @@ webhook (the app is created with `rawBody`), renewals charged to the kept card b
 `run-renewals` job, and the `send-invoice-due` email to the organization's owners.
 `@RequiresFeature('exports')` guards a route by what the plan opens; `PLAN_LIMITS` tells the rest of
 the app the plan's `limits`. Who pays is the organization the request acts in.
+
+<!-- rawasi:end billing -->
+<!-- rawasi:feature cms -->
 
 `cms` is the site's content, one module with a folder per part: `pages` and `posts` (blocks
 checked by `@rawasi/cms`, slugs made from titles and numbered, drafts, `publish` its own
@@ -71,6 +76,8 @@ served at `/site/media/<key>`, a file in use refused deletion), `menus`, `settin
 (the public routes: `@Public`, no throttling on reads, published content only, `common/content.ts`
 `sitePath` = the site's addresses). Tables, routes (`/cms`, `/site`) and permissions (`cms-*`) are
 prefixed: a generated module never collides with them.
+
+<!-- rawasi:end cms -->
 
 `members`, `roles` and `teams` are the reference modules. **Start every new feature with the generator**,
 then add its business rules:

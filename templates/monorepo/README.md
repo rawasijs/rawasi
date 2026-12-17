@@ -3,10 +3,20 @@
 Started from `create-rawasi` on the `rawasijs/rawasi` packages: an API, a web app, a phone app
 and a public site in one pnpm monorepo, with sign-in, people, roles and permissions already
 working in the API and both apps, and the account basics: invitations by email, password resets
-by email or SMS, two-step sign-in and the list of signed-in devices. Subscriptions too: plans,
-«my subscription» paid on the payment gateway's page (`PAYMENT_DRIVER`), renewals charged to the
-kept card every morning. The site's pages and posts are written in the web app («الموقع»). The
-rules are in `CLAUDE.md` (the root, then each app's own).
+by email or SMS, two-step sign-in and the list of signed-in devices. The rules are in `CLAUDE.md`
+(the root, then each app's own).
+
+<!-- rawasi:feature billing -->
+
+Subscriptions too: plans, «my subscription» paid on the payment gateway's page
+(`PAYMENT_DRIVER`), renewals charged to the kept card every morning.
+
+<!-- rawasi:end billing -->
+<!-- rawasi:feature cms -->
+
+The site's pages and posts are written in the web app («الموقع»).
+
+<!-- rawasi:end cms -->
 
 ```
 apps/
@@ -50,6 +60,8 @@ Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The name people see is `app.nam
 `apps/mobile/app.json` (with the phone app's `bundleIdentifier` and `package`: set yours before the
 first store build, they never change after it).
 
+<!-- rawasi:feature cms -->
+
 ## The site
 
 Pages and posts are written in blocks in the admin («الموقع»), published now or at a time ahead,
@@ -57,6 +69,8 @@ with revisions, previews, a media library, menus, redirects and the contact form
 public site (`apps/site`) shows them in Arabic at the root and English under `/en`, with the
 sitemap, RSS and the tags search engines and WhatsApp previews read. Its design is simple on
 purpose: restyle `apps/site/app/components` freely.
+
+<!-- rawasi:end cms -->
 
 ## Adding a feature
 

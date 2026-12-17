@@ -13,9 +13,12 @@ export const keys = {
   staffRoles: ['platform', 'roles'] as const,
   staffPermissions: ['platform', 'roles', 'permissions'] as const,
   sessions: ['sessions'] as const,
+  // rawasi:feature billing
   subscription: ['subscription'] as const,
   plans: ['subscription', 'plans'] as const,
   subscriptionInvoices: ['subscription', 'invoices'] as const,
+  // rawasi:end billing
+  // rawasi:feature cms
   cms: {
     pages: ['cms', 'pages'] as const,
     posts: ['cms', 'posts'] as const,
@@ -26,5 +29,6 @@ export const keys = {
     messages: ['cms', 'messages'] as const,
     redirects: ['cms', 'redirects'] as const,
   },
+  // rawasi:end cms
   // rawasi:keys — `pnpm rawasi make:page` adds each page's key above this line
 };

@@ -22,6 +22,7 @@ import {
   nextSteps,
   nodeAtLeast,
   parseApps,
+  parseFeatures,
   pinWorkspaceDeps,
   portFree,
   prepareEnv,
@@ -221,6 +222,14 @@ describe('createApp', () => {
     expect(readme).not.toMatch(/site\/\s+the public site|pnpm dev:site /);
     expect(readme).toMatch(/^└── web\//m);
     expect(readFileSync(join(target, '.github/workflows/ci.yml'), 'utf8')).toContain('web-e2e:');
+    // CLAUDE.md's map lists what is there, its table aligned as Prettier keeps it.
+    const rows = readFileSync(join(target, 'CLAUDE.md'), 'utf8')
+      .split('\n')
+      .filter((l) => l.startsWith('| '));
+    expect(rows.some((r) => r.startsWith('| `apps/mobile`'))).toBe(false);
+    expect(rows.some((r) => r.startsWith('| `apps/site`'))).toBe(false);
+    expect(rows.some((r) => r.startsWith('| `apps/web`'))).toBe(true);
+    expect(new Set(rows.map((r) => r.length)).size).toBe(1);
   });
 
   it('keeps the packages the public site uses when it is the only client', () => {
@@ -445,19 +454,131 @@ describe('nextSteps', () => {
     expect(nextSteps({ dir: 'acme', apps: ['api', 'web', 'mobile', 'site'] })).toEqual([
       'cd acme',
       'pnpm install',
+      expect.stringMatching(/^pnpm format +# the code laid out for the project's name$/),
       expect.stringMatching(/^pnpm db:setup +# PostgreSQL in the project \(no Docker\)/),
       expect.stringMatching(/^pnpm dev +# API :3000\/docs, web :5173, site :5174$/),
       expect.stringMatching(/^pnpm dev:mobile +# Expo/),
     ]);
-    expect(nextSteps({ dir: 'a', apps: ['api'], database: 'docker' })[2]).toMatch(
+    expect(nextSteps({ dir: 'a', apps: ['api'], database: 'docker' })[3]).toMatch(
       /^pnpm db:setup +# Docker: PostgreSQL, Mailpit/,
     );
-    expect(nextSteps({ dir: 'a', apps: ['api'], database: 'local' })[2]).toMatch(
+    expect(nextSteps({ dir: 'a', apps: ['api'], database: 'local' })[3]).toMatch(
       /^pnpm db:setup +# tables, first admin$/,
     );
-    const done = nextSteps({ dir: '.', apps: ['api'], installed: true, ready: true });
+    // Installed, but Prettier did not run: the layout is still to do.
+    expect(nextSteps({ dir: '.', apps: ['api'], installed: true })[0]).toMatch(/^pnpm format /);
+    const done = nextSteps({
+      dir: '.',
+      apps: ['api'],
+      installed: true,
+      formatted: true,
+      ready: true,
+    });
     expect(done).toEqual(['pnpm dev  # API :3000/docs']);
     expect(nextSteps({ dir: 'a', apps: ['api'], vendored: true })[1]).toMatch(/vendor\//);
+  });
+});
+
+describe('the features kept', () => {
+  const dirs: string[] = [];
+  const tmp = () => {
+    const d = mkdtempSync(join(tmpdir(), 'create-features-'));
+    dirs.push(d);
+    return d;
+  };
+  afterEach(() => {
+    for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  });
+  /** Every text file of a project: where a left-out feature must leave no trace. */
+  const texts = (root: string) =>
+    [...files(root)].filter((f) => /\.(ts|tsx|json|md|ya?ml|prisma|example)$/.test(f));
+
+  it('keeps every feature by default, its markers gone', () => {
+    const target = createApp({
+      targetDir: join(tmp(), 'acme'),
+      templateDir: STARTER,
+      version: '1.0.0',
+    });
+    expect(existsSync(join(target, 'apps/api/src/modules/billing'))).toBe(true);
+    expect(existsSync(join(target, 'apps/api/src/modules/cms'))).toBe(true);
+    for (const f of texts(target))
+      expect(readFileSync(f, 'utf8'), f).not.toMatch(/rawasi:(feature|end) [a-z]/);
+    expect(readFileSync(join(target, 'apps/api/src/app.module.ts'), 'utf8')).toContain(
+      'BillingModule,',
+    );
+  });
+
+  it('leaves out what it does not keep: its module, tables, screens, words and routes', () => {
+    const target = createApp({
+      targetDir: join(tmp(), 'acme'),
+      templateDir: STARTER,
+      version: '1.0.0',
+      apps: ['api', 'web', 'mobile'],
+      features: [],
+    });
+    for (const path of [
+      'apps/api/src/modules/billing',
+      'apps/api/src/modules/cms',
+      'apps/api/src/payments',
+      'apps/web/src/features/cms',
+      'apps/web/src/features/subscription',
+      'apps/mobile/src/app/account/subscription.tsx',
+      'packages/shared/src/site.ts',
+    ])
+      expect(existsSync(join(target, path)), path).toBe(false);
+    expect(
+      readdirSync(join(target, 'apps/api/prisma/migrations')).filter((m) =>
+        /cms|subscription/.test(m),
+      ),
+    ).toEqual([]);
+    const api = readPkg(join(target, 'apps/api/package.json'));
+    for (const d of ['@rawasi/cms', '@rawasi/payments', '@rawasi/nest-subscriptions'])
+      expect(api.dependencies?.[d], d).toBeUndefined();
+    expect(
+      readPkg(join(target, 'apps/web/package.json')).dependencies?.['@rawasi/cms'],
+    ).toBeUndefined();
+    const paths = Object.keys(
+      (
+        JSON.parse(readFileSync(join(target, 'apps/api/openapi.json'), 'utf8')) as {
+          paths: object;
+        }
+      ).paths,
+    );
+    expect(paths.filter((p) => /\/(cms|site|subscriptions)(\/|$)/.test(p))).toEqual([]);
+    expect(paths).toContain('/api/v1/members');
+    expect(readFileSync(join(target, 'packages/api-types/src/schema.d.ts'), 'utf8')).not.toContain(
+      '/api/v1/cms',
+    );
+    for (const f of texts(target)) {
+      const text = readFileSync(f, 'utf8');
+      expect(text, f).not.toMatch(/rawasi:(feature|end) [a-z]/);
+      if (!f.endsWith('openapi.json'))
+        expect(text, f).not.toMatch(
+          /modules\/(billing|cms)\/|@rawasi\/(payments|cms)'|features\/(cms|subscription)/,
+        );
+    }
+    expect(readFileSync(join(target, 'packages/strings/src/ar.ts'), 'utf8')).not.toMatch(
+      /^ {2}(cms|subscription): \{/m,
+    );
+  });
+
+  it('keeps the CMS while the public site is there', () => {
+    expect(() =>
+      createApp({
+        targetDir: join(tmp(), 'acme'),
+        templateDir: STARTER,
+        features: ['billing'],
+      }),
+    ).toThrow(/public site/);
+  });
+
+  it('reads all, none, or names separated by commas, in the starter’s order', () => {
+    expect(parseFeatures('all')).toEqual(['billing', 'cms']);
+    expect(parseFeatures(' cms , billing ')).toEqual(['billing', 'cms']);
+    expect(parseFeatures('none')).toEqual([]);
+    expect(() => parseFeatures('none,cms')).toThrow(/alone/);
+    expect(() => parseFeatures('shop')).toThrow(/not a feature/);
+    expect(() => parseFeatures(',')).toThrow(/--features/);
   });
 });
 

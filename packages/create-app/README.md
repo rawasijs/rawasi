@@ -10,9 +10,11 @@ npm create rawasi@latest
 ```
 
 In a terminal it asks: where the project goes, the name people see, **which apps** (all four, API +
-web + phone, API + web + site, API + web, API + phone, or the API alone), **where the database
-runs** (inside the project, the default: PostgreSQL with no Docker and nothing to install; in
-Docker with Mailpit; or your own PostgreSQL at the address you give), whether to install the
+web + phone, API + web + site, API + web, API + phone, or the API alone), **which features**
+(subscriptions, and the site's content: both by default; a project without one has none of its
+module, tables, screens, words or settings; the public site needs the site's content), **where
+the database runs** (inside the project, the default: PostgreSQL with no Docker and nothing to
+install; in Docker with Mailpit; or your own PostgreSQL at the address you give), whether to install the
 packages, to set up the database now and to start a git repository. It writes `apps/api/.env`
 with fresh secrets and the first administrator's password, gives the database a port nothing else
 holds, and once the database is set up offers to start the project and open the web app. Then:
@@ -35,17 +37,19 @@ Every question has an option, for scripts and CI (`--yes` asks nothing):
 
 ```bash
 npm create rawasi@latest acme -- --apps api,web --title "أكمي" --yes
+npm create rawasi@latest acme -- --features none --yes
 npm create rawasi@latest acme -- --database-url postgresql://postgres:postgres@localhost:5432/acme --yes
 ```
 
 | Option                 | What                                                                     |
 | ---------------------- | ------------------------------------------------------------------------ |
 | `--apps`               | `all` (default), or some of `api,web,mobile,site`; the API always comes  |
+| `--features`           | `all` (default), `none`, or some of `billing,cms` (no cms: no site)      |
 | `--db`                 | `embedded` (default: in the project), `docker` (with Mailpit) or `local` |
 | `--database-url <url>` | your own PostgreSQL's address (means `--db local`)                       |
 | `--name`               | the root package's name (default: the folder's)                          |
 | `--title`              | the name the apps show                                                   |
-| `--install`            | run `pnpm install`                                                       |
+| `--install`            | run `pnpm install`, then Prettier on the code renamed for the project    |
 | `--setup`              | then `pnpm db:setup`: the database, its tables, the first administrator  |
 | `--git`                | start a git repository with a first commit                               |
 | `--no-env`             | leave `apps/api/.env` unwritten                                          |

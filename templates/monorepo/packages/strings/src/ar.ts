@@ -11,7 +11,9 @@ export const ar = {
     members: 'الأشخاص',
     teams: 'الفرق',
     roles: 'الأدوار والصلاحيات',
+    // rawasi:feature billing
     subscription: 'الاشتراك',
+    // rawasi:end billing
     organization: 'المنشأة',
     account: 'حسابي',
     signOut: 'تسجيل الخروج',
@@ -20,6 +22,7 @@ export const ar = {
     organizations: 'المنشآت',
     users: 'الحسابات',
     staffRoles: 'أدوار الفريق',
+    // rawasi:feature cms
     site: 'الموقع',
     cmsPages: 'الصفحات',
     cmsPosts: 'المقالات',
@@ -29,6 +32,7 @@ export const ar = {
     cmsMessages: 'الرسائل',
     cmsRedirects: 'التحويلات',
     cmsSettings: 'إعدادات الموقع',
+    // rawasi:end cms
     // rawasi:nav — `pnpm rawasi make:page` adds each page's menu entry above this line
   },
   common: {
@@ -221,6 +225,7 @@ export const ar = {
     roleCount_few: '{{count}} أدوار',
     roleCount_many: '{{count}} دورًا',
     roleCount_other: '{{count}} دور',
+    // rawasi:feature cms
     site: 'الموقع',
     siteText: 'صفحات الموقع ومقالاته ورسائل زواره.',
     newMessages_zero: 'لا رسائل جديدة',
@@ -229,6 +234,7 @@ export const ar = {
     newMessages_few: '{{count}} رسائل جديدة',
     newMessages_many: '{{count}} رسالة جديدة',
     newMessages_other: '{{count}} رسالة جديدة',
+    // rawasi:end cms
   },
   users: {
     title: 'الحسابات',
@@ -531,6 +537,7 @@ export const ar = {
     subtitle: 'أدوار من يدير التطبيق نفسه: المنشآت والحسابات ومحتوى الموقع.',
     empty: 'لا أدوار بعد.',
   },
+  // rawasi:feature billing
   subscription: {
     title: 'الاشتراك',
     subtitle: 'باقة المنشأة وفواتيرها وطريقة دفعها.',
@@ -589,6 +596,7 @@ export const ar = {
       vat: 'منها ضريبة {{amount}} ر.س',
     },
   },
+  // rawasi:end billing
   notFound: {
     title: 'الصفحة غير موجودة',
     text: 'ربما نُقلت، أو في العنوان خطأ.',
@@ -635,6 +643,7 @@ export const ar = {
     ORGANIZATION_KEYS_NOT_HELD: 'لا تمنح صلاحيات لا تملكها أنت.',
     SIGN_UP_CLOSED: 'التسجيل مغلق؛ انضم بدعوة من منشأتك.',
     TEAM_NAME_TAKEN: 'يوجد فريق بهذا الاسم.',
+    // rawasi:feature billing
     SUBSCRIPTION_EXISTS: 'لك اشتراك قائم: غيّر باقته بدل اشتراك جديد.',
     SUBSCRIPTION_REQUIRED: 'هذه تحتاج اشتراكًا فعّالًا.',
     PLAN_FEATURE_MISSING: 'باقتك لا تشمل هذه الميزة.',
@@ -648,8 +657,10 @@ export const ar = {
     SUBSCRIPTION_NOT_CHANGEABLE: 'ادفع الفاتورة الأولى قبل تغيير الباقة.',
     PAYMENT_DETAILS_MISSING: 'بوابة الدفع تحتاج بيانات ناقصة في حسابك.',
     PAYMENT_DECLINED: 'رفضت بوابة الدفع العملية. جرّب وسيلة أخرى.',
+    // rawasi:end billing
     FILE_TOO_LARGE: 'الملف أكبر من المسموح به.',
     FILE_TYPE_NOT_ALLOWED: 'نوع الملف غير مقبول: صور (JPEG أو PNG أو WebP أو GIF) أو PDF فقط.',
+    // rawasi:feature cms
     CMS_SLUG_INVALID: 'العنوان في الرابط حروف وأرقام وشَرطات فقط، وبعض العناوين محجوزة للموقع.',
     CMS_SLUG_TAKEN: 'هذا العنوان في الرابط مستخدم في هذه اللغة.',
     CMS_BLOCK_INVALID: 'في أحد أقسام المحتوى خطأ: راجع الأقسام المعلَّمة.',
@@ -661,7 +672,9 @@ export const ar = {
     CMS_REDIRECT_TAKEN: 'لهذا العنوان تحويل من قبل.',
     CMS_MESSAGE_CONTACT_REQUIRED: 'اكتب بريدًا أو رقم جوال لنرد عليك.',
     CMS_PREVIEW_INVALID: 'رابط المعاينة غير صالح، أو انتهت مدته.',
+    // rawasi:end cms
   },
+  // rawasi:feature cms
   cms: {
     locales: { ar: 'العربية', en: 'English' },
     language: 'اللغة',
@@ -1001,6 +1014,7 @@ export const ar = {
       },
     },
   },
+  // rawasi:end cms
   // rawasi:pages — `pnpm rawasi make:page` adds each page's words above this line
   mobile: {
     tabs: { home: 'الرئيسية', users: 'الأشخاص', more: 'المزيد' },

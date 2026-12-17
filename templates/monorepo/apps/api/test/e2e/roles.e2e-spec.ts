@@ -77,10 +77,12 @@ describe('roles (an organization’s)', () => {
     const catalog = (await http().get(`${URL}/permissions`).set(bearer(viewer)).expect(200))
       .body as { resource: string; keys: string[] }[];
     expect(catalog.flatMap((g) => g.keys)).toEqual([...ORGANIZATION_KEYS]);
+    // rawasi:feature billing
     expect(catalog.find((g) => g.resource === 'subscriptions')!.keys).toEqual([
       'subscriptions:view',
       'subscriptions:update',
     ]);
+    // rawasi:end billing
   });
 
   it('creates a role, the new default taking over; refuses platform keys and a taken name', async () => {
@@ -120,7 +122,7 @@ describe('roles (an organization’s)', () => {
     const platform = await http()
       .post(URL)
       .set(bearer(owner))
-      .send({ name: 'Site', permissions: ['cms-pages:update'] })
+      .send({ name: 'Staff', permissions: ['organizations:view'] })
       .expect(400);
     expect((platform.body as ErrorBody).errors[0]).toMatchObject({
       code: 'ORGANIZATION_ROLE_KEYS_INVALID',

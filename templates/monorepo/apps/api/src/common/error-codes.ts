@@ -1,9 +1,11 @@
 import { BASE_ERROR_CODES } from '@rawasi/shared';
 import { appErrorFor } from '@rawasi/nest-common';
 import { ORGANIZATION_ERROR_CODES } from '@rawasi/nest-organizations';
+// rawasi:feature billing
 import { SUBSCRIPTIONS_ERROR_CODES } from '@rawasi/nest-subscriptions';
 import { PAYMENT_ERROR_CODES } from '@rawasi/payments';
 import { SUBSCRIPTION_ERROR_CODES } from '@rawasi/subscriptions';
+// rawasi:end billing
 
 /** The app's error codes: added, never renamed. Clients branch on these, never on messages. */
 export const ERROR_CODES = {
@@ -27,11 +29,14 @@ export const ERROR_CODES = {
   /** Signing up is closed (`SIGN_UP=closed`): the app's staff add organizations. */
   SIGN_UP_CLOSED: 'SIGN_UP_CLOSED',
   TEAM_NAME_TAKEN: 'TEAM_NAME_TAKEN',
+  // rawasi:feature billing
   // Subscriptions: the module's codes, the plans' rules, and what the payment gateway refused.
   ...SUBSCRIPTIONS_ERROR_CODES,
   ...SUBSCRIPTION_ERROR_CODES,
   PAYMENT_DETAILS_MISSING: PAYMENT_ERROR_CODES.PAYMENT_DETAILS_MISSING,
   PAYMENT_DECLINED: PAYMENT_ERROR_CODES.PAYMENT_DECLINED,
+  // rawasi:end billing
+  // rawasi:feature cms
   /** A slug that is not one (`isSlug`, @rawasi/cms), or an address the site keeps (`meta.reason`). */
   CMS_SLUG_INVALID: 'CMS_SLUG_INVALID',
   /** Another page (or post) in this language has this slug. */
@@ -56,6 +61,7 @@ export const ERROR_CODES = {
   CMS_REDIRECT_TAKEN: 'CMS_REDIRECT_TAKEN',
   /** A contact message with neither an email nor a mobile to answer it on. */
   CMS_MESSAGE_CONTACT_REQUIRED: 'CMS_MESSAGE_CONTACT_REQUIRED',
+  // rawasi:end cms
 } as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];

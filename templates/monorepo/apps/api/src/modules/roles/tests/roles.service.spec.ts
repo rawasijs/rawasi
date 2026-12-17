@@ -84,7 +84,7 @@ describe('RolesService (an organization’s roles)', () => {
 
   it('refuses a platform or unknown key, and keys the editor does not hold', async () => {
     await expect(
-      service.create(owner, { name: 'X', permissions: ['cms-pages:update'] }),
+      service.create(owner, { name: 'X', permissions: ['organizations:view'] }),
     ).rejects.toMatchObject({
       status: 400,
       response: { errors: [{ code: 'ORGANIZATION_ROLE_KEYS_INVALID' }] },
@@ -153,7 +153,9 @@ describe('RolesService (an organization’s roles)', () => {
   it('offers the editor the organization keys only', () => {
     const keys = service.permissionCatalog().flatMap((g) => g.keys);
     expect(keys).toEqual([...ORGANIZATION_KEYS]);
+    expect(service.permissionCatalog().some((g) => g.resource === 'organizations')).toBe(false);
+    // rawasi:feature billing
     expect(keys).not.toContain('subscriptions:manage');
-    expect(service.permissionCatalog().some((g) => g.resource === 'cms-pages')).toBe(false);
+    // rawasi:end billing
   });
 });

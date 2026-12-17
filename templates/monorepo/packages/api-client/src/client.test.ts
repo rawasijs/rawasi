@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Session } from '@starter/api-types';
-import { createClient, createSiteClient } from './client';
+import { createClient } from './client';
+// rawasi:feature cms
+import { createSiteClient } from './client';
+// rawasi:end cms
 import { createSession, organizationToActIn, permissionsIn, type TokenStore } from './session';
 
 const memory = (token: string | null = null): TokenStore & { token: string | null } => {
@@ -202,6 +205,7 @@ describe('createClient', () => {
     expect(s.get().status).toBe('signed-in');
   });
 });
+// rawasi:feature cms
 
 /** What fetch was called with, as a string. */
 const urlOf = (url: string | URL | Request) =>
@@ -242,3 +246,4 @@ describe('the site’s content', () => {
     expect(await site.page('من-نحن', { locale: 'en' })).toEqual({ slug: 'من-نحن' });
   });
 });
+// rawasi:end cms

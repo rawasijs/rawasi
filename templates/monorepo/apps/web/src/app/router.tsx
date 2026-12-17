@@ -19,10 +19,12 @@ const pages: RouteObject[] = [
   { path: 'members', lazy: page(() => import('@/features/members/MembersPage'), 'MembersPage') },
   { path: 'teams', lazy: page(() => import('@/features/teams/TeamsPage'), 'TeamsPage') },
   { path: 'roles', lazy: page(() => import('@/features/roles/RolesPage'), 'RolesPage') },
+  // rawasi:feature billing
   {
     path: 'subscription',
     lazy: page(() => import('@/features/subscription/SubscriptionPage'), 'SubscriptionPage'),
   },
+  // rawasi:end billing
   {
     path: 'organization',
     lazy: page(() => import('@/features/organization/OrganizationPage'), 'OrganizationPage'),
@@ -41,6 +43,7 @@ const pages: RouteObject[] = [
     path: 'platform/roles',
     lazy: page(() => import('@/features/platform/StaffRolesPage'), 'StaffRolesPage'),
   },
+  // rawasi:feature cms
   // The site's content (the CMS).
   { path: 'cms/pages', lazy: page(() => import('@/features/cms/CmsEntriesPages'), 'CmsPagesPage') },
   {
@@ -84,6 +87,7 @@ const pages: RouteObject[] = [
     path: 'cms/redirects',
     lazy: page(() => import('@/features/cms/redirects/CmsRedirectsPage'), 'CmsRedirectsPage'),
   },
+  // rawasi:end cms
   // rawasi:routes — `pnpm rawasi make:page` adds each page's route above this line
   { path: '*', lazy: page(() => import('@/features/NotFoundPage'), 'NotFoundPage') },
 ];

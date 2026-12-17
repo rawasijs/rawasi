@@ -1,7 +1,10 @@
 import { createHttpClient, type HttpClient } from '@rawasi/http';
 import type { Locale } from '@rawasi/shared';
 import type { Session } from '@starter/api-types';
-import { createApi, createSiteApi } from './endpoints';
+import { createApi } from './endpoints';
+// rawasi:feature cms
+import { createSiteApi } from './endpoints';
+// rawasi:end cms
 import type { SessionStore } from './session';
 
 export interface ClientOptions {
@@ -51,6 +54,7 @@ export function createClient(o: ClientOptions) {
 
   return { http, refresh, api: createApi(http) };
 }
+// rawasi:feature cms
 
 export interface SiteClientOptions {
   /** The API's address as the site's server reaches it (`http://api:3000/api/v1`). */
@@ -70,3 +74,4 @@ export function createSiteClient(o: SiteClientOptions) {
   });
   return createSiteApi(http);
 }
+// rawasi:end cms

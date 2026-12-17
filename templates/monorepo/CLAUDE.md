@@ -34,6 +34,8 @@ A pnpm monorepo: the API, the web app, the public site and the phone app, and th
 - **`pnpm verify` at the root** (formatting, then every package's typecheck, lint, tests and
   builds) passes before every commit.
 
+<!-- rawasi:feature cms -->
+
 ## The site's content (the CMS)
 
 `apps/api/src/modules/cms` keeps pages, posts, categories, media, menus, settings, redirects and
@@ -42,6 +44,8 @@ rules all three share (blocks, slugs, publishing, SEO, menus, sitemap, RSS) come
 `@rawasi/cms`. The site's addresses (`/<slug>`, `/blog/<slug>`, English under `/en`) are
 `sitePaths` in `packages/shared`, and the API's `sitePath` builds the same ones: change both
 together.
+
+<!-- rawasi:end cms -->
 
 ## Commands
 

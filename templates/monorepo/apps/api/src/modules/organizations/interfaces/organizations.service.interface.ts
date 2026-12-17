@@ -1,4 +1,6 @@
+// rawasi:feature billing
 import type { PaymentCustomer } from '@rawasi/payments';
+// rawasi:end billing
 import type { Db } from '../../../database/prisma.service';
 import type {
   CreateOrganizationDto,
@@ -29,6 +31,8 @@ export interface IOrganizationsService {
   leave(userId: string, organizationId: string): Promise<void>;
   /** Its owners, for its emails. */
   owners(organizationId: string): Promise<OwnerContact[]>;
+  // rawasi:feature billing
   /** Who pays for it, as a payment gateway asks: its name, and its first owner's email and mobile. */
   payer(organizationId: string): Promise<PaymentCustomer | undefined>;
+  // rawasi:end billing
 }

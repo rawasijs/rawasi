@@ -44,6 +44,7 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     label: { ar: 'الفرق', en: 'Teams' },
     actions: CRUD_ACTIONS,
   },
+  // rawasi:feature billing
   {
     resource: 'subscriptions',
     label: { ar: 'الاشتراك', en: 'Subscription' },
@@ -52,6 +53,7 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     peopleOnly: ['update', 'manage'],
     platform: ['manage'],
   },
+  // rawasi:end billing
   // An organization's own features: `pnpm rawasi make:module` adds them here.
   // rawasi:catalog — `pnpm rawasi make:module` adds resources above this line
 
@@ -77,6 +79,7 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     peopleOnly: ['create', 'update', 'delete'],
     platform: CRUD_ACTIONS,
   },
+  // rawasi:feature cms
   // The site's content (modules/cms): publishing is its own key, so writers can draft and
   // editors decide what goes public.
   {
@@ -134,6 +137,7 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     peopleOnly: ['delete'],
     platform: ['view', 'update', 'delete'],
   },
+  // rawasi:end cms
 ];
 
 export const PERMISSION_KEYS: readonly string[] = catalogKeys(PERMISSION_CATALOG);
@@ -163,11 +167,13 @@ export const PERMISSIONS = {
     update: 'teams:update',
     delete: 'teams:delete',
   },
+  // rawasi:feature billing
   subscriptions: {
     view: 'subscriptions:view',
     update: 'subscriptions:update',
     manage: 'subscriptions:manage',
   },
+  // rawasi:end billing
   organizations: {
     view: 'organizations:view',
     create: 'organizations:create',
@@ -185,6 +191,7 @@ export const PERMISSIONS = {
     update: 'staff-roles:update',
     delete: 'staff-roles:delete',
   },
+  // rawasi:feature cms
   cmsPages: {
     view: 'cms-pages:view',
     create: 'cms-pages:create',
@@ -224,5 +231,6 @@ export const PERMISSIONS = {
     update: 'cms-messages:update',
     delete: 'cms-messages:delete',
   },
+  // rawasi:end cms
   // rawasi:permissions — `pnpm rawasi make:module` adds keys above this line
 } as const;

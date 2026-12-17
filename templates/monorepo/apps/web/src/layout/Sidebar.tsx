@@ -25,7 +25,9 @@ const LINKS: NavLink[] = [
   { to: '/members', key: 'members', icon: 'users', permission: 'members:view' },
   { to: '/teams', key: 'teams', icon: 'team', permission: 'teams:view' },
   { to: '/roles', key: 'roles', icon: 'roles', permission: 'roles:view' },
+  // rawasi:feature billing
   { to: '/subscription', key: 'subscription', icon: 'card', permission: 'subscriptions:view' },
+  // rawasi:end billing
   { to: '/organization', key: 'organization', icon: 'building', permission: 'organization:view' },
   // rawasi:links — `pnpm rawasi make:page` adds each page's link above this line
 ];
@@ -41,6 +43,7 @@ const PLATFORM_LINKS: NavLink[] = [
   { to: '/platform/users', key: 'users', icon: 'user', permission: 'users:view' },
   { to: '/platform/roles', key: 'staffRoles', icon: 'roles', permission: 'staff-roles:view' },
 ];
+// rawasi:feature cms
 
 /** The site's content (the CMS), in a group of its own. */
 const SITE_LINKS: NavLink[] = [
@@ -53,6 +56,7 @@ const SITE_LINKS: NavLink[] = [
   { to: '/cms/redirects', key: 'cmsRedirects', icon: 'redirect', permission: 'cms-redirects:view' },
   { to: '/cms/settings', key: 'cmsSettings', icon: 'settings', permission: 'cms-settings:view' },
 ];
+// rawasi:end cms
 
 export function Sidebar() {
   const { t } = useTranslation();
@@ -81,7 +85,9 @@ export function Sidebar() {
       <OrganizationSwitcher />
       <Links links={LINKS.filter((l) => !l.permission || can(l.permission))} />
       <Group title={t('nav.platform')} links={PLATFORM_LINKS} />
+      {/* rawasi:feature cms */}
       <Group title={t('nav.site')} links={SITE_LINKS} />
+      {/* rawasi:end cms */}
       <div className="flex items-center gap-2.5 border-t border-line px-1.5 pt-3.5">
         <span
           aria-hidden="true"

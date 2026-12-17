@@ -128,6 +128,11 @@ describe('OrganizationsService', () => {
     expect(repo.deleteMembership).toHaveBeenCalledOnce();
   });
 
+  it('lists its owners, for its emails', async () => {
+    expect(await service.owners('o1')).toHaveLength(1);
+  });
+  // rawasi:feature billing
+
   it('names the payer: the organization, with its first owner’s email and mobile', async () => {
     expect(await service.payer('o1')).toEqual({
       givenName: 'Acme',
@@ -138,6 +143,6 @@ describe('OrganizationsService', () => {
     expect(await service.payer('o1')).toEqual({ givenName: 'Acme' });
     repo.findById.mockResolvedValueOnce(null);
     expect(await service.payer('gone')).toBeUndefined();
-    expect(await service.owners('o1')).toHaveLength(1);
   });
+  // rawasi:end billing
 });

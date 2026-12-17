@@ -26,14 +26,19 @@ In a terminal it asks, one question at a time:
   site, API + web, API + phone, or the API alone. The API is always there; with no web app, phone
   app or site, the packages only they use do not come either. `make:page` then writes screens only
   into the apps the project has.
+- **Which features:** **subscriptions** (plans, paying on the gateway's page, renewals and
+  invoices) and the **site's content** (pages, posts, media and menus). Both are chosen by default,
+  and what you leave out brings nothing: no API module, no tables, no screens, no words, no
+  settings. The public site needs the site's content, so it stays with it.
 - **Where the database runs:** **inside the project** (the default: a real PostgreSQL that comes
   with `pnpm install`, with no Docker and nothing installed on your machine, its data in
   `.data/postgres`), **in Docker** (PostgreSQL, and Mailpit to read the emails), or **your own
   PostgreSQL** (on your machine or a server: it asks for its address,
   `postgresql://user:password@host:5432/acme`).
-- **Install the packages now** (`pnpm install`), then **set up the database now**: it starts it
-  (inside the project or in Docker), then makes the tables and the first administrator. With
-  Docker stopped, it waits for you to start it, or puts it off.
+- **Install the packages now** (`pnpm install`, then Prettier lays the code out for your
+  project's name), then **set up the database now**: it starts it (inside the project or in
+  Docker), then makes the tables and the first administrator. With Docker stopped, it waits for
+  you to start it, or puts it off.
 - **Start a git repository** with a first commit.
 
 It writes `apps/api/.env` with fresh secrets (`JWT_SECRET`, `ENCRYPTION_KEYS`) and the first
@@ -49,6 +54,9 @@ npm create rawasi@latest acme -- --database-url postgresql://postgres:postgres@l
 ```
 
 `--yes` turns on `--install`, `--setup` and `--git` (`--no-setup` and the like turn one off).
+`--features` picks the features: `all` (the default), `none`, or some of them (`billing,cms`);
+`--features none` makes one without subscriptions or site content, and without the public site,
+which shows that content.
 `--db embedded` (inside the project) is the default, `--db docker` uses Docker, and
 `--database-url` means your own PostgreSQL. `--name` sets the root
 package's name instead of the folder's. The phone app's store identifier (`sa.acme.app`) comes

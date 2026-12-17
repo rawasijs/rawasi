@@ -150,10 +150,12 @@ model User {
   recoveryCodes   RecoveryCode[]
   memberships     Membership[]
   invitationsSent Invitation[]
+  // rawasi:feature cms
   cmsPagesEdited  CmsPage[]      @relation("CmsPageEditor")
   cmsPostsWritten CmsPost[]      @relation("CmsPostAuthor")
   cmsPostsEdited  CmsPost[]      @relation("CmsPostEditor")
   cmsRevisions    CmsRevision[]  @relation("CmsRevisionAuthor")
+  // rawasi:end cms
 
   @@index([roleId])
   @@map("users")
@@ -248,6 +250,8 @@ model Invitation {
   @@map("invitations")
 }
 
+// rawasi:feature billing
+
 /// @rawasi/nest-subscriptions: a subscriber's subscription (one at a time; an ended one may be
 /// followed by a new one). The state @rawasi/subscriptions works on; civil dates as DATE.
 model Subscription {
@@ -321,6 +325,9 @@ model SubscriptionPayment {
   @@index([invoiceId])
   @@map("subscription_payments")
 }
+
+// rawasi:end billing
+// rawasi:feature cms
 
 // The site's content (the CMS): pages, posts and their categories, the media library, menus,
 // the site's details, old addresses, revisions, contact messages and redirects. Bodies and menus
@@ -594,3 +601,5 @@ model CmsRedirect {
 
   @@map("cms_redirects")
 }
+
+// rawasi:end cms

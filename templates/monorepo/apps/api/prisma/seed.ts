@@ -3,13 +3,15 @@
 // organization (named APP_NAME: a one-company app needs no other), and, once, the site's first
 // pages and menus (the CMS), so the public site shows something from the start.
 import { Logger } from '@nestjs/common';
-import { blocksToText, excerptOf, slugify, type Block } from '@rawasi/cms';
 import { defaultOrganizationRoles, ORGANIZATION_ROLE_NAMES } from '@rawasi/nest-organizations';
 import { hashPassword } from '@rawasi/server';
-import { normalizeArabic } from '@rawasi/shared';
-import type { Prisma } from '../src/generated/prisma';
 import { PrismaClient } from '../src/generated/prisma';
 import { ORGANIZATION_KEYS, PERMISSION_KEYS } from '../src/common/permissions';
+// rawasi:feature cms
+import { blocksToText, excerptOf, slugify, type Block } from '@rawasi/cms';
+import { normalizeArabic } from '@rawasi/shared';
+import type { Prisma } from '../src/generated/prisma';
+// rawasi:end cms
 
 /** The app's own staff roles; customers' roles are their organization's. */
 const STAFF_ROLES = [
@@ -41,6 +43,7 @@ async function seedOrganization(prisma: PrismaClient, ownerId: string) {
     });
   });
 }
+// rawasi:feature cms
 
 /** The site's first pages: published, edited from the admin afterwards. */
 const PAGES: { title: string; summary: string; blocks: Block[] }[] = [
@@ -157,6 +160,7 @@ async function seedSite(prisma: PrismaClient) {
     },
   });
 }
+// rawasi:end cms
 
 async function main() {
   const prisma = new PrismaClient();
@@ -169,7 +173,9 @@ async function main() {
         update: { permissions: role.permissions },
       });
     }
+    // rawasi:feature cms
     await seedSite(prisma);
+    // rawasi:end cms
     const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
     const password = process.env.ADMIN_PASSWORD;
     if (!email || !password) {

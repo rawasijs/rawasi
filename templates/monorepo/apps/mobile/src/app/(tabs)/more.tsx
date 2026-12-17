@@ -31,6 +31,7 @@ export default function MoreScreen() {
     { href: '/account/password', label: t('account.password.title'), icon: 'lock' },
     { href: '/account/two-factor', label: t('account.twoFactor.title'), icon: 'roles' },
     { href: '/account/devices', label: t('account.sessions.title'), icon: 'device' },
+    // rawasi:feature billing
     // My subscription: its plan, the invoice to pay, the plans (for those who may see it).
     ...(m.can('subscriptions:view')
       ? [
@@ -41,6 +42,7 @@ export default function MoreScreen() {
           },
         ]
       : []),
+    // rawasi:end billing
   ];
   return (
     <TabScreen>

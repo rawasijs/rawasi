@@ -12,10 +12,16 @@ import {
   createApp,
   CreateAppError,
   type Database,
+  DATABASES,
+  DEFAULT_PORTS,
   defaultDatabaseUrl,
+  freePort,
   isDatabaseUrl,
   nextSteps,
+  nodeAtLeast,
   parseApps,
+  type Ports,
+  portFree,
   prepareEnv,
   scopeOf,
 } from './index';
@@ -32,20 +38,22 @@ with no options in a terminal and it asks.
   --name       the root package's name (default: the folder's); its scope names the project's own
                packages: acme → @acme/api, @acme/web, @acme/mobile, @acme/shared…
   --title      the name the apps show (default: «التطبيق»)
-  --db         where PostgreSQL runs: docker (default: PostgreSQL and Mailpit in containers) or
-               local (yours, at --database-url)
+  --db         where PostgreSQL runs: embedded (default: the project's own, no Docker and nothing
+               to install), docker (PostgreSQL and Mailpit in containers) or local (yours, at
+               --database-url)
   --database-url  the local PostgreSQL's address (default: postgresql://postgres:postgres@
                localhost:5432/<name>); implies --db local
   --env        write apps/api/.env with fresh secrets and the first administrator's password
                (on unless --no-env)
   --install    run pnpm install
-  --setup      then pnpm db:setup: the database started (Docker), its tables, the first
-               administrator
+  --setup      then pnpm db:setup: the database started, its tables, the first administrator
   --git        start a git repository with a first commit
   -y, --yes    ask nothing: the folder must be given; --install, --setup and --git are on unless
                turned off (--no-install, --no-setup, --no-git)
   --vendor     pack the @rawasi packages from a built checkout of rawasijs/rawasi into the
-               project's vendor/: install and CI then need no registry token`;
+               project's vendor/: install and CI then need no registry token
+
+Needs Node.js 22.12 or newer, and pnpm (it offers to install pnpm when it is missing).`;
 
 const PRESETS: { value: AppName[]; label: string; hint: string }[] = [
   {
@@ -188,10 +196,15 @@ async function ask(given: {
         message: 'Where does the database (PostgreSQL) run?',
         options: [
           {
+            value: 'embedded',
+            label: 'Inside the project',
+            hint: 'recommended: no Docker, nothing to install, its data in .data/',
+          },
+          {
             value: 'docker',
             label: 'In Docker',
             hint: given.dockerFound
-              ? 'recommended: PostgreSQL and Mailpit, nothing else to install'
+              ? 'PostgreSQL, and Mailpit to read the emails'
               : 'Docker is not installed yet: https://docs.docker.com/get-docker/',
           },
           {
@@ -200,7 +213,7 @@ async function ask(given: {
             hint: 'installed on this machine, or a server: you give its address',
           },
         ],
-        initialValue: given.dockerFound ? 'docker' : 'local',
+        initialValue: 'embedded',
       }),
     );
   }
@@ -223,34 +236,42 @@ async function ask(given: {
 
   let install = given.install;
   if (install === undefined) {
+    // Without pnpm (offered first, and turned down) the packages wait: offerPnpm said so.
     if (given.pnpm) {
       const v = answer(await p.confirm({ message: 'Install the packages now (pnpm install)?' }));
       install = v;
-    } else {
-      p.log.warn('pnpm is not installed, so the packages wait: npm install -g pnpm');
-      install = false;
-    }
+    } else install = false;
   }
 
   let setup = given.setup;
   if (setup === undefined) {
     if (!install) setup = false;
-    else if (database === 'docker' && !dockerRunning()) {
-      p.log.warn(
-        given.dockerFound
-          ? 'Docker is not running: once it is, pnpm db:setup starts the database'
-          : 'Once Docker is installed, pnpm db:setup starts the database',
-      );
-      setup = false;
-    } else {
+    else {
       setup = answer(
         await p.confirm({
           message:
-            database === 'docker'
-              ? 'Start the database now (Docker), with its tables and the first administrator?'
-              : 'Set up the database now: its tables and the first administrator?',
+            database === 'embedded'
+              ? 'Set up the database now: PostgreSQL in the project, its tables and the first administrator?'
+              : database === 'docker'
+                ? 'Start the database now (Docker), with its tables and the first administrator?'
+                : 'Set up the database now: its tables and the first administrator?',
         }),
       );
+      // Docker must answer before the database can start in it: wait for the person, or skip.
+      while (setup && database === 'docker' && !dockerRunning()) {
+        const next = answer(
+          await p.select({
+            message: given.dockerFound
+              ? 'Docker is not running: start Docker Desktop (or the docker service), then try again'
+              : 'Docker is not installed: https://docs.docker.com/get-docker/',
+            options: [
+              { value: 'retry', label: 'Try again' },
+              { value: 'skip', label: 'Skip: pnpm db:setup later' },
+            ],
+          }),
+        );
+        if (next === 'skip') setup = false;
+      }
     }
   }
 
@@ -262,6 +283,98 @@ async function ask(given: {
     } else git = false;
   }
   return { dir, title, apps, database, databaseUrl, install, setup, git };
+}
+
+/** pnpm is missing: offer to install it (npm install -g); returns whether it is there now. */
+async function offerPnpm(): Promise<boolean> {
+  const install = answer(
+    await p.confirm({ message: 'pnpm is not installed. Install it now (npm install -g pnpm@10)?' }),
+  );
+  if (!install) {
+    p.log.warn('The packages wait for pnpm: npm install -g pnpm@10');
+    return false;
+  }
+  const r = await run('npm', ['install', '-g', 'pnpm@10'], process.cwd());
+  if (r.ok && has('pnpm')) {
+    p.log.success('pnpm installed');
+    return true;
+  }
+  p.log.error('npm could not install pnpm:');
+  p.log.message(tail(r.output));
+  p.log.warn('Try sudo npm install -g pnpm@10, or corepack enable pnpm, then pnpm install');
+  return false;
+}
+
+/** Free ports for the database's services, the starter's when nothing holds them. */
+async function choosePorts(database: Database): Promise<Ports> {
+  const pick = async (what: string, starter: number): Promise<number> => {
+    const port = await freePort(starter);
+    if (port === undefined) return starter;
+    if (port !== starter) p.log.info(`Port ${starter} is taken here: ${what} gets ${port}`);
+    return port;
+  };
+  if (database === 'embedded')
+    return { embedded: await pick('the database', DEFAULT_PORTS.embedded) };
+  if (database === 'docker')
+    return {
+      postgres: await pick("Docker's PostgreSQL", DEFAULT_PORTS.postgres),
+      smtp: await pick("Mailpit's SMTP", DEFAULT_PORTS.smtp),
+      mailpit: await pick("Mailpit's page", DEFAULT_PORTS.mailpit),
+    };
+  return {};
+}
+
+/** The apps' own ports (`pnpm dev`): a warning for each one something else holds. */
+async function warnBusy(apps: readonly AppName[]) {
+  const ports: [AppName, number][] = [
+    ['api', 3000],
+    ['web', 5173],
+    ['site', 5174],
+  ];
+  for (const [app, port] of ports)
+    if (apps.includes(app) && !(await portFree(port)))
+      p.log.warn(`Port ${port} is in use here: stop what uses it before pnpm dev (the ${app})`);
+}
+
+/** Opens `url` in the browser, when this computer has a way to. */
+function openUrl(url: string) {
+  const [cmd, args] =
+    process.platform === 'darwin'
+      ? ['open', [url]]
+      : process.platform === 'win32'
+        ? ['cmd', ['/c', 'start', '', url]]
+        : ['xdg-open', [url]];
+  spawn(cmd, args, { stdio: 'ignore', detached: true })
+    .on('error', () => undefined)
+    .unref();
+}
+
+/** Whether `url` answers within a minute. */
+async function answers(url: string): Promise<boolean> {
+  for (let i = 0; i < 60; i++) {
+    try {
+      await fetch(url, { signal: AbortSignal.timeout(1000) });
+      return true;
+    } catch {
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
+  return false;
+}
+
+/** `pnpm dev` in the project, in this terminal, until Ctrl+C; the web app opens once it answers. */
+function startDev(target: string, apps: readonly AppName[]): Promise<number> {
+  const child = spawn('pnpm', ['dev'], {
+    cwd: target,
+    stdio: 'inherit',
+    shell: process.platform === 'win32',
+  });
+  const page = apps.includes('web') ? 'http://localhost:5173' : 'http://localhost:3000/docs';
+  void answers(page).then((up) => up && openUrl(page));
+  return new Promise((done) => {
+    child.on('error', () => done(1));
+    child.on('close', (code) => done(code ?? 0));
+  });
 }
 
 async function main(): Promise<number> {
@@ -287,6 +400,12 @@ async function main(): Promise<number> {
     process.stdout.write(`${HELP}\n`);
     return 0;
   }
+  if (!nodeAtLeast(process.versions.node)) {
+    process.stderr.write(
+      `create-rawasi needs Node.js 22.12 or newer (this is ${process.versions.node}): https://nodejs.org\n`,
+    );
+    return 1;
+  }
   const color = colorWanted(process.env, process.stdout.isTTY);
   const interactive =
     !values.yes && Boolean(process.stdin.isTTY && process.stdout.isTTY) && !p.isCI();
@@ -297,17 +416,17 @@ async function main(): Promise<number> {
   }
 
   try {
-    const pnpm = has('pnpm');
+    let pnpm = has('pnpm');
     const gitFound = has('git');
     const apps = values.apps === undefined ? undefined : parseApps(values.apps);
     const urlArg = values['database-url'];
     if (urlArg !== undefined && !isDatabaseUrl(urlArg))
       throw new CreateAppError(`--database-url: "${urlArg}" is not a postgresql:// address`);
-    if (values.db !== undefined && values.db !== 'docker' && values.db !== 'local')
-      throw new CreateAppError('--db is docker or local');
-    if (values.db === 'docker' && urlArg)
+    if (values.db !== undefined && !(DATABASES as readonly string[]).includes(values.db))
+      throw new CreateAppError(`--db is ${DATABASES.join(', ')}`);
+    if (values.db && values.db !== 'local' && urlArg)
       throw new CreateAppError('--database-url is for --db local');
-    const dbArg: Database | undefined = urlArg ? 'local' : values.db;
+    const dbArg = (urlArg ? 'local' : values.db) as Database | undefined;
     const dockerFound = has('docker');
     const flagDefault = (v: boolean | undefined) => v ?? (values.yes ? true : false);
 
@@ -315,6 +434,7 @@ async function main(): Promise<number> {
     let a: Answers;
     if (interactive) {
       p.intro('A new project');
+      if (!pnpm && values.install !== false) pnpm = await offerPnpm();
       a = await ask({
         dir: dirArg,
         name: values.name,
@@ -334,7 +454,7 @@ async function main(): Promise<number> {
         dir: dirArg!,
         title: values.title,
         apps: apps ?? [...APP_NAMES],
-        database: dbArg ?? 'docker',
+        database: dbArg ?? 'embedded',
         databaseUrl:
           dbArg === 'local'
             ? (urlArg ?? defaultDatabaseUrl(values.name ?? basename(resolve(dirArg!))))
@@ -355,6 +475,8 @@ async function main(): Promise<number> {
           stop: (m: string) => p.log.success(m),
           error: (m: string) => p.log.error(m),
         };
+    const ports = await choosePorts(a.database);
+    await warnBusy(a.apps);
     s.start('Copying the starter');
     const target = createApp({
       targetDir: a.dir,
@@ -362,19 +484,17 @@ async function main(): Promise<number> {
       title: a.title,
       apps: a.apps,
       database: a.database,
+      ports,
     });
     if (values.vendor) vendor({ root: target, from: values.vendor });
     s.stop(`Created ${relative(process.cwd(), target) || '.'} (${a.apps.join(' + ')})`);
 
-    // Without Mailpit nothing catches emails: they stay unsent until SMTP or Resend is set.
+    // The database's address in .env (the example already names the project's own or Docker's).
     const env =
       values.env === false
         ? undefined
         : prepareEnv(target, {
-            values:
-              a.database === 'local' && a.databaseUrl
-                ? { DATABASE_URL: a.databaseUrl, EMAIL_DRIVER: 'log' }
-                : {},
+            values: a.database === 'local' && a.databaseUrl ? { DATABASE_URL: a.databaseUrl } : {},
           });
     if (env) p.log.success('apps/api/.env written with fresh secrets');
 
@@ -393,9 +513,11 @@ async function main(): Promise<number> {
     let ready = false;
     if (a.setup && installed) {
       s.start(
-        a.database === 'docker'
-          ? 'Starting the database in Docker, its tables, the first administrator'
-          : 'The database: its tables, the first administrator',
+        a.database === 'embedded'
+          ? "Starting the project's PostgreSQL, its tables, the first administrator"
+          : a.database === 'docker'
+            ? 'Starting the database in Docker, its tables, the first administrator'
+            : 'The database: its tables, the first administrator',
       );
       const r = await run('pnpm', ['db:setup'], target);
       if (r.ok) s.stop('Database ready');
@@ -430,14 +552,22 @@ async function main(): Promise<number> {
       p.log.info(
         `First administrator: ${env.adminEmail} / ${env.adminPassword}  (in apps/api/.env)`,
       );
-    if (a.database === 'local')
-      p.log.info(
-        'Emails (invitations, reset codes) wait for SMTP_* or RESEND_API_KEY in apps/api/.env',
-      );
+    p.log.info(
+      a.database === 'docker'
+        ? `Emails (invitations, reset codes): Mailpit, http://localhost:${ports.mailpit ?? DEFAULT_PORTS.mailpit}`
+        : "Emails and SMS codes (invitations, resets) print in the API's terminal until SMTP_* or RESEND_API_KEY is set in apps/api/.env",
+    );
+    if (a.database === 'embedded' && ready)
+      p.log.info('PostgreSQL runs in the background (.data/postgres): pnpm db:stop stops it');
     p.log.info(
       `Your packages: ${a.apps.map((x) => `${scope}/${x}`).join(', ')}. New features: pnpm rawasi make:module`,
     );
     p.outro(`Guides: ${DOCS}`);
+    // Ready to run: offer to start it here, and open the web app (or the API's docs) once it answers.
+    if (interactive && ready) {
+      const start = answer(await p.confirm({ message: 'Start it now (pnpm dev)?' }));
+      if (start) return startDev(target, a.apps);
+    }
     return 0;
   } catch (e) {
     if (e instanceof CreateAppError) {

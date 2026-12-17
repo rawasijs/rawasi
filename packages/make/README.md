@@ -66,6 +66,19 @@ anything still points at it:
 pnpm rawasi remove:module invoices
 ```
 
+## The project's own database
+
+A project made with `create-rawasi --db embedded` (the default) runs PostgreSQL for development
+without Docker or an install: the binaries come with the `embedded-postgres` package, the data
+stays in `.data/postgres`, and its port, user, password and database are `DATABASE_URL` in
+`apps/api/.env`. It listens on 127.0.0.1 only.
+
+```bash
+pnpm rawasi db start    # in the background, created the first time; pnpm dev runs it first
+pnpm rawasi db status
+pnpm rawasi db stop     # its data stays
+```
+
 ## Packages in the repository
 
 `pnpm rawasi vendor --from ../rawasi` packs the `@rawasi` packages the project uses from a built

@@ -98,12 +98,15 @@ export class Env {
   })
   ENCRYPTION_KEYS: string;
 
-  /** `smtp` or `resend` wherever people get emails; `log` keeps them in memory (tests). */
-  @IsIn(['smtp', 'resend', 'log'])
-  EMAIL_DRIVER: 'smtp' | 'resend' | 'log' = 'log';
+  /**
+   * `smtp` or `resend` wherever people get emails; `console` prints each one in the API's terminal
+   * (development without a mail catcher); `log` keeps them in memory (tests).
+   */
+  @IsIn(['smtp', 'resend', 'console', 'log'])
+  EMAIL_DRIVER: 'smtp' | 'resend' | 'console' | 'log' = 'log';
 
   /** The sender: `App <no-reply@example.com>`. */
-  @ValidateIf((e: Env) => e.EMAIL_DRIVER !== 'log')
+  @ValidateIf((e: Env) => e.EMAIL_DRIVER === 'smtp' || e.EMAIL_DRIVER === 'resend')
   @IsString()
   @MinLength(3)
   EMAIL_FROM?: string;
@@ -132,18 +135,21 @@ export class Env {
   @MinLength(1)
   RESEND_API_KEY?: string;
 
-  /** Where text messages go out (a reset code by SMS); `log` keeps them in memory (tests). */
-  @IsIn(['unifonic', '4jawaly', 'taqnyat', 'msegat', 'log'])
-  SMS_DRIVER: 'unifonic' | '4jawaly' | 'taqnyat' | 'msegat' | 'log' = 'log';
+  /**
+   * Where text messages go out (a reset code by SMS); `console` prints each one in the API's
+   * terminal (development); `log` keeps them in memory (tests).
+   */
+  @IsIn(['unifonic', '4jawaly', 'taqnyat', 'msegat', 'console', 'log'])
+  SMS_DRIVER: 'unifonic' | '4jawaly' | 'taqnyat' | 'msegat' | 'console' | 'log' = 'log';
 
   /** The approved sender name. */
-  @ValidateIf((e: Env) => e.SMS_DRIVER !== 'log')
+  @ValidateIf((e: Env) => e.SMS_DRIVER !== 'log' && e.SMS_DRIVER !== 'console')
   @IsString()
   @MinLength(1)
   SMS_SENDER?: string;
 
   /** Unifonic's AppSid, Taqnyat's token, Msegat's or 4Jawaly's API key. */
-  @ValidateIf((e: Env) => e.SMS_DRIVER !== 'log')
+  @ValidateIf((e: Env) => e.SMS_DRIVER !== 'log' && e.SMS_DRIVER !== 'console')
   @IsString()
   @MinLength(1)
   SMS_API_KEY?: string;
@@ -254,8 +260,8 @@ export const ENV = Symbol('ENV');
 
 /**
  * The validated settings. In production, values that would quietly break the account pages or
- * the site are refused too: emails kept in memory (`EMAIL_DRIVER=log`), uploads kept in memory,
- * and links or images pointing at `localhost`.
+ * the site are refused too: emails kept in memory (`EMAIL_DRIVER=log`) or printed, codes printed
+ * (`SMS_DRIVER=console`), uploads kept in memory, and links or images pointing at `localhost`.
  */
 export function loadEnv(raw: Record<string, unknown> = process.env): Env {
   // `KEY=` in .env (as .env.example leaves the optional ones) means not set, not an empty value.
@@ -265,6 +271,10 @@ export function loadEnv(raw: Record<string, unknown> = process.env): Env {
   const problems = [
     env.EMAIL_DRIVER === 'log' &&
       '  EMAIL_DRIVER: log sends nothing; set smtp or resend (invitations, password resets)',
+    env.EMAIL_DRIVER === 'console' &&
+      '  EMAIL_DRIVER: console prints emails in the log and sends nothing; set smtp or resend',
+    env.SMS_DRIVER === 'console' &&
+      '  SMS_DRIVER: console prints reset codes in the log; set an SMS provider, or log for none',
     /\/\/(localhost|127\.0\.0\.1)\b/.test(env.APP_URL) &&
       '  APP_URL: links in emails would open localhost; set the web app’s address',
     /\/\/(localhost|127\.0\.0\.1)\b/.test(env.MEDIA_BASE_URL) &&

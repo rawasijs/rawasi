@@ -11,16 +11,25 @@ npm create rawasi@latest
 
 In a terminal it asks: where the project goes, the name people see, **which apps** (all four, API +
 web + phone, API + web + site, API + web, API + phone, or the API alone), **where the database
-runs** (in Docker with Mailpit, or your own PostgreSQL at the address you give), whether to
-install the packages, to set up the database now and to start a git repository. It writes
-`apps/api/.env` with fresh secrets and the first administrator's password. Then:
+runs** (inside the project, the default: PostgreSQL with no Docker and nothing to install; in
+Docker with Mailpit; or your own PostgreSQL at the address you give), whether to install the
+packages, to set up the database now and to start a git repository. It writes `apps/api/.env`
+with fresh secrets and the first administrator's password, gives the database a port nothing else
+holds, and once the database is set up offers to start the project and open the web app. Then:
 
 ```bash
 cd acme
 pnpm db:setup                            # once: the database, its tables, the first administrator
-pnpm dev                                 # the API (:3000/docs), web (:5173) and site (:5174)
-pnpm dev:mobile                          # Expo, in a second terminal
+pnpm dev                                 # the database, the API (:3000/docs), web (:5173) and site (:5174)
+pnpm dev:mobile                          # Expo, in a second terminal: a phone on the same Wi-Fi finds the API
+pnpm db:stop                             # the project's PostgreSQL, when you are done (its data stays)
 ```
+
+The project's own PostgreSQL comes with `pnpm install` (the `embedded-postgres` package: about
+113 MB once on a Mac, 22 MB on Linux), keeps its data in `.data/postgres` and listens on 127.0.0.1
+only. Without a mail catcher, emails and SMS codes print in the API's terminal
+(`EMAIL_DRIVER=console`) until SMTP or Resend is set. It needs Node.js 22.12 or newer; when pnpm
+is missing it offers to install it.
 
 Every question has an option, for scripts and CI (`--yes` asks nothing):
 
@@ -29,19 +38,19 @@ npm create rawasi@latest acme -- --apps api,web --title "أكمي" --yes
 npm create rawasi@latest acme -- --database-url postgresql://postgres:postgres@localhost:5432/acme --yes
 ```
 
-| Option                 | What                                                                    |
-| ---------------------- | ----------------------------------------------------------------------- |
-| `--apps`               | `all` (default), or some of `api,web,mobile,site`; the API always comes |
-| `--db`                 | `docker` (default: PostgreSQL and Mailpit in containers) or `local`     |
-| `--database-url <url>` | your own PostgreSQL's address (means `--db local`)                      |
-| `--name`               | the root package's name (default: the folder's)                         |
-| `--title`              | the name the apps show                                                  |
-| `--install`            | run `pnpm install`                                                      |
-| `--setup`              | then `pnpm db:setup`: the database, its tables, the first administrator |
-| `--git`                | start a git repository with a first commit                              |
-| `--no-env`             | leave `apps/api/.env` unwritten                                         |
-| `-y`, `--yes`          | ask nothing; `--install`, `--setup` and `--git` on unless `--no-…`      |
-| `--vendor <checkout>`  | the @rawasi packages packed into `vendor/` (below)                      |
+| Option                 | What                                                                     |
+| ---------------------- | ------------------------------------------------------------------------ |
+| `--apps`               | `all` (default), or some of `api,web,mobile,site`; the API always comes  |
+| `--db`                 | `embedded` (default: in the project), `docker` (with Mailpit) or `local` |
+| `--database-url <url>` | your own PostgreSQL's address (means `--db local`)                       |
+| `--name`               | the root package's name (default: the folder's)                          |
+| `--title`              | the name the apps show                                                   |
+| `--install`            | run `pnpm install`                                                       |
+| `--setup`              | then `pnpm db:setup`: the database, its tables, the first administrator  |
+| `--git`                | start a git repository with a first commit                               |
+| `--no-env`             | leave `apps/api/.env` unwritten                                          |
+| `-y`, `--yes`          | ask nothing; `--install`, `--setup` and `--git` on unless `--no-…`       |
+| `--vendor <checkout>`  | the @rawasi packages packed into `vendor/` (below)                       |
 
 `--name` sets the root package's name (default: the folder's); its scope names the project's own
 packages (`acme` → `@acme/api`, `@acme/web`, `@acme/mobile`, `@acme/shared`). `--title` is the

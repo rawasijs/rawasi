@@ -47,9 +47,10 @@ together.
 
 ```bash
 pnpm install
-pnpm db:setup                        # the database (Docker or DATABASE_URL), tables, roles, first admin
-pnpm dev                             # the API (:3000/api/v1, Swagger at /docs), web (:5173), site (:5174)
-pnpm dev:mobile                      # Expo: the phone app (EXPO_PUBLIC_API_URL)
+pnpm db:setup                        # the database (the project's own, Docker or DATABASE_URL), tables, roles, first admin
+pnpm db:start / pnpm db:stop         # the project's own PostgreSQL (.data/postgres), in the background
+pnpm dev                             # the database, the API (:3000/api/v1, Swagger at /docs), web (:5173), site (:5174)
+pnpm dev:mobile                      # Expo: the phone app, on the same Wi-Fi as this computer
 pnpm db:migrate                      # after changing prisma/schema.prisma: a new migration
 pnpm api:types                       # after an API change: openapi.json → packages/api-types
 pnpm rawasi make:page invoices        # a module's screens in both apps, from openapi.json

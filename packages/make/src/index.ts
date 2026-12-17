@@ -16,6 +16,19 @@ export { vendor, vendorOff, workspaceMembers, type VendorOptions } from './vendo
 export { nextMigrationStamp } from './project';
 export { removeModule, type RemoveModuleOptions, type Removed } from './remove';
 export {
+  DATA_DIR,
+  dbStart,
+  dbStatus,
+  dbStop,
+  parseDatabaseUrl,
+  platformPackage,
+  portTaken,
+  readDatabase,
+  type DatabaseStatus,
+  type LocalDatabase,
+  type Started,
+} from './db';
+export {
   describeResource,
   makePage,
   PAGE_MARKERS,

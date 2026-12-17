@@ -2,9 +2,21 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { FIELD_TYPES } from './fields';
-import { makeJob, makeModule, MakeError, makePage, removeModule, vendor, vendorOff } from './index';
+import {
+  DATA_DIR,
+  dbStart,
+  dbStatus,
+  dbStop,
+  makeJob,
+  makeModule,
+  MakeError,
+  makePage,
+  removeModule,
+  vendor,
+  vendorOff,
+} from './index';
 
-const HELP = `rawasi make:module <resource> … | rawasi make:job <name> --module <module> … | rawasi remove:module <resource>
+const HELP = `rawasi make:module <resource> … | rawasi make:job <name> --module <module> … | rawasi remove:module <resource> | rawasi db start|stop|status
 
 rawasi make:module <resource> [--fields "<name:type[?]> …"] [--singular <word>] [--label-ar <text>]
 
@@ -66,7 +78,16 @@ rawasi vendor [--from <platform checkout>] | rawasi vendor --off
 
 Puts the @rawasi packages this project uses (and those they need) in vendor/ and points
 pnpm.overrides at them: installs and CI then need no registry token. --from packs them from a
-built checkout of rawasijs/rawasi; without it they come from the registry. --off goes back.`;
+built checkout of rawasijs/rawasi; without it they come from the registry. --off goes back.
+
+rawasi db start | stop | status
+
+The project's own PostgreSQL, for development (create-rawasi --db embedded): no Docker, nothing
+installed on the computer. Its binaries come with the embedded-postgres package, its data stays in
+.data/postgres, and its port, user, password and database are DATABASE_URL in apps/api/.env.
+start runs it in the background (creating it the first time) and returns once it takes
+connections, on 127.0.0.1 only; it runs until stop or a restart of the computer. pnpm dev starts
+it first.`;
 
 async function main(): Promise<number> {
   const { values, positionals } = parseArgs({
@@ -85,6 +106,42 @@ async function main(): Promise<number> {
     },
   });
   const [command, resource] = positionals;
+  if (command === 'db') {
+    const root = monorepoRoot(process.cwd());
+    try {
+      if (resource === 'start') {
+        const s = await dbStart(root);
+        process.stdout.write(
+          s.started
+            ? `PostgreSQL is running on 127.0.0.1:${s.port}${s.created ? ` (created in ${DATA_DIR})` : ''}: pnpm db:stop stops it\n`
+            : `PostgreSQL was running already, on 127.0.0.1:${s.port}\n`,
+        );
+        return 0;
+      }
+      if (resource === 'stop') {
+        process.stdout.write(
+          (await dbStop(root)) ? 'PostgreSQL stopped\n' : 'PostgreSQL was not running\n',
+        );
+        return 0;
+      }
+      if (resource === 'status') {
+        const s = await dbStatus(root);
+        process.stdout.write(
+          !s.created
+            ? `Not created yet: pnpm db:setup (or rawasi db start) creates it in ${DATA_DIR}\n`
+            : s.running
+              ? `Running on 127.0.0.1:${s.port}\n`
+              : 'Stopped: pnpm db:start\n',
+        );
+        return 0;
+      }
+      process.stdout.write(`${HELP}\n`);
+      return 1;
+    } catch (e) {
+      process.stderr.write(`${e instanceof Error ? e.message : String(e)}\n`);
+      return 1;
+    }
+  }
   if (command === 'vendor') {
     try {
       if (values.off) {

@@ -26,15 +26,24 @@ packages/
 
 ```bash
 pnpm install
-pnpm db:setup        # the database (in Docker, or yours at DATABASE_URL in apps/api/.env), its
-                     # tables, the two roles, the first administrator and site; again any time
-pnpm dev             # the API (:3000/api/v1, Swagger at /docs), the web app (:5173), the site (:5174)
-pnpm dev:mobile      # Expo: scan with Expo Go (EXPO_PUBLIC_API_URL), in a second terminal
+pnpm db:setup        # the database (the project's own, Docker's, or yours at DATABASE_URL in
+                     # apps/api/.env), its tables, the roles, the first administrator and site;
+                     # again any time
+pnpm dev             # the database, the API (:3000/api/v1, Swagger at /docs), the web app (:5173),
+                     # the site (:5174)
+pnpm dev:mobile      # Expo: scan with Expo Go on the same Wi-Fi, in a second terminal
+pnpm db:stop         # the database, when you are done (its data stays)
 ```
 
-`pnpm db:setup` writes `apps/api/.env` with fresh secrets when there is none. With Docker
-(`docker-compose.yml`) it starts PostgreSQL and Mailpit (emails at http://localhost:8025), and so
-does `pnpm dev`. Each app alone: `pnpm dev:api`, `pnpm dev:web`, `pnpm dev:site`.
+`pnpm db:setup` writes `apps/api/.env` with fresh secrets when there is none. The project's own
+PostgreSQL (the default) needs no Docker and nothing installed: it comes with `pnpm install`
+(`embedded-postgres`), keeps its data in `.data/postgres`, listens on 127.0.0.1 at the port in
+`DATABASE_URL`, and runs in the background until `pnpm db:stop` (`pnpm db:start` starts it; `pnpm
+dev` does first). Emails and SMS codes print in the API's terminal (`EMAIL_DRIVER=console`). A
+project made with Docker has `docker-compose.yml` instead: PostgreSQL and Mailpit (emails at
+http://localhost:8025), started the same way. Each app alone: `pnpm dev:api`, `pnpm dev:web`,
+`pnpm dev:site`. The phone app reaches the API on the computer running Expo, at its address on the
+network: set `EXPO_PUBLIC_API_URL` only for a store build.
 
 Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The name people see is `app.name` in
 `packages/strings/src/ar.ts`, `<title>` in `apps/web/index.html` and `expo.name` in

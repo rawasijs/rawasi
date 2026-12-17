@@ -11,6 +11,7 @@ templates/monorepo/packages/api-types/src/schema.d.ts
 **/playwright-report
 **/.expo
 templates/monorepo/apps/site/build
+templates/monorepo/.data
 **/.react-router
 # The docs site's generated types
 docs/.astro

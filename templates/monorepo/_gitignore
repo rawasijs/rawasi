@@ -4,6 +4,9 @@ dist
 coverage
 *.tsbuildinfo
 
+# The project's own PostgreSQL in development (pnpm db:start): its data and log
+.data
+
 # The API (and the media library's files in development: STORAGE_DIR)
 apps/api/src/generated
 apps/api/storage

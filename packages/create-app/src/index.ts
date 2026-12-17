@@ -9,6 +9,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { randomBytes } from 'node:crypto';
+import { createServer } from 'node:net';
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -20,10 +21,32 @@ export type AppName = 'api' | 'web' | 'mobile' | 'site';
 export const APP_NAMES: readonly AppName[] = ['api', 'web', 'mobile', 'site'];
 
 /**
- * Where the project's PostgreSQL runs in development: `docker` (the starter's docker-compose.yml,
- * with Mailpit for emails) or `local` (one the developer runs, at their `DATABASE_URL`).
+ * Where the project's PostgreSQL runs in development: `embedded` (the project's own, from the
+ * `embedded-postgres` package: no Docker, nothing installed; `rawasi db start`), `docker` (the
+ * starter's docker-compose.yml, with Mailpit for emails) or `local` (one the developer runs, at
+ * their `DATABASE_URL`).
  */
-export type Database = 'docker' | 'local';
+export type Database = 'embedded' | 'docker' | 'local';
+export const DATABASES: readonly Database[] = ['embedded', 'docker', 'local'];
+
+/** The ports a project's database services take on this computer, as the starter has them. */
+export const DEFAULT_PORTS = {
+  embedded: 54329,
+  postgres: 5432,
+  smtp: 1025,
+  mailpit: 8025,
+} as const;
+
+/**
+ * The ports to give the project's database services (free ones, picked by the CLI): the project's
+ * own PostgreSQL, or Docker's PostgreSQL and Mailpit (its SMTP and its page).
+ */
+export interface Ports {
+  embedded?: number;
+  postgres?: number;
+  smtp?: number;
+  mailpit?: number;
+}
 
 export interface CreateAppOptions {
   /** Where the project goes; must not exist, or be empty. */
@@ -46,9 +69,12 @@ export interface CreateAppOptions {
    */
   apps?: readonly AppName[];
   /**
-   * Where PostgreSQL runs (default `docker`): it decides what `pnpm db:setup` and `pnpm dev` start.
+   * Where PostgreSQL runs (default `embedded`): it decides what `pnpm db:setup` and `pnpm dev`
+   * start, and what `DATABASE_URL` the API's `.env.example` names.
    */
   database?: Database;
+  /** Ports other than the starter's, when something on this computer holds those. */
+  ports?: Ports;
 }
 
 /** npm's rules for a package name, scoped or not. */
@@ -195,7 +221,12 @@ export function createApp(options: CreateAppOptions): string {
 
   cpSync(template, target, { recursive: true, filter: (src) => !skipped(src) });
   trimApps(target, apps);
-  setScripts(target, apps, options.database ?? 'docker');
+  setDatabase(target, {
+    apps,
+    database: options.database ?? 'embedded',
+    name,
+    ports: options.ports ?? {},
+  });
   for (const [from, to] of Object.entries(RENAMES)) {
     if (existsSync(join(target, from))) renameSync(join(target, from), join(target, to));
   }
@@ -405,25 +436,126 @@ export function prepareEnv(
 /** The apps `pnpm dev` starts together: all but the phone app (Expo wants its own terminal). */
 const DEV_TOGETHER: readonly AppName[] = ['api', 'web', 'site'];
 
+/** The package that brings the project's own PostgreSQL, and its platform builds (no install script). */
+const EMBEDDED = 'embedded-postgres';
+const EMBEDDED_PLATFORMS = '@embedded-postgres/';
+
+/** `KEY=value` lines of a .env file, set (a key not there is left out). */
+function setEnvLines(text: string, values: Record<string, string>): string {
+  return text
+    .split('\n')
+    .map((line) => {
+      const key = /^([A-Z0-9_]+)=/.exec(line)?.[1];
+      return key && key in values ? `${key}=${values[key]}` : line;
+    })
+    .join('\n');
+}
+
 /**
- * The root's `db:setup` and `dev`, for the apps kept and where PostgreSQL runs: with Docker, both
- * start the containers first.
+ * Where the project's PostgreSQL runs: the root's `db:setup`, `db:start`, `db:stop` and `dev`, the
+ * `embedded-postgres` devDependency (only for the project's own), docker-compose.yml (only with
+ * Docker, on the ports given) and the `DATABASE_URL` (and emails) in the API's `.env.example`.
  */
-function setScripts(target: string, apps: readonly AppName[], database: Database) {
+function setDatabase(
+  target: string,
+  o: { apps: readonly AppName[]; database: Database; name: string; ports: Ports },
+) {
   const root = join(target, '_package.json');
-  if (!existsSync(root)) return;
-  const pkg = readJson<{ scripts?: Record<string, string> }>(root);
-  if (!pkg.scripts) return;
-  const docker = database === 'docker';
-  if (pkg.scripts['db:setup'])
-    pkg.scripts['db:setup'] = `node scripts/setup.mjs${docker ? ' --docker' : ''}`;
-  if (pkg.scripts.dev) {
-    const filters = DEV_TOGETHER.filter((a) => apps.includes(a))
+  if (existsSync(root)) {
+    const pkg = readJson<{
+      scripts?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+      pnpm?: { ignoredBuiltDependencies?: string[] };
+    }>(root);
+    const scripts = pkg.scripts ?? {};
+    const filters = DEV_TOGETHER.filter((a) => o.apps.includes(a))
       .map((a) => `--filter ./apps/${a}`)
       .join(' ');
-    pkg.scripts.dev = `${docker ? 'docker compose up -d --wait && ' : ''}pnpm --parallel ${filters} dev`;
+    const together = `pnpm --parallel ${filters} dev`;
+    if (o.database === 'embedded') {
+      scripts['db:setup'] = 'node scripts/setup.mjs --embedded';
+      scripts['db:start'] = 'rawasi db start';
+      scripts['db:stop'] = 'rawasi db stop';
+      scripts.dev = `rawasi db start && ${together}`;
+    } else {
+      delete pkg.devDependencies?.[EMBEDDED];
+      if (pkg.pnpm?.ignoredBuiltDependencies)
+        pkg.pnpm.ignoredBuiltDependencies = pkg.pnpm.ignoredBuiltDependencies.filter(
+          (d) => !d.startsWith(EMBEDDED_PLATFORMS),
+        );
+      if (o.database === 'docker') {
+        scripts['db:setup'] = 'node scripts/setup.mjs --docker';
+        scripts['db:start'] = 'docker compose up -d --wait';
+        scripts['db:stop'] = 'docker compose stop';
+        scripts.dev = `docker compose up -d --wait && ${together}`;
+      } else {
+        scripts['db:setup'] = 'node scripts/setup.mjs';
+        delete scripts['db:start'];
+        delete scripts['db:stop'];
+        scripts.dev = together;
+      }
+    }
+    // The starter lists them in order (db:setup, db:start, db:stop): set in place, they keep it.
+    pkg.scripts = scripts;
+    writeJson(root, pkg);
   }
-  writeJson(root, pkg);
+
+  const compose = join(target, 'docker-compose.yml');
+  if (o.database !== 'docker') rmSync(compose, { force: true });
+  else if (existsSync(compose)) {
+    const host = (port: number | undefined, starter: number) => `'${port ?? starter}:${starter}'`;
+    writeFileSync(
+      compose,
+      readFileSync(compose, 'utf8')
+        .replace(`ports: ['5432:5432']`, `ports: [${host(o.ports.postgres, 5432)}]`)
+        .replace(
+          `ports: ['1025:1025', '8025:8025']`,
+          `ports: [${host(o.ports.smtp, 1025)}, ${host(o.ports.mailpit, 8025)}]`,
+        ),
+    );
+  }
+
+  const example = join(target, 'apps/api/.env.example');
+  if (existsSync(example)) {
+    const values: Record<string, string> =
+      o.database === 'embedded'
+        ? {
+            DATABASE_URL: `postgresql://app:app@127.0.0.1:${o.ports.embedded ?? DEFAULT_PORTS.embedded}/app`,
+          }
+        : o.database === 'docker'
+          ? {
+              DATABASE_URL: `postgresql://app:app@127.0.0.1:${o.ports.postgres ?? DEFAULT_PORTS.postgres}/app`,
+              EMAIL_DRIVER: 'smtp',
+              SMTP_PORT: String(o.ports.smtp ?? DEFAULT_PORTS.smtp),
+            }
+          : { DATABASE_URL: defaultDatabaseUrl(o.name) };
+    writeFileSync(example, setEnvLines(readFileSync(example, 'utf8'), values));
+  }
+}
+
+/** Whether `version` (Node's, `22.12.0`) is at least `least`. */
+export function nodeAtLeast(version: string, least = '22.12.0'): boolean {
+  const parts = (v: string) => v.replace(/^v/, '').split('.').map(Number);
+  const [a, b] = [parts(version), parts(least)];
+  for (let i = 0; i < 3; i++) if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0);
+  return true;
+}
+
+/** Whether a program could listen on `port` here (on every address, as Docker does). */
+export function portFree(port: number): Promise<boolean> {
+  const listens = (host: string) =>
+    new Promise<boolean>((done) => {
+      const server = createServer();
+      server.once('error', () => done(false));
+      server.listen({ port, host, exclusive: true }, () => server.close(() => done(true)));
+    });
+  return listens('127.0.0.1').then((local) => (local ? listens('0.0.0.0') : false));
+}
+
+/** The first free port from `from` up to `to`; `undefined` when every one is taken. */
+export async function freePort(from: number, to = from + 70): Promise<number | undefined> {
+  for (let port = from; port <= to; port++) if (await portFree(port)) return port;
+  return undefined;
 }
 
 /** Whether `text` is a PostgreSQL address Prisma takes: `postgresql://user:pass@host:5432/db`. */
@@ -454,7 +586,7 @@ export function nextSteps(o: {
   vendored?: boolean;
 }): string[] {
   const has = (a: AppName) => o.apps.includes(a);
-  const docker = (o.database ?? 'docker') === 'docker';
+  const database = o.database ?? 'embedded';
   const steps: [command: string, note?: string][] = [];
   if (o.dir !== '.') steps.push([`cd ${o.dir}`]);
   if (o.vendored) steps.push(['# the @rawasi packages are in vendor/']);
@@ -462,7 +594,11 @@ export function nextSteps(o: {
   if (!o.ready)
     steps.push([
       'pnpm db:setup',
-      docker ? 'Docker: PostgreSQL, Mailpit, tables, first admin' : 'tables, first admin',
+      database === 'embedded'
+        ? 'PostgreSQL in the project (no Docker), tables, first admin'
+        : database === 'docker'
+          ? 'Docker: PostgreSQL, Mailpit, tables, first admin'
+          : 'tables, first admin',
     ]);
   const urls = [
     'API :3000/docs',

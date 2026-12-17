@@ -2,6 +2,7 @@ dist
 coverage
 pnpm-lock.yaml
 vendor
+.data
 # Generated: the API's document and client, the apps' types
 apps/api/openapi.json
 apps/api/src/generated

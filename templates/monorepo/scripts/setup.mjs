@@ -1,13 +1,15 @@
 // `pnpm db:setup`: the database ready for the API, from nothing, in one command. It writes
-// apps/api/.env with fresh secrets if there is none, starts PostgreSQL and Mailpit in Docker
-// (with --docker), waits for the database, generates the Prisma client, applies every migration and adds the roles and the
-// first administrator. Run it again any time: each step skips what is already done.
+// apps/api/.env with fresh secrets if there is none, starts the project's own PostgreSQL (with
+// --embedded: `rawasi db start`, no Docker) or PostgreSQL and Mailpit in Docker (with --docker),
+// waits for the database, generates the Prisma client, applies every migration and adds the roles
+// and the first administrator. Run it again any time: each step skips what is already done.
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { connect } from 'node:net';
 
 const docker = process.argv.includes('--docker');
+const embedded = process.argv.includes('--embedded');
 const EXAMPLE = 'apps/api/.env.example';
 const ENV = 'apps/api/.env';
 const win = process.platform === 'win32';
@@ -75,6 +77,13 @@ if (docker) {
     );
   say('Starting PostgreSQL and Mailpit (docker compose up -d --wait)');
   if (!run('docker', ['compose', 'up', '-d', '--wait'])) fail('docker compose up failed');
+}
+
+// 2. Or the project's own PostgreSQL (the binaries came with pnpm install; the data stays in
+// .data/postgres), created the first time.
+if (embedded) {
+  say("Starting the project's PostgreSQL (rawasi db start)");
+  if (!run('pnpm', ['exec', 'rawasi', 'db', 'start'])) fail('The database did not start (above)');
 }
 
 // 3. The database answers.

@@ -43,6 +43,32 @@ describe('loadEnv', () => {
     ).toThrow(/SMS_API_SECRET/);
   });
 
+  it('prints messages in development with console, needing no sender; never in production', () => {
+    expect(loadEnv({ ...base, EMAIL_DRIVER: 'console', SMS_DRIVER: 'console' })).toMatchObject({
+      EMAIL_DRIVER: 'console',
+      SMS_DRIVER: 'console',
+    });
+    const production = {
+      ...base,
+      NODE_ENV: 'production',
+      APP_URL: 'https://app.acme.sa',
+      SITE_URL: 'https://acme.sa',
+      MEDIA_BASE_URL: 'https://api.acme.sa/api/v1/site/media',
+    };
+    expect(() => loadEnv({ ...production, EMAIL_DRIVER: 'console' })).toThrow(
+      /EMAIL_DRIVER: console/,
+    );
+    expect(() =>
+      loadEnv({
+        ...production,
+        EMAIL_DRIVER: 'resend',
+        EMAIL_FROM: 'Acme <no-reply@acme.sa>',
+        RESEND_API_KEY: 're_x',
+        SMS_DRIVER: 'console',
+      }),
+    ).toThrow(/SMS_DRIVER: console/);
+  });
+
   it('refuses, in production, emails that go nowhere and links to localhost', () => {
     expect(() => loadEnv({ ...base, NODE_ENV: 'production' })).toThrow(
       /EMAIL_DRIVER[\s\S]*APP_URL/,

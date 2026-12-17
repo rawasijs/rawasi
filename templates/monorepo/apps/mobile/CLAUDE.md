@@ -12,7 +12,8 @@ phone. The root `CLAUDE.md` covers the monorepo; this file covers the phone app.
   Readex Pro via `expo-font`; icons are the shared `ICON_PATHS` drawn with `react-native-svg`
 - i18next with the Arabic copy of `@starter/strings`; right to left everywhere (`forcesRTL`; in
   the web preview, the root view's `dir` in `app/_layout.tsx`)
-- The API at `EXPO_PUBLIC_API_URL` through `@starter/api-client` (`@rawasi/http` underneath)
+- The API through `@starter/api-client` (`@rawasi/http` underneath), at `API_URL`
+  (`src/services/api/client.ts`)
 - Tests: jest-expo + React Native Testing Library 14 (its `render`, events and `act` are async)
 
 ## Architecture
@@ -65,8 +66,9 @@ pnpm verify              # typecheck, lint, tests, and the Android + iOS bundles
 pnpm build:web           # a web build of the app (dist/web), to look at screens in a browser
 ```
 
-`EXPO_PUBLIC_API_URL` (see `.env.example`) is where the phone reaches the API: on a phone, this
-computer's address on the network, not localhost. The web build calls the API from another origin:
+Where the phone reaches the API (`apiAddress`): in development, unset, the computer running Expo
+at the address the phone loaded the app from (on the same Wi-Fi, never localhost), port 3000; for a
+store build, `EXPO_PUBLIC_API_URL` (see `.env.example`). The web build calls the API from another origin:
 start the API with `CORS_ORIGINS` set to the page's address. Before the first store build, set
 `expo.name`, `ios.bundleIdentifier` and `android.package` in `app.json` (they never change after).
 

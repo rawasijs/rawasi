@@ -25,25 +25,27 @@ docker run --env-file api.env -p 3000:3000 acme-api
 
 The production settings in `api.env`:
 
-| Variable           | Value                                                                                                |
-| ------------------ | ---------------------------------------------------------------------------------------------------- |
-| `NODE_ENV`         | `production`                                                                                         |
-| `DATABASE_URL`     | the production database                                                                              |
-| `JWT_SECRET`       | a random string of 32 characters or more, for production only                                        |
-| `ENCRYPTION_KEYS`  | `k1:` and 32 random bytes in base64, for production only. To rotate: the new one first, then the old |
-| `APP_NAME`         | the app's name in emails and in the authenticator app                                                |
-| `APP_URL`          | the web app's address: invitation links open there                                                   |
-| `EMAIL_DRIVER`     | `smtp` or `resend`, with `EMAIL_FROM` and `SMTP_*` or `RESEND_API_KEY`                               |
-| `SMS_DRIVER`       | `unifonic`, `4jawaly`, `taqnyat` or `msegat`, with `SMS_SENDER` and `SMS_API_KEY`                    |
-| `CORS_ORIGINS`     | the apps' origins, when they are not on the API's own origin                                         |
-| `TRUST_PROXY_HOPS` | `1` behind one load balancer                                                                         |
-| `JOBS_DRIVER`      | `bullmq`, so background jobs survive restarts and retry                                              |
-| `REDIS_URL`        | with `bullmq`: `redis://…`                                                                           |
-| `SITE_URL`         | the public site's address: previews and «view on the site» links open there                          |
-| `MEDIA_BASE_URL`   | where media files are read from: `https://api.example.com/api/v1/site/media`, or a CDN               |
-| `STORAGE_DRIVER`   | `local` with a volume on `/app/storage`, or `s3` with `S3_BUCKET` and the other `S3_*`               |
+| Variable           | Value                                                                                                        |
+| ------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `NODE_ENV`         | `production`                                                                                                 |
+| `DATABASE_URL`     | the production database                                                                                      |
+| `JWT_SECRET`       | a random string of 32 characters or more, for production only                                                |
+| `ENCRYPTION_KEYS`  | `k1:` and 32 random bytes in base64, for production only. To rotate: the new one first, then the old         |
+| `APP_NAME`         | the app's name in emails and in the authenticator app                                                        |
+| `APP_URL`          | the web app's address: invitation links open there                                                           |
+| `EMAIL_DRIVER`     | `smtp` or `resend`, with `EMAIL_FROM` and `SMTP_*` or `RESEND_API_KEY`                                       |
+| `SMS_DRIVER`       | `unifonic`, `4jawaly`, `taqnyat` or `msegat`, with `SMS_SENDER` and `SMS_API_KEY`; or `log`, sending nothing |
+| `CORS_ORIGINS`     | the apps' origins, when they are not on the API's own origin                                                 |
+| `TRUST_PROXY_HOPS` | `1` behind one load balancer                                                                                 |
+| `JOBS_DRIVER`      | `bullmq`, so background jobs survive restarts and retry                                                      |
+| `REDIS_URL`        | with `bullmq`: `redis://…`                                                                                   |
+| `SITE_URL`         | the public site's address: previews and «view on the site» links open there                                  |
+| `MEDIA_BASE_URL`   | where media files are read from: `https://api.example.com/api/v1/site/media`, or a CDN                       |
+| `STORAGE_DRIVER`   | `local` with a volume on `/app/storage`, or `s3` with `S3_BUCKET` and the other `S3_*`                       |
 
-In production the API refuses to start with `EMAIL_DRIVER=log` (it sends nothing), an `APP_URL`,
+In production the API refuses to start with `EMAIL_DRIVER=log` (it sends nothing) or `console` (it
+prints the messages in the log, as in development), `SMS_DRIVER=console` (it prints reset codes in
+the log), an `APP_URL`,
 `SITE_URL` or `MEDIA_BASE_URL` on `localhost`, or `STORAGE_DRIVER=memory`: invitations and
 password resets need real emails and working links, and the site's images an address visitors
 reach.

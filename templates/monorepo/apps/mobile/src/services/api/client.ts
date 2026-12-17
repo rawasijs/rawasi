@@ -1,9 +1,14 @@
 import { createClient, createSession } from '@starter/api-client';
 import { LOCALE } from '@starter/shared';
+import Constants from 'expo-constants';
 import { organizationStore, tokenStore } from '@/services/storage/tokens';
+import { apiAddress } from './address';
 
-/** The API's address, set at build time (`EXPO_PUBLIC_API_URL`, see .env.example). */
-export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000/api/v1';
+/**
+ * The API's address: `EXPO_PUBLIC_API_URL` when set at build time (see .env.example), else in
+ * development the computer running Expo (`apiAddress`).
+ */
+export const API_URL = apiAddress(process.env.EXPO_PUBLIC_API_URL, Constants.expoConfig?.hostUri);
 
 /**
  * The one session: who is signed in, the organization they act in (sent with every request), the

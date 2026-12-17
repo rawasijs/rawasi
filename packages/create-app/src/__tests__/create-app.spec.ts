@@ -8,6 +8,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
+import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -15,11 +16,14 @@ import {
   createApp,
   CreateAppError,
   defaultDatabaseUrl,
+  freePort,
   isDatabaseUrl,
   mobileIds,
   nextSteps,
+  nodeAtLeast,
   parseApps,
   pinWorkspaceDeps,
+  portFree,
   prepareEnv,
   scopeOf,
   skipped,
@@ -441,10 +445,13 @@ describe('nextSteps', () => {
     expect(nextSteps({ dir: 'acme', apps: ['api', 'web', 'mobile', 'site'] })).toEqual([
       'cd acme',
       'pnpm install',
-      expect.stringMatching(/^pnpm db:setup +# Docker: PostgreSQL, Mailpit/),
+      expect.stringMatching(/^pnpm db:setup +# PostgreSQL in the project \(no Docker\)/),
       expect.stringMatching(/^pnpm dev +# API :3000\/docs, web :5173, site :5174$/),
       expect.stringMatching(/^pnpm dev:mobile +# Expo/),
     ]);
+    expect(nextSteps({ dir: 'a', apps: ['api'], database: 'docker' })[2]).toMatch(
+      /^pnpm db:setup +# Docker: PostgreSQL, Mailpit/,
+    );
     expect(nextSteps({ dir: 'a', apps: ['api'], database: 'local' })[2]).toMatch(
       /^pnpm db:setup +# tables, first admin$/,
     );
@@ -459,6 +466,7 @@ describe('where the database runs', () => {
   afterEach(() => {
     for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
   });
+  /** A project made with these options: its root manifest, its API's .env.example, its folder. */
   const make = (o: Partial<Parameters<typeof createApp>[0]>) => {
     const d = mkdtempSync(join(tmpdir(), 'create-db-'));
     dirs.push(d);
@@ -468,28 +476,107 @@ describe('where the database runs', () => {
       version: '1.0.0',
       ...o,
     });
-    return readPkg(join(target, 'package.json')).scripts!;
+    const pkg = readPkg(join(target, 'package.json')) as ReturnType<typeof readPkg> & {
+      pnpm: { ignoredBuiltDependencies: string[] };
+    };
+    const example = readFileSync(join(target, 'apps/api/.env.example'), 'utf8');
+    const line = (key: string) => new RegExp(`^${key}=(.*)$`, 'm').exec(example)?.[1];
+    return { pkg, scripts: pkg.scripts!, line, target };
   };
+  const together =
+    'pnpm --parallel --filter ./apps/api --filter ./apps/web --filter ./apps/site dev';
 
-  it('with Docker, db:setup and dev start the containers first', () => {
-    const scripts = make({});
-    expect(scripts['db:setup']).toBe('node scripts/setup.mjs --docker');
-    expect(scripts.dev).toBe(
-      'docker compose up -d --wait && pnpm --parallel --filter ./apps/api --filter ./apps/web --filter ./apps/site dev',
+  it('by default in the project: its own PostgreSQL, started by db:setup, db:start and dev', () => {
+    const { pkg, scripts, line, target } = make({});
+    expect(scripts['db:setup']).toBe('node scripts/setup.mjs --embedded');
+    expect(scripts['db:start']).toBe('rawasi db start');
+    expect(scripts['db:stop']).toBe('rawasi db stop');
+    expect(scripts.dev).toBe(`rawasi db start && ${together}`);
+    expect(Object.keys(scripts).slice(0, 4)).toEqual(['db:setup', 'db:start', 'db:stop', 'dev']);
+    expect(pkg.devDependencies?.['embedded-postgres']).toMatch(/^16\./);
+    expect(pkg.pnpm.ignoredBuiltDependencies).toContain('@embedded-postgres/darwin-arm64');
+    expect(line('DATABASE_URL')).toBe('postgresql://app:app@127.0.0.1:54329/app');
+    // No mail catcher without Docker: emails and codes print in the API's terminal.
+    expect(line('EMAIL_DRIVER')).toBe('console');
+    expect(existsSync(join(target, 'docker-compose.yml'))).toBe(false);
+  });
+
+  it('on the port given, when something holds the starter’s', () => {
+    expect(make({ ports: { embedded: 54331 } }).line('DATABASE_URL')).toBe(
+      'postgresql://app:app@127.0.0.1:54331/app',
     );
   });
 
-  it('with its own PostgreSQL, nothing of Docker; dev runs only the apps kept', () => {
-    const scripts = make({ database: 'local', apps: ['api', 'mobile'] });
+  it('with Docker, db:setup, db:start and dev start the containers, emails go to Mailpit', () => {
+    const { pkg, scripts, line, target } = make({ database: 'docker' });
+    expect(scripts['db:setup']).toBe('node scripts/setup.mjs --docker');
+    expect(scripts['db:start']).toBe('docker compose up -d --wait');
+    expect(scripts['db:stop']).toBe('docker compose stop');
+    expect(scripts.dev).toBe(`docker compose up -d --wait && ${together}`);
+    expect(pkg.devDependencies?.['embedded-postgres']).toBeUndefined();
+    expect(pkg.pnpm.ignoredBuiltDependencies.some((d) => d.startsWith('@embedded-postgres/'))).toBe(
+      false,
+    );
+    expect(line('DATABASE_URL')).toBe('postgresql://app:app@127.0.0.1:5432/app');
+    expect(line('EMAIL_DRIVER')).toBe('smtp');
+    expect(line('SMTP_PORT')).toBe('1025');
+    expect(readFileSync(join(target, 'docker-compose.yml'), 'utf8')).toContain(
+      "ports: ['5432:5432']",
+    );
+  });
+
+  it('with Docker on other ports: the containers’ and the settings’ agree', () => {
+    const { line, target } = make({
+      database: 'docker',
+      ports: { postgres: 5433, smtp: 1026, mailpit: 8026 },
+    });
+    const compose = readFileSync(join(target, 'docker-compose.yml'), 'utf8');
+    expect(compose).toContain("ports: ['5433:5432']");
+    expect(compose).toContain("ports: ['1026:1025', '8026:8025']");
+    expect(line('DATABASE_URL')).toBe('postgresql://app:app@127.0.0.1:5433/app');
+    expect(line('SMTP_PORT')).toBe('1026');
+  });
+
+  it('with its own PostgreSQL, nothing of Docker or the embedded one; dev runs only the apps kept', () => {
+    const { pkg, scripts, line, target } = make({ database: 'local', apps: ['api', 'mobile'] });
     expect(scripts['db:setup']).toBe('node scripts/setup.mjs');
     expect(scripts.dev).toBe('pnpm --parallel --filter ./apps/api dev');
+    expect(scripts['db:start']).toBeUndefined();
+    expect(pkg.devDependencies?.['embedded-postgres']).toBeUndefined();
+    expect(line('DATABASE_URL')).toBe('postgresql://postgres:postgres@localhost:5432/acme');
+    expect(existsSync(join(target, 'docker-compose.yml'))).toBe(false);
   });
 
   it('ships the setup script the scripts name', () => {
-    const d = mkdtempSync(join(tmpdir(), 'create-db-'));
-    dirs.push(d);
-    const target = createApp({ targetDir: join(d, 'x'), templateDir: STARTER, version: '1.0.0' });
-    expect(readFileSync(join(target, 'scripts/setup.mjs'), 'utf8')).toContain("'db:deploy'");
+    const { target } = make({});
+    const setup = readFileSync(join(target, 'scripts/setup.mjs'), 'utf8');
+    expect(setup).toContain("'db:deploy'");
+    expect(setup).toContain("['exec', 'rawasi', 'db', 'start']");
+  });
+});
+
+describe('this computer', () => {
+  it('runs Node 22.12 or newer', () => {
+    expect(nodeAtLeast('22.12.0')).toBe(true);
+    expect(nodeAtLeast('v24.1.0')).toBe(true);
+    expect(nodeAtLeast('23.0.0')).toBe(true);
+    expect(nodeAtLeast('22.11.9')).toBe(false);
+    expect(nodeAtLeast('20.19.0')).toBe(false);
+  });
+
+  it('finds a free port, past one something holds', async () => {
+    const server = createServer();
+    await new Promise<void>((done) => server.listen(0, '0.0.0.0', done));
+    const { port } = server.address() as AddressInfo;
+    try {
+      expect(await portFree(port)).toBe(false);
+      const next = await freePort(port, port + 20);
+      expect(next).toBeGreaterThan(port);
+      expect(await portFree(next!)).toBe(true);
+    } finally {
+      await new Promise((done) => server.close(done));
+    }
+    expect(await freePort(port, port)).toBe(port);
   });
 });
 

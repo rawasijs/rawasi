@@ -3,8 +3,10 @@
   "private": true,
   "description": "",
   "scripts": {
-    "db:setup": "node scripts/setup.mjs --docker",
-    "dev": "docker compose up -d --wait && pnpm --parallel --filter ./apps/api --filter ./apps/web --filter ./apps/site dev",
+    "db:setup": "node scripts/setup.mjs --embedded",
+    "db:start": "rawasi db start",
+    "db:stop": "rawasi db stop",
+    "dev": "rawasi db start && pnpm --parallel --filter ./apps/api --filter ./apps/web --filter ./apps/site dev",
     "dev:api": "pnpm --filter @starter/api dev",
     "dev:web": "pnpm --filter @starter/web dev",
     "dev:mobile": "pnpm --filter @starter/mobile dev",
@@ -17,6 +19,7 @@
   },
   "devDependencies": {
     "@rawasi/make": "workspace:^",
+    "embedded-postgres": "16.16.0-beta.19",
     "prettier": "^3.10.2"
   },
   "engines": {
@@ -37,6 +40,17 @@
       "msgpackr-extract",
       "prisma"
     ],
-    "ignoredBuiltDependencies": ["@parcel/watcher", "@scarf/scarf"]
+    "ignoredBuiltDependencies": [
+      "@parcel/watcher",
+      "@scarf/scarf",
+      "@embedded-postgres/darwin-arm64",
+      "@embedded-postgres/darwin-x64",
+      "@embedded-postgres/linux-arm",
+      "@embedded-postgres/linux-arm64",
+      "@embedded-postgres/linux-ia32",
+      "@embedded-postgres/linux-ppc64",
+      "@embedded-postgres/linux-x64",
+      "@embedded-postgres/windows-x64"
+    ]
   }
 }

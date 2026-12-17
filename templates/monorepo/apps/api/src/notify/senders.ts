@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import {
   FourJawalySms,
   LogSender,
@@ -6,10 +7,33 @@ import {
   SmtpEmail,
   TaqnyatSms,
   UnifonicSms,
+  type EmailMessage,
   type EmailSender,
+  type SendReceipt,
+  type SmsMessage,
   type SmsSender,
 } from '@rawasi/notify';
 import type { Env } from '../config/env';
+
+/**
+ * Development without a mail catcher (`EMAIL_DRIVER=console`, `SMS_DRIVER=console`): each message
+ * printed in the API's terminal, with the link or the code in it. Refused in production (loadEnv).
+ */
+export class ConsoleSender implements EmailSender, SmsSender {
+  readonly provider = 'console';
+  private readonly logger = new Logger('Messages');
+  private count = 0;
+
+  send(message: EmailMessage | SmsMessage): Promise<SendReceipt> {
+    this.count += 1;
+    this.logger.log(
+      'subject' in message
+        ? `Email to ${message.to}: ${message.subject}\n${message.text}`
+        : `SMS to ${message.to}: ${message.body}`,
+    );
+    return Promise.resolve({ providerMessageId: `console-${this.count}` });
+  }
+}
 
 /** The email provider `EMAIL_DRIVER` names (validated at start, so its settings are there). */
 export function emailSender(env: Env): EmailSender {
@@ -24,6 +48,8 @@ export function emailSender(env: Env): EmailSender {
       });
     case 'resend':
       return new ResendEmail({ apiKey: env.RESEND_API_KEY!, from: env.EMAIL_FROM! });
+    case 'console':
+      return new ConsoleSender();
     case 'log':
       return new LogSender();
   }
@@ -42,6 +68,8 @@ export function smsSender(env: Env): SmsSender {
       return new TaqnyatSms({ token: key, sender });
     case 'msegat':
       return new MsegatSms({ userName: env.SMS_USERNAME!, apiKey: key, sender });
+    case 'console':
+      return new ConsoleSender();
     case 'log':
       return new LogSender();
   }

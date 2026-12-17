@@ -8,8 +8,9 @@ coverage/
 .DS_Store
 dump.rdb
 
-# The starter API's uploads in development (STORAGE_DIR)
+# The starter API's uploads in development (STORAGE_DIR), its own PostgreSQL (rawasi db start)
 templates/monorepo/apps/api/storage
+templates/monorepo/.data
 
 # Generated (prisma generate, expo, the web build) and the browser tests' output
 **/src/generated/

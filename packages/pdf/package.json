@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/pdf",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "description": "HTML to PDF with headless Chromium: no scripts, no network, one browser reused, and HTML escaping for templates.",
   "license": "MIT",
   "type": "module",

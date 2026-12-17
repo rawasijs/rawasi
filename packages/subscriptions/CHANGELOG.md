@@ -1,5 +1,11 @@
 # @rawasi/subscriptions
 
+## 0.22.0
+
+### Patch Changes
+
+- @rawasi/shared@0.22.0
+
 ## 0.21.0
 
 ### Patch Changes

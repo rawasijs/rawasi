@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/webhooks",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "description": "Outgoing webhooks: HMAC signatures (t=,v1=), retry schedule, pausing failing endpoints, and a sender that refuses private addresses. Persistence comes in through a store port.",
   "license": "MIT",
   "type": "module",

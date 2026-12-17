@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/spreadsheets",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "description": "Exports and imports: CSV that Excel opens in Arabic and that cannot run formulas, a strict CSV parser, row validation with line numbers for imports, and XLSX (right-to-left, money and dates formatted) through exceljs.",
   "license": "MIT",
   "type": "module",

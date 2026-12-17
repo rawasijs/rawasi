@@ -1,5 +1,43 @@
 # create-rawasi
 
+## 0.22.0
+
+### Minor Changes
+
+- b285ee3: Add a feature to a project after it was made: `pnpm rawasi add <feature>`.
+  
+  - `pnpm rawasi add accounts` (or `organizations`, `billing`, `cms`; the features they need come with them) runs `create-rawasi add` of the version the project was made with (`pnpm dlx`, or `--from` a built checkout).
+  - A project's root `package.json` now says how it was made (`"rawasi"`: the version, apps, features, database, title and ports). `create-rawasi add` makes the starter twice that way, without and with the features, lays both out with the project's Prettier, and merges the difference into the project's files with `git merge-file`, keeping its own changes. Where both only added lines at one place (a generated module and the feature's, above a marker), both stay, the feature's first; lines both changed are left marked for a person.
+  - `apps/api/openapi.json` and the package manifests are joined key by key (dependencies in name order), the API's types are made again from the joined document, the feature's migrations are renamed to run after the project's own, and `apps/api/.env` gets the settings it lacks, with fresh secrets and the first administrator's password. Then `pnpm install`; after it, `pnpm db:setup` and `pnpm verify`.
+- f4d3a28: Choose the features a project starts with: subscriptions (`billing`) and the site's content (`cms`).
+  
+  - `create-rawasi` asks which features to keep (both by default), or takes `--features all|none|billing,cms`. A feature left out brings nothing: no API module or tables, no screens in the web and phone apps, no words, settings, dependencies or tests, and its routes are cut from `apps/api/openapi.json` and the generated types. The public site needs `cms`: without it, the apps by default (`--yes` with no `--apps`) leave the site out.
+  - In the starter, every line only one feature needs sits between `rawasi:feature <name>` and `rawasi:end <name>` comments; a project keeping the feature gets the lines without the markers.
+  - A project's CLAUDE.md lists only the apps it has.
+  - After installing, the project's own Prettier lays out the code again for its name: a name longer or shorter than the starter's moved some lines past Prettier's width (or back under it), so `pnpm verify` failed its first check. Without an install, the next steps say `pnpm format`.
+- 3e9128c: Organizations are a feature too: a project can start with accounts only.
+  
+  - `create-rawasi` lists `organizations` beside `billing` and `cms` (`--features accounts,organizations,billing,cms`). Without it the project has accounts, sessions, two-step sign-in and staff roles: what a person may do is their staff role's keys (or everything for an administrator), every account is under `/platform/users`, and there are no organizations, members, invitations, teams, organization roles or `x-organization-id`. `--features accounts` is accounts only.
+  - A feature can need another: `billing` needs `organizations` (who pays is an organization). The CLI keeps the needed feature and says so; `--features billing` alone is refused with what to keep.
+  - A block can name several features (`rawasi:feature organizations|cms`): it stays while either is kept.
+  - Leaving a feature out also cuts the properties and the security scheme it adds to `openapi.json` and the generated types, and the schemas only it used.
+  - `make:module` in a project without organizations writes the app's own module: no `organization_id`, and its keys are given through staff roles. `make:page` picks people from `/platform/users` when the project has no `/members`.
+- d8cc847: A project can start with its structure only, and `create-rawasi` asks what it starts with.
+  
+  - Accounts are a feature too: sign-in, sessions, password resets, two-step sign-in, the app's staff and their roles, and the permission every route names. Without them (`--features none`) the project is its structure: the apps, the API with its pipeline (settings, database, health, the document, jobs, emails, errors, the rate limit), the shared packages and their tests; its routes are open, its schema has no table, and there is no secret to make and no administrator to seed. Organizations and the site's content need accounts.
+  - The first question about features is what the project starts with: everything (the default), accounts only, the structure only, or feature by feature.
+  - `make:module`, `make:page` and `remove:module` refuse a project without accounts, saying so: a module's routes and screens each name a permission.
+  - A marker block may sit inside another (an organizations line inside an accounts block): its lines stay only while both features do.
+  - The rate limit is AppModule's own guard, first of every route's guards, so it works with or without accounts.
+  - Without accounts, `apps/api/openapi.json` keeps only the health routes and `packages/api-types` writes `schemas: never`, as openapi-typescript does.
+
+### Patch Changes
+
+- Updated dependencies [b285ee3]
+- Updated dependencies [3e9128c]
+- Updated dependencies [d8cc847]
+  - @rawasi/make@0.22.0
+
 ## 0.21.0
 
 ### Minor Changes

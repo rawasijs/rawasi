@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/nest-organizations",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "description": "Organizations for a NestJS app: each request acts in one organization (x-organization-id), its members' roles give the organization's permissions, the app's own staff keep theirs across all of them, and the owner rules (always one owner, only owners touch owners, no self change, member limits) in one place.",
   "license": "MIT",
   "type": "module",

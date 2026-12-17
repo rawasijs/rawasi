@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/make",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "description": "Generators for projects started from create-rawasi: `rawasi make:module invoices --fields \"...\"` writes a whole feature (Prisma model and migration, repository, service, controller, DTOs, permissions, unit and e2e tests) in the starter's shape; `rawasi make:page invoices` writes its screens in the web and phone apps from the API's OpenAPI document.",
   "license": "MIT",
   "type": "module",

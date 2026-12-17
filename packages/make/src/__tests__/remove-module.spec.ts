@@ -108,9 +108,16 @@ describe('rawasi remove:module', () => {
         },
       );
       deploy();
-      // A role someone made while the modules were there.
+      // Roles someone made while the modules were there: one of the app's staff, one of an
+      // organization's own.
       sql(
         `INSERT INTO ${SCHEMA}.roles (id, name, permissions, updated_at) VALUES (gen_random_uuid(), 'Clerk', ARRAY['leases:view', 'units:view', 'leases:delete', 'users:view'], now())`,
+      );
+      sql(
+        `INSERT INTO ${SCHEMA}.organizations (id, name, updated_at) VALUES ('00000000-0000-4000-8000-0000000000a1', 'Org', now())`,
+      );
+      sql(
+        `INSERT INTO ${SCHEMA}.organization_roles (id, organization_id, name, permissions, updated_at) VALUES (gen_random_uuid(), '00000000-0000-4000-8000-0000000000a1', 'Agent', ARRAY['units:view', 'leases:update', 'members:view'], now())`,
       );
     }
   }, 300_000);
@@ -157,6 +164,8 @@ describe('rawasi remove:module', () => {
     expect(perms).toContain("resource: 'units'");
     const schema = read('prisma/schema.prisma');
     expect(schema).not.toMatch(/model Lease \{|enum LeaseStatus|Lease\[\]/);
+    // The organization's reverse list goes too; the other modules' stay.
+    expect(schema).toMatch(/model Organization \{[\s\S]*?\n {2}units +Unit\[\]/);
     expect(schema).toContain('model Unit {');
     expect(read(done.dropMigration)).toBe(
       [
@@ -166,9 +175,11 @@ describe('rawasi remove:module', () => {
         '',
       ].join('\n'),
     );
-    expect(read('prisma/migrations/20270302000001_roles_without_leases/migration.sql')).toContain(
-      "WHERE split_part(p, ':', 1) <> 'leases'",
-    );
+    const keys = read('prisma/migrations/20270302000001_roles_without_leases/migration.sql');
+    expect(keys).toContain("WHERE split_part(p, ':', 1) <> 'leases'");
+    // The app's roles and each organization's.
+    expect(keys).toContain('UPDATE "roles"');
+    expect(keys).toContain('UPDATE "organization_roles"');
     // The old migrations stay as they were committed.
     expect(read('prisma/migrations/20270301000002_leases/migration.sql')).toContain(
       'CREATE TABLE "leases"',
@@ -203,6 +214,11 @@ describe('rawasi remove:module', () => {
     expect(
       sql(`SELECT array_to_string(permissions, ',') FROM ${SCHEMA}.roles WHERE name = 'Clerk'`),
     ).toBe('units:view,users:view');
+    expect(
+      sql(
+        `SELECT array_to_string(permissions, ',') FROM ${SCHEMA}.organization_roles WHERE name = 'Agent'`,
+      ),
+    ).toBe('units:view,members:view');
     expect(() => noDrift()).not.toThrow();
   });
 

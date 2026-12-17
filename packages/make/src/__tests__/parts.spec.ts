@@ -98,6 +98,17 @@ describe('the generated e2e spec', () => {
     expect(spec).toContain(".send({ label: 'Changed' })");
     expect(spec).not.toMatch(/send\(\{ propertyId:/);
   });
+
+  it('acts in the test organization, and checks that another sees none of it', async () => {
+    const { e2eSpec } = await import('../render');
+    const spec = e2eSpec(names('units'), parseFields('label:string'), [], undefined, true);
+    expect(spec).toContain("admin = await tokenFor(app, prisma, 'admin@example.com');");
+    expect(spec).toContain('.set(bearer(admin, null)).expect(400)');
+    expect(spec).toContain('.set(bearer(viewer, OTHER_ORGANIZATION_ID)).expect(403)');
+    expect(spec).toContain("it('keeps each organization’s records to itself'");
+    // Nothing to make: the reset's records are not named.
+    expect(spec).toContain('    await resetDatabase(prisma);');
+  });
 });
 
 describe('ref fields', () => {
@@ -187,6 +198,45 @@ model Unit {
     const withEnum = `${schema}\nenum UnitKind {\n  // the kinds\n  apartment\n  shop\n}\n`;
     const out = fixtures(parseModels(withEnum), ['Unit'], parseEnums(withEnum));
     expect(out.lines[1]).toContain("kind: 'apartment'");
+  });
+
+  it('uses the records a test has already: the organization, its people', async () => {
+    const { fixtures, parseModels } = await import('../schema');
+    const scoped = `
+model Organization {
+  id   String @id @default(uuid()) @db.Uuid
+  name String
+  @@map("organizations")
+}
+
+model User {
+  id    String @id @default(uuid()) @db.Uuid
+  email String @unique
+  @@map("users")
+}
+
+model Property {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  managerId      String       @map("manager_id") @db.Uuid
+  manager        User         @relation(fields: [managerId], references: [id])
+  name           String
+  @@map("properties")
+}
+`;
+    const out = fixtures(
+      parseModels(scoped),
+      ['Property', 'User'],
+      new Map(),
+      { Organization: 'reset.other', User: 'reset.users.other' },
+      'Elsewhere',
+    );
+    expect(out.variables).toEqual(['propertyElsewhere', 'reset.users.other']);
+    expect(out.lines).toHaveLength(1);
+    expect(out.lines[0]).toMatch(
+      /^const propertyElsewhere = await prisma\.property\.create\(\{ data: \{ organizationId: reset\.other\.id, managerId: reset\.users\.other\.id, name: /,
+    );
   });
 
   it('says what it cannot build instead of guessing', async () => {

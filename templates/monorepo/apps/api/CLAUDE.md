@@ -86,6 +86,15 @@ permissions (`invoices:view|create|update|delete`), the module registration, a p
 field, else the first `mobile`) when it has one, a service spec and an e2e spec. Then
 `pnpm api:types`, and `pnpm rawasi make:page invoices` writes its screens in both apps.
 
+Every record it makes belongs to an organization: the table has `organization_id` (its records go
+with the organization), the controller takes `@OrganizationId()`, the service and repository take
+it first, and every query filters by it (`findFirst({ where: { id, organizationId } })`, never
+`findUnique({ where: { id } })` on its own). A ref is checked inside the same organization (a
+person, `ref:users`, must be one of its members), and the e2e spec checks that the other
+organization's owner sees, changes and deletes none of it. Keep it that way in what you add. Its
+keys are organization keys: an organization's owner holds them at once, and gives them to its
+other roles from the roles screen.
+
 Types: `string` (searched), `text`, `int`, `money` (halalas), `boolean`, `date`
 (`YYYY-MM-DD`), `datetime`, `uuid` (filterable), `mobile` (a Saudi mobile: `0551234567` and other
 local forms are stored as `+966551234567`, anything else is a 400, searched by its digits), `ref`
@@ -117,9 +126,10 @@ pnpm rawasi make:job release-deposits --module invoices --cron "0 * * * *"
 
 It writes the job definition, its handler (registered in the module) and a spec; `--cron` adds
 the schedule to `jobs/schedules.ts`. Enqueue with `@Inject(JOB_QUEUE) jobs: JobQueue` →
-`jobs.enqueue(SEND_RECEIPT, { invoiceId })`. Payloads carry ids, never whole records or
-secrets. Throw to retry; throw `PermanentJobError` when retrying cannot help. Production runs
-`JOBS_DRIVER=bullmq` with `REDIS_URL`; development and tests run them in process (`inline`).
+`jobs.enqueue(SEND_RECEIPT, { invoiceId })`. Payloads carry ids (an organization's record: its
+`organizationId` too, for the service's calls), never whole records or secrets. Throw to retry;
+throw `PermanentJobError` when retrying cannot help. Production runs `JOBS_DRIVER=bullmq` with
+`REDIS_URL`; development and tests run them in process (`inline`).
 
 **Taking a module back out** (made by mistake, or no longer wanted):
 

@@ -21,6 +21,11 @@ It writes the Prisma model and its migration, the repository, service and contro
 the permissions (`invoices:view|create|update|delete`), the module registration, a picker route
 (`/lookup`: 15 a page, with search), a service spec and an end-to-end spec.
 
+Every record belongs to the organization the request acts in (an `organization_id` column): the
+repository filters every query by it, a ref is checked inside that same organization (a person in
+`ref:users` must be one of its members), and the end-to-end spec checks that another organization
+sees none of it.
+
 | Type           | Becomes                                     |
 | -------------- | ------------------------------------------- |
 | `string`       | short text, searched                        |

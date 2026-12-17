@@ -2,8 +2,8 @@
 
 The `rawasi` command in a project made by
 [`create-rawasi`](https://github.com/rawasijs/rawasi/tree/main/packages/create-app): it writes a
-feature from its table to its phone screen, in the same shape as the starter's own `users`, and
-everything it writes compiles and passes its own tests.
+feature from its table to its phone screen, in the same shape as the starter's own `members`,
+`roles` and `teams`, and everything it writes compiles and passes its own tests.
 
 ## A module
 
@@ -18,6 +18,13 @@ pnpm -w api:types    # openapi.json and the types the web and phone apps call it
 Model and migration, repository, service, controller, DTOs, permissions, module registration, a
 picker route when the module has a name to show (`/lookup`: 15 at a time, search, the chosen ones
 first), a service spec and an e2e spec.
+
+Every record belongs to the organization the request acts in (`x-organization-id`): the table gets
+an `organization_id` (gone with its organization), each layer takes it first, and every query
+filters by it, so a record of another organization is never listed, read, changed or deleted. A
+ref is checked inside the same organization (a person, `ref:users`, must be one of its members),
+and the e2e spec tries each from another organization. In a project made before organizations,
+the module is written without them.
 
 Field types: `string` (searched), `text`, `int`, `money` (halalas), `boolean`, `date`
 (`YYYY-MM-DD`), `datetime`, `uuid`, `mobile` (a Saudi mobile, stored as `+966…`),

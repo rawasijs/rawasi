@@ -77,14 +77,18 @@ const camel = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 /**
  * TypeScript lines that create one record of each of `wanted` and of every model those require
  * first (once each), for an e2e test (`prisma` in scope). Returns the lines and, per wanted
- * model, the variable holding its record.
+ * model, the variable holding its record. `given` names records the test has already (the test
+ * organization, one of its people), used instead of making one; `suffix` ends each variable's
+ * name (`propertyFixture`).
  */
 export function fixtures(
   models: Model[],
   wanted: string[],
   enumValues: Map<string, string[]> = new Map(),
+  given: Record<string, string> = {},
+  suffix = 'Fixture',
 ): { lines: string[]; variables: string[] } {
-  const made = new Map<string, string>();
+  const made = new Map<string, string>(Object.entries(given));
   const lines: string[] = [];
   const build = (name: string, path: string[]): string => {
     if (made.has(name)) return made.get(name)!;
@@ -115,7 +119,7 @@ export function fixtures(
         );
       data.push(`${f.name}: ${sample(f.name, name)}`);
     }
-    const variable = `${camel(name)}Fixture`;
+    const variable = `${camel(name)}${suffix}`;
     lines.push(
       `const ${variable} = await prisma.${camel(name)}.create({ data: { ${data.join(', ')} } });`,
     );

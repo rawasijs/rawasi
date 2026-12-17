@@ -80,17 +80,23 @@ export async function removeModule(o: RemoveModuleOptions): Promise<Removed> {
     ...enums.map((e) => `DROP TYPE "${e}";`),
     '',
   ].join('\n');
-  const roles = models.find((m) => m.table === 'roles');
-  if (roles?.fields.some((f) => f.name === 'permissions' && f.list))
+  // The app's roles, and each organization's own (in a project with organizations).
+  const roleTables = models
+    .filter((m) => ['roles', 'organization_roles'].includes(m.table))
+    .filter((m) => m.fields.some((f) => f.name === 'permissions' && f.list))
+    .map((m) => m.table);
+  if (roleTables.length)
     out[`prisma/migrations/${nextSecond(drop)}_roles_without_${n.table}/migration.sql`] = [
       `-- The ${n.kebab} permissions went with the module: no role keeps them.`,
-      'UPDATE "roles"',
-      'SET "permissions" = ARRAY(',
-      '  SELECT p FROM unnest("permissions") WITH ORDINALITY AS t(p, i)',
-      `  WHERE split_part(p, ':', 1) <> '${n.kebab}'`,
-      '  ORDER BY i',
-      ')',
-      `WHERE EXISTS (SELECT 1 FROM unnest("permissions") AS p WHERE split_part(p, ':', 1) = '${n.kebab}');`,
+      ...roleTables.flatMap((table) => [
+        `UPDATE "${table}"`,
+        'SET "permissions" = ARRAY(',
+        '  SELECT p FROM unnest("permissions") WITH ORDINALITY AS t(p, i)',
+        `  WHERE split_part(p, ':', 1) <> '${n.kebab}'`,
+        '  ORDER BY i',
+        ')',
+        `WHERE EXISTS (SELECT 1 FROM unnest("permissions") AS p WHERE split_part(p, ':', 1) = '${n.kebab}');`,
+      ]),
       '',
     ].join('\n');
 

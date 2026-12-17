@@ -205,6 +205,58 @@ describe('a generated module', () => {
     expect(out).toMatch(/11 passed/);
   });
 
+  it('keeps every record in its organization: the column, its key, its index, every query', () => {
+    const schema = readFileSync(join(root, 'prisma/schema.prisma'), 'utf8');
+    expect(schema).toMatch(
+      /model InvoiceItem \{[\s\S]*?\n {2}organization +Organization +@relation\(fields: \[organizationId\], references: \[id\], onDelete: Cascade\)[\s\S]*?@@index\(\[organizationId, createdAt\]\)/,
+    );
+    expect(schema).toMatch(/model Organization \{[\s\S]*?\n {2}invoiceItems +InvoiceItem\[\]/);
+    const sql = readFileSync(
+      join(root, 'prisma/migrations/20270102030405_invoice_items/migration.sql'),
+      'utf8',
+    );
+    expect(sql).toContain('"organization_id" UUID NOT NULL,');
+    expect(sql).toContain(
+      'CREATE INDEX "invoice_items_organization_id_created_at_idx" ON "invoice_items"("organization_id", "created_at");',
+    );
+    expect(sql).toContain(
+      'FOREIGN KEY ("organization_id") REFERENCES "organizations"("id") ON DELETE CASCADE',
+    );
+    const repo = (m: string) =>
+      readFileSync(join(root, `src/modules/${m}/${m}.repository.ts`), 'utf8');
+    expect(repo('invoice-items')).toContain('findFirst({ where: { id, organizationId } })');
+    expect(repo('invoice-items')).toContain('where: { id, organizationId }, data: toUpdate(data)');
+    // A unit of the lease must be the organization's own; its manager, one of its members.
+    expect(repo('leases')).toContain('db.unit.count({ where: { id, organizationId } })');
+    expect(repo('leases')).toContain(
+      'db.membership.count({ where: { organizationId, userId: id } })',
+    );
+    expect(readFileSync(join(root, 'src/modules/leases/leases.controller.ts'), 'utf8')).toContain(
+      '@OrganizationId() organizationId: string',
+    );
+    // Each spec tries a record of the other organization: a unit, a person, a parent category.
+    const e2e = (m: string) => readFileSync(join(root, `test/e2e/${m}.e2e-spec.ts`), 'utf8');
+    expect(e2e('leases')).toContain("it('refuses a unitId of another organization'");
+    expect(e2e('leases')).toContain('organizationId: reset.other.id');
+    expect(e2e('tasks')).toContain('elsewhere = reset.users.other.id;');
+    expect(e2e('categories')).toContain('// Never to one of another organization.');
+    expect(e2e('invoice-items')).toContain("it('keeps each organization’s records to itself'");
+  });
+
+  it('refuses the organization as a field, and a ref to an organization', async () => {
+    await expect(
+      makeModule({ root, resource: 'notes', fields: 'organizationId:uuid', now: new Date(0) }),
+    ).rejects.toThrow(/added for you/);
+    await expect(
+      makeModule({
+        root,
+        resource: 'partners',
+        fields: 'partnerId:ref:organizations',
+        now: new Date(0),
+      }),
+    ).rejects.toThrow(/belongs to its organization/);
+  });
+
   it('relates refs both ways in the schema, with foreign keys in the migrations', () => {
     const schema = readFileSync(join(root, 'prisma/schema.prisma'), 'utf8');
     expect(schema).toMatch(

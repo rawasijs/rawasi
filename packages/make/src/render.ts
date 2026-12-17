@@ -29,7 +29,18 @@ export interface Ref {
   back: string;
   /** Points at its own module (`parentId:ref:categories?`). */
   self: boolean;
+  /**
+   * Where its record must be found, in a module kept per organization: among the organization's
+   * own records (a model with an `organizationId`, the module itself included), among its members
+   * (a person, `ref:users`), or anywhere (a table of the whole app). Always `none` in a project
+   * without organizations.
+   */
+  scope: 'organization' | 'member' | 'none';
 }
+
+/** The parameter every layer of a module kept per organization takes first. */
+const orgParam = (scoped: boolean) => (scoped ? 'organizationId: string, ' : '');
+const orgArg = (scoped: boolean) => (scoped ? 'organizationId, ' : '');
 
 /** Joins lines, dropping `null` (a line that does not apply to this module). */
 export type Part = string | null | false | undefined | readonly Part[];
@@ -45,10 +56,10 @@ const conv = (f: Field, v: string, dir: 'fromDb' | 'toDb') => {
 
 // ── Prisma and SQL ────────────────────────────────────────────────────────────
 
-export function prismaModel(n: Names, fields: Field[], refs: Ref[] = []): string {
+export function prismaModel(n: Names, fields: Field[], refs: Ref[] = [], scoped = false): string {
   // Aligned the way `prisma format` aligns: names, then types, then attributes.
   const width = Math.max(
-    9,
+    scoped ? 'organizationId'.length : 9,
     ...fields.map((f) => f.name.length),
     ...refs.map((r) => relationName(r.field).length),
   );
@@ -56,7 +67,7 @@ export function prismaModel(n: Names, fields: Field[], refs: Ref[] = []): string
   const type = (f: Field) => spec(f).prisma.split(' ')[0]! + (f.optional ? '?' : '');
   const relType = (r: Ref) => r.model + (r.field.optional ? '?' : '');
   const typeWidth = Math.max(
-    8,
+    scoped ? 'Organization'.length : 8,
     ...fields.map((f) => type(f).length),
     ...refs.map((r) => relType(r).length),
   );
@@ -79,13 +90,20 @@ export function prismaModel(n: Names, fields: Field[], refs: Ref[] = []): string
     `/// ${n.title} (made by \`rawasi make:module\`; change it here and in a new migration).`,
     `model ${n.model} {`,
     `  ${pad('id')} ${'String'.padEnd(typeWidth)} @id @default(uuid()) @db.Uuid`,
+    // Whose record it is: every query filters by it, and an organization's records go with it.
+    scoped
+      ? [
+          `  ${pad('organizationId')} ${'String'.padEnd(typeWidth)} @map("organization_id") @db.Uuid`,
+          `  ${pad('organization')} ${'Organization'.padEnd(typeWidth)} @relation(fields: [organizationId], references: [id], onDelete: Cascade)`,
+        ]
+      : null,
     fields.flatMap(row),
     `  ${pad('createdAt')} ${'DateTime'.padEnd(typeWidth)} @default(now()) @map("created_at") @db.Timestamptz(3)`,
     `  ${pad('updatedAt')} ${'DateTime'.padEnd(typeWidth)} @updatedAt @map("updated_at") @db.Timestamptz(3)`,
     // A model pointing at itself keeps the reverse list too.
     refs.filter((r) => r.self).map((r) => `  ${r.back} ${n.model}[] @relation("${r.relation}")`),
     '',
-    `  @@index([createdAt])`,
+    scoped ? `  @@index([organizationId, createdAt])` : `  @@index([createdAt])`,
     fields.filter(isId).map((f) => `  @@index([${f.name}])`),
     `  @@map("${n.table}")`,
     '}',
@@ -93,15 +111,20 @@ export function prismaModel(n: Names, fields: Field[], refs: Ref[] = []): string
   );
 }
 
-export function migrationSql(n: Names, fields: Field[], refs: Ref[] = []): string {
+export function migrationSql(n: Names, fields: Field[], refs: Ref[] = [], scoped = false): string {
   const cols = [
     `    "id" UUID NOT NULL,`,
+    ...(scoped ? [`    "organization_id" UUID NOT NULL,`] : []),
     ...fields.map((f) => `    "${f.column}" ${spec(f).sql}${f.optional ? '' : ' NOT NULL'},`),
     `    "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,`,
     `    "updated_at" TIMESTAMPTZ(3) NOT NULL,`,
   ];
-  const indexes = ['created_at', ...fields.filter(isId).map((f) => f.column)].map(
-    (c) => `CREATE INDEX "${n.table}_${c}_idx" ON "${n.table}"("${c}");`,
+  const indexes = [
+    scoped ? ['organization_id', 'created_at'] : ['created_at'],
+    ...fields.filter(isId).map((f) => [f.column]),
+  ].map(
+    (cs) =>
+      `CREATE INDEX "${n.table}_${cs.join('_')}_idx" ON "${n.table}"(${cs.map((c) => `"${c}"`).join(', ')});`,
   );
   return lines(
     `-- One table: ${n.table}`,
@@ -116,7 +139,10 @@ export function migrationSql(n: Names, fields: Field[], refs: Ref[] = []): strin
     ');',
     '',
     indexes,
-    refs.length ? '' : null,
+    refs.length || scoped ? '' : null,
+    scoped
+      ? `ALTER TABLE "${n.table}" ADD CONSTRAINT "${n.table}_organization_id_fkey" FOREIGN KEY ("organization_id") REFERENCES "organizations"("id") ON DELETE CASCADE ON UPDATE CASCADE;`
+      : null,
     refs.map(
       (r) =>
         `ALTER TABLE "${n.table}" ADD CONSTRAINT "${n.table}_${r.field.column}_fkey" FOREIGN KEY ("${r.field.column}") REFERENCES "${r.table}"("id") ON DELETE RESTRICT ON UPDATE CASCADE;`,
@@ -148,7 +174,13 @@ const enumImport = (n: Names, fields: Field[], from: string, values: boolean) =>
 
 // ── Interfaces ────────────────────────────────────────────────────────────────
 
-export function repositoryInterface(n: Names, fields: Field[], refs: Ref[] = []): string {
+export function repositoryInterface(
+  n: Names,
+  fields: Field[],
+  refs: Ref[] = [],
+  scoped = false,
+): string {
+  const org = orgParam(scoped);
   return lines(
     `import type { Db } from '../../../database/prisma.service';`,
     enumImport(n, fields, '../', false),
@@ -184,28 +216,38 @@ export function repositoryInterface(n: Names, fields: Field[], refs: Ref[] = [])
     '  take: number;',
     '}',
     '',
+    scoped
+      ? "/** Every method acts in one organization: its records only, never another's. */"
+      : null,
     `export interface I${n.pascal}Repository {`,
-    `  findPage(q: ${n.model}Filter, db?: Db): Promise<{ rows: ${n.model}View[]; total: number }>;`,
+    `  findPage(${org}q: ${n.model}Filter, db?: Db): Promise<{ rows: ${n.model}View[]; total: number }>;`,
     labelField(fields)
       ? [
           "  /** A picker's rows, the `ids` given first. */",
           '  lookup(',
+          scoped ? '    organizationId: string,' : null,
           '    q: { search?: string; skip: number; take: number; ids: string[] },',
           '    db?: Db,',
           `  ): Promise<{ rows: ${n.model}Option[]; total: number }>;`,
         ]
       : null,
-    `  findById(id: string, db?: Db): Promise<${n.model}View | null>;`,
-    `  create(data: ${n.model}Data, db?: Db): Promise<${n.model}View>;`,
-    `  update(id: string, data: Partial<${n.model}Data>, db?: Db): Promise<${n.model}View>;`,
-    '  delete(id: string, db?: Db): Promise<void>;',
-    refs.map((r) => `  ${relationName(r.field)}Exists(id: string, db?: Db): Promise<boolean>;`),
+    `  findById(${org}id: string, db?: Db): Promise<${n.model}View | null>;`,
+    `  create(${org}data: ${n.model}Data, db?: Db): Promise<${n.model}View>;`,
+    `  update(${org}id: string, data: Partial<${n.model}Data>, db?: Db): Promise<${n.model}View>;`,
+    `  delete(${org}id: string, db?: Db): Promise<void>;`,
+    refs.map((r) => [
+      r.scope === 'member'
+        ? `  /** Whether the person is one of the organization's members. */`
+        : null,
+      `  ${relationName(r.field)}Exists(${org}id: string, db?: Db): Promise<boolean>;`,
+    ]),
     '}',
   );
 }
 
-export function serviceInterface(n: Names, fields: Field[] = []): string {
+export function serviceInterface(n: Names, fields: Field[] = [], scoped = false): string {
   const label = labelField(fields);
+  const org = orgParam(scoped);
   return lines(
     `import type { ListQuery${label ? ', LookupQueryDto' : ''} } from '@rawasi/nest-common';`,
     `import type { Paginated } from '@rawasi/shared';`,
@@ -216,16 +258,19 @@ export function serviceInterface(n: Names, fields: Field[] = []): string {
     '',
     `export const ${n.constant}_SERVICE = Symbol('${n.constant}_SERVICE');`,
     '',
+    scoped
+      ? '/** Every method acts in the organization the request acts in (`@OrganizationId()`). */'
+      : null,
     `export interface I${n.pascal}Service {`,
     // A plain object works too, so a job can call list() without building the DTO.
-    `  list(q: ListQuery<Filter${n.model}Dto>): Promise<Paginated<${n.model}ResponseDto>>;`,
+    `  list(${org}q: ListQuery<Filter${n.model}Dto>): Promise<Paginated<${n.model}ResponseDto>>;`,
     label
-      ? `  lookup(q: ListQuery<LookupQueryDto>): Promise<Paginated<${n.model}OptionDto>>;`
+      ? `  lookup(${org}q: ListQuery<LookupQueryDto>): Promise<Paginated<${n.model}OptionDto>>;`
       : null,
-    `  get(id: string): Promise<${n.model}ResponseDto>;`,
-    `  create(dto: Create${n.model}Dto): Promise<${n.model}ResponseDto>;`,
-    `  update(id: string, dto: Update${n.model}Dto): Promise<${n.model}ResponseDto>;`,
-    '  remove(id: string): Promise<void>;',
+    `  get(${org}id: string): Promise<${n.model}ResponseDto>;`,
+    `  create(${org}dto: Create${n.model}Dto): Promise<${n.model}ResponseDto>;`,
+    `  update(${org}id: string, dto: Update${n.model}Dto): Promise<${n.model}ResponseDto>;`,
+    `  remove(${org}id: string): Promise<void>;`,
     '}',
   );
 }
@@ -236,11 +281,18 @@ export const singularFile = (n: Names) =>
 
 // ── Repository ────────────────────────────────────────────────────────────────
 
-export function repository(n: Names, fields: Field[], refs: Ref[] = []): string {
+export function repository(n: Names, fields: Field[], refs: Ref[] = [], scoped = false): string {
   const search = searchable(fields);
   const mobiles = search.filter((f) => f.type === 'mobile');
   const filters = filterable(fields);
   const label = labelField(fields);
+  const org = orgParam(scoped);
+  // `{ id }`, or `{ id, organizationId }`: a record of another organization is never found.
+  const own = scoped ? '{ id, organizationId }' : '{ id }';
+  const exists = (r: Ref) =>
+    r.scope === 'member'
+      ? '    return (await db.membership.count({ where: { organizationId, userId: id } })) > 0;'
+      : `    return (await db.${r.modelCamel}.count({ where: ${r.scope === 'organization' ? '{ id, organizationId }' : '{ id }'} })) > 0;`;
   return lines(
     `import { Injectable } from '@nestjs/common';`,
     mobiles.length ? `import { mobileSearchDigits } from '@rawasi/shared';` : null,
@@ -264,7 +316,10 @@ export function repository(n: Names, fields: Field[], refs: Ref[] = []): string 
     '});',
     '',
     // Unchecked: ids as plain columns, so a uuid field still compiles once it becomes a relation.
-    `const toCreate = (d: ${n.model}Data): Prisma.${n.model}UncheckedCreateInput => ({`,
+    // The organization is the request's, added by create(): never taken from the body.
+    scoped
+      ? `const toCreate = (d: ${n.model}Data): Omit<Prisma.${n.model}UncheckedCreateInput, 'organizationId'> => ({`
+      : `const toCreate = (d: ${n.model}Data): Prisma.${n.model}UncheckedCreateInput => ({`,
     fields.map((f) => {
       const v = `d.${f.name}`;
       const toDb = spec(f).toDb;
@@ -307,8 +362,9 @@ export function repository(n: Names, fields: Field[], refs: Ref[] = []): string 
     `export class ${n.pascal}Repository implements I${n.pascal}Repository {`,
     '  constructor(private readonly prisma: PrismaService) {}',
     '',
-    `  async findPage(q: ${n.model}Filter, db: Db = this.prisma) {`,
+    `  async findPage(${org}q: ${n.model}Filter, db: Db = this.prisma) {`,
     `    const where: Prisma.${n.model}WhereInput = {`,
+    scoped ? '      organizationId,' : null,
     search.length ? '      ...searchWhere(q.search),' : null,
     filters.map((f) => `      ...(q.${f.name} !== undefined ? { ${f.name}: q.${f.name} } : {}),`),
     '    };',
@@ -327,11 +383,14 @@ export function repository(n: Names, fields: Field[], refs: Ref[] = []): string 
     label
       ? [
           '  async lookup(',
+          scoped ? '    organizationId: string,' : null,
           '    q: { search?: string; skip: number; take: number; ids: string[] },',
           '    db: Db = this.prisma,',
           '  ) {',
           `    const select = { id: true, ${label.name}: true } as const;`,
-          '    const where = searchWhere(q.search);',
+          scoped
+            ? `    const where: Prisma.${n.model}WhereInput = { organizationId, ...searchWhere(q.search) };`
+            : '    const where = searchWhere(q.search);',
           '    const [rows, total, pinned] = await Promise.all([',
           `      db.${n.modelCamel}.findMany({`,
           '        where,',
@@ -342,7 +401,7 @@ export function repository(n: Names, fields: Field[], refs: Ref[] = []): string 
           '      }),',
           `      db.${n.modelCamel}.count({ where }),`,
           '      q.skip === 0 && q.ids.length > 0',
-          `        ? db.${n.modelCamel}.findMany({ where: { id: { in: q.ids } }, select })`,
+          `        ? db.${n.modelCamel}.findMany({ where: { ${scoped ? 'organizationId, ' : ''}id: { in: q.ids } }, select })`,
           '        : Promise.resolve([]),',
           '    ]);',
           `    const option = (r: { id: string; ${label.name}: string${label.optional ? ' | null' : ''} }): ${n.model}Option => ({`,
@@ -358,26 +417,30 @@ export function repository(n: Names, fields: Field[], refs: Ref[] = []): string 
           '',
         ]
       : null,
-    '  async findById(id: string, db: Db = this.prisma) {',
-    `    const row = await db.${n.modelCamel}.findUnique({ where: { id } });`,
+    `  async findById(${org}id: string, db: Db = this.prisma) {`,
+    scoped
+      ? `    const row = await db.${n.modelCamel}.findFirst({ where: { id, organizationId } });`
+      : `    const row = await db.${n.modelCamel}.findUnique({ where: { id } });`,
     '    return row ? toView(row) : null;',
     '  }',
     '',
-    `  async create(data: ${n.model}Data, db: Db = this.prisma) {`,
-    `    return toView(await db.${n.modelCamel}.create({ data: toCreate(data) }));`,
+    `  async create(${org}data: ${n.model}Data, db: Db = this.prisma) {`,
+    scoped
+      ? `    return toView(await db.${n.modelCamel}.create({ data: { ...toCreate(data), organizationId } }));`
+      : `    return toView(await db.${n.modelCamel}.create({ data: toCreate(data) }));`,
     '  }',
     '',
-    `  async update(id: string, data: Partial<${n.model}Data>, db: Db = this.prisma) {`,
-    `    return toView(await db.${n.modelCamel}.update({ where: { id }, data: toUpdate(data) }));`,
+    `  async update(${org}id: string, data: Partial<${n.model}Data>, db: Db = this.prisma) {`,
+    `    return toView(await db.${n.modelCamel}.update({ where: ${own}, data: toUpdate(data) }));`,
     '  }',
     '',
-    '  async delete(id: string, db: Db = this.prisma) {',
-    `    await db.${n.modelCamel}.delete({ where: { id } });`,
+    `  async delete(${org}id: string, db: Db = this.prisma) {`,
+    `    await db.${n.modelCamel}.delete({ where: ${own} });`,
     '  }',
     refs.map((r) => [
       '',
-      `  async ${relationName(r.field)}Exists(id: string, db: Db = this.prisma) {`,
-      `    return (await db.${r.modelCamel}.count({ where: { id } })) > 0;`,
+      `  async ${relationName(r.field)}Exists(${org}id: string, db: Db = this.prisma) {`,
+      exists(r),
       '  }',
     ]),
     '}',
@@ -511,11 +574,13 @@ export function responseDto(n: Names, fields: Field[]): string {
 
 // ── Service, controller, module ───────────────────────────────────────────────
 
-export function service(n: Names, fields: Field[], refs: Ref[] = []): string {
+export function service(n: Names, fields: Field[], refs: Ref[] = [], scoped = false): string {
   const sf = singularFile(n);
   const label = labelField(fields);
+  const org = orgParam(scoped);
+  const a = orgArg(scoped);
   const check = (r: Ref, v: string) =>
-    `    if (${v} && !(await this.repo.${relationName(r.field)}Exists(${v})))\n      throw this.missing('${r.field.name}', '${r.model}');`;
+    `    if (${v} && !(await this.repo.${relationName(r.field)}Exists(${a}${v})))\n      throw this.missing('${r.field.name}', '${r.model}');`;
   return lines(
     `import { ${refs.length ? 'HttpStatus, ' : ''}Inject, Injectable } from '@nestjs/common';`,
     `import type { ListQuery${label ? ', LookupQueryDto' : ''} } from '@rawasi/nest-common';`,
@@ -533,8 +598,8 @@ export function service(n: Names, fields: Field[], refs: Ref[] = []): string {
     `export class ${n.pascal}Service implements I${n.pascal}Service {`,
     `  constructor(@Inject(${n.constant}_REPOSITORY) private readonly repo: I${n.pascal}Repository) {}`,
     '',
-    `  async list(q: ListQuery<Filter${n.model}Dto>) {`,
-    '    const { rows, total } = await this.repo.findPage({',
+    `  async list(${org}q: ListQuery<Filter${n.model}Dto>) {`,
+    `    const { rows, total } = await this.repo.findPage(${a}{`,
     searchable(fields).length ? '      search: q.search,' : null,
     filterable(fields).map((f) => `      ${f.name}: q.${f.name},`),
     '      skip: (q.page - 1) * q.limit,',
@@ -545,8 +610,8 @@ export function service(n: Names, fields: Field[], refs: Ref[] = []): string {
     '',
     label
       ? [
-          '  async lookup(q: ListQuery<LookupQueryDto>) {',
-          '    const { rows, total } = await this.repo.lookup({',
+          `  async lookup(${org}q: ListQuery<LookupQueryDto>) {`,
+          `    const { rows, total } = await this.repo.lookup(${a}{`,
           '      search: q.search,',
           '      skip: (q.page - 1) * q.limit,',
           '      take: q.limit,',
@@ -557,28 +622,28 @@ export function service(n: Names, fields: Field[], refs: Ref[] = []): string {
           '',
         ]
       : null,
-    `  async get(id: string): Promise<${n.model}ResponseDto> {`,
-    '    const found = await this.repo.findById(id);',
+    `  async get(${org}id: string): Promise<${n.model}ResponseDto> {`,
+    `    const found = await this.repo.findById(${a}id);`,
     `    if (!found) throw AppError.notFound(ERROR_CODES.NOT_FOUND, '${n.title} record not found');`,
     '    return found;',
     '  }',
     '',
-    `  async create(dto: Create${n.model}Dto): Promise<${n.model}ResponseDto> {`,
+    `  async create(${org}dto: Create${n.model}Dto): Promise<${n.model}ResponseDto> {`,
     refs.map((r) => check(r, `dto.${r.field.name}`)),
-    '    return this.repo.create(dto);',
+    `    return this.repo.create(${a}dto);`,
     '  }',
     '',
-    `  async update(id: string, dto: Update${n.model}Dto): Promise<${n.model}ResponseDto> {`,
-    '    await this.get(id);',
+    `  async update(${org}id: string, dto: Update${n.model}Dto): Promise<${n.model}ResponseDto> {`,
+    `    await this.get(${a}id);`,
     refs.map((r) => check(r, `dto.${r.field.name}`)),
-    '    return this.repo.update(id, dto);',
+    `    return this.repo.update(${a}id, dto);`,
     '  }',
     '',
     '  /** Refused while other records still point at it (their foreign keys restrict). */',
-    '  async remove(id: string): Promise<void> {',
-    '    await this.get(id);',
+    `  async remove(${org}id: string): Promise<void> {`,
+    `    await this.get(${a}id);`,
     '    try {',
-    '      await this.repo.delete(id);',
+    `      await this.repo.delete(${a}id);`,
     '    } catch (e) {',
     '      if (isForeignKeyViolation(e))',
     `        throw AppError.conflict(ERROR_CODES.CONFLICT, 'Other records still point at it: remove them first');`,
@@ -597,10 +662,13 @@ export function service(n: Names, fields: Field[], refs: Ref[] = []): string {
   );
 }
 
-export function controller(n: Names, fields: Field[] = []): string {
+export function controller(n: Names, fields: Field[] = [], scoped = false): string {
   const sf = singularFile(n);
   const t = n.title.toLowerCase();
   const label = labelField(fields);
+  // The organization the request acts in (`x-organization-id`), checked by the access guard.
+  const org = scoped ? '@OrganizationId() organizationId: string, ' : '';
+  const a = orgArg(scoped);
   return lines(
     'import {',
     '  Body,',
@@ -626,6 +694,7 @@ export function controller(n: Names, fields: Field[] = []): string {
     "} from '@nestjs/swagger';",
     "import { RequirePermissions } from '@rawasi/nest-auth';",
     `import { ApiPaginatedResponse${label ? ', LookupQueryDto' : ''} } from '@rawasi/nest-common';`,
+    scoped ? "import { OrganizationId } from '@rawasi/nest-organizations';" : null,
     "import { PERMISSIONS } from '../../common/permissions';",
     `import { Create${n.model}Dto } from './dto/create-${sf}.dto';`,
     `import { Filter${n.model}Dto } from './dto/filter-${sf}.dto';`,
@@ -642,8 +711,8 @@ export function controller(n: Names, fields: Field[] = []): string {
     `  @RequirePermissions(PERMISSIONS.${n.camel}.view)`,
     `  @ApiOperation({ summary: 'List ${t}' })`,
     `  @ApiPaginatedResponse(${n.model}ResponseDto)`,
-    `  list(@Query() q: Filter${n.model}Dto) {`,
-    '    return this.service.list(q);',
+    `  list(${org}@Query() q: Filter${n.model}Dto) {`,
+    `    return this.service.list(${a}q);`,
     '  }',
     '',
     label
@@ -652,8 +721,8 @@ export function controller(n: Names, fields: Field[] = []): string {
           `  @RequirePermissions(PERMISSIONS.${n.camel}.view)`,
           `  @ApiOperation({ summary: 'Pick one of the ${t}: 15 per page, search, includeIds' })`,
           `  @ApiPaginatedResponse(${n.model}OptionDto)`,
-          '  lookup(@Query() q: LookupQueryDto) {',
-          '    return this.service.lookup(q);',
+          `  lookup(${org}@Query() q: LookupQueryDto) {`,
+          `    return this.service.lookup(${a}q);`,
           '  }',
           '',
         ]
@@ -663,16 +732,16 @@ export function controller(n: Names, fields: Field[] = []): string {
     `  @ApiOperation({ summary: 'One of the ${t}' })`,
     `  @ApiOkResponse({ type: ${n.model}ResponseDto })`,
     '  @ApiNotFoundResponse()',
-    "  get(@Param('id', ParseUUIDPipe) id: string) {",
-    '    return this.service.get(id);',
+    `  get(${org}@Param('id', ParseUUIDPipe) id: string) {`,
+    `    return this.service.get(${a}id);`,
     '  }',
     '',
     '  @Post()',
     `  @RequirePermissions(PERMISSIONS.${n.camel}.create)`,
     `  @ApiOperation({ summary: 'Add to ${t}' })`,
     `  @ApiCreatedResponse({ type: ${n.model}ResponseDto })`,
-    `  create(@Body() dto: Create${n.model}Dto) {`,
-    '    return this.service.create(dto);',
+    `  create(${org}@Body() dto: Create${n.model}Dto) {`,
+    `    return this.service.create(${a}dto);`,
     '  }',
     '',
     "  @Patch(':id')",
@@ -680,8 +749,8 @@ export function controller(n: Names, fields: Field[] = []): string {
     `  @ApiOperation({ summary: 'Change one of the ${t}' })`,
     `  @ApiOkResponse({ type: ${n.model}ResponseDto })`,
     '  @ApiNotFoundResponse()',
-    `  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: Update${n.model}Dto) {`,
-    '    return this.service.update(id, dto);',
+    `  update(${org}@Param('id', ParseUUIDPipe) id: string, @Body() dto: Update${n.model}Dto) {`,
+    `    return this.service.update(${a}id, dto);`,
     '  }',
     '',
     "  @Delete(':id')",
@@ -690,8 +759,8 @@ export function controller(n: Names, fields: Field[] = []): string {
     `  @ApiOperation({ summary: 'Delete one of the ${t}' })`,
     '  @ApiNoContentResponse()',
     '  @ApiNotFoundResponse()',
-    "  remove(@Param('id', ParseUUIDPipe) id: string) {",
-    '    return this.service.remove(id);',
+    `  remove(${org}@Param('id', ParseUUIDPipe) id: string) {`,
+    `    return this.service.remove(${a}id);`,
     '  }',
     '}',
   );
@@ -723,14 +792,22 @@ export function nestModule(n: Names): string {
 const sampleObject = (fields: Field[], pick: 'sample' | 'other' = 'sample') =>
   `{ ${fields.map((f) => `${f.name}: ${spec(f)[pick]}`).join(', ')} }`;
 
-export function serviceSpec(n: Names, fields: Field[], refs: Ref[] = []): string {
+export function serviceSpec(n: Names, fields: Field[], refs: Ref[] = [], scoped = false): string {
   const firstRef = refs[0];
+  // In a module kept per organization, every call names it, and the repository is asked in it.
+  const o = scoped ? 'ORG, ' : '';
+  const create = (v: string) =>
+    // A datetime travels as a string in the sample but is a Date in the DTO.
+    fields.some((f) => f.type === 'datetime')
+      ? `service.create(${o}${v} as never)`
+      : `service.create(${o}${v})`;
   return lines(
     "import { beforeEach, describe, expect, it, vi } from 'vitest';",
     "import { Prisma } from '../../../generated/prisma';",
     `import type { I${n.pascal}Repository, ${n.model}View } from '../interfaces/${n.kebab}.repository.interface';`,
     `import { ${n.pascal}Service } from '../${n.kebab}.service';`,
     '',
+    scoped ? "const ORG = 'org-1';" : null,
     // An enum's sample must stay its literal ('apartment'), not widen to string.
     `const sample = ${sampleObject(fields)}${enums(fields).length ? ' as const' : ''};`,
     `const view = (): ${n.model}View => ({`,
@@ -765,62 +842,61 @@ export function serviceSpec(n: Names, fields: Field[], refs: Ref[] = []): string
     '  });',
     '',
     "  it('pages the list', async () => {",
-    '    const page = await service.list({ page: 3, limit: 20 });',
-    '    expect(repo.findPage).toHaveBeenCalledWith(expect.objectContaining({ skip: 40, take: 20 }));',
+    `    const page = await service.list(${o}{ page: 3, limit: 20 });`,
+    `    expect(repo.findPage).toHaveBeenCalledWith(${o}expect.objectContaining({ skip: 40, take: 20 }));`,
     '    expect(page.meta).toEqual({ total: 41, page: 3, limit: 20, totalPages: 3 });',
     '  });',
     '',
     labelField(fields)
       ? [
           "  it('serves the picker: 15 a page, the chosen first', async () => {",
-          "    const page = await service.lookup({ page: 2, limit: 15, search: 'on', includeIds: ['id-1'] });",
-          "    expect(repo.lookup).toHaveBeenCalledWith({ search: 'on', skip: 15, take: 15, ids: ['id-1'] });",
+          `    const page = await service.lookup(${o}{ page: 2, limit: 15, search: 'on', includeIds: ['id-1'] });`,
+          `    expect(repo.lookup).toHaveBeenCalledWith(${o}{ search: 'on', skip: 15, take: 15, ids: ['id-1'] });`,
           '    expect(page.meta).toEqual({ total: 16, page: 2, limit: 15, totalPages: 2 });',
           '  });',
           '',
         ]
       : null,
     "  it('creates from the body', async () => {",
-    // A datetime travels as a string in the sample but is a Date in the DTO.
-    fields.some((f) => f.type === 'datetime')
-      ? '    await service.create(sample as never);'
-      : '    await service.create(sample);',
-    '    expect(repo.create).toHaveBeenCalledWith(sample);',
+    `    await ${create('sample')};`,
+    `    expect(repo.create).toHaveBeenCalledWith(${o}sample);`,
     '  });',
     '',
     "  it('changes only what exists', async () => {",
-    "    await service.update('id-1', {});",
-    "    expect(repo.update).toHaveBeenCalledWith('id-1', {});",
+    `    await service.update(${o}'id-1', {});`,
+    `    expect(repo.update).toHaveBeenCalledWith(${o}'id-1', {});`,
     '    repo.findById.mockResolvedValue(null);',
-    "    await expect(service.update('nope', {})).rejects.toMatchObject({ status: 404 });",
+    `    await expect(service.update(${o}'nope', {})).rejects.toMatchObject({ status: 404 });`,
     '  });',
     '',
     "  it('404s an unknown id', async () => {",
     '    repo.findById.mockResolvedValue(null);',
-    "    await expect(service.get('nope')).rejects.toMatchObject({ status: 404 });",
-    "    await expect(service.remove('nope')).rejects.toMatchObject({ status: 404 });",
+    `    await expect(service.get(${o}'nope')).rejects.toMatchObject({ status: 404 });`,
+    `    await expect(service.remove(${o}'nope')).rejects.toMatchObject({ status: 404 });`,
+    scoped ? "    expect(repo.findById).toHaveBeenCalledWith(ORG, 'nope');" : null,
     '    expect(repo.delete).not.toHaveBeenCalled();',
     '  });',
     '',
     "  it('deletes', async () => {",
-    "    await service.remove('id-1');",
-    "    expect(repo.delete).toHaveBeenCalledWith('id-1');",
+    `    await service.remove(${o}'id-1');`,
+    `    expect(repo.delete).toHaveBeenCalledWith(${o}'id-1');`,
     '  });',
     '',
     "  it('refuses to delete what other records point at', async () => {",
     '    repo.delete.mockRejectedValue(',
     "      new Prisma.PrismaClientKnownRequestError('fk', { code: 'P2003', clientVersion: 'test' }),",
     '    );',
-    "    await expect(service.remove('id-1')).rejects.toMatchObject({ status: 409 });",
+    `    await expect(service.remove(${o}'id-1')).rejects.toMatchObject({ status: 409 });`,
     '  });',
     firstRef
       ? [
           '',
           `  it('refuses a ${firstRef.field.name} that does not exist', async () => {`,
           `    repo.${relationName(firstRef.field)}Exists.mockResolvedValue(false);`,
-          fields.some((f) => f.type === 'datetime')
-            ? '    await expect(service.create(sample as never)).rejects.toMatchObject({ status: 400 });'
-            : '    await expect(service.create(sample)).rejects.toMatchObject({ status: 400 });',
+          `    await expect(${create('sample')}).rejects.toMatchObject({ status: 400 });`,
+          scoped
+            ? `    expect(repo.${relationName(firstRef.field)}Exists).toHaveBeenCalledWith(ORG, sample.${firstRef.field.name});`
+            : null,
           '    expect(repo.create).not.toHaveBeenCalled();',
           '  });',
         ]
@@ -829,11 +905,25 @@ export function serviceSpec(n: Names, fields: Field[], refs: Ref[] = []): string
   );
 }
 
+/** What an e2e spec makes before it runs: the records its module points at, made in the database. */
+export interface E2eSetup {
+  /** The lines making them (in the test organization, in a module kept per organization). */
+  lines: string[];
+  /** Per ref to another module, in order: the expression holding its record. */
+  variables: string[];
+  /**
+   * In a module kept per organization: a record one of its refs must refuse, because it is the
+   * other organization's (made by `lines`; `variable` holds it).
+   */
+  elsewhere?: { ref: Ref; lines: string[]; variable: string };
+}
+
 export function e2eSpec(
   n: Names,
   fields: Field[],
   refs: Ref[] = [],
-  setup: { lines: string[]; variables: string[] } = { lines: [], variables: [] },
+  setup: E2eSetup = { lines: [], variables: [] },
+  scoped = false,
 ): string {
   const firstRef = refs[0];
   // A reference (uuid) is a poor field to change in a test: once the project checks that it
@@ -844,14 +934,28 @@ export function e2eSpec(
   // A ref to its own module is optional: records start without one, and a test links two.
   const self = refs.find((r) => r.self);
   const parents = refs.filter((r) => !r.self);
+  const elsewhere = scoped ? setup.elsewhere : undefined;
   const url = `/api/v1/${n.kebab}`;
+  // The people the tests act as: in the test organization, its owner and a member with the `view`
+  // keys; the other organization's owner, for what one organization must never see of another.
+  const made = [
+    ...setup.lines,
+    ...setup.variables,
+    ...(elsewhere ? [...elsewhere.lines, elsewhere.variable] : []),
+  ];
+  const reset = made.some((l) => l.includes('reset.'))
+    ? 'const reset = await resetDatabase(prisma);'
+    : 'await resetDatabase(prisma);';
+  const theirs = 'bearer(other, OTHER_ORGANIZATION_ID)';
   return lines(
     "import type { INestApplication } from '@nestjs/common';",
     "import request from 'supertest';",
     "import type { App } from 'supertest/types';",
     "import { afterAll, beforeAll, describe, expect, it } from 'vitest';",
     "import { PrismaClient } from '../../src/generated/prisma';",
-    "import { bearer, createTestApp, resetDatabase, signIn } from './harness';",
+    scoped
+      ? "import { bearer, createTestApp, OTHER_ORGANIZATION_ID, resetDatabase, tokenFor } from './harness';"
+      : "import { bearer, createTestApp, resetDatabase, signIn } from './harness';",
     '',
     `const URL = '${url}';`,
     `const body = ${sampleObject(fields.filter((f) => f.name !== self?.field.name))};`,
@@ -865,34 +969,72 @@ export function e2eSpec(
     '  let app: INestApplication<App>;',
     '  let admin: string;',
     '  let viewer: string;',
+    scoped ? '  let other: string;' : null,
+    elsewhere
+      ? `  /** A record of the other organization, which ${elsewhere.ref.field.name} must refuse. */`
+      : null,
+    elsewhere ? '  let elsewhere: string;' : null,
     '  const http = () => request(app.getHttpServer());',
     '',
     '  beforeAll(async () => {',
-    '    await resetDatabase(prisma);',
+    scoped ? `    ${reset}` : '    await resetDatabase(prisma);',
     '    app = await createTestApp();',
-    "    admin = (await signIn(app, 'admin@example.com')).accessToken;",
-    "    viewer = (await signIn(app, 'viewer@example.com')).accessToken;",
+    scoped
+      ? [
+          "    admin = await tokenFor(app, prisma, 'admin@example.com');",
+          "    viewer = await tokenFor(app, prisma, 'viewer@example.com');",
+          "    other = await tokenFor(app, prisma, 'other@example.com');",
+        ]
+      : [
+          "    admin = (await signIn(app, 'admin@example.com')).accessToken;",
+          "    viewer = (await signIn(app, 'viewer@example.com')).accessToken;",
+        ],
     setup.lines.length
       ? '    // The records this one points at, made directly in the database.'
       : null,
     setup.lines.map((l) => `    ${l}`),
     parents.map((r, i) => `    body.${r.field.name} = ${setup.variables[i]}.id;`),
+    elsewhere?.lines.length
+      ? `    // And one of the other organization, which ${elsewhere.ref.field.name} must refuse.`
+      : null,
+    elsewhere ? elsewhere.lines.map((l) => `    ${l}`) : null,
+    elsewhere ? `    elsewhere = ${elsewhere.variable}.id;` : null,
     '  });',
     '  afterAll(async () => {',
     '    await app.close();',
     '    await prisma.$disconnect();',
     '  });',
     '',
-    "  it('needs a token, and the permission to change', async () => {",
-    '    await http().get(URL).expect(401);',
-    '    await http().post(URL).set(bearer(viewer)).send(body).expect(403);',
-    '  });',
+    scoped
+      ? [
+          "  it('needs a token, an organization it belongs to, and the permission to change', async () => {",
+          '    await http().get(URL).expect(401);',
+          '    await http().get(URL).set(bearer(admin, null)).expect(400);',
+          '    await http().get(URL).set(bearer(viewer, OTHER_ORGANIZATION_ID)).expect(403);',
+          '    await http().post(URL).set(bearer(viewer)).send(body).expect(403);',
+          '  });',
+        ]
+      : [
+          "  it('needs a token, and the permission to change', async () => {",
+          '    await http().get(URL).expect(401);',
+          '    await http().post(URL).set(bearer(viewer)).send(body).expect(403);',
+          '  });',
+        ],
     '',
     firstRef
       ? [
           `  it('refuses a ${firstRef.field.name} that does not exist', async () => {`,
           `    const res = await http().post(URL).set(bearer(admin)).send({ ...body, ${firstRef.field.name}: MISSING }).expect(400);`,
           `    expect((res.body as { errors: { field: string }[] }).errors[0]!.field).toBe('${firstRef.field.name}');`,
+          '  });',
+          '',
+        ]
+      : null,
+    elsewhere
+      ? [
+          `  it('refuses a ${elsewhere.ref.field.name} of another organization', async () => {`,
+          `    const res = await http().post(URL).set(bearer(admin)).send({ ...body, ${elsewhere.ref.field.name}: elsewhere }).expect(400);`,
+          `    expect((res.body as { errors: { field: string }[] }).errors[0]!.field).toBe('${elsewhere.ref.field.name}');`,
           '  });',
           '',
         ]
@@ -916,6 +1058,26 @@ export function e2eSpec(
     '    await http().get(`${URL}/${created.id}`).set(bearer(admin)).expect(404);',
     '  });',
     '',
+    scoped
+      ? [
+          "  it('keeps each organization’s records to itself', async () => {",
+          '    const made = (await http().post(URL).set(bearer(admin)).send(body).expect(201)).body as Row;',
+          `    const page = (await http().get(URL).set(${theirs}).expect(200)).body as Page;`,
+          '    expect(page.data.map((r) => r.id)).not.toContain(made.id);',
+          `    await http().get(\`\${URL}/\${made.id}\`).set(${theirs}).expect(404);`,
+          `    await http().patch(\`\${URL}/\${made.id}\`).set(${theirs}).send({}).expect(404);`,
+          `    await http().delete(\`\${URL}/\${made.id}\`).set(${theirs}).expect(404);`,
+          labelField(fields)
+            ? [
+                `    const picked = (await http().get(\`\${URL}/lookup?includeIds=\${made.id}\`).set(${theirs}).expect(200)).body as Page;`,
+                '    expect(picked.data.map((r) => r.id)).not.toContain(made.id);',
+              ]
+            : null,
+          '    await http().get(`${URL}/${made.id}`).set(bearer(admin)).expect(200);',
+          '  });',
+          '',
+        ]
+      : null,
     search
       ? [
           "  it('searches', async () => {",
@@ -947,6 +1109,13 @@ export function e2eSpec(
           `    const child = (await http().post(URL).set(bearer(admin)).send({ ...body, ${self.field.name}: parent.id }).expect(201)).body as Row;`,
           `    expect(child.${self.field.name}).toBe(parent.id);`,
           '    await http().delete(`${URL}/${parent.id}`).set(bearer(admin)).expect(409);',
+          // The body points at nothing else here, so the refusal can only be this ref's.
+          scoped && parents.length === 0
+            ? [
+                '    // Never to one of another organization.',
+                `    await http().post(URL).set(${theirs}).send({ ...body, ${self.field.name}: parent.id }).expect(400);`,
+              ]
+            : null,
           '  });',
           '',
         ]

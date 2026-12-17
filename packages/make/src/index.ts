@@ -92,12 +92,37 @@ export async function makeModule(o: MakeModuleOptions): Promise<string[]> {
   for (const f of fields)
     if (f.enumName && new RegExp(`^(enum|model) ${f.enumName} \\{`, 'm').test(schema))
       throw new MakeError(`prisma/schema.prisma already has ${f.enumName}`);
-  const { refs, schema: withBackRelations } = resolveRefs(schema, n, fields);
-  const setup = fixtures(
-    parseModels(schema),
+  const models = parseModels(schema);
+  // A project with organizations keeps each module's records per organization.
+  const scoped = models.some((m) => m.name === 'Organization' && m.table === 'organizations');
+  if (scoped)
+    for (const f of fields)
+      if (f.name === 'organizationId' || f.name === 'organization')
+        throw new MakeError(
+          `Field "${f.name}" is added for you: every record belongs to the organization the request acts in`,
+        );
+  const { refs, schema: withBackRelations } = resolveRefs(schema, n, fields, scoped);
+  const enumValues = parseEnums(schema);
+  // In a project with organizations, the tests' records belong to the test organization, and the
+  // people they name are its own (the harness's admin): only the records this module needs are made.
+  const setup: r.E2eSetup = fixtures(
+    models,
     refs.filter((ref) => !ref.self).map((ref) => ref.model),
-    parseEnums(schema),
+    enumValues,
+    scoped ? { Organization: 'reset.organization', User: 'reset.users.admin' } : {},
   );
+  // And one ref is tried with a record of the other organization, which it must refuse.
+  const crossing = scoped ? refs.find((ref) => !ref.self && ref.scope !== 'none') : undefined;
+  if (crossing) {
+    const theirs = fixtures(
+      models,
+      [crossing.model],
+      enumValues,
+      { Organization: 'reset.other', User: 'reset.users.other' },
+      'Elsewhere',
+    );
+    setup.elsewhere = { ref: crossing, lines: theirs.lines, variable: theirs.variables[0]! };
+  }
   const permissions = readFileSync(files.permissions, 'utf8');
   if (permissions.includes(`'${n.kebab}:view'`))
     throw new MakeError(`common/permissions.ts already lists ${n.kebab}`);
@@ -132,28 +157,36 @@ export async function makeModule(o: MakeModuleOptions): Promise<string[]> {
     ...(fields.some((f) => f.type === 'enum')
       ? { [`src/modules/${n.kebab}/${n.kebab}.enums.ts`]: r.enumsFile(n, fields) }
       : {}),
-    [`src/modules/${n.kebab}/${n.kebab}.controller.ts`]: r.controller(n, fields),
-    [`src/modules/${n.kebab}/${n.kebab}.service.ts`]: r.service(n, fields, refs),
-    [`src/modules/${n.kebab}/${n.kebab}.repository.ts`]: r.repository(n, fields, refs),
+    [`src/modules/${n.kebab}/${n.kebab}.controller.ts`]: r.controller(n, fields, scoped),
+    [`src/modules/${n.kebab}/${n.kebab}.service.ts`]: r.service(n, fields, refs, scoped),
+    [`src/modules/${n.kebab}/${n.kebab}.repository.ts`]: r.repository(n, fields, refs, scoped),
     [`src/modules/${n.kebab}/interfaces/${n.kebab}.repository.interface.ts`]: r.repositoryInterface(
       n,
       fields,
       refs,
+      scoped,
     ),
     [`src/modules/${n.kebab}/interfaces/${n.kebab}.service.interface.ts`]: r.serviceInterface(
       n,
       fields,
+      scoped,
     ),
     [`src/modules/${n.kebab}/dto/create-${sf}.dto.ts`]: r.createDto(n, fields),
     [`src/modules/${n.kebab}/dto/update-${sf}.dto.ts`]: r.updateDto(n),
     [`src/modules/${n.kebab}/dto/filter-${sf}.dto.ts`]: r.filterDto(n, fields),
     [`src/modules/${n.kebab}/dto/${sf}-response.dto.ts`]: r.responseDto(n, fields),
-    [`src/modules/${n.kebab}/tests/${n.kebab}.service.spec.ts`]: r.serviceSpec(n, fields, refs),
-    [`test/e2e/${n.kebab}.e2e-spec.ts`]: r.e2eSpec(n, fields, refs, setup),
+    [`src/modules/${n.kebab}/tests/${n.kebab}.service.spec.ts`]: r.serviceSpec(
+      n,
+      fields,
+      refs,
+      scoped,
+    ),
+    [`test/e2e/${n.kebab}.e2e-spec.ts`]: r.e2eSpec(n, fields, refs, setup, scoped),
     [`prisma/migrations/${nextMigrationStamp(o.root, o.now)}_${n.table}/migration.sql`]:
-      r.migrationSql(n, fields, refs),
+      r.migrationSql(n, fields, refs, scoped),
   };
-  out['prisma/schema.prisma'] = withBackRelations.trimEnd() + '\n' + r.prismaModel(n, fields, refs);
+  out['prisma/schema.prisma'] =
+    withBackRelations.trimEnd() + '\n' + r.prismaModel(n, fields, refs, scoped);
   out['src/app.module.ts'] = appModule;
   out['src/common/permissions.ts'] = perms;
   await writeAll(o.root, out);
@@ -167,7 +200,12 @@ export async function makeModule(o: MakeModuleOptions): Promise<string[]> {
  * itself, get named relations (Prisma needs them), and reverse lists named after the field
  * (`transfersByFromAccount`, `categoriesByParent`).
  */
-function resolveRefs(schema: string, n: Names, fields: Field[]): { refs: r.Ref[]; schema: string } {
+function resolveRefs(
+  schema: string,
+  n: Names,
+  fields: Field[],
+  scoped: boolean,
+): { refs: r.Ref[]; schema: string } {
   const models = parseModels(schema);
   const tableOf = (f: Field) => f.ref!.replace(/-/g, '_');
   const refFields = fields.filter((f) => f.type === 'ref');
@@ -179,6 +217,10 @@ function resolveRefs(schema: string, n: Names, fields: Field[]): { refs: r.Ref[]
     if (self && !field.optional)
       throw new MakeError(
         `${field.name}: a ref to its own module must be optional (${field.name}:ref:${field.ref}?), or the first record could never be made`,
+      );
+    if (scoped && table === 'organizations')
+      throw new MakeError(
+        `${field.name}: every record already belongs to its organization (organizationId); a ref to an organization is not generated`,
       );
     const target = self ? undefined : models.find((m) => m.table === table);
     if (!self && !target)
@@ -194,15 +236,11 @@ function resolveRefs(schema: string, n: Names, fields: Field[]): { refs: r.Ref[]
     } else {
       if (target!.fields.some((f) => f.name === back))
         throw new MakeError(`${target!.name} already has a field named ${back}`);
-      const line = `  ${back} ${n.model}[]${relation ? ` @relation("${relation}")` : ''}`;
-      // The model as it is now: an earlier ref of this module may have added its own line.
-      const current = parseModels(out).find((m) => m.name === target!.name)!;
-      const at = current.text.search(/\n\n {2}@@/);
-      const edited =
-        at >= 0
-          ? `${current.text.slice(0, at)}\n${line}${current.text.slice(at)}`
-          : current.text.replace(/\n\}$/, `\n${line}\n}`);
-      out = out.replace(current.text, edited);
+      out = withList(
+        out,
+        target!.name,
+        `  ${back} ${n.model}[]${relation ? ` @relation("${relation}")` : ''}`,
+      );
     }
     refs.push({
       field,
@@ -212,9 +250,35 @@ function resolveRefs(schema: string, n: Names, fields: Field[]): { refs: r.Ref[]
       relation,
       back,
       self,
+      // Found among the organization's own records, or its members, or anywhere.
+      scope: !scoped
+        ? 'none'
+        : self || target!.fields.some((f) => f.name === 'organizationId')
+          ? 'organization'
+          : target!.name === 'User'
+            ? 'member'
+            : 'none',
     });
   }
+  if (scoped) {
+    const organization = models.find((m) => m.name === 'Organization')!;
+    if (organization.fields.some((f) => f.name === n.camel))
+      throw new MakeError(`Organization already has a field named ${n.camel}`);
+    out = withList(out, 'Organization', `  ${n.camel} ${n.model}[]`);
+  }
   return { refs, schema: out };
+}
+
+/** The schema with `line` (a reverse list) added to the model, before its `@@` attributes. */
+function withList(schema: string, model: string, line: string): string {
+  // The model as it is now: an earlier ref of this module may have added its own line.
+  const current = parseModels(schema).find((m) => m.name === model)!;
+  const at = current.text.search(/\n\n {2}@@/);
+  const edited =
+    at >= 0
+      ? `${current.text.slice(0, at)}\n${line}${current.text.slice(at)}`
+      : current.text.replace(/\n\}$/, `\n${line}\n}`);
+  return schema.replace(current.text, edited);
 }
 
 const pascal = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

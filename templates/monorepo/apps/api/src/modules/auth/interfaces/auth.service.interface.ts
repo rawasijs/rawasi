@@ -1,6 +1,6 @@
 import type { Paginated } from '@rawasi/shared';
 import type { LoginDto, SignUpDto } from '../dto/login.dto';
-import type { DeviceSessionDto, MeDto, SessionDto } from '../dto/session.dto';
+import type { DeviceSessionDto, MeDto, SessionDto, SignUpStatusDto } from '../dto/session.dto';
 
 export const AUTH_SERVICE = Symbol('AUTH_SERVICE');
 
@@ -9,6 +9,8 @@ export interface IAuthService {
   login(dto: LoginDto): Promise<SessionDto>;
   /** A new account and its organization (`SIGN_UP=open`), signed in. */
   signUp(dto: SignUpDto): Promise<SessionDto>;
+  /** Whether anyone may sign up, for the apps to show the way or not. */
+  signUpStatus(): SignUpStatusDto;
   refresh(refreshToken: string): Promise<SessionDto>;
   logout(refreshToken: string): Promise<void>;
   me(userId: string): Promise<MeDto>;

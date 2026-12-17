@@ -8,6 +8,7 @@ export type Me = Schemas['MeDto'];
 export type MyOrganization = Schemas['MyOrganizationDto'];
 export type Login = Schemas['LoginDto'];
 export type SignUp = Schemas['SignUpDto'];
+export type SignUpStatus = Schemas['SignUpStatusDto'];
 
 // The organization a request acts in: its details, members, roles and teams.
 export type Organization = Schemas['OrganizationResponseDto'];

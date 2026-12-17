@@ -15,12 +15,31 @@ const page =
 /** The signed-in pages, inside the shell. */
 const pages: RouteObject[] = [
   { index: true, lazy: page(() => import('@/features/home/HomePage'), 'HomePage') },
-  { path: 'users', lazy: page(() => import('@/features/users/UsersPage'), 'UsersPage') },
+  // The organization the person acts in.
+  { path: 'members', lazy: page(() => import('@/features/members/MembersPage'), 'MembersPage') },
+  { path: 'teams', lazy: page(() => import('@/features/teams/TeamsPage'), 'TeamsPage') },
   { path: 'roles', lazy: page(() => import('@/features/roles/RolesPage'), 'RolesPage') },
-  { path: 'account', lazy: page(() => import('@/features/account/AccountPage'), 'AccountPage') },
   {
     path: 'subscription',
     lazy: page(() => import('@/features/subscription/SubscriptionPage'), 'SubscriptionPage'),
+  },
+  {
+    path: 'organization',
+    lazy: page(() => import('@/features/organization/OrganizationPage'), 'OrganizationPage'),
+  },
+  { path: 'account', lazy: page(() => import('@/features/account/AccountPage'), 'AccountPage') },
+  // For the people who run the app.
+  {
+    path: 'platform/organizations',
+    lazy: page(() => import('@/features/platform/OrganizationsPage'), 'OrganizationsPage'),
+  },
+  {
+    path: 'platform/users',
+    lazy: page(() => import('@/features/platform/UsersPage'), 'UsersPage'),
+  },
+  {
+    path: 'platform/roles',
+    lazy: page(() => import('@/features/platform/StaffRolesPage'), 'StaffRolesPage'),
   },
   // The site's content (the CMS).
   { path: 'cms/pages', lazy: page(() => import('@/features/cms/CmsEntriesPages'), 'CmsPagesPage') },
@@ -75,6 +94,7 @@ export const router = createBrowserRouter([
     HydrateFallback: () => null,
     children: [
       { path: '/login', lazy: page(() => import('@/features/auth/LoginPage'), 'LoginPage') },
+      { path: '/sign-up', lazy: page(() => import('@/features/auth/SignUpPage'), 'SignUpPage') },
       {
         path: '/forgot-password',
         lazy: page(() => import('@/features/auth/ForgotPasswordPage'), 'ForgotPasswordPage'),

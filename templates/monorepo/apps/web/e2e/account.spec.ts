@@ -52,8 +52,9 @@ test('a person turns two-step sign-in on, then signs in with the code', async ({
     email: `hind.${run}@example.com`,
     password: 'hind-first-password',
   };
-  await admin.getByRole('link', { name: 'الأشخاص', exact: true }).click();
-  await admin.getByRole('button', { name: 'أضف شخصًا' }).click();
+  // An account of the app, in no organization yet: its own account pages are its.
+  await admin.getByRole('link', { name: 'الحسابات', exact: true }).click();
+  await admin.getByRole('button', { name: 'أضف حسابًا' }).click();
   const form = admin.getByRole('complementary', { name: 'شخص جديد' });
   await form.getByLabel('الاسم').fill(person.name);
   await form.getByLabel('البريد الإلكتروني').fill(person.email);
@@ -89,7 +90,9 @@ test('a person turns two-step sign-in on, then signs in with the code', async ({
   await expect(admin.getByRole('region', { name: 'الأجهزة' })).toContainText('هذا الجهاز');
 });
 
-test('an administrator invites someone, who joins from the email', async ({ browser }) => {
+test('an owner invites someone into the organization, who joins from the email', async ({
+  browser,
+}) => {
   test.skip(!MAILPIT, 'needs Mailpit (MAILPIT_URL) and the API sending to its SMTP');
   const email = `nada.${run}@example.com`;
   await admin.getByRole('link', { name: 'الأشخاص', exact: true }).click();

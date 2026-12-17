@@ -86,7 +86,7 @@ export function UserForm({ user, onClose }: { user?: User; onClose: () => void }
           }),
     onSuccess: (saved) => {
       void client.invalidateQueries({ queryKey: keys.users });
-      void client.invalidateQueries({ queryKey: keys.roles });
+      void client.invalidateQueries({ queryKey: keys.staffRoles });
       // The menu shows the signed-in person's name: read it again after they change it.
       if (self) void api.auth.me().then(session.setUser, () => undefined);
       toast(user ? t('users.form.saved') : t('users.form.created', { name: saved.name }));

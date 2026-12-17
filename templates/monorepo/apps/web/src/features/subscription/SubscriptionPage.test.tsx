@@ -120,7 +120,7 @@ describe('SubscriptionPage', () => {
     });
     renderScreen(<SubscriptionPage />);
 
-    expect(await screen.findByText('لا اشتراك لك بعد: اختر باقة لتبدأ.')).toBeInTheDocument();
+    expect(await screen.findByText('لا اشتراك للمنشأة بعد: اختر باقة لتبدأ.')).toBeInTheDocument();
     const basic = screen.getByRole('heading', { name: 'الأساسية' }).closest('li')!;
     expect(within(basic).getByText('49 ر.س / شهر')).toBeInTheDocument();
     expect(screen.getByText('أيام التجربة المجانية: 14')).toBeInTheDocument();
@@ -174,7 +174,7 @@ describe('SubscriptionPage', () => {
 
   it('offers nothing to change to someone who may only look', async () => {
     renderScreen(<SubscriptionPage />, { permissions: ['subscriptions:view'] });
-    await screen.findByText('لا اشتراك لك بعد: اختر باقة لتبدأ.');
+    await screen.findByText('لا اشتراك للمنشأة بعد: اختر باقة لتبدأ.');
     expect(screen.queryByRole('button', { name: 'اشترك' })).not.toBeInTheDocument();
   });
 });

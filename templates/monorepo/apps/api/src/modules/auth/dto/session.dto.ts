@@ -29,9 +29,15 @@ export class MeDto {
   permissions: string[];
   @ApiProperty({
     type: [MyOrganizationDto],
-    description: 'The organizations I belong to: send one’s id in x-organization-id to act there',
+    description:
+      'The organizations I belong to, the one I joined first first: send one’s id in x-organization-id to act there',
   })
   organizations: MyOrganizationDto[];
+}
+
+export class SignUpStatusDto {
+  @ApiProperty({ description: 'Anyone may sign up (`SIGN_UP=open`): the apps show the way' })
+  open: boolean;
 }
 
 export class SessionDto {

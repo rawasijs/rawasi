@@ -83,10 +83,12 @@ two-step sign-in, subscriptions per organization (`modules/billing`: @rawasi/nes
 with the plans, `PAYMENT_DRIVER`, the daily `run-renewals` job), the CMS in `modules/cms` (pages and posts with revisions and scheduled
 publishing, categories, media on disk or S3, menus, settings, redirects, contact messages, and the
 public `/site` routes), health, OpenAPI, Docker, unit and e2e tests), `apps/web` (React + Vite:
-sign-in, my account, my subscription, people and invitations, roles, the CMS admin under «الموقع»),
+sign-in and sign-up, my account, the organization's people, invitations, teams, roles, settings and
+subscription with a switcher between organizations, the app's staff's organizations, accounts and
+staff roles, the CMS admin under «الموقع»),
 `apps/site` (the public site: React Router server-rendered, Arabic at the root and English under
 `/en`, a simple design projects restyle), `apps/mobile` (Expo: sign-in, a forgotten password,
-people, my account and subscription) and `packages/` (api-types, api-client, shared, strings,
+the organization's people and invitations, moving between organizations, my account and subscription) and `packages/` (api-types, api-client, shared, strings,
 tokens), all under the `@starter/` scope. The CMS's table names, routes (`/cms`, `/site`) and
 permissions (`cms-*`) are prefixed so a generated module never collides with them.
 `create-rawasi` publishes it and renames the scope to the project's. Its apps and packages are

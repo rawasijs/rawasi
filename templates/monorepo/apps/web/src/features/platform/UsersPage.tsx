@@ -22,13 +22,14 @@ import { Pagination } from '@/components/Pagination';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { useToast } from '@/components/useToast';
 import { useSession } from '@/features/auth/useSession';
-import { InvitationsCard } from './InvitationsCard';
-import { InviteForm } from './InviteForm';
 import { UserForm } from './UserForm';
 
 const FILTERS = ['status'] as const;
 
-/** Who signs in, with what role: search, a status view, 20 a page; add, change, delete. */
+/**
+ * Every account of the app, in every organization, for the people who run it: search, a status
+ * view, 20 a page; add, change (their staff role too), delete.
+ */
 export function UsersPage() {
   const { t } = useTranslation();
   const { can } = useCan();
@@ -53,13 +54,13 @@ export function UsersPage() {
     queryFn: () => api.platform.users.list(query),
     placeholderData: keepPreviousData,
   });
-  const [editing, setEditing] = useState<User | 'new' | 'invite' | null>(null);
+  const [editing, setEditing] = useState<User | 'new' | null>(null);
   const [removing, setRemoving] = useState<User | null>(null);
   const remove = useMutation({
     mutationFn: (u: User) => api.platform.users.remove(u.id),
     onSuccess: (_, u) => {
       void client.invalidateQueries({ queryKey: keys.users });
-      void client.invalidateQueries({ queryKey: keys.roles });
+      void client.invalidateQueries({ queryKey: keys.staffRoles });
       toast(t('users.remove.done', { name: u.name }));
       setRemoving(null);
     },
@@ -72,14 +73,9 @@ export function UsersPage() {
         subtitle={t('users.subtitle')}
         actions={
           can('users:create') && (
-            <>
-              <Button variant="secondary" icon="plus" onClick={() => setEditing('new')}>
-                {t('users.add')}
-              </Button>
-              <Button icon="mail" onClick={() => setEditing('invite')}>
-                {t('users.invite')}
-              </Button>
-            </>
+            <Button icon="plus" onClick={() => setEditing('new')}>
+              {t('users.add')}
+            </Button>
           )
         }
       />
@@ -109,22 +105,25 @@ export function UsersPage() {
           ) : (
             <>
               <TableBox>
-                <table className="t min-w-[640px]">
+                <table className="t min-w-[760px]">
                   <thead>
                     <tr>
-                      <th scope="col" style={{ width: '36%' }}>
+                      <th scope="col" style={{ width: '30%' }}>
                         {t('users.person')}
                       </th>
-                      <th scope="col" style={{ width: '20%' }}>
+                      <th scope="col" style={{ width: '16%' }}>
                         {t('users.role')}
                       </th>
-                      <th scope="col" style={{ width: '14%' }}>
-                        {t('users.state')}
-                      </th>
                       <th scope="col" style={{ width: '18%' }}>
-                        {t('users.lastLogin')}
+                        {t('users.organizations')}
                       </th>
                       <th scope="col" style={{ width: '12%' }}>
+                        {t('users.state')}
+                      </th>
+                      <th scope="col" style={{ width: '14%' }}>
+                        {t('users.lastLogin')}
+                      </th>
+                      <th scope="col" style={{ width: '10%' }}>
                         <VisuallyHidden>{t('common.edit')}</VisuallyHidden>
                       </th>
                     </tr>
@@ -139,7 +138,8 @@ export function UsersPage() {
                               {u.id === me?.id && (
                                 <span className="font-normal text-faint">{t('common.you')}</span>
                               )}{' '}
-                              {u.twoFactor && <Chip tone="plain">{t('users.twoFactor')}</Chip>}
+                              {u.twoFactor && <Chip tone="plain">{t('users.twoFactor')}</Chip>}{' '}
+                              {u.isAdmin && <Chip tone="brand">{t('users.admin')}</Chip>}
                             </span>
                             <span className="text-[12.5px] font-normal text-faint">
                               <bdi dir="ltr">{u.email}</bdi>
@@ -147,6 +147,10 @@ export function UsersPage() {
                           </span>
                         </th>
                         <td>{u.staffRole?.name ?? t('users.noRole')}</td>
+                        <td className="text-muted">
+                          {u.organizations.map((o) => o.name).join('، ') ||
+                            t('users.noOrganizations')}
+                        </td>
                         <td>
                           <Chip tone={activeTone(u.isActive)}>
                             {t(u.isActive ? 'users.status.active' : 'users.status.inactive')}
@@ -195,19 +199,14 @@ export function UsersPage() {
             </>
           )}
         </Card>
-        {editing === 'invite' ? (
-          <InviteForm onClose={() => setEditing(null)} />
-        ) : (
-          editing && (
-            <UserForm
-              // A new key per person: the fields start again from the one being edited.
-              key={editing === 'new' ? 'new' : editing.id}
-              user={editing === 'new' ? undefined : editing}
-              onClose={() => setEditing(null)}
-            />
-          )
+        {editing && (
+          <UserForm
+            // A new key per person: the fields start again from the one being edited.
+            key={editing === 'new' ? 'new' : editing.id}
+            user={editing === 'new' ? undefined : editing}
+            onClose={() => setEditing(null)}
+          />
         )}
-        <InvitationsCard />
       </div>
       <ConfirmDialog
         open={removing !== null}

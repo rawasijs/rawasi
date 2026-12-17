@@ -28,7 +28,7 @@ import { CurrentPrincipal, Public, SkipPermissionCheck, type Principal } from '@
 import { ApiPaginatedResponse, PaginationQueryDto } from '@rawasi/nest-common';
 import { sessionIdOf } from './access-tokens';
 import { LoginDto, RefreshDto, SignUpDto } from './dto/login.dto';
-import { DeviceSessionDto, MeDto, SessionDto } from './dto/session.dto';
+import { DeviceSessionDto, MeDto, SessionDto, SignUpStatusDto } from './dto/session.dto';
 import { AUTH_SERVICE, type IAuthService } from './interfaces/auth.service.interface';
 
 /** Sign-in attempts per address per minute (resets and codes share it). */
@@ -54,6 +54,14 @@ export class AuthController {
   @ApiTooManyRequestsResponse()
   login(@Body() dto: LoginDto) {
     return this.auth.login(dto);
+  }
+
+  @Get('sign-up')
+  @Public()
+  @ApiOperation({ summary: 'Whether anyone may sign up (SIGN_UP=open): the apps show the way' })
+  @ApiOkResponse({ type: SignUpStatusDto })
+  signUpStatus() {
+    return this.auth.signUpStatus();
   }
 
   @Post('sign-up')

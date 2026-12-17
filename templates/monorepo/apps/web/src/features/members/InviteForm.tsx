@@ -25,7 +25,10 @@ const schema = z.object({
 });
 type Values = z.infer<typeof schema>;
 
-/** Invite someone by email: they get a link to write their name and choose their password. */
+/**
+ * Invite someone by email into the organization, with a role (its default one if none): someone
+ * new writes their name and chooses a password; someone with an account just joins.
+ */
 export function InviteForm({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -74,8 +77,8 @@ export function InviteForm({ onClose }: { onClose: () => void }) {
           label={t('invitations.form.role')}
           value={role?.id ?? null}
           valueLabel={role?.name}
-          placeholder={t('users.form.rolePlaceholder')}
-          searchPlaceholder={t('users.form.roleSearch')}
+          placeholder={t('members.defaultRole')}
+          searchPlaceholder={t('members.roleSearch')}
           onChange={setRole}
           fetchPage={(p) => api.roles.lookup({ ...p, includeIds: p.includeIds?.join(',') })}
           getId={(r) => r.id}

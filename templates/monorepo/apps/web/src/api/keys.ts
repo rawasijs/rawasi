@@ -1,9 +1,17 @@
 /* TanStack Query keys: a change invalidates the lists it shows up in. */
 export const keys = {
-  users: ['users'] as const,
+  organization: ['organization'] as const,
+  members: ['members'] as const,
+  teams: ['teams'] as const,
   roles: ['roles'] as const,
   permissions: ['roles', 'permissions'] as const,
   invitations: ['invitations'] as const,
+  signUp: ['sign-up'] as const,
+  // The platform's: every organization, every account, the staff roles.
+  organizations: ['platform', 'organizations'] as const,
+  users: ['platform', 'users'] as const,
+  staffRoles: ['platform', 'roles'] as const,
+  staffPermissions: ['platform', 'roles', 'permissions'] as const,
   sessions: ['sessions'] as const,
   subscription: ['subscription'] as const,
   plans: ['subscription', 'plans'] as const,

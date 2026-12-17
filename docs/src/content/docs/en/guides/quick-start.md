@@ -62,8 +62,10 @@ stopped. With your own PostgreSQL it uses `DATABASE_URL` in `apps/api/.env`, and
 database if it is not there. Emails then wait for an SMTP server or Resend (`EMAIL_DRIVER`,
 `SMTP_*` or `RESEND_API_KEY` in the same file).
 
-Sign in to the web app with the administrator's email and password: people, roles and permissions
-already work, and so do the account basics:
+Sign in to the web app with the administrator's email and password: your organization, its people,
+roles and teams, and «Run the app» for every organization and account
+([Organizations and teams](/rawasi/en/guides/organizations/)) already work, and so do the account
+basics:
 
 - **Inviting someone by email:** a link where they write their name and choose their password (it
   works once, for seven days).

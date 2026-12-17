@@ -7,21 +7,28 @@ import { keys } from '@/api/keys';
 import { Icon, type IconName } from '@/components/Icon';
 import { PageHeader } from '@/components/Layout';
 import { useSession } from '@/features/auth/useSession';
+import { useActiveOrganization } from '@/features/organization/useOrganization';
 
-/** The first page: who is signed in, and the places their permissions open. */
+/**
+ * The first page: who is signed in, the organization they act in, and the places their
+ * permissions open there.
+ */
 export function HomePage() {
   const { t } = useTranslation();
   const { can } = useCan();
   const { user } = useSession();
+  const { active } = useActiveOrganization();
   return (
     <>
       <PageHeader
+        eyebrow={active?.name}
         title={t('home.greeting', { name: user?.name ?? '' })}
         subtitle={t('home.subtitle')}
       />
       <div className="flex flex-wrap gap-4">
-        {can('users:view') && <UsersCard />}
-        {can('roles:view') && <RolesCard />}
+        {active && can('members:view') && <MembersCard />}
+        {active && can('teams:view') && <TeamsCard />}
+        {active && can('roles:view') && <RolesCard />}
         {can('cms-messages:view') && <SiteCard />}
       </div>
     </>
@@ -29,19 +36,36 @@ export function HomePage() {
 }
 
 /** One call per card: the list's first row is enough to read its total. */
-function UsersCard() {
+function MembersCard() {
   const { t } = useTranslation();
   const q = useQuery({
-    queryKey: [...keys.users, { limit: 1 }],
-    queryFn: () => api.platform.users.list({ limit: 1 }),
+    queryKey: [...keys.members, { limit: 1 }],
+    queryFn: () => api.members.list({ limit: 1 }),
   });
   return (
     <PlaceCard
-      to="/users"
+      to="/members"
       icon="users"
-      title={t('home.users')}
-      text={t('home.usersText')}
+      title={t('home.members')}
+      text={t('home.membersText')}
       count={q.data ? t('home.people', { count: q.data.meta.total }) : undefined}
+    />
+  );
+}
+
+function TeamsCard() {
+  const { t } = useTranslation();
+  const q = useQuery({
+    queryKey: [...keys.teams, { limit: 1 }],
+    queryFn: () => api.teams.list({ limit: 1 }),
+  });
+  return (
+    <PlaceCard
+      to="/teams"
+      icon="team"
+      title={t('home.teams')}
+      text={t('home.teamsText')}
+      count={q.data ? t('home.teamCount', { count: q.data.meta.total }) : undefined}
     />
   );
 }

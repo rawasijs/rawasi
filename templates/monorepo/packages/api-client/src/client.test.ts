@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Session } from '@starter/api-types';
 import { createClient, createSiteClient } from './client';
-import { createSession, type TokenStore } from './session';
+import { createSession, organizationToActIn, permissionsIn, type TokenStore } from './session';
 
 const memory = (token: string | null = null): TokenStore & { token: string | null } => {
   const store = {
@@ -14,12 +14,19 @@ const memory = (token: string | null = null): TokenStore & { token: string | nul
   return store;
 };
 
-const session = (n: number) =>
-  ({
-    accessToken: `access-${n}`,
-    refreshToken: `refresh-${n}`,
-    user: { id: 'u1', name: 'سارة', permissions: [], isAdmin: true },
-  }) as unknown as Session;
+const org = (id: string, isActive = true, permissions: string[] = []) => ({
+  id,
+  name: `Org ${id}`,
+  isActive,
+  role: { id: `role-${id}`, name: 'Owner', isOwner: true },
+  permissions,
+});
+type Me = Session['user'];
+const person = (organizations: ReturnType<typeof org>[] = [org('o1'), org('o2')]) =>
+  ({ id: 'u1', name: 'سارة', permissions: [], isAdmin: true, organizations }) as unknown as Me;
+
+const session = (n: number, user: Me = person()) =>
+  ({ accessToken: `access-${n}`, refreshToken: `refresh-${n}`, user }) as unknown as Session;
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -37,8 +44,49 @@ describe('createSession', () => {
     expect(s.get()).toMatchObject({ status: 'signed-in', accessToken: 'access-1' });
     s.end();
     expect(store.token).toBeNull();
-    expect(s.get()).toEqual({ status: 'signed-out', accessToken: null, user: null });
+    expect(s.get()).toEqual({
+      status: 'signed-out',
+      accessToken: null,
+      user: null,
+      organizationId: null,
+    });
     expect(seen).toHaveBeenCalledTimes(2);
+  });
+
+  it('acts in the organization chosen last, remembered, and only in one of the person’s', () => {
+    const chosen = memory();
+    const s = createSession(memory(), chosen);
+    s.start(session(1));
+    expect(s.get().organizationId).toBe('o1');
+    s.chooseOrganization('o2');
+    expect(chosen.token).toBe('o2');
+    s.chooseOrganization('not-mine');
+    expect(s.get().organizationId).toBe('o2');
+    // A new session (a reload) acts where the last one left off.
+    const again = createSession(memory(), chosen);
+    again.start(session(2));
+    expect(again.get().organizationId).toBe('o2');
+    // Let go of it: the first one left.
+    again.setUser(person([org('o1')]));
+    expect(again.get().organizationId).toBe('o1');
+  });
+});
+
+describe('organizationToActIn', () => {
+  it('passes over a suspended organization, unless there is no other', () => {
+    expect(organizationToActIn(person([org('a', false), org('b')]), 'a')).toBe('b');
+    expect(organizationToActIn(person([org('a', false)]), null)).toBe('a');
+    expect(organizationToActIn(person([]), 'a')).toBeNull();
+  });
+});
+
+describe('permissionsIn', () => {
+  it('joins the staff keys with the keys of the role where the person acts', () => {
+    const user = person([org('a', true, ['members:view']), org('b', true, ['teams:view'])]);
+    user.permissions = ['cms-pages:view', 'members:view'];
+    expect(permissionsIn(user, 'a')).toEqual(['cms-pages:view', 'members:view']);
+    expect(permissionsIn(user, 'b')).toEqual(['cms-pages:view', 'members:view', 'teams:view']);
+    expect(permissionsIn(user, null)).toEqual(['cms-pages:view', 'members:view']);
   });
 });
 
@@ -68,6 +116,11 @@ describe('createClient', () => {
 
     await expect(api.platform.users.list()).resolves.toEqual(page);
     expect(s.get().accessToken).toBe('access-2');
+    // Every request names the organization it acts in.
+    const sent = fetch.mock.calls.map(([, init]) =>
+      new Headers(init?.headers).get('x-organization-id'),
+    );
+    expect(sent).toEqual(['o1', 'o1', 'o1']);
     expect(s.refreshToken()).toBe('refresh-2');
     expect(fetch).toHaveBeenCalledTimes(3);
   });

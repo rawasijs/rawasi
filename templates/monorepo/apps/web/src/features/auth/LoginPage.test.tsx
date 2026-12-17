@@ -7,7 +7,7 @@ import { LoginPage } from './LoginPage';
 
 vi.mock('@/api/client', async (original) => ({
   ...(await original<typeof Client>()),
-  api: { auth: { login: vi.fn() } },
+  api: { auth: { login: vi.fn(), signUpStatus: vi.fn().mockResolvedValue({ open: false }) } },
 }));
 
 describe('LoginPage', () => {
@@ -71,5 +71,18 @@ describe('LoginPage', () => {
       'href',
       '/forgot-password',
     );
+  });
+
+  it('shows the way to sign up only while the app takes sign-ups', async () => {
+    const { api } = await import('@/api/client');
+    renderScreen(<LoginPage />, { path: '/login' });
+    expect(
+      await screen.findByText('لا حساب لك؟ اطلبه من مسؤول الحساب في جهتك.'),
+    ).toBeInTheDocument();
+    vi.mocked(api.auth.signUpStatus).mockResolvedValue({ open: true });
+    renderScreen(<LoginPage />, { path: '/login' });
+    expect(
+      await screen.findByRole('link', { name: 'جديد هنا؟ أنشئ حسابًا لمنشأتك' }),
+    ).toHaveAttribute('href', '/sign-up');
   });
 });

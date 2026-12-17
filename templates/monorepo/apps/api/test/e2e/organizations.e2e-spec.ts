@@ -110,6 +110,7 @@ describe('organizations', () => {
 
   describe('a person’s own', () => {
     it('signs up: an account and an organization of which they are the owner, signed in', async () => {
+      expect((await http().get('/api/v1/auth/sign-up').expect(200)).body).toEqual({ open: true });
       const res = await http()
         .post('/api/v1/auth/sign-up')
         .send({
@@ -155,6 +156,9 @@ describe('organizations', () => {
         b.overrideProvider(ENV).useValue(loadEnv({ ...process.env, SIGN_UP: 'closed' })),
       );
       try {
+        expect(
+          (await request(closed.getHttpServer()).get('/api/v1/auth/sign-up').expect(200)).body,
+        ).toEqual({ open: false });
         const res = await request(closed.getHttpServer())
           .post('/api/v1/auth/sign-up')
           .send({
@@ -190,10 +194,10 @@ describe('organizations', () => {
       ).body as { id: string; role: { name: string; isOwner: boolean } };
       expect(made.role).toEqual(expect.objectContaining({ name: 'Owner', isOwner: true }));
       const me = (await http().get('/api/v1/auth/me').set(bearer(viewer)).expect(200)).body as Me;
-      // By name (the test organization was renamed above).
-      expect(me.organizations.map((o) => o.id)).toEqual([made.id, TEST_ORGANIZATION_ID]);
-      expect(me.organizations[0]!.permissions).toContain('members:create');
-      expect(me.organizations[1]!.permissions).not.toContain('members:create');
+      // The one joined first leads.
+      expect(me.organizations.map((o) => o.id)).toEqual([TEST_ORGANIZATION_ID, made.id]);
+      expect(me.organizations[1]!.permissions).toContain('members:create');
+      expect(me.organizations[0]!.permissions).not.toContain('members:create');
       await http().get('/api/v1/members').set(bearer(viewer, made.id)).expect(200);
     });
 

@@ -5,19 +5,41 @@ import { initialsOf } from '@starter/shared';
 import type { Strings } from '@starter/strings';
 import { Icon, type IconName } from '@/components/Icon';
 import { useSession } from '@/features/auth/useSession';
+import { OrganizationSwitcher } from '@/features/organization/OrganizationSwitcher';
+import { useActiveOrganization } from '@/features/organization/useOrganization';
 import { api, session } from '@/api/client';
 
 /** A page's name in the menu: a key of `nav` in the strings. */
-type NavKey = Exclude<keyof Strings['nav'], 'label' | 'signOut' | 'skip' | 'account' | 'site'>;
+type NavKey = Exclude<
+  keyof Strings['nav'],
+  'label' | 'signOut' | 'skip' | 'account' | 'site' | 'platform'
+>;
 type NavLink = { to: string; key: NavKey; icon: IconName; permission?: string };
 
-/** The menu: a page shows only to someone whose permissions open it (the API checks again). */
+/**
+ * The menu: a page shows only to someone whose permissions open it (the API checks again). These
+ * are the organization's pages, where the person acts now (a generated module's too).
+ */
 const LINKS: NavLink[] = [
   { to: '/', key: 'home', icon: 'dashboard' },
-  { to: '/users', key: 'users', icon: 'users', permission: 'users:view' },
+  { to: '/members', key: 'members', icon: 'users', permission: 'members:view' },
+  { to: '/teams', key: 'teams', icon: 'team', permission: 'teams:view' },
   { to: '/roles', key: 'roles', icon: 'roles', permission: 'roles:view' },
   { to: '/subscription', key: 'subscription', icon: 'card', permission: 'subscriptions:view' },
+  { to: '/organization', key: 'organization', icon: 'building', permission: 'organization:view' },
   // rawasi:links — `pnpm rawasi make:page` adds each page's link above this line
+];
+
+/** For the people who run the app: every organization, every account, the staff's roles. */
+const PLATFORM_LINKS: NavLink[] = [
+  {
+    to: '/platform/organizations',
+    key: 'organizations',
+    icon: 'building',
+    permission: 'organizations:view',
+  },
+  { to: '/platform/users', key: 'users', icon: 'user', permission: 'users:view' },
+  { to: '/platform/roles', key: 'staffRoles', icon: 'roles', permission: 'staff-roles:view' },
 ];
 
 /** The site's content (the CMS), in a group of its own. */
@@ -36,6 +58,7 @@ export function Sidebar() {
   const { t } = useTranslation();
   const { can } = useCan();
   const { user } = useSession();
+  const { active } = useActiveOrganization();
   if (!user) return null;
 
   const signOut = () => {
@@ -55,13 +78,10 @@ export function Sidebar() {
         </span>
         <span className="font-display text-xl leading-tight font-bold">{t('app.name')}</span>
       </div>
+      <OrganizationSwitcher />
       <Links links={LINKS.filter((l) => !l.permission || can(l.permission))} />
-      {SITE_LINKS.some((l) => !l.permission || can(l.permission)) && (
-        <div className="flex flex-col gap-1.5">
-          <h2 className="px-3 text-[12px] font-semibold text-faint">{t('nav.site')}</h2>
-          <Links links={SITE_LINKS.filter((l) => !l.permission || can(l.permission))} />
-        </div>
-      )}
+      <Group title={t('nav.platform')} links={PLATFORM_LINKS} />
+      <Group title={t('nav.site')} links={SITE_LINKS} />
       <div className="flex items-center gap-2.5 border-t border-line px-1.5 pt-3.5">
         <span
           aria-hidden="true"
@@ -78,7 +98,7 @@ export function Sidebar() {
         >
           <span className="truncate text-sm font-semibold text-ink">{user.name}</span>
           <span className="truncate text-[12.5px] text-faint">
-            {user.staffRole?.name ?? t('users.noRole')}
+            {active?.role.name ?? user.staffRole?.name ?? t('users.noRole')}
           </span>
         </NavLink>
         <button
@@ -92,6 +112,19 @@ export function Sidebar() {
         </button>
       </div>
     </nav>
+  );
+}
+
+/** A titled group of links, shown when the person may open one of them. */
+function Group({ title, links }: { title: string; links: NavLink[] }) {
+  const { can } = useCan();
+  const open = links.filter((l) => !l.permission || can(l.permission));
+  if (open.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <h2 className="px-3 text-[12px] font-semibold text-faint">{title}</h2>
+      <Links links={open} />
+    </div>
   );
 }
 

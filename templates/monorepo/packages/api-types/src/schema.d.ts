@@ -60,7 +60,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Whether anyone may sign up (SIGN_UP=open): the apps show the way */
+        get: operations["Auth_signUpStatus"];
         put?: never;
         /** Sign up: my account and my organization, of which I am the owner (SIGN_UP=open) */
         post: operations["Auth_signUp"];
@@ -1770,7 +1771,7 @@ export interface components {
             staffRole?: components["schemas"]["MeRoleDto"] | null;
             /** @description My staff role’s keys (their organization keys count in every organization). What the UI may show; the API checks again on every call */
             permissions: string[];
-            /** @description The organizations I belong to: send one’s id in x-organization-id to act there */
+            /** @description The organizations I belong to, the one I joined first first: send one’s id in x-organization-id to act there */
             organizations: components["schemas"]["MyOrganizationDto"][];
         };
         SessionDto: {
@@ -1782,6 +1783,10 @@ export interface components {
             /** Format: date-time */
             refreshExpiresAt: string;
             user: components["schemas"]["MeDto"];
+        };
+        SignUpStatusDto: {
+            /** @description Anyone may sign up (`SIGN_UP=open`): the apps show the way */
+            open: boolean;
         };
         SignUpDto: {
             /** @example sara@example.com */
@@ -3460,6 +3465,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    Auth_signUpStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignUpStatusDto"];
+                };
             };
         };
     };

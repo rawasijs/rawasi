@@ -57,11 +57,51 @@ export default function MoreScreen() {
                 {m.user.email}
               </Text>
               <Text variant="caption" color="faint" start>
-                {m.user.staffRole?.name ?? t('users.noRole')}
+                {m.active
+                  ? `${m.active.role.name} · ${m.active.name}`
+                  : (m.user.staffRole?.name ?? t('users.noRole'))}
               </Text>
             </View>
           </Card>
         ) : null}
+        {m.organizations.length > 1 && (
+          <Section title={t('mobile.more.organizations')}>
+            <Text variant="small" color="muted">
+              {t('mobile.more.organizationsHint')}
+            </Text>
+            <View style={styles.list}>
+              {m.organizations.map((o, i) => {
+                const chosen = o.id === m.active?.id;
+                return (
+                  <View key={o.id}>
+                    {i > 0 && <Divider />}
+                    <ListRow
+                      onPress={() => m.choose(o)}
+                      accessibilityLabel={o.name}
+                      selected={chosen}
+                      chevron={false}
+                    >
+                      <View style={styles.row}>
+                        <Icon name="building" color={chosen ? 'brand' : 'faint'} />
+                        <View style={styles.flex}>
+                          <Text weight={chosen ? 'semibold' : 'medium'} start>
+                            {o.isActive
+                              ? o.name
+                              : `${o.name} ${t('organization.switcher.suspended')}`}
+                          </Text>
+                          <Text variant="caption" color="faint" start>
+                            {o.role.name}
+                          </Text>
+                        </View>
+                        {chosen && <Icon name="check" color="brand" />}
+                      </View>
+                    </ListRow>
+                  </View>
+                );
+              })}
+            </View>
+          </Section>
+        )}
         <Section title={t('account.title')}>
           <View style={styles.list}>
             {account.map((l, i) => (

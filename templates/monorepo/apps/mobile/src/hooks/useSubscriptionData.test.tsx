@@ -9,11 +9,22 @@ import { useSubscriptionData } from './useSubscriptionData';
 const mockSignedIn = {
   status: 'signed-in',
   accessToken: 'a',
+  organizationId: 'o1',
   user: {
     id: 'me',
     name: 'سارة',
-    permissions: ['subscriptions:view', 'subscriptions:update'],
+    permissions: [],
     isAdmin: false,
+    // The subscription is the organization's: its keys come with the person's role there.
+    organizations: [
+      {
+        id: 'o1',
+        name: 'Sara Co',
+        isActive: true,
+        role: { id: 'r1', name: 'المالك', isOwner: true },
+        permissions: ['subscriptions:view', 'subscriptions:update'],
+      },
+    ],
   },
 };
 jest.mock('@/services/api', () => ({

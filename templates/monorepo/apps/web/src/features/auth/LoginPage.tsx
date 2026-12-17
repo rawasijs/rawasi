@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
 import { isHttpError } from '@rawasi/http';
 import { api, session } from '@/api/client';
+import { keys } from '@/api/keys';
 import { Button } from '@/components/Button';
 import { Field, Input } from '@/components/Field';
 import { Icon } from '@/components/Icon';
@@ -26,8 +27,9 @@ const schema = z.object({
 type Values = z.infer<typeof schema>;
 
 /**
- * Sign-in: people are added or invited by an administrator (the starter has no self sign-up).
- * With two-step sign-in on, the API answers MFA_REQUIRED and the page asks for the code next.
+ * Sign-in: people are invited into their organization, or sign up while the app takes sign-ups
+ * (then the page shows the way). With two-step sign-in on, the API answers MFA_REQUIRED and the
+ * page asks for the code next.
  */
 export function LoginPage() {
   const { t } = useTranslation();
@@ -106,11 +108,7 @@ export function LoginPage() {
     );
 
   return (
-    <AuthLayout
-      title={t('auth.title')}
-      subtitle={t('auth.subtitle')}
-      footer={<p className="text-center text-[13px] text-faint">{t('auth.note')}</p>}
-    >
+    <AuthLayout title={t('auth.title')} subtitle={t('auth.subtitle')} footer={<SignUpNote />}>
       {state?.notice && (
         <p
           role="status"
@@ -168,5 +166,22 @@ export function LoginPage() {
         </Button>
       </form>
     </AuthLayout>
+  );
+}
+
+/** The way to sign up while the app takes sign-ups; otherwise, who to ask for an account. */
+function SignUpNote() {
+  const { t } = useTranslation();
+  const signUp = useQuery({
+    queryKey: keys.signUp,
+    queryFn: api.auth.signUpStatus,
+    staleTime: Infinity,
+  });
+  return signUp.data?.open ? (
+    <Link to="/sign-up" className="text-center text-[13.5px]">
+      {t('auth.signUp')}
+    </Link>
+  ) : (
+    <p className="text-center text-[13px] text-faint">{t('auth.note')}</p>
   );
 }

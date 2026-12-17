@@ -83,14 +83,14 @@ export function InvitationsCard() {
                     {status(i)}
                   </span>
                   <span className="text-[12.5px] text-faint">
-                    {i.role?.name ?? t('users.form.rolePlaceholder')}
+                    {i.role?.name ?? t('members.defaultRole')}
                     {i.invitedBy && ` · ${t('invitations.by', { name: i.invitedBy.name })}`}
                     {!i.expired &&
                       ` · ${t('invitations.expires', { date: instantDate(i.expiresAt) })}`}
                   </span>
                 </span>
-                {can('users:create') && (
-                  <span className="flex gap-1.5">
+                <span className="flex gap-1.5">
+                  {can('members:create') && (
                     <Button
                       variant="secondary"
                       aria-label={t('invitations.resendLabel', { email: i.email })}
@@ -99,6 +99,8 @@ export function InvitationsCard() {
                     >
                       {t('invitations.resend')}
                     </Button>
+                  )}
+                  {can('members:delete') && (
                     <IconButton
                       icon="trash"
                       tone="danger"
@@ -108,8 +110,8 @@ export function InvitationsCard() {
                         setCancelling(i);
                       }}
                     />
-                  </span>
-                )}
+                  )}
+                </span>
               </li>
             ))}
           </ul>

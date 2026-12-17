@@ -1,13 +1,22 @@
 import { useHomeStore } from './slices/home.slice';
+import { useMembersStore } from './slices/members.slice';
 import { useSessionsStore } from './slices/sessions.slice';
-import { useUsersStore } from './slices/users.slice';
 
 /**
  * After a change, the screens that show it reload when next seen (like the web's query
- * invalidation): a person added or changed touches the people list and the home figures.
+ * invalidation): a member changed or let go touches the people list and the home figures.
  */
-export function usersChanged() {
-  useUsersStore.getState().markStale();
+export function membersChanged() {
+  useMembersStore.getState().markStale();
+  useHomeStore.getState().markStale();
+}
+
+/**
+ * The person acts in another organization: what was read in the last one is forgotten, and the
+ * screens read the new one's (a list from its first page, the home figures when next seen).
+ */
+export function organizationChanged() {
+  useMembersStore.getState().setFilters({ search: '' });
   useHomeStore.getState().markStale();
 }
 

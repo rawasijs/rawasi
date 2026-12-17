@@ -3,17 +3,22 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { colors, space } from '@/theme';
 import { Icon } from './Icon';
 
-/** A row of a list that opens something: its content, then a chevron pointing the RTL way. */
+/**
+ * A row of a list that opens something: its content, then a chevron pointing the RTL way. A row
+ * that is one choice among others (no chevron) says whether it is the one chosen (`selected`).
+ */
 export function ListRow({
   children,
   onPress,
   accessibilityLabel,
   chevron = true,
+  selected,
 }: {
   children: ReactNode;
   onPress?: () => void;
   accessibilityLabel?: string;
   chevron?: boolean;
+  selected?: boolean;
 }) {
   const body = (
     <>
@@ -27,6 +32,7 @@ export function ListRow({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={selected === undefined ? undefined : { selected }}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       {body}

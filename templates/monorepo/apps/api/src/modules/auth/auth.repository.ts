@@ -59,7 +59,8 @@ export class AuthRepository implements IAuthRepository {
         organization: { select: { id: true, name: true, isActive: true } },
         role: { select: { id: true, name: true, isOwner: true, permissions: true } },
       },
-      orderBy: [{ organization: { name: 'asc' } }, { id: 'asc' }],
+      // The one joined first leads: where someone acts until they choose another.
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
   }
 

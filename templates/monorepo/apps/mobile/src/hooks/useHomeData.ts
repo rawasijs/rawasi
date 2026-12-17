@@ -3,22 +3,26 @@ import { useFocusEffect } from 'expo-router';
 import { api } from '@/services/api';
 import { useHomeStore } from '@/store';
 import { errorMessage } from '@/utils/errors';
-import { useCan, useSession } from './useSession';
+import { useActiveOrganization, useCan, useSession } from './useSession';
 
-/** The home tab: who is signed in, and how many people and roles there are (one row each). */
+/**
+ * The home tab: who is signed in, the organization they act in, and how many people and roles it
+ * has (one row each).
+ */
 export function useHomeData() {
   const { user } = useSession();
+  const { active } = useActiveOrganization();
   const { can } = useCan();
   const state = useHomeStore();
-  const seePeople = can('users:view');
-  const seeRoles = can('roles:view');
+  const seePeople = !!active && can('members:view');
+  const seeRoles = !!active && can('roles:view');
 
   const load = useCallback(async () => {
     const { setStatus, setCounts, setError } = useHomeStore.getState();
     setStatus('loading');
     try {
       const [people, roles] = await Promise.all([
-        seePeople ? api.platform.users.list({ limit: 1 }) : null,
+        seePeople ? api.members.list({ limit: 1 }) : null,
         seeRoles ? api.roles.list({ limit: 1 }) : null,
       ]);
       setCounts({ people: people?.meta.total ?? null, roles: roles?.meta.total ?? null });
@@ -37,5 +41,5 @@ export function useHomeData() {
     }, [load]),
   );
 
-  return { ...state, user, seePeople, seeRoles, reload: load };
+  return { ...state, user, organization: active, seePeople, seeRoles, reload: load };
 }

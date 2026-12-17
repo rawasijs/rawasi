@@ -123,8 +123,8 @@ describe('createApp', () => {
     expect(existsSync(join(target, 'apps/api/prisma/migrations/migration_lock.toml'))).toBe(true);
     expect(existsSync(join(target, 'apps/api/openapi.json'))).toBe(true);
     expect(existsSync(join(target, 'packages/api-types/src/schema.d.ts'))).toBe(true);
-    expect(existsSync(join(target, 'apps/web/src/features/users/UsersPage.tsx'))).toBe(true);
-    expect(existsSync(join(target, 'apps/mobile/src/app/(tabs)/users.tsx'))).toBe(true);
+    expect(existsSync(join(target, 'apps/web/src/features/members/MembersPage.tsx'))).toBe(true);
+    expect(existsSync(join(target, 'apps/mobile/src/app/(tabs)/members.tsx'))).toBe(true);
     expect(existsSync(join(target, 'apps/mobile/assets/images/icon.png'))).toBe(true);
     expect(readFileSync(join(target, 'README.md'), 'utf8')).toMatch(/^# acme$/m);
   });

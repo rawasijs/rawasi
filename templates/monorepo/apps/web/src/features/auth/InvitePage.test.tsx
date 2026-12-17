@@ -34,7 +34,7 @@ describe('InvitePage', () => {
     });
     vi.mocked(api.auth.login).mockRejectedValue(new Error('not in this test'));
     renderScreen(<InvitePage />, { path: '/invite', at: '/invite#inv_token' });
-    expect(await screen.findByText(/reem@example.com/)).toBeInTheDocument();
+    expect(await screen.findByText(/إلى Acme بالبريد reem@example.com/)).toBeInTheDocument();
     expect(api.invitations.preview).toHaveBeenCalledWith('inv_token');
 
     await userEvent.type(screen.getByLabelText('اسمك'), 'ريم');
@@ -50,6 +50,26 @@ describe('InvitePage', () => {
       password: 'reem-long-passphrase',
       device: undefined,
     });
+  });
+
+  it('lets someone with an account join with the link alone', async () => {
+    const { api } = await import('@/api/client');
+    vi.mocked(api.invitations.preview).mockResolvedValue({
+      email: 'reem@example.com',
+      organization: { id: 'o2', name: 'Acme' },
+      expiresAt: '2026-12-21T09:00:00Z',
+      hasAccount: true,
+    });
+    vi.mocked(api.invitations.accept).mockResolvedValue({
+      email: 'reem@example.com',
+      organization: { id: 'o2', name: 'Acme' },
+      newAccount: false,
+    });
+    renderScreen(<InvitePage />, { path: '/invite', at: '/invite#inv_token' });
+    expect(await screen.findByText('انضم إلى Acme')).toBeInTheDocument();
+    expect(screen.queryByLabelText('كلمة المرور')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'انضم' }));
+    expect(api.invitations.accept).toHaveBeenCalledWith({ token: 'inv_token' });
   });
 
   it('says so when the link does not work', async () => {

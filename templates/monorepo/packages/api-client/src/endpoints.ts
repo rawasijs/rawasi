@@ -93,6 +93,7 @@ import type {
   SearchQuery,
   Session,
   SignUp,
+  SignUpStatus,
   StaffPermissionGroup,
   StaffRole,
   StaffRoleOption,
@@ -127,6 +128,8 @@ export function createApi(http: HttpClient) {
       login: (body: Login) => http.post<Session>('auth/login', body, { skipAuth: true }),
       /** A new account and its organization, signed in (only while the app takes sign-ups). */
       signUp: (body: SignUp) => http.post<Session>('auth/sign-up', body, { skipAuth: true }),
+      /** Whether the app takes sign-ups: the apps show the way to it, and to more organizations. */
+      signUpStatus: () => http.get<SignUpStatus>('auth/sign-up', { skipAuth: true }),
       logout: (refreshToken: string) =>
         http.post<void>('auth/logout', { refreshToken }, { skipAuth: true }),
       me: () => http.get<Me>('auth/me'),

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type * as Client from '@/api/client';
 import { renderScreen } from '@/test/render';
+import { ORGANIZATION_ROLES } from './kinds';
 import { RoleForm } from './RoleForm';
 
 vi.mock('@/api/client', async (original) => ({
@@ -40,7 +41,7 @@ describe('RoleForm', () => {
       }),
     );
     const onClose = vi.fn();
-    renderScreen(<RoleForm onClose={onClose} />);
+    renderScreen(<RoleForm kind={ORGANIZATION_ROLES} onClose={onClose} />);
     await userEvent.type(screen.getByLabelText('اسم الدور'), 'المبيعات');
     await userEvent.click(await screen.findByRole('checkbox', { name: 'المستخدمون' }));
     const roles = screen.getByRole('checkbox', { name: 'الأدوار والصلاحيات' });

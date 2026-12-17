@@ -34,6 +34,7 @@ export default defineConfig({
           label: 'ابنِ',
           translations: { en: 'Build' },
           items: [
+            { slug: 'guides/organizations' },
             { slug: 'guides/generators' },
             { slug: 'guides/cms' },
             { slug: 'guides/contract' },

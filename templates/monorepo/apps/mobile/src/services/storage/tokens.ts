@@ -2,25 +2,29 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import type { TokenStore } from '@starter/api-client';
 
-const KEY = 'app.refresh';
-
 /**
- * The refresh token between launches: the phone's keychain (iOS) or keystore (Android), never
- * plain storage. The web build (a preview) has only the browser's storage.
+ * A value kept between launches: the phone's keychain (iOS) or keystore (Android), never plain
+ * storage. The web build (a preview) has only the browser's storage.
  */
-export const tokenStore: TokenStore =
+const stored = (key: string): TokenStore =>
   Platform.OS === 'web'
     ? {
-        read: () => globalThis.localStorage?.getItem(KEY) ?? null,
-        write: (token) =>
-          token === null
-            ? globalThis.localStorage?.removeItem(KEY)
-            : globalThis.localStorage?.setItem(KEY, token),
+        read: () => globalThis.localStorage?.getItem(key) ?? null,
+        write: (value) =>
+          value === null
+            ? globalThis.localStorage?.removeItem(key)
+            : globalThis.localStorage?.setItem(key, value),
       }
     : {
-        read: () => SecureStore.getItem(KEY),
-        write: (token) => {
-          if (token === null) void SecureStore.deleteItemAsync(KEY);
-          else SecureStore.setItem(KEY, token);
+        read: () => SecureStore.getItem(key),
+        write: (value) => {
+          if (value === null) void SecureStore.deleteItemAsync(key);
+          else SecureStore.setItem(key, value);
         },
       };
+
+/** The refresh token; the access token lives in memory only. */
+export const tokenStore = stored('app.refresh');
+
+/** The organization chosen last, to act in it again on the next launch. */
+export const organizationStore = stored('app.organization');

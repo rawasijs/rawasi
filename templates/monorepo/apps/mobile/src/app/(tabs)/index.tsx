@@ -24,7 +24,7 @@ export default function HomeScreen() {
       <ScrollScreen>
         <ScreenHeader
           title={t('home.greeting', { name: h.user?.name ?? '' })}
-          subtitle={t('app.name')}
+          subtitle={h.organization?.name ?? t('app.name')}
         />
         <Text color="muted">{t('home.subtitle')}</Text>
         {h.status === 'error' ? (
@@ -34,10 +34,10 @@ export default function HomeScreen() {
             {h.seePeople && (
               <Place
                 icon="users"
-                title={t('home.users')}
-                text={t('home.usersText')}
+                title={t('home.members')}
+                text={t('home.membersText')}
                 count={count(h.people, 'home.people')}
-                onPress={() => router.navigate('/users')}
+                onPress={() => router.navigate('/members')}
               />
             )}
             {h.seeRoles && (

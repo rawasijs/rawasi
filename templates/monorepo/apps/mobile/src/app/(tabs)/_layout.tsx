@@ -41,11 +41,11 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: t('mobile.tabs.home'), ...tab('dashboard') }} />
       <Tabs.Screen
-        name="users"
+        name="members"
         options={{
           title: t('mobile.tabs.users'),
           ...tab('users'),
-          href: can('users:view') ? undefined : null,
+          href: can('members:view') ? undefined : null,
         }}
       />
       <Tabs.Screen name="more" options={{ title: t('mobile.tabs.more'), ...tab('more') }} />

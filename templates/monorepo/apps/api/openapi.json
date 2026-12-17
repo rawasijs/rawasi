@@ -71,6 +71,26 @@
       }
     },
     "/api/v1/auth/sign-up": {
+      "get": {
+        "operationId": "Auth_signUpStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignUpStatusDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Whether anyone may sign up (SIGN_UP=open): the apps show the way",
+        "tags": [
+          "auth"
+        ]
+      },
       "post": {
         "operationId": "Auth_signUp",
         "parameters": [],
@@ -8189,7 +8209,7 @@
             }
           },
           "organizations": {
-            "description": "The organizations I belong to: send one’s id in x-organization-id to act there",
+            "description": "The organizations I belong to, the one I joined first first: send one’s id in x-organization-id to act there",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MyOrganizationDto"
@@ -8235,6 +8255,18 @@
           "refreshToken",
           "refreshExpiresAt",
           "user"
+        ]
+      },
+      "SignUpStatusDto": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "boolean",
+            "description": "Anyone may sign up (`SIGN_UP=open`): the apps show the way"
+          }
+        },
+        "required": [
+          "open"
         ]
       },
       "SignUpDto": {

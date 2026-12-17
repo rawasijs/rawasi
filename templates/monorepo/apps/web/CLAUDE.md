@@ -37,7 +37,16 @@ e2e/              # admin.spec.ts (Playwright, against the real API)
 - **Forms:** react-hook-form + zod; the API's field errors (`fieldError`) show under their field.
 - **Text** is a key in `@starter/strings`; an API error is shown by its `errors[].code`
   (`errors.<CODE>`), never by its message text. Dates through the `@starter/shared` formatters.
-- **Permissions:** `useCan()` hides what the API would refuse; the API still decides.
+- **Permissions:** `useCan()` hides what the API would refuse; the API still decides. What the
+  person may do is their staff role's keys and their role's in the organization they act in
+  (`permissionsIn`, in `RequireAuth`).
+- **Organizations:** the session acts in one organization (`session.organizationId`, remembered in
+  the browser), and the shared client sends it with every request (`x-organization-id`). Someone in
+  more than one switches in the menu (`OrganizationSwitcher`): `useSwitchOrganization()` clears every
+  query, so a page never shows one organization's data in another. The organization's pages
+  (`members`, `teams`, `roles`, `organization`, and what `make:page` writes) sit at the top of the
+  menu; the app's staff's (`/platform/organizations`, `/platform/users`, `/platform/roles`) in
+  «إدارة التطبيق». `/sign-up` shows only while the API takes sign-ups (`GET /auth/sign-up`).
 - **Editors** (a page, a post, the settings, a menu) read their data once and keep what is typed in
   their own state; a background refetch never replaces it. A save sends `version`; a conflict
   offers to open it again.

@@ -3,9 +3,6 @@ import { useCan, useListState } from '@rawasi/react-hooks';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
-import type { Role } from '@starter/api-types';
-import { api } from '@/api/client';
-import { keys } from '@/api/keys';
 import { Button, IconButton } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { ConfirmDialog } from '@/components/Dialog';
@@ -14,10 +11,30 @@ import { Card, PageHeader, TableBox, VisuallyHidden } from '@/components/Layout'
 import { Pagination } from '@/components/Pagination';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { useToast } from '@/components/useToast';
+import { ORGANIZATION_ROLES, type RoleKind, type RoleRow } from './kinds';
 import { RoleForm } from './RoleForm';
 
-/** What each role may do, and how many hold it: search, 20 a page; add, change, delete. */
+/** The organization's own roles, which its people edit: the owner's stays as it is. */
 export function RolesPage() {
+  const { t } = useTranslation();
+  return (
+    <RolesView kind={ORGANIZATION_ROLES} title={t('roles.title')} subtitle={t('roles.subtitle')} />
+  );
+}
+
+/**
+ * What each role of a kind may do, and how many hold it: search, 20 a page; add, change, delete
+ * (an organization's owner role is neither changed nor deleted).
+ */
+export function RolesView({
+  kind,
+  title,
+  subtitle,
+}: {
+  kind: RoleKind;
+  title: string;
+  subtitle: string;
+}) {
   const { t } = useTranslation();
   const { can } = useCan();
   const toast = useToast();
@@ -29,16 +46,16 @@ export function RolesPage() {
   });
   const query = { page: list.page, limit: list.limit, search: list.search || undefined };
   const q = useQuery({
-    queryKey: [...keys.roles, query],
-    queryFn: () => api.roles.list(query),
+    queryKey: [...kind.listKey, query],
+    queryFn: () => kind.list(query),
     placeholderData: keepPreviousData,
   });
-  const [editing, setEditing] = useState<Role | 'new' | null>(null);
-  const [removing, setRemoving] = useState<Role | null>(null);
+  const [editing, setEditing] = useState<RoleRow | 'new' | null>(null);
+  const [removing, setRemoving] = useState<RoleRow | null>(null);
   const remove = useMutation({
-    mutationFn: (r: Role) => api.roles.remove(r.id),
+    mutationFn: (r: RoleRow) => kind.remove(r.id),
     onSuccess: (_, r) => {
-      void client.invalidateQueries({ queryKey: keys.roles });
+      void client.invalidateQueries({ queryKey: kind.listKey });
       toast(t('roles.remove.done', { name: r.name }));
       setRemoving(null);
     },
@@ -47,10 +64,10 @@ export function RolesPage() {
   return (
     <>
       <PageHeader
-        title={t('roles.title')}
-        subtitle={t('roles.subtitle')}
+        title={title}
+        subtitle={subtitle}
         actions={
-          can('roles:create') && (
+          can(`${kind.resource}:create`) && (
             <Button icon="plus" onClick={() => setEditing('new')}>
               {t('roles.add')}
             </Button>
@@ -65,7 +82,7 @@ export function RolesPage() {
         />
       </div>
       <div className="flex flex-wrap items-start gap-4">
-        <Card className="min-w-0 flex-[999_1_560px] overflow-hidden" aria-label={t('roles.title')}>
+        <Card className="min-w-0 flex-[999_1_560px] overflow-hidden" aria-label={title}>
           {q.isPending ? (
             <Skeleton rows={4} />
           ) : q.isError ? (
@@ -85,7 +102,7 @@ export function RolesPage() {
                         {t('roles.form.permissions')}
                       </th>
                       <th scope="col" style={{ width: '22%' }}>
-                        {t('nav.users')}
+                        {t('roles.holdersTitle')}
                       </th>
                       <th scope="col" style={{ width: '12%' }}>
                         <VisuallyHidden>{t('common.edit')}</VisuallyHidden>
@@ -99,6 +116,7 @@ export function RolesPage() {
                           <span className="flex flex-col">
                             <span className="flex items-center gap-2 font-semibold">
                               {r.name}
+                              {r.isOwner && <Chip tone="brand">{t('roles.owner')}</Chip>}
                               {r.isDefault && <Chip>{t('roles.default')}</Chip>}
                             </span>
                             {r.description && (
@@ -109,21 +127,23 @@ export function RolesPage() {
                           </span>
                         </th>
                         <td className="num">
-                          {t('roles.permissions', { count: r.permissions.length })}
+                          {r.isOwner
+                            ? t('roles.ownerKeys')
+                            : t('roles.permissions', { count: r.permissions.length })}
                         </td>
                         <td className="num text-muted">
-                          {t('roles.holders', { count: r.membersCount })}
+                          {t('roles.holders', { count: r.holders })}
                         </td>
                         <td>
                           <span className="flex justify-end gap-1.5">
-                            {can('roles:update') && (
+                            {can(`${kind.resource}:update`) && !r.isOwner && (
                               <IconButton
                                 icon="edit"
                                 label={`${t('common.edit')} ${r.name}`}
                                 onClick={() => setEditing(r)}
                               />
                             )}
-                            {can('roles:delete') && (
+                            {can(`${kind.resource}:delete`) && !r.isOwner && (
                               <IconButton
                                 icon="trash"
                                 tone="danger"
@@ -153,6 +173,7 @@ export function RolesPage() {
         {editing && (
           <RoleForm
             key={editing === 'new' ? 'new' : editing.id}
+            kind={kind}
             role={editing === 'new' ? undefined : editing}
             onClose={() => setEditing(null)}
           />

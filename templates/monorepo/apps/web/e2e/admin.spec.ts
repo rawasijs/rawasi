@@ -2,14 +2,17 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * The administrator's first day, against the real API (started beforehand on a database that
- * `pnpm db:seed` filled: ADMIN_EMAIL and ADMIN_PASSWORD). Names carry the run's time, so a run
- * can repeat on the same database.
+ * `pnpm db:seed` filled: ADMIN_EMAIL and ADMIN_PASSWORD, the owner of the seed's organization and
+ * the app's administrator). Names carry the run's time, so a run can repeat on the same database.
  */
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? 'admin@example.com';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? 'e2e-admin-password';
 const run = Date.now().toString(36);
 const roleName = `المبيعات ${run}`;
+const teamName = `الميدان ${run}`;
 const person = { name: `ريم ${run}`, email: `reem.${run}@example.com` };
+const invited = `sami.${run}@example.com`;
+const organization = `شركة ${run}`;
 
 test.describe.configure({ mode: 'serial' });
 
@@ -21,20 +24,22 @@ test.afterAll(async () => {
   await page.close();
 });
 
-test('signs in and lands on the home page', async () => {
-  await page.goto('/users');
+test('signs in and lands where the visit started, in the organization', async () => {
+  await page.goto('/members');
   await expect(page).toHaveURL(/\/login$/);
   await page.getByLabel('البريد الإلكتروني').fill(ADMIN_EMAIL);
   await page.getByLabel('كلمة المرور', { exact: true }).fill(ADMIN_PASSWORD);
   await page.getByRole('button', { name: 'دخول' }).click();
-  // Back where the visit started.
+  // Back where the visit started: the organization's people, the administrator among them.
   await expect(page.getByRole('heading', { level: 1, name: 'الأشخاص' })).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: ADMIN_EMAIL })).toContainText('المالك');
   await page.getByRole('link', { name: 'الرئيسية' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('أهلًا');
 });
 
-test('creates a role that may see people', async () => {
+test('makes a role in the organization that may see people', async () => {
   await page.getByRole('link', { name: 'الأدوار والصلاحيات' }).click();
+  await expect(page.getByRole('row').filter({ hasText: 'المالك' })).toContainText('كل الصلاحيات');
   await page.getByRole('button', { name: 'دور جديد' }).click();
   const form = page.getByRole('complementary', { name: 'دور جديد' });
   await form.getByLabel('اسم الدور').fill(roleName);
@@ -46,49 +51,85 @@ test('creates a role that may see people', async () => {
   await expect(row).toContainText('لا أحد يحمله');
 });
 
-test('adds a person with that role, finds them, and stops them', async () => {
+test('invites someone into the organization with that role, then cancels it', async () => {
   await page.getByRole('link', { name: 'الأشخاص' }).click();
-  await page.getByRole('button', { name: 'أضف شخصًا' }).click();
+  await page.getByRole('button', { name: 'ادعُ شخصًا' }).click();
+  const form = page.getByRole('complementary', { name: 'دعوة شخص' });
+  await form.getByLabel('البريد الإلكتروني').fill(invited);
+  await form.getByRole('button', { name: /الدور/ }).click();
+  await form.getByRole('combobox').fill(run);
+  await form.getByRole('option', { name: roleName }).click();
+  await form.getByRole('button', { name: 'أرسل الدعوة' }).click();
+  const card = page.getByRole('region', { name: 'الدعوات' });
+  await expect(card).toContainText(invited);
+  await expect(card).toContainText(roleName);
+  await card.getByRole('button', { name: `ألغِ دعوة ${invited}` }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'نعم، ألغِها' }).click();
+  await expect(page.getByRole('status')).toContainText('أُلغيت الدعوة.');
+});
+
+test('makes a team and leads it', async () => {
+  await page.getByRole('link', { name: 'الفرق' }).click();
+  await page.getByRole('button', { name: 'فريق جديد' }).click();
+  const form = page.getByRole('complementary', { name: 'فريق جديد' });
+  await form.getByLabel('اسم الفريق').fill(teamName);
+  await form.getByRole('button', { name: 'أنشئ الفريق' }).click();
+  await expect(page.getByRole('status')).toContainText(`أُنشئ فريق ${teamName}.`);
+
+  const row = page.getByRole('row').filter({ hasText: teamName });
+  await row.getByRole('button', { name: `أعضاء ${teamName}` }).click();
+  const panel = page.getByRole('complementary', { name: `أعضاء ${teamName}` });
+  await panel
+    .getByRole('button', { name: /^أضف عضوًا/ })
+    .first()
+    .click();
+  await panel.getByRole('combobox').fill(ADMIN_EMAIL.split('@')[0]!);
+  await panel.getByRole('option').first().click();
+  await panel.getByLabel('قائد الفريق').check();
+  await panel.getByRole('button', { name: 'أضف عضوًا', exact: true }).click();
+  await expect(panel.getByText('قائد', { exact: true })).toBeVisible();
+  await expect(row).toContainText('عضو واحد');
+
+  await row.getByRole('button', { name: `حذف ${teamName}` }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'نعم، احذف' }).click();
+  await expect(page.getByRole('status')).toContainText(`حُذف فريق ${teamName}.`);
+});
+
+test('adds an account for the app, finds it, and stops it', async () => {
+  await page.getByRole('link', { name: 'الحسابات' }).click();
+  await page.getByRole('button', { name: 'أضف حسابًا' }).click();
   const form = page.getByRole('complementary', { name: 'شخص جديد' });
   await form.getByLabel('الاسم').fill(person.name);
   await form.getByLabel('البريد الإلكتروني').fill(person.email);
   await form.getByLabel('كلمة المرور', { exact: true }).fill('a-long-first-password');
-  await form.getByRole('button', { name: /الدور/ }).click();
-  await form.getByRole('combobox').fill(run);
-  await form.getByRole('option', { name: roleName }).click();
   await form.getByRole('button', { name: 'أضف', exact: true }).click();
   await expect(page.getByRole('status')).toContainText(`أُضيف ${person.name}.`);
 
   await page.getByRole('searchbox').fill(run);
   await expect(page).toHaveURL(new RegExp(`search=${run}`));
   const row = page.getByRole('row').filter({ hasText: person.email });
-  await expect(row).toContainText(roleName);
+  await expect(row).toContainText('لا منشأة');
   await expect(row).toContainText('يدخل');
-
-  await row.getByRole('button', { name: `تعديل ${person.name}` }).click();
-  const edit = page.getByRole('complementary', { name: `تعديل ${person.name}` });
-  await edit.getByRole('checkbox', { name: /يستطيع الدخول/ }).click();
-  await edit.getByRole('button', { name: 'احفظ' }).click();
-  await expect(row).toContainText('موقوف');
 });
 
-test('cannot delete a role someone holds, then deletes the person and the role', async () => {
-  await page.getByRole('link', { name: 'الأدوار والصلاحيات' }).click();
-  const roleRow = page.getByRole('row').filter({ hasText: roleName });
-  await expect(roleRow).toContainText('يحمله شخص واحد');
-  await roleRow.getByRole('button', { name: `حذف ${roleName}` }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'نعم، احذف' }).click();
-  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('يحمله أشخاص');
-  await page.getByRole('dialog').getByRole('button', { name: 'إلغاء' }).click();
+test('takes an organization on with that account as its owner, and suspends it', async () => {
+  await page.getByRole('link', { name: 'المنشآت' }).click();
+  await page.getByRole('button', { name: 'منشأة جديدة' }).click();
+  const form = page.getByRole('complementary', { name: 'منشأة جديدة' });
+  await form.getByLabel('اسم المنشأة').fill(organization);
+  await form.getByLabel('بريد مالكها').fill(person.email);
+  await form.getByRole('button', { name: 'أنشئ المنشأة' }).click();
+  await expect(page.getByRole('status')).toContainText(`أُنشئت ${organization}.`);
 
-  await page.getByRole('link', { name: 'الأشخاص' }).click();
   await page.getByRole('searchbox').fill(run);
-  const row = page.getByRole('row').filter({ hasText: person.email });
-  await row.getByRole('button', { name: `حذف ${person.name}` }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'نعم، احذف' }).click();
-  await expect(page.getByRole('status')).toContainText(`حُذف ${person.name}.`);
-  await expect(row).toHaveCount(0);
+  const row = page.getByRole('row').filter({ hasText: organization });
+  await expect(row).toContainText(person.email);
+  await row.getByRole('button', { name: `أوقف ${organization}` }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'نعم، أوقفها' }).click();
+  await expect(row).toContainText('موقوفة');
+});
 
+test('deletes the role nobody holds', async () => {
   await page.getByRole('link', { name: 'الأدوار والصلاحيات' }).click();
   await page
     .getByRole('row')

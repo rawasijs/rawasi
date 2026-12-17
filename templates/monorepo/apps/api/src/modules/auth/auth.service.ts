@@ -14,7 +14,7 @@ import {
 } from '../organizations/interfaces/organizations.service.interface';
 import { AccessTokens } from './access-tokens';
 import type { LoginDto, SignUpDto } from './dto/login.dto';
-import type { DeviceSessionDto, MeDto, SessionDto } from './dto/session.dto';
+import type { DeviceSessionDto, MeDto, SessionDto, SignUpStatusDto } from './dto/session.dto';
 import {
   AUTH_REPOSITORY,
   type IAuthRepository,
@@ -51,6 +51,10 @@ export class AuthService implements IAuthService {
     @Inject(ENV) private readonly env: Env,
     @Inject(CLOCK) private readonly now: Clock,
   ) {}
+
+  signUpStatus(): SignUpStatusDto {
+    return { open: this.env.SIGN_UP === 'open' };
+  }
 
   async signUp(dto: SignUpDto): Promise<SessionDto> {
     if (this.env.SIGN_UP !== 'open')

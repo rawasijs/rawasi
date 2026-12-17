@@ -12,6 +12,7 @@ import { FormError, Skeleton } from '@/components/States';
 import { thisDevice } from '@/lib/device';
 import { fieldError } from '@/lib/errors';
 import { AuthLayout } from './AuthLayout';
+import { useSession } from './useSession';
 
 const MIN_PASSWORD = 8;
 
@@ -27,11 +28,13 @@ type Values = z.infer<typeof schema>;
 
 /**
  * An invitation's link (`/invite#<token>`: after `#`, so the token never reaches a server's logs):
- * whose invitation it is, then a name and a password; accepting signs the person straight in.
+ * whose invitation it is and to which organization. Someone new writes a name and a password, and
+ * accepting signs them straight in; someone with an account just joins.
  */
 export function InvitePage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { status } = useSession();
   const token = useLocation().hash.slice(1);
   const preview = useQuery({
     queryKey: ['invitation', token],
@@ -58,6 +61,22 @@ export function InvitePage() {
       void navigate('/', { replace: true });
     },
   });
+  const join = useMutation({
+    mutationFn: () => api.invitations.accept({ token }),
+    onSuccess: async ({ organization }) => {
+      // Signed in already: the organization shows in my list, and I act in it.
+      if (status === 'signed-in') {
+        session.setUser(await api.auth.me());
+        session.chooseOrganization(organization.id);
+        void navigate('/', { replace: true });
+      } else {
+        void navigate('/login', {
+          replace: true,
+          state: { notice: t('invite.joined', { organization: organization.name }) },
+        });
+      }
+    },
+  });
   const err = (name: keyof Values) => {
     const m = form.formState.errors[name]?.message;
     return m ? t(m as 'users.form.shortName') : fieldError(accept.error, name);
@@ -78,10 +97,23 @@ export function InvitePage() {
       </AuthLayout>
     );
 
+  const organization = preview.data?.organization.name ?? '';
+  if (preview.data?.hasAccount)
+    return (
+      <AuthLayout
+        title={t('invite.joinTitle', { organization })}
+        subtitle={t('invite.joinText', { email: preview.data.email })}
+      >
+        <FormError error={join.error} />
+        <Button busy={join.isPending} className="min-h-12" onClick={() => join.mutate()}>
+          {t('invite.join')}
+        </Button>
+      </AuthLayout>
+    );
   return (
     <AuthLayout
       title={t('invite.title')}
-      subtitle={t('invite.subtitle', { email: preview.data?.email ?? '' })}
+      subtitle={t('invite.subtitle', { email: preview.data?.email ?? '', organization })}
     >
       <form
         noValidate

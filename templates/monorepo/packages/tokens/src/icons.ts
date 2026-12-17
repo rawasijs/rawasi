@@ -29,6 +29,11 @@ export const ICON_PATHS = {
   card: 'M3 6h18v12H3zM3 10h18M7 15h4',
   calendar:
     'M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z',
+  // Organizations: one, its teams, and moving between them.
+  building:
+    'M4 21V5l8-2v18M12 21V9l8 2v10M2.5 21h19M7.5 8h1.5M7.5 12h1.5M7.5 16h1.5M15.5 14h1.5M15.5 18h1.5',
+  team: 'M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM5 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM19 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6.5 20c0-3 2.5-5.5 5.5-5.5s5.5 2.5 5.5 5.5M1.5 18.5c0-2.2 1.6-4 3.5-4.4M22.5 18.5c0-2.2-1.6-4-3.5-4.4',
+  swap: 'M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7',
   // The site's content (the CMS).
   page: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
   post: 'M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5M8 16h3',

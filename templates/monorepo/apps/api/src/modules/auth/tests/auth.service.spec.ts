@@ -335,7 +335,9 @@ describe('AuthService', () => {
     await expect(service.signUp(body)).rejects.toMatchObject({
       response: { errors: [{ code: 'USER_MOBILE_TAKEN' }] },
     });
+    expect(service.signUpStatus()).toEqual({ open: true });
     signUpEnv.SIGN_UP = 'closed';
+    expect(service.signUpStatus()).toEqual({ open: false });
     await expect(service.signUp(body)).rejects.toMatchObject({
       status: 403,
       response: { errors: [{ code: 'SIGN_UP_CLOSED' }] },

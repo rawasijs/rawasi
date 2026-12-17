@@ -1,30 +1,40 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import type { PermissionGroup, Role } from '@starter/api-types';
+import type { PermissionGroup } from '@starter/api-types';
 import { LOCALE } from '@starter/shared';
-import { api } from '@/api/client';
-import { keys } from '@/api/keys';
 import { Button } from '@/components/Button';
 import { Field, Input, Textarea } from '@/components/Field';
 import { Panel } from '@/components/Panel';
 import { ErrorState, FormError, Skeleton } from '@/components/States';
 import { useToast } from '@/components/useToast';
 import { fieldError } from '@/lib/errors';
+import type { RoleKind, RoleRow } from './kinds';
 import { actionOf, groupState, setGroup, toggleKey } from './permissions';
 
 const KNOWN_ACTIONS = ['view', 'create', 'update', 'delete', 'publish', 'manage'] as const;
 type KnownAction = (typeof KNOWN_ACTIONS)[number];
 const isKnown = (a: string): a is KnownAction => (KNOWN_ACTIONS as readonly string[]).includes(a);
 
-/** A role's name, whether new people get it, and what it may do (the API's own catalog). */
-export function RoleForm({ role, onClose }: { role?: Role; onClose: () => void }) {
+/**
+ * A role's name, what it may do (the API's own catalog for its kind) and, for an organization's,
+ * whether new people get it.
+ */
+export function RoleForm({
+  kind,
+  role,
+  onClose,
+}: {
+  kind: RoleKind;
+  role?: RoleRow;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const toast = useToast();
   const client = useQueryClient();
   const catalog = useQuery({
-    queryKey: keys.permissions,
-    queryFn: api.roles.permissions,
+    queryKey: kind.catalogKey,
+    queryFn: kind.catalog,
     staleTime: Infinity,
   });
   const [values, setValues] = useState({
@@ -38,13 +48,13 @@ export function RoleForm({ role, onClose }: { role?: Role; onClose: () => void }
       const body = {
         name: values.name.trim(),
         description: values.description.trim() || undefined,
-        isDefault: values.isDefault,
+        ...(kind.ofOrganization ? { isDefault: values.isDefault } : {}),
         permissions,
       };
-      return role ? api.roles.update(role.id, body) : api.roles.create(body);
+      return kind.save(role?.id, body);
     },
     onSuccess: (saved) => {
-      void client.invalidateQueries({ queryKey: keys.roles });
+      void client.invalidateQueries({ queryKey: kind.listKey });
       toast(role ? t('roles.form.saved') : t('roles.form.created', { name: saved.name }));
       onClose();
     },
@@ -87,23 +97,27 @@ export function RoleForm({ role, onClose }: { role?: Role; onClose: () => void }
             />
           )}
         </Field>
-        <label className="flex items-start gap-2.5">
-          <input
-            type="checkbox"
-            className="mt-1 size-4 accent-brand"
-            checked={values.isDefault}
-            onChange={(e) => setValues({ ...values, isDefault: e.target.checked })}
-          />
-          <span className="flex flex-col">
-            <span className="font-medium">{t('roles.form.isDefault')}</span>
-            <span className="text-[12.5px] text-faint">{t('roles.form.isDefaultHint')}</span>
-          </span>
-        </label>
+        {kind.ofOrganization && (
+          <label className="flex items-start gap-2.5">
+            <input
+              type="checkbox"
+              className="mt-1 size-4 accent-brand"
+              checked={values.isDefault}
+              onChange={(e) => setValues({ ...values, isDefault: e.target.checked })}
+            />
+            <span className="flex flex-col">
+              <span className="font-medium">{t('roles.form.isDefault')}</span>
+              <span className="text-[12.5px] text-faint">{t('roles.form.isDefaultHint')}</span>
+            </span>
+          </label>
+        )}
         <fieldset className="flex flex-col gap-2.5">
           <legend className="mb-1 text-[13px] font-medium text-ink-2">
             {t('roles.form.permissions')}
           </legend>
-          <p className="text-[12.5px] text-faint">{t('roles.form.permissionsHint')}</p>
+          <p className="text-[12.5px] text-faint">
+            {t(kind.ofOrganization ? 'roles.form.permissionsHint' : 'roles.form.staffHint')}
+          </p>
           {catalog.isPending ? (
             <Skeleton rows={2} />
           ) : catalog.isError ? (

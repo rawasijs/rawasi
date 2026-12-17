@@ -1,5 +1,28 @@
 # @rawasi/make
 
+## 0.19.0
+
+### Minor Changes
+
+- 5abdb59: `create-rawasi` asks, in a terminal: where the project goes, the name people see, which apps (API +
+  web + phone, API + web, API + phone, or the API alone), whether to write `apps/api/.env` with fresh
+  secrets and the first administrator's password, to install the packages and to start a git
+  repository. Each question has an option for scripts and CI: `--apps`, `--env`, `--install`,
+  `--git` and `--yes`; without a terminal and those options it makes the same project as before.
+  The library gains `apps` on `createApp`, `parseApps`, `prepareEnv` and `nextSteps`.
+  
+  `make:page` writes screens only into the apps a project has (`apps/web`, `apps/mobile`, or both),
+  and refuses a project with neither.
+- b247174: `make:page` picks a person (`ref:users`) among the organization's members: the form's picker reads
+  `GET /members/lookup`, which answers with the person's id, now that the starter keeps every account
+  under `/platform/users`.
+
+### Patch Changes
+
+- 2a3387e: `make:page` reads the module's own list route (the shortest path ending in its name): a longer
+  route that ends with the same name, such as `/subscriptions/mine/invoices` for an `invoices`
+  module, no longer stands in for it.
+
 ## 0.18.0
 
 No changes in this release.

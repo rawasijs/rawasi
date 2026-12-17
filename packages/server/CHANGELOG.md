@@ -1,5 +1,49 @@
 # @rawasi/server
 
+## 0.19.0
+
+### Minor Changes
+
+- 8ac78a6: A CMS: the site's content managed from the admin, served to a public site that search engines
+  and link previews read.
+  
+  New package `@rawasi/cms`, pure, for the API, the admin and the site alike: content blocks
+  (heading, paragraph, list, quote, image, video, button, divider, FAQ) checked by
+  `validateBlocks` with each problem's path, written to text (`blocksToText`, `excerptOf`,
+  `readingMinutes`, `outlineOf`) and to escaped HTML (`blocksToHtml`); inline `**bold**`,
+  `*italic*` and `[links](/x)` (`parseInline`, `inlineToHtml`, `safeHref`: never `javascript:`);
+  Arabic-aware slugs (`slugify`, `isSlug`, `nextFreeSlug`); publishing with scheduling
+  (`publishState`, `isLive`); YouTube and Vimeo embeds (`videoEmbedUrl`); menus
+  (`validateMenu`, `isActiveHref`); SEO tags with hreflang (`seoTags`); `sitemapXml` and `rssXml`.
+  
+  `@rawasi/server`: `imageSize(bytes)` reads a JPEG's (its EXIF turn included), PNG's, GIF's or
+  WebP's width and height from its header.
+  
+  The starter (`create-rawasi`) gets the CMS in three places:
+  
+  - The API (`modules/cms`): pages and posts (drafts, publishing now or at a time ahead with
+    `publish` as a permission of its own, a revision kept at every save and restorable, a save
+    from an older version refused, translations linked between Arabic and English, an old address
+    of a published entry leading to its new one), post categories and tags, a media library
+    (images and PDFs checked by their bytes, sized, kept on a disk or in any S3-compatible bucket,
+    a file in use never deleted), header and footer menus per language, the site's settings,
+    redirects, and contact messages emailed to the site's address in the background. The public
+    site's routes under `/site`: no sign-in, published content only, search that matches Arabic
+    spellings, the sitemap's and the feed's data, previews of drafts by a signed link.
+    `pnpm db:seed` makes a first site (home, about and privacy pages, a post, menus) once.
+  - The admin (`apps/web`): a «الموقع» group with pages and posts (a block editor with
+    formatting buttons, publishing and scheduling, history, preview), categories, the media
+    library (upload by button or drop), menus, settings, messages and redirects.
+  - The public site (`apps/site`, new): server-rendered with React Router, Arabic at the root and
+    English under `/en`, a simple design to make your own: home, pages, the blog with categories
+    and tags, posts, search, the contact form, previews, sitemap, RSS and robots.txt, SEO and
+    link-preview tags on every page. It is one of the apps `create-rawasi` asks about (`--apps`
+    takes `site`; `all` includes it); a project without it keeps the API's CMS and its admin.
+  
+  New environment variables in the API: `SITE_URL`, `MEDIA_BASE_URL`, `MEDIA_MAX_MB`,
+  `STORAGE_DRIVER` (`local` or `s3`), `STORAGE_DIR`, `S3_*`. In production the API refuses
+  `STORAGE_DRIVER=memory` and a `SITE_URL` or `MEDIA_BASE_URL` on localhost.
+
 ## 0.18.0
 
 No changes in this release.

@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/ai",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "description": "The in-app assistant engine: one AiModel port with Claude (Messages API) and OpenAI-compatible adapters over fetch, and a tool loop that runs reads at once and turns writes into proposals a person confirms.",
   "license": "MIT",
   "type": "module",

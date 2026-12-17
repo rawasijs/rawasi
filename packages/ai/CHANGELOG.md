@@ -1,5 +1,11 @@
 # @rawasi/ai
 
+## 0.21.0
+
+### Patch Changes
+
+- @rawasi/server@0.21.0
+
 ## 0.20.0
 
 ### Patch Changes

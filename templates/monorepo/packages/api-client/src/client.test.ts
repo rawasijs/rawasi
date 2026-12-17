@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
+// rawasi:feature accounts
 import type { Session } from '@starter/api-types';
+// rawasi:end accounts
 import { createClient } from './client';
 // rawasi:feature cms
 import { createSiteClient } from './client';
 // rawasi:end cms
+// rawasi:feature accounts
 import { createSession, permissionsIn, type TokenStore } from './session';
 // rawasi:feature organizations
 import { organizationToActIn } from './session';
@@ -119,8 +122,32 @@ describe('permissionsIn', () => {
   });
   // rawasi:end organizations
 });
+// rawasi:end accounts
 
 describe('createClient', () => {
+  it('calls the API at its address, in the person’s language', async () => {
+    const calls: [string, string | null][] = [];
+    const fetch = vi.fn((url: string | URL | Request, init?: RequestInit) => {
+      calls.push([
+        new URL(url instanceof Request ? url.url : url).pathname,
+        new Headers(init?.headers).get('accept-language'),
+      ]);
+      return Promise.resolve(new Response(null, { status: 200 }));
+    });
+    const { api } = createClient({
+      baseUrl: 'https://api.test/api/v1',
+      // rawasi:feature accounts
+      session: createSession(memory()),
+      // rawasi:end accounts
+      locale: 'ar',
+      fetch,
+    });
+
+    await api.health.ready();
+    expect(calls).toEqual([['/api/v1/health/ready', 'ar']]);
+  });
+  // rawasi:feature accounts
+
   it('renews an expired access token once and retries the request', async () => {
     const s = createSession(memory('refresh-1'));
     s.start(session(1));
@@ -235,6 +262,7 @@ describe('createClient', () => {
     // rawasi:end organizations
     expect(s.get().status).toBe('signed-in');
   });
+  // rawasi:end accounts
 });
 // rawasi:feature cms
 

@@ -3,10 +3,17 @@ import { basename, dirname, join } from 'node:path';
 
 /**
  * The starter's features a project may leave out. Each brings its API module and tables, its
- * screens and words in the apps, its settings and what only it uses.
+ * screens and words in the apps, its settings and what only it uses. Without any, the project is
+ * its structure: the apps, the API's pipeline (settings, database, health, jobs, emails, errors)
+ * and the shared packages.
  */
-export type FeatureName = 'organizations' | 'billing' | 'cms';
-export const FEATURE_NAMES: readonly FeatureName[] = ['organizations', 'billing', 'cms'];
+export type FeatureName = 'accounts' | 'organizations' | 'billing' | 'cms';
+export const FEATURE_NAMES: readonly FeatureName[] = [
+  'accounts',
+  'organizations',
+  'billing',
+  'cms',
+];
 
 export interface Feature {
   /** Folders and files only it has; one with a `*` is every entry of its folder matching it. */
@@ -28,6 +35,64 @@ export interface Feature {
 }
 
 export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
+  // People who sign in: accounts, sessions, password resets, two-step sign-in, the app's staff and
+  // their roles, and the permission every route names. Without them the API's routes are open.
+  accounts: {
+    paths: [
+      'apps/api/src/modules/auth',
+      'apps/api/src/modules/platform',
+      'apps/api/src/common/permissions.ts',
+      'apps/api/src/common/permissions.spec.ts',
+      'apps/api/src/common/passwords.ts',
+      'apps/api/test/e2e/auth.e2e-spec.ts',
+      'apps/api/test/e2e/password.e2e-spec.ts',
+      'apps/api/test/e2e/sessions.e2e-spec.ts',
+      'apps/api/test/e2e/two-factor.e2e-spec.ts',
+      'apps/api/test/e2e/users.e2e-spec.ts',
+      'apps/api/test/e2e/staff-roles.e2e-spec.ts',
+      'apps/api/prisma/migrations/20261214000001_roles',
+      'apps/api/prisma/migrations/20261214000002_users',
+      'apps/api/prisma/migrations/20261214000003_refresh_tokens',
+      'apps/api/prisma/migrations/20261216000001_users_account',
+      'apps/api/prisma/migrations/20261216000002_sessions',
+      'apps/api/prisma/migrations/20261216000003_otp_challenges',
+      'apps/api/prisma/migrations/20261216000004_recovery_codes',
+      'apps/api/prisma/migrations/20261218000007_roles_staff',
+      'apps/web/src/features/auth',
+      'apps/web/src/features/account',
+      'apps/web/src/features/platform',
+      'apps/web/src/features/roles',
+      'apps/web/e2e',
+      'apps/mobile/src/app/sign-in.tsx',
+      'apps/mobile/src/app/forgot-password.tsx',
+      'apps/mobile/src/app/account',
+      'apps/mobile/src/app/(tabs)/more.tsx',
+      'apps/mobile/src/components/features/auth',
+      'apps/mobile/src/components/features/account',
+      'apps/mobile/src/hooks/useChangePasswordData*',
+      'apps/mobile/src/hooks/useDevicesData*',
+      'apps/mobile/src/hooks/useForgotPasswordData.ts',
+      'apps/mobile/src/hooks/useMoreData*',
+      'apps/mobile/src/hooks/useSession.ts',
+      'apps/mobile/src/hooks/useSignInData.ts',
+      'apps/mobile/src/hooks/useTwoFactorData*',
+      'apps/mobile/src/services/storage',
+      'apps/mobile/src/store/slices/sessions.slice.ts',
+      'packages/api-client/src/session.ts',
+      'packages/shared/src/users.ts',
+      'packages/shared/src/users.test.ts',
+    ],
+    dependencies: {
+      'apps/api/package.json': [
+        '@rawasi/nest-auth',
+        '@rawasi/server',
+        'jose',
+        'qrcode',
+        '@types/qrcode',
+      ],
+    },
+    routes: ['/api/v1/auth', '/api/v1/platform'],
+  },
   // Customers as organizations: their members, roles, invitations and teams, each request acting
   // in one (x-organization-id). Without them, a person's keys are their staff role's.
   organizations: {
@@ -83,6 +148,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       '/api/v1/teams',
       '/api/v1/platform/organizations',
     ],
+    needs: ['accounts'],
     document: {
       securitySchemes: ['organization'],
       properties: {
@@ -140,6 +206,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/web/package.json': ['@rawasi/cms'],
     },
     routes: ['/api/v1/cms', '/api/v1/site'],
+    needs: ['accounts'],
   },
 };
 
@@ -152,8 +219,10 @@ export class FeatureMarkerError extends Error {}
 /**
  * A file's text with its feature blocks settled: between `rawasi:feature <name>` and
  * `rawasi:end <name>` (in any comment), the lines stay when `<name>` is kept and go when it is
- * left out (`a|b`: kept while either is); the two marker lines go either way. Blank lines left
- * doubled by a removal become one. `undefined` when the text has no marker.
+ * left out (`a|b`: kept while either is); the two marker lines go either way. A block may sit
+ * inside another (an organizations line in an accounts model): its lines stay only while both
+ * do, and it ends before the one around it. Blank lines left doubled by a removal become one.
+ * `undefined` when the text has no marker.
  */
 export function settleFeatures(
   text: string,
@@ -165,29 +234,33 @@ export function settleFeatures(
     return undefined;
   }
   const out: string[] = [];
-  let open: { name: string; keep: boolean; line: number } | undefined;
+  const open: { name: string; keep: boolean; line: number }[] = [];
   const lines = text.split('\n');
   lines.forEach((line, i) => {
     const start = START.exec(line)?.[1];
     const end = END.exec(line)?.[1];
     if (start) {
-      if (open)
-        throw new FeatureMarkerError(
-          `${file}:${i + 1}: rawasi:feature ${start} inside ${open.name} (line ${open.line})`,
-        );
-      open = { name: start, keep: start.split('|').some((n) => kept(n)), line: i + 1 };
+      open.push({ name: start, keep: start.split('|').some((n) => kept(n)), line: i + 1 });
       return;
     }
     if (end) {
-      if (!open || open.name !== end)
+      const inner = open.at(-1);
+      if (!inner)
         throw new FeatureMarkerError(`${file}:${i + 1}: rawasi:end ${end} without its start`);
-      open = undefined;
+      if (inner.name !== end)
+        throw new FeatureMarkerError(
+          `${file}:${i + 1}: rawasi:end ${end} while ${inner.name} (line ${inner.line}) is open`,
+        );
+      open.pop();
       return;
     }
-    if (!open || open.keep) out.push(line);
+    if (open.every((b) => b.keep)) out.push(line);
   });
-  if (open)
-    throw new FeatureMarkerError(`${file}:${open.line}: rawasi:feature ${open.name} never ends`);
+  const unended = open.at(-1);
+  if (unended)
+    throw new FeatureMarkerError(
+      `${file}:${unended.line}: rawasi:feature ${unended.name} never ends`,
+    );
   const settled: string[] = [];
   for (const line of out) {
     const blank = line.trim() === '';
@@ -412,6 +485,15 @@ export function cutTypes(
       take({ start: open, end: e.end - 1 }, 12, props);
     }
   take(blockOf(lines, 'export interface operations {', '}'), 4, cut.operations);
+  // No schema left: openapi-typescript writes `schemas: never;`.
+  if (schemas && schemas.end > schemas.start + 1) {
+    let empty = true;
+    for (let i = schemas.start + 1; i < schemas.end; i++) if (!drop.has(i)) empty = false;
+    if (empty) {
+      lines[schemas.start] = '    schemas: never;';
+      drop.add(schemas.end);
+    }
+  }
   return lines.filter((_, i) => !drop.has(i)).join('\n');
 }
 

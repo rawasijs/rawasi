@@ -16,7 +16,10 @@ const tab = (icon: IconName) => ({
   tabBarIcon: ({ color }: { color: ColorValue }) => <Icon name={icon} tint={color} size={24} />,
 });
 
-/** The places people go most, and the rest under «المزيد». A tab shows to those it opens for. */
+/**
+ * The places people go most (with accounts, the rest under «المزيد»). A tab shows to those it
+ * opens for.
+ */
 export default function TabsLayout() {
   const { t } = useTranslation();
   // rawasi:feature organizations
@@ -54,7 +57,9 @@ export default function TabsLayout() {
         }}
       />
       {/* rawasi:end organizations */}
+      {/* rawasi:feature accounts */}
       <Tabs.Screen name="more" options={{ title: t('mobile.tabs.more'), ...tab('more') }} />
+      {/* rawasi:end accounts */}
     </Tabs>
   );
 }

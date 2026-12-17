@@ -11,10 +11,10 @@ fixed in `rawasijs/rawasi`, not here.
 ```
 src/
 ├── main.ts  app.module.ts  bootstrap.ts   # bootstrap.ts is shared by main.ts and the e2e tests
-├── config/        # env.ts: every setting, validated at start (never process.env in a feature); the SecretBox
+├── config/        # env.ts: every setting, validated at start (never process.env in a feature)
 ├── database/      # PrismaService (one client), health checks
 ├── notify/        # Notifier (@rawasi/notify): EMAIL_DRIVER, SMS_DRIVER, every message's template (ar, en)
-├── common/        # permissions.ts (the catalog), error-codes.ts, clock.ts, passwords.ts
+├── common/        # error-codes.ts, clock.ts (with accounts, permissions.ts: the catalog)
 └── modules/<feature>/
     ├── <feature>.module.ts  <feature>.controller.ts  <feature>.service.ts  <feature>.repository.ts
     ├── interfaces/   # I<Feature>Service + token, I<Feature>Repository + token
@@ -24,6 +24,8 @@ test/e2e/          # <feature>.e2e-spec.ts: the real app on a real database
 prisma/            # schema.prisma, one migration per table, seed.ts (idempotent)
 ```
 
+<!-- rawasi:feature accounts -->
+
 `auth` is the account: sign-in (with the authenticator code when two-step sign-in is on:
 `MFA_REQUIRED`, then `code`), sessions (one per signed-in device; the access token carries its id
 and is refused the moment it ends), password reset (a code made and sent by the `send-reset-code`
@@ -32,7 +34,9 @@ sealed with `ENCRYPTION_KEYS`, a code never accepted twice, recovery codes, a fe
 What a person may do is what their staff role (`users.roleId`, edited under `/platform/roles`)
 holds, or everything for `isAdmin`; every account is under `/platform/users`. `SIGN_UP=open` lets
 anyone sign up (`/auth/sign-up`: an account holding no role until one is given); closed, the staff
-add the accounts.
+add the accounts. The SecretBox (`config/`) seals what is kept secret in the database.
+
+<!-- rawasi:end accounts -->
 
 <!-- rawasi:feature organizations -->
 
@@ -59,10 +63,16 @@ in none).
 
 <!-- rawasi:end organizations -->
 
-In the e2e tests, `resetDatabase` empties every table and makes the test people (`admin`,
-`viewer`, `inactive`, `other`), `bearer(token)` gives a request's headers, `sent(app)` what was
-emailed or texted (the `log` drivers keep it in memory) and `tokenFor(app, prisma, email)` a
-session without the sign-in route and its rate limit.
+In the e2e tests, `createTestApp()` is the real app on the test database, `resetDatabase` empties
+every table and `sent(app)` gives what was emailed or texted (the `log` drivers keep it in memory).
+
+<!-- rawasi:feature accounts -->
+
+`resetDatabase` also makes the test people (`admin`, `viewer`, `inactive`, `other`),
+`bearer(token)` gives a request's headers and `tokenFor(app, prisma, email)` a session without the
+sign-in route and its rate limit.
+
+<!-- rawasi:end accounts -->
 
 <!-- rawasi:feature billing -->
 
@@ -91,6 +101,8 @@ served at `/site/media/<key>`, a file in use refused deletion), `menus`, `settin
 prefixed: a generated module never collides with them.
 
 <!-- rawasi:end cms -->
+
+<!-- rawasi:feature accounts -->
 
 `platform/users` and `platform/staff-roles` are reference modules (with organizations, `members`,
 `roles` and `teams` too). **Start every new feature with the generator**, then add its business
@@ -143,6 +155,8 @@ list), input is checked with `@IsIn`, and lists filter on it. Adding a value lat
 comments in `app.module.ts`, `common/permissions.ts` and `jobs/schedules.ts`: they mark where it
 adds code.
 
+<!-- rawasi:end accounts -->
+
 **Background work** (an email after a booking, a nightly clean-up) is a job, never work done
 inside the request:
 
@@ -158,6 +172,8 @@ the schedule to `jobs/schedules.ts`. Enqueue with `@Inject(JOB_QUEUE) jobs: JobQ
 throw `PermanentJobError` when retrying cannot help. Production runs `JOBS_DRIVER=bullmq` with
 `REDIS_URL`; development and tests run them in process (`inline`).
 
+<!-- rawasi:feature accounts -->
+
 **Taking a module back out** (made by mistake, or no longer wanted):
 
 ```bash
@@ -170,14 +186,16 @@ drops the table and its data, one takes its keys off every role. Committed migra
 edited. It refuses while another model points at it or other code still uses it. Read the drop
 migration before `pnpm db:migrate`.
 
+<!-- rawasi:end accounts -->
+
 ## Rules
 
 - **Layers:** controller (HTTP only) → service (rules, transactions) → repository (all Prisma).
   A service never touches Prisma except `prisma.$transaction`, passing `tx` to the repository.
   Inject through interface tokens.
-- **Every route names a permission:** `@RequirePermissions('<resource>:<action>')`, the key
-  listed in `common/permissions.ts` first. The guard refuses a route without one. `@Public()`
-  and `@SkipPermissionCheck()` only with a reason.
+- **Every route names a permission** (with accounts): `@RequirePermissions('<resource>:<action>')`,
+  the key listed in `common/permissions.ts` first. The guard refuses a route without one.
+  `@Public()` and `@SkipPermissionCheck()` only with a reason.
 - **Errors:** `AppError` from `common/error-codes.ts` with a code from `ERROR_CODES`
   (SCREAMING_SNAKE_CASE, added, never renamed). Clients branch on `errors[].code`.
 - **Lists:** filter DTOs extend `SearchPaginationQueryDto`; answer `paginated(rows, total, page, limit)`
@@ -192,8 +210,8 @@ migration before `pnpm db:migrate`.
 ## Commands
 
 ```bash
-cp .env.example .env              # then set DATABASE_URL, JWT_SECRET, ADMIN_*
-pnpm db:migrate && pnpm db:seed   # tables, the Administrator and Viewer roles, the first admin
+cp .env.example .env              # then set DATABASE_URL (with accounts, JWT_SECRET, ADMIN_*)
+pnpm db:migrate && pnpm db:seed   # the tables, and what every installation starts with
 pnpm dev                          # http://localhost:3000/api/v1, Swagger at /docs
 pnpm verify                       # typecheck, lint, unit + e2e tests (needs DATABASE_URL)
 pnpm -w api:types                 # after changing a route or a DTO: openapi.json and the apps' types

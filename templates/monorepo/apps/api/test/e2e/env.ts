@@ -1,13 +1,17 @@
 // Runs before every e2e file: the test database and fixed secrets, never the developer's .env.
 process.env.NODE_ENV = 'test';
 process.env.DATABASE_URL = process.env.APP_TEMPLATE_DATABASE_URL ?? process.env.DATABASE_URL;
-process.env.JWT_SECRET = 'test-secret-that-is-long-enough-for-hs256-0001';
 process.env.JOBS_DRIVER = 'inline';
+// rawasi:feature accounts
+process.env.JWT_SECRET = 'test-secret-that-is-long-enough-for-hs256-0001';
 process.env.ENCRYPTION_KEYS = 'test:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=';
+// rawasi:end accounts
 // Messages stay in memory (`app.get(EMAIL_SENDER).sent`): nothing leaves the test.
 process.env.EMAIL_DRIVER = 'log';
 process.env.SMS_DRIVER = 'log';
+// rawasi:feature accounts
 process.env.APP_URL = 'http://localhost:5173';
+// rawasi:end accounts
 // rawasi:feature cms
 // The media library's files stay in memory; the addresses the API gives are fixed.
 process.env.STORAGE_DRIVER = 'memory';

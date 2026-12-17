@@ -8,8 +8,10 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ToastProvider } from '@/components/common';
+// rawasi:feature accounts
 import { useSession } from '@/hooks/useSession';
 import { refreshSession, session } from '@/services/api';
+// rawasi:end accounts
 import { colors, fontAssets, fonts } from '@/theme';
 
 // Arabic only, so right to left everywhere. Native builds start that way (expo-localization's
@@ -26,6 +28,7 @@ void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts(fontAssets);
+  // rawasi:feature accounts
   const { status } = useSession();
 
   // A fresh launch: the stored refresh token buys an access token and says who is signed in.
@@ -37,14 +40,21 @@ export default function RootLayout() {
       })
       .catch(() => session.end());
   }, [status]);
+  const signedIn = status === 'signed-in';
+  // rawasi:end accounts
 
-  const ready = fontsLoaded && status !== 'unknown';
+  // The splash stays until the fonts are in (with accounts, and who is signed in is known).
+  const ready = [
+    fontsLoaded,
+    // rawasi:feature accounts
+    status !== 'unknown',
+    // rawasi:end accounts
+  ].every(Boolean);
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
   }, [ready]);
   if (!ready) return null;
 
-  const signedIn = status === 'signed-in';
   return (
     // The page's direction does not reach react-native-web's styles: it reads a parent's `dir`, so
     // start and end (margins, a switch's thumb) resolve right to left in the web preview too.
@@ -62,21 +72,27 @@ export default function RootLayout() {
               contentStyle: { backgroundColor: colors.ground },
             }}
           >
+            {/* rawasi:feature accounts */}
             <Stack.Protected guard={signedIn}>
+              {/* rawasi:end accounts */}
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
               {/* rawasi:feature organizations */}
               <Stack.Screen name="members/form" options={{ presentation: 'modal', title: '' }} />
               <Stack.Screen name="members/invite" options={{ presentation: 'modal', title: '' }} />
               {/* rawasi:end organizations */}
+              {/* rawasi:feature accounts */}
               <Stack.Screen name="account/password" options={{ title: '' }} />
               <Stack.Screen name="account/two-factor" options={{ title: '' }} />
               <Stack.Screen name="account/devices" options={{ title: '' }} />
+              {/* rawasi:end accounts */}
               {/* rawasi:screens — `pnpm rawasi make:page` adds each page's screens above this line */}
+              {/* rawasi:feature accounts */}
             </Stack.Protected>
             <Stack.Protected guard={!signedIn}>
               <Stack.Screen name="sign-in" options={{ headerShown: false }} />
               <Stack.Screen name="forgot-password" options={{ title: '' }} />
             </Stack.Protected>
+            {/* rawasi:end accounts */}
           </Stack>
         </ToastProvider>
       </SafeAreaProvider>

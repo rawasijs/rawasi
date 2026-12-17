@@ -1,10 +1,15 @@
 // `pnpm db:setup`: the database ready for the API, from nothing, in one command. It writes
-// apps/api/.env with fresh secrets if there is none, starts the project's own PostgreSQL (with
-// --embedded: `rawasi db start`, no Docker) or PostgreSQL and Mailpit in Docker (with --docker),
-// waits for the database, generates the Prisma client, applies every migration and adds the roles
-// and the first administrator. Run it again any time: each step skips what is already done.
+// apps/api/.env if there is none, starts the project's own PostgreSQL (with --embedded: `rawasi db
+// start`, no Docker) or PostgreSQL and Mailpit in Docker (with --docker), waits for the database,
+// generates the Prisma client, applies every migration and runs the seed. Run it again any time:
+// each step skips what is already done.
+// rawasi:feature accounts
+// The .env gets fresh secrets, and the seed the roles and the first administrator.
+// rawasi:end accounts
 import { spawnSync } from 'node:child_process';
+// rawasi:feature accounts
 import { randomBytes } from 'node:crypto';
+// rawasi:end accounts
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { connect } from 'node:net';
 
@@ -45,14 +50,18 @@ function reachable(host, port, ms = 1000) {
   });
 }
 
-// 1. The API's settings, with secrets nobody else has.
+// 1. The API's settings (with accounts, with secrets nobody else has).
 if (!existsSync(ENV)) {
   if (!existsSync(EXAMPLE)) fail(`${EXAMPLE} is missing`);
+  // rawasi:feature accounts
   const password = randomBytes(18).toString('base64url');
+  // rawasi:end accounts
   const fresh = {
+    // rawasi:feature accounts
     JWT_SECRET: randomBytes(48).toString('base64url'),
     ENCRYPTION_KEYS: `k1:${randomBytes(32).toString('base64')}`,
     ADMIN_PASSWORD: password,
+    // rawasi:end accounts
   };
   const text = readFileSync(EXAMPLE, 'utf8')
     .split('\n')
@@ -62,7 +71,10 @@ if (!existsSync(ENV)) {
     })
     .join('\n');
   writeFileSync(ENV, text, { mode: 0o600 });
-  say(`${ENV} written with fresh secrets. The first administrator's password: ${password}`);
+  say(`${ENV} written from ${EXAMPLE}`);
+  // rawasi:feature accounts
+  say(`Fresh secrets in it. The first administrator's password: ${password}`);
+  // rawasi:end accounts
 }
 const env = readFileSync(ENV, 'utf8');
 const url = valueOf(env, 'DATABASE_URL');
@@ -100,16 +112,17 @@ if (!up)
       : `Nothing answers at ${hostname}:${port || 5432}: start PostgreSQL, or fix DATABASE_URL in ${ENV}`,
   );
 
-// 4. The Prisma client the API and the seed import, its tables, the roles and the first
-// administrator.
+// 4. The Prisma client the API and the seed import, its tables, what every installation starts
+// with (the seed).
 say('Generating the database client (prisma generate)');
 if (!run('pnpm', ['--filter', './apps/api', 'exec', 'prisma', 'generate']))
   fail('prisma generate failed');
 say('Applying the migrations');
 if (!run('pnpm', ['--filter', './apps/api', 'db:deploy'])) fail('The migrations failed (above)');
-say('Adding the roles and the first administrator');
+say('Adding what every installation starts with (pnpm db:seed)');
 if (!run('pnpm', ['--filter', './apps/api', 'db:seed'])) fail('The seed failed (above)');
 
-say(
-  `Ready. Sign in as ${valueOf(env, 'ADMIN_EMAIL')} (its password is ADMIN_PASSWORD in ${ENV}), then: pnpm dev`,
-);
+say('Ready: pnpm dev');
+// rawasi:feature accounts
+say(`Sign in as ${valueOf(env, 'ADMIN_EMAIL')}: its password is ADMIN_PASSWORD in ${ENV}`);
+// rawasi:end accounts

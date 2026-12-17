@@ -1,6 +1,8 @@
 import type { ComponentType } from 'react';
 import { createBrowserRouter, type RouteObject } from 'react-router';
+// rawasi:feature accounts
 import { RequireAuth } from '@/features/auth/RequireAuth';
+// rawasi:end accounts
 import { AppShell } from '@/layout/AppShell';
 
 /**
@@ -12,7 +14,7 @@ const page =
   <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
   async () => ({ Component: (await load())[name] });
 
-/** The signed-in pages, inside the shell. */
+/** The app's pages, inside the shell (with accounts, for the signed-in). */
 const pages: RouteObject[] = [
   { index: true, lazy: page(() => import('@/features/home/HomePage'), 'HomePage') },
   // rawasi:feature organizations
@@ -33,6 +35,7 @@ const pages: RouteObject[] = [
     lazy: page(() => import('@/features/organization/OrganizationPage'), 'OrganizationPage'),
   },
   // rawasi:end organizations
+  // rawasi:feature accounts
   { path: 'account', lazy: page(() => import('@/features/account/AccountPage'), 'AccountPage') },
   // For the people who run the app.
   // rawasi:feature organizations
@@ -49,6 +52,7 @@ const pages: RouteObject[] = [
     path: 'platform/roles',
     lazy: page(() => import('@/features/platform/StaffRolesPage'), 'StaffRolesPage'),
   },
+  // rawasi:end accounts
   // rawasi:feature cms
   // The site's content (the CMS).
   { path: 'cms/pages', lazy: page(() => import('@/features/cms/CmsEntriesPages'), 'CmsPagesPage') },
@@ -103,6 +107,7 @@ export const router = createBrowserRouter([
     // On a fresh visit, the page stays blank for the moment its chunk takes to arrive.
     HydrateFallback: () => null,
     children: [
+      // rawasi:feature accounts
       { path: '/login', lazy: page(() => import('@/features/auth/LoginPage'), 'LoginPage') },
       { path: '/sign-up', lazy: page(() => import('@/features/auth/SignUpPage'), 'SignUpPage') },
       {
@@ -113,13 +118,14 @@ export const router = createBrowserRouter([
       // An invitation's link: /invite#<token>.
       { path: '/invite', lazy: page(() => import('@/features/auth/InvitePage'), 'InvitePage') },
       // rawasi:end organizations
+      // rawasi:end accounts
+      // The shell and its pages.
       {
-        element: (
-          <RequireAuth>
-            <AppShell />
-          </RequireAuth>
-        ),
-        children: pages,
+        // rawasi:feature accounts
+        // Signed in, or off to /login.
+        element: <RequireAuth />,
+        // rawasi:end accounts
+        children: [{ element: <AppShell />, children: pages }],
       },
     ],
   },

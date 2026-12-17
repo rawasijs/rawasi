@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { ThrottlerGuard } from '@nestjs/throttler';
 import {
   ACCESS_TOKEN_VERIFIER,
   AuthenticationGuard,
@@ -58,8 +57,8 @@ import { TwoFactorService } from './two-factor.service';
     { provide: PASSWORD_SERVICE, useClass: PasswordService },
     { provide: TWO_FACTOR_SERVICE, useClass: TwoFactorService },
     { provide: PEOPLE_ONLY_PERMISSIONS, useValue: PEOPLE_ONLY },
-    // In this order for every route: rate limit, who is calling, may they do it (fail closed).
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    // For every route, after the rate limit (AppModule's): who is calling, may they do it (fail
+    // closed).
     { provide: APP_GUARD, useClass: AuthenticationGuard },
     { provide: APP_GUARD, useClass: PermissionsGuard },
   ],

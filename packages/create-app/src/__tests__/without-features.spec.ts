@@ -11,15 +11,17 @@ import {
 import { tmpdir } from 'node:os';
 import { join, relative, resolve, sep } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { FeatureName } from '../features';
 import { createApp } from '../index';
 
 /**
- * A project made without every feature the starter can leave out (organizations, subscriptions,
- * the site's content, and so the public site): accounts only. Laid out by Prettier as the CLI
- * does, it must still compile, pass its linters and its tests, and its types must be the API's
- * document's. Its packages come from the starter's installed ones (the scope stays `@starter`, so
- * the project's own resolve to its folders). With CREATE_TEST_DATABASE_URL (an empty database),
- * the API's e2e tests run too, one of them checking its cut openapi.json against its code.
+ * Projects made without the features the starter can leave out: with accounts only
+ * (organizations, subscriptions, the site's content and so the public site left out), and with
+ * the structure only (accounts left out too). Laid out by Prettier as the CLI does, each must
+ * still compile, pass its linters and its tests, and its types must be the API's document's. Their
+ * packages come from the starter's installed ones (the scope stays `@starter`, so the project's
+ * own resolve to its folders). With CREATE_TEST_DATABASE_URL (an empty database), the API's e2e
+ * tests run too, one of them checking its cut openapi.json against its code.
  */
 const STARTER = resolve(__dirname, '../../../../templates/monorepo');
 const PLATFORM = resolve(STARTER, '../..');
@@ -35,7 +37,22 @@ const MEMBERS = [
 ];
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
 
-describe('a project with accounts only (every feature it may leave out left out)', () => {
+const VARIANTS: { name: string; features: FeatureName[]; gone: string[]; kept: string[] }[] = [
+  {
+    name: 'accounts only (every other feature left out)',
+    features: ['accounts'],
+    gone: ['/api/v1/subscriptions', '/api/v1/members', '/api/v1/cms', 'x-organization-id'],
+    kept: ['/api/v1/auth/login', '/api/v1/platform/users'],
+  },
+  {
+    name: 'the structure only (no accounts either)',
+    features: [],
+    gone: ['/api/v1/auth', '/api/v1/platform', 'x-organization-id'],
+    kept: ['/api/v1/health/ready'],
+  },
+];
+
+describe.each(VARIANTS)('a project with $name', ({ features, gone, kept }) => {
   let root: string;
   let project: string;
 
@@ -91,7 +108,7 @@ describe('a project with accounts only (every feature it may leave out left out)
       templateDir: STARTER,
       version: '0.0.0',
       apps: ['api', 'web', 'mobile'],
-      features: [],
+      features,
     });
     symlinkSync(join(STARTER, 'apps/api/node_modules'), join(project, 'apps/api/node_modules'));
     symlinkSync(join(PLATFORM, 'node_modules'), join(project, 'node_modules'));
@@ -126,9 +143,8 @@ describe('a project with accounts only (every feature it may leave out left out)
       '--check',
     ]);
     const document = readFileSync(join(project, 'apps/api/openapi.json'), 'utf8');
-    for (const route of ['/api/v1/subscriptions', '/api/v1/members', '/api/v1/cms'])
-      expect(document).not.toContain(route);
-    expect(document).not.toContain('x-organization-id');
+    for (const text of gone) expect(document).not.toContain(text);
+    for (const text of kept) expect(document).toContain(text);
   }, 300_000);
 
   it.skipIf(!DB)(

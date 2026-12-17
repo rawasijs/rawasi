@@ -19,15 +19,19 @@ export const ar = {
     // rawasi:feature organizations
     organization: 'المنشأة',
     // rawasi:end organizations
+    // rawasi:feature accounts
     account: 'حسابي',
     signOut: 'تسجيل الخروج',
+    // rawasi:end accounts
     skip: 'تخطَّ إلى المحتوى',
+    // rawasi:feature accounts
     platform: 'إدارة التطبيق',
     // rawasi:feature organizations
     organizations: 'المنشآت',
     // rawasi:end organizations
     users: 'الحسابات',
     staffRoles: 'أدوار الفريق',
+    // rawasi:end accounts
     // rawasi:feature cms
     site: 'الموقع',
     cmsPages: 'الصفحات',
@@ -81,6 +85,7 @@ export const ar = {
       done: 'تم الحذف.',
     },
   },
+  // rawasi:feature accounts
   auth: {
     headline: 'كل ما يحتاجه فريقك، في مكان واحد.',
     title: 'تسجيل الدخول',
@@ -93,7 +98,7 @@ export const ar = {
     required: 'هذا الحقل مطلوب.',
     invalidEmail: 'اكتب بريدًا إلكترونيًا صحيحًا.',
     note: 'لا حساب لك؟ اطلبه من مسؤول الحساب في جهتك.',
-    signUp: 'جديد هنا؟ أنشئ حسابًا لمنشأتك',
+    signUp: 'جديد هنا؟ أنشئ حسابًا',
     copyright: '© {{year}}',
     forgot: 'نسيت كلمة المرور؟',
     codeTitle: 'التحقق بخطوتين',
@@ -210,8 +215,12 @@ export const ar = {
       endedOthers: 'خرجت الأجهزة الأخرى من حسابك.',
     },
   },
+  // rawasi:end accounts
   home: {
+    welcome: 'أهلًا بك',
+    // rawasi:feature accounts
     greeting: 'أهلًا، {{name}}',
+    // rawasi:end accounts
     subtitle: 'هذه بداية تطبيقك: كل صفحة جديدة تُضاف إلى القائمة.',
     // rawasi:feature organizations
     members: 'الأشخاص',
@@ -253,6 +262,7 @@ export const ar = {
     newMessages_other: '{{count}} رسالة جديدة',
     // rawasi:end cms
   },
+  // rawasi:feature accounts
   users: {
     title: 'الحسابات',
     subtitle: 'كل من يدخل التطبيق، ودور من كان منهم في فريق التطبيق.',
@@ -308,6 +318,7 @@ export const ar = {
       done: 'حُذف {{name}}.',
     },
   },
+  // rawasi:end accounts
   // rawasi:feature organizations
   members: {
     title: 'الأشخاص',
@@ -507,6 +518,7 @@ export const ar = {
     },
   },
   // rawasi:end organizations
+  // rawasi:feature accounts
   roles: {
     title: 'الأدوار والصلاحيات',
     subtitle: 'ما يستطيع كل دور فعله في المنشأة. لكل عضو دور واحد.',
@@ -565,6 +577,7 @@ export const ar = {
     subtitle: 'أدوار من يدير التطبيق نفسه، وما يستطيعه كل دور.',
     empty: 'لا أدوار بعد.',
   },
+  // rawasi:end accounts
   // rawasi:feature billing
   subscription: {
     title: 'الاشتراك',
@@ -637,9 +650,10 @@ export const ar = {
     NETWORK_ERROR: 'لا اتصال بالخادم. تأكد من الإنترنت ثم أعد المحاولة.',
     TIMEOUT: 'استغرق الطلب وقتًا طويلًا. أعد المحاولة.',
     UNEXPECTED_RESPONSE: 'وصل رد غير متوقع من الخادم. أعد المحاولة بعد قليل.',
-    INVALID_CREDENTIALS: 'البريد أو كلمة المرور غير صحيحة.',
     RATE_LIMITED: 'محاولات كثيرة. انتظر دقيقة ثم أعد المحاولة.',
     FORBIDDEN: 'لا تملك صلاحية لهذا.',
+    // rawasi:feature accounts
+    INVALID_CREDENTIALS: 'البريد أو كلمة المرور غير صحيحة.',
     USER_EMAIL_TAKEN: 'هذا البريد لشخص آخر.',
     USER_MOBILE_TAKEN: 'هذا الجوال لشخص آخر.',
     CURRENT_PASSWORD_WRONG: 'كلمة المرور الحالية غير صحيحة.',
@@ -650,13 +664,13 @@ export const ar = {
     MFA_SETUP_REQUIRED: 'ابدأ التفعيل من أوله.',
     OTP_INVALID: 'الرمز غير صحيح.',
     OTP_EXPIRED: 'انتهت مدة الرمز. اطلب رمزًا آخر.',
-    // rawasi:feature organizations
-    INVITATION_INVALID: 'رابط الدعوة لا يعمل: استُخدم أو انتهت مدته.',
-    // rawasi:end organizations
     USER_SELF_CHANGE: 'لا توقف حسابك ولا تحذفه ولا تغيّر دورك بنفسك؛ يفعلها لك مسؤول آخر.',
     ROLE_NAME_TAKEN: 'يوجد دور بهذا الاسم.',
     ROLE_IN_USE: 'هذا الدور يحمله أشخاص؛ انقلهم إلى دور آخر أولًا.',
+    SIGN_UP_CLOSED: 'التسجيل مغلق؛ اطلب من مسؤول التطبيق أن يضيفك.',
+    // rawasi:end accounts
     // rawasi:feature organizations
+    INVITATION_INVALID: 'رابط الدعوة لا يعمل: استُخدم أو انتهت مدته.',
     ORGANIZATION_REQUIRED: 'اختر المنشأة التي تعمل فيها أولًا.',
     ORGANIZATION_NOT_MEMBER: 'لست عضوًا في هذه المنشأة.',
     ORGANIZATION_SUSPENDED: 'هذه المنشأة موقوفة؛ تواصل مع إدارة التطبيق.',
@@ -672,9 +686,6 @@ export const ar = {
     ORGANIZATION_ROLE_IN_USE: 'هذا الدور يحمله أعضاء؛ انقلهم إلى دور آخر أولًا.',
     ORGANIZATION_ROLE_KEYS_INVALID: 'بعض الصلاحيات لا تصلح لدور داخل المنشأة.',
     ORGANIZATION_KEYS_NOT_HELD: 'لا تمنح صلاحيات لا تملكها أنت.',
-    // rawasi:end organizations
-    SIGN_UP_CLOSED: 'التسجيل مغلق؛ اطلب من مسؤول التطبيق أن يضيفك.',
-    // rawasi:feature organizations
     TEAM_NAME_TAKEN: 'يوجد فريق بهذا الاسم.',
     // rawasi:end organizations
     // rawasi:feature billing
@@ -1056,9 +1067,12 @@ export const ar = {
       // rawasi:feature organizations
       users: 'الأشخاص',
       // rawasi:end organizations
+      // rawasi:feature accounts
       more: 'المزيد',
+      // rawasi:end accounts
     },
     date: { pick: 'اختر التاريخ', previousMonth: 'الشهر السابق', nextMonth: 'الشهر التالي' },
+    // rawasi:feature accounts
     more: {
       title: 'المزيد',
       // rawasi:feature organizations
@@ -1078,5 +1092,6 @@ export const ar = {
       endConfirm: 'إخراج {{device}} من حسابك؟',
       endOthersConfirm: 'إخراج كل الأجهزة الأخرى من حسابك؟',
     },
+    // rawasi:end accounts
   },
 };

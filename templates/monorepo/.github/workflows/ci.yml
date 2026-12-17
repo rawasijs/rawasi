@@ -32,6 +32,7 @@ jobs:
       # Android and iOS bundles).
       - run: pnpm verify
       - run: pnpm audit --prod --audit-level=high
+  # rawasi:feature accounts
 
   web-e2e:
     # The administrator's first day in a browser: the built web app against the real API, its
@@ -89,3 +90,4 @@ jobs:
             apps/web/playwright-report
             apps/web/test-results
           retention-days: 7
+  # rawasi:end accounts

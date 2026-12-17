@@ -7,7 +7,8 @@ phone. The root `CLAUDE.md` covers the monorepo; this file covers the phone app.
 ## Stack
 
 - Expo SDK 58, React Native 0.88, React 19.3, TypeScript strict; Expo Router (files in `src/app`)
-- Zustand slices for what screens show; the session lives in `@starter/api-client` (one home)
+- Zustand slices for what screens show; with accounts, the session lives in `@starter/api-client`
+  (one home)
 - `StyleSheet` with values from `@starter/tokens` through `src/theme`; IBM Plex Sans Arabic and
   Readex Pro via `expo-font`; icons are the shared `ICON_PATHS` drawn with `react-native-svg`
 - i18next with the Arabic copy of `@starter/strings`; right to left everywhere (`forcesRTL`; in
@@ -29,8 +30,8 @@ src/app/<screen>.tsx → src/hooks/use<Feature>Data.ts → src/store/slices/<fea
 - **Hooks** load, refresh and change data, navigate, and return what the screen shows. Lists use
   `usePagedList` (first page, more near the end, pull to refresh, reload when stale).
 - **Slices** hold state and setters that take values (`createPagedSlice` for the API's lists).
-  After a change, `src/store/changes.ts` marks what it touches stale (`sessionsChanged()`): those
-  screens reload when next seen. `useCan()` reads the person's staff role's keys.
+  After a change, `src/store/changes.ts` marks what it touches stale (`<feature>Changed()`): those
+  screens reload when next seen. With accounts, `useCan()` reads the person's staff role's keys.
 - **Services** are `@starter/api-client`, shared with the web: a route is added there once, typed
   by `@starter/api-types`. `src/services/api/client.ts` is the only place that makes the client.
 - **An API module's screens:** `pnpm rawasi make:page <resource>` writes `src/app/<resource>/`
@@ -58,8 +59,8 @@ there too. A change to the people calls `membersChanged()`; moving to another or
 - **RTL:** logical sides only (`start`/`end`, `marginStart`, `paddingEnd`); icons already point
   the RTL way (`forward` points left). A line that may be Latin only (a name, an email, a role) in
   a column gets `<Text start>`, so it sits at the start like the rest.
-- **Secrets:** the refresh token is kept in the keychain/keystore (`expo-secure-store`), the
-  access token in memory only. Nothing personal in logs.
+- **Secrets:** a token (with accounts, the refresh token) is kept in the keychain/keystore
+  (`expo-secure-store`), an access token in memory only. Nothing personal in logs.
 - **Text sizes and fonts** only through `<Text>` (variants, weights; a custom font has one family
   per weight). No raw colour, size or font in a screen.
 

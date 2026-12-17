@@ -10,15 +10,17 @@ npm create rawasi@latest
 ```
 
 In a terminal it asks: where the project goes, the name people see, **which apps** (all four, API +
-web + phone, API + web + site, API + web, API + phone, or the API alone), **which features**
-(organizations, subscriptions, and the site's content: all by default; a project without one has
-none of its module, tables, screens, words or settings; without organizations it is accounts only,
-a person's keys their staff role's; subscriptions need organizations, the public site the site's
+web + phone, API + web + site, API + web, API + phone, or the API alone), **what it starts with**
+(everything by default, accounts only, the structure only, or feature by feature: accounts,
+organizations, subscriptions and the site's content; a project without one has none of its module,
+tables, screens, words or settings; without organizations it is accounts only, a person's keys
+their staff role's; the structure only has no accounts, its routes open; organizations and the
+site's content need accounts, subscriptions need organizations, the public site the site's
 content), **where
 the database runs** (inside the project, the default: PostgreSQL with no Docker and nothing to
 install; in Docker with Mailpit; or your own PostgreSQL at the address you give), whether to install the
 packages, to set up the database now and to start a git repository. It writes `apps/api/.env`
-with fresh secrets and the first administrator's password, gives the database a port nothing else
+(with accounts, with fresh secrets and the first administrator's password), gives the database a port nothing else
 holds, and once the database is set up offers to start the project and open the web app. Then:
 
 ```bash
@@ -39,14 +41,14 @@ Every question has an option, for scripts and CI (`--yes` asks nothing):
 
 ```bash
 npm create rawasi@latest acme -- --apps api,web --title "أكمي" --yes
-npm create rawasi@latest acme -- --features none --yes
+npm create rawasi@latest acme -- --features accounts --yes
 npm create rawasi@latest acme -- --database-url postgresql://postgres:postgres@localhost:5432/acme --yes
 ```
 
 | Option                 | What                                                                     |
 | ---------------------- | ------------------------------------------------------------------------ |
 | `--apps`               | `all` (default), or some of `api,web,mobile,site`; the API always comes  |
-| `--features`           | `all` (default), `none`, or some of `organizations,billing,cms`          |
+| `--features`           | `all` (default), `none`, or some of `accounts,organizations,billing,cms` |
 | `--db`                 | `embedded` (default: in the project), `docker` (with Mailpit) or `local` |
 | `--database-url <url>` | your own PostgreSQL's address (means `--db local`)                       |
 | `--name`               | the root package's name (default: the folder's)                          |

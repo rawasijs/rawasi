@@ -5,8 +5,10 @@ import { loadEnv } from './env';
 
 const base = {
   DATABASE_URL: 'postgresql://app:app@localhost:5432/app',
+  // rawasi:feature accounts
   JWT_SECRET: 'x'.repeat(40),
   ENCRYPTION_KEYS: 'k1:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=',
+  // rawasi:end accounts
 };
 
 describe('loadEnv', () => {
@@ -30,17 +32,22 @@ describe('loadEnv', () => {
     // rawasi:end cms
   });
 
-  it('takes the defaults in development: emails kept in memory, the local web app', () => {
+  it('takes the defaults in development: emails kept in memory', () => {
     expect(loadEnv(base)).toMatchObject({
       NODE_ENV: 'development',
       EMAIL_DRIVER: 'log',
       SMS_DRIVER: 'log',
-      APP_URL: 'http://localhost:5173',
     });
   });
+  // rawasi:feature accounts
 
-  it('refuses a bad key list, and a provider without its settings', () => {
+  it('takes the local web app for links, and refuses a bad key list', () => {
+    expect(loadEnv(base)).toMatchObject({ APP_URL: 'http://localhost:5173', SIGN_UP: 'closed' });
     expect(() => loadEnv({ ...base, ENCRYPTION_KEYS: 'not-a-key' })).toThrow(/ENCRYPTION_KEYS/);
+  });
+  // rawasi:end accounts
+
+  it('refuses a provider without its settings', () => {
     expect(() => loadEnv({ ...base, EMAIL_DRIVER: 'smtp' })).toThrow(/EMAIL_FROM/);
     expect(() => loadEnv({ ...base, EMAIL_DRIVER: 'smtp' })).toThrow(/SMTP_HOST/);
     expect(() =>
@@ -48,11 +55,15 @@ describe('loadEnv', () => {
     ).toThrow(/SMS_API_SECRET/);
   });
 
-  it('prints messages in development with console, needing no sender; never in production', () => {
+  it('prints messages in development with console, needing no sender', () => {
     expect(loadEnv({ ...base, EMAIL_DRIVER: 'console', SMS_DRIVER: 'console' })).toMatchObject({
       EMAIL_DRIVER: 'console',
       SMS_DRIVER: 'console',
     });
+  });
+  // rawasi:feature accounts
+
+  it('never prints them in production', () => {
     const production = {
       ...base,
       NODE_ENV: 'production',
@@ -91,6 +102,7 @@ describe('loadEnv', () => {
       }),
     ).toMatchObject({ EMAIL_DRIVER: 'resend', APP_URL: 'https://app.acme.sa' });
   });
+  // rawasi:end accounts
   // rawasi:feature cms
 
   it('keeps uploads in a folder by default; a bucket needs its name', () => {

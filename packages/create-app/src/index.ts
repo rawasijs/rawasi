@@ -440,7 +440,9 @@ function trimApps(target: string, apps: readonly AppName[]) {
   if (gone.includes('web') && existsSync(ci)) {
     const text = readFileSync(ci, 'utf8');
     const at = text.indexOf('\n  web-e2e:\n');
-    if (at >= 0) writeFileSync(ci, text.slice(0, at + 1));
+    // The job is the file's last, inside the accounts block: its start marker goes with it.
+    if (at >= 0)
+      writeFileSync(ci, text.slice(0, at + 1).replace(/\n {2}# rawasi:feature accounts\n+$/, '\n'));
   }
 
   const readme = join(target, 'README.md');
@@ -499,15 +501,14 @@ export function alignTable(rows: readonly string[]): string[] {
 export interface PreparedEnv {
   /** The file written, `apps/api/.env`. */
   file: string;
-  adminEmail: string;
-  /** Printed once by the CLI; kept only in the file. */
-  adminPassword: string;
+  /** The first administrator, in a project with accounts: printed once by the CLI, kept only in the file. */
+  admin?: { email: string; password: string };
 }
 
 /**
- * Writes `apps/api/.env` from its `.env.example`, with fresh secrets: `JWT_SECRET`,
- * `ENCRYPTION_KEYS` (one key, `k1`) and the first administrator's password. Never overwrites an
- * `.env` that exists. `random` is for tests.
+ * Writes `apps/api/.env` from its `.env.example`, with fresh secrets where it asks for them (with
+ * accounts: `JWT_SECRET`, `ENCRYPTION_KEYS` with one key, `k1`, and the first administrator's
+ * password). Never overwrites an `.env` that exists. `random` is for tests.
  */
 export function prepareEnv(
   target: string,
@@ -532,16 +533,18 @@ export function prepareEnv(
     ...(options.adminEmail ? { ADMIN_EMAIL: options.adminEmail } : {}),
   };
   let adminEmail = options.adminEmail ?? '';
+  let hasAdmin = false;
   const text = readFileSync(example, 'utf8')
     .split('\n')
     .map((line) => {
       const key = /^([A-Z0-9_]+)=/.exec(line)?.[1];
       if (key === 'ADMIN_EMAIL' && !options.adminEmail) adminEmail = line.slice(key.length + 1);
+      if (key === 'ADMIN_PASSWORD') hasAdmin = true;
       return key && key in set ? `${key}=${set[key]}` : line;
     })
     .join('\n');
   writeFileSync(file, text, { mode: 0o600 });
-  return { file, adminEmail, adminPassword };
+  return { file, ...(hasAdmin ? { admin: { email: adminEmail, password: adminPassword } } : {}) };
 }
 
 /** The apps `pnpm dev` starts together: all but the phone app (Expo wants its own terminal). */
@@ -697,6 +700,8 @@ export function nextSteps(o: {
   /** `pnpm db:setup` already ran. */
   ready?: boolean;
   vendored?: boolean;
+  /** The project has accounts (and so a first administrator); by default it does. */
+  accounts?: boolean;
 }): string[] {
   const has = (a: AppName) => o.apps.includes(a);
   const database = o.database ?? 'embedded';
@@ -705,14 +710,15 @@ export function nextSteps(o: {
   if (o.vendored) steps.push(['# the @rawasi packages are in vendor/']);
   if (!o.installed) steps.push(['pnpm install']);
   if (!o.formatted) steps.push(['pnpm format', "the code laid out for the project's name"]);
+  const seeded = (o.accounts ?? true) ? 'tables, first admin' : 'tables';
   if (!o.ready)
     steps.push([
       'pnpm db:setup',
       database === 'embedded'
-        ? 'PostgreSQL in the project (no Docker), tables, first admin'
+        ? `PostgreSQL in the project (no Docker), ${seeded}`
         : database === 'docker'
-          ? 'Docker: PostgreSQL, Mailpit, tables, first admin'
-          : 'tables, first admin',
+          ? `Docker: PostgreSQL, Mailpit, ${seeded}`
+          : seeded,
     ]);
   const urls = [
     'API :3000/docs',

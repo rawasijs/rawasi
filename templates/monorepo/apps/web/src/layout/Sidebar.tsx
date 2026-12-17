@@ -1,15 +1,19 @@
 import { useCan } from '@rawasi/react-hooks';
 import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router';
+// rawasi:feature accounts
 import { initialsOf } from '@starter/shared';
+// rawasi:end accounts
 import type { Strings } from '@starter/strings';
 import { Icon, type IconName } from '@/components/Icon';
+// rawasi:feature accounts
 import { useSession } from '@/features/auth/useSession';
 // rawasi:feature organizations
 import { OrganizationSwitcher } from '@/features/organization/OrganizationSwitcher';
 import { useActiveOrganization } from '@/features/organization/useOrganization';
 // rawasi:end organizations
 import { api, session } from '@/api/client';
+// rawasi:end accounts
 
 /** A page's name in the menu: a key of `nav` in the strings. */
 type NavKey = Exclude<
@@ -19,9 +23,9 @@ type NavKey = Exclude<
 type NavLink = { to: string; key: NavKey; icon: IconName; permission?: string };
 
 /**
- * The menu: a page shows only to someone whose permissions open it (the API checks again). These
- * are the app's pages (with organizations, the one the person acts in now), a generated module's
- * too.
+ * The menu: a page with a permission shows only to someone whose permissions open it (the API
+ * checks again). These are the app's pages (with organizations, the one the person acts in now),
+ * a generated module's too.
  */
 const LINKS: NavLink[] = [
   { to: '/', key: 'home', icon: 'dashboard' },
@@ -39,6 +43,8 @@ const LINKS: NavLink[] = [
   // rawasi:links — `pnpm rawasi make:page` adds each page's link above this line
 ];
 
+// rawasi:feature accounts
+
 /** For the people who run the app: every account, the staff's roles (and every organization). */
 const PLATFORM_LINKS: NavLink[] = [
   // rawasi:feature organizations
@@ -52,6 +58,7 @@ const PLATFORM_LINKS: NavLink[] = [
   { to: '/platform/users', key: 'users', icon: 'user', permission: 'users:view' },
   { to: '/platform/roles', key: 'staffRoles', icon: 'roles', permission: 'staff-roles:view' },
 ];
+// rawasi:end accounts
 // rawasi:feature cms
 
 /** The site's content (the CMS), in a group of its own. */
@@ -70,6 +77,7 @@ const SITE_LINKS: NavLink[] = [
 export function Sidebar() {
   const { t } = useTranslation();
   const { can } = useCan();
+  // rawasi:feature accounts
   const { user } = useSession();
   // rawasi:feature organizations
   const { active } = useActiveOrganization();
@@ -88,6 +96,7 @@ export function Sidebar() {
     session.end();
     if (token) void api.auth.logout(token).catch(() => undefined);
   };
+  // rawasi:end accounts
 
   return (
     <nav aria-label={t('nav.label')} className="flex w-full flex-col gap-5 px-3.5 pt-5 pb-4">
@@ -104,6 +113,7 @@ export function Sidebar() {
       <OrganizationSwitcher />
       {/* rawasi:end organizations */}
       <Links links={LINKS.filter((l) => !l.permission || can(l.permission))} />
+      {/* rawasi:feature accounts */}
       <Group title={t('nav.platform')} links={PLATFORM_LINKS} />
       {/* rawasi:feature cms */}
       <Group title={t('nav.site')} links={SITE_LINKS} />
@@ -137,9 +147,11 @@ export function Sidebar() {
           <Icon name="logout" />
         </button>
       </div>
+      {/* rawasi:end accounts */}
     </nav>
   );
 }
+// rawasi:feature accounts
 
 /** A titled group of links, shown when the person may open one of them. */
 function Group({ title, links }: { title: string; links: NavLink[] }) {
@@ -153,6 +165,7 @@ function Group({ title, links }: { title: string; links: NavLink[] }) {
     </div>
   );
 }
+// rawasi:end accounts
 
 function Links({ links }: { links: NavLink[] }) {
   const { t } = useTranslation();

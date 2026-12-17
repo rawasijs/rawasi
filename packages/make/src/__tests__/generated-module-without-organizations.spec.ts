@@ -16,10 +16,10 @@ import { settleProject } from '../../../create-app/src/features';
 import { makeModule } from '../index';
 
 /**
- * The generator in a project made without organizations (`create-rawasi --features cms`): each
- * module's records are the app's, and its keys the staff's (their roles hold them). A chain of refs
- * and a ref to the users must compile, lint and pass their specs; with MAKE_TEST_DATABASE_URL (an
- * empty database), migrate without drift and pass their e2e specs.
+ * The generator in a project made without organizations (`create-rawasi --features
+ * accounts,cms`): each module's records are the app's, and its keys the staff's (their roles hold
+ * them). A chain of refs and a ref to the users must compile, lint and pass their specs; with
+ * MAKE_TEST_DATABASE_URL (an empty database), migrate without drift and pass their e2e specs.
  */
 const STARTER = resolve(__dirname, '../../../../templates/monorepo/apps/api');
 const DB = process.env.MAKE_TEST_DATABASE_URL;
@@ -63,7 +63,7 @@ describe('a generated module, in a project without organizations', () => {
     // then laid out by Prettier.
     settleProject(
       project,
-      ['cms'],
+      ['accounts', 'cms'],
       [...files(project)].filter((f) => TEXT.has(extname(f))),
     );
     run('prettier', ['--write', 'apps/api', '--log-level', 'warn']);

@@ -1,4 +1,5 @@
 import type { HttpClient } from '@rawasi/http';
+// rawasi:feature accounts
 import type {
   ChangePassword,
   CreateStaffRole,
@@ -122,6 +123,7 @@ import type {
   // rawasi:end cms
   // rawasi:imports — `pnpm rawasi make:page` adds each page's types above this line
 } from '@starter/api-types';
+// rawasi:end accounts
 
 /**
  * Every route the apps call, typed by the API's own document (`@starter/api-types`). A new route
@@ -129,6 +131,12 @@ import type {
  */
 export function createApi(http: HttpClient) {
   return {
+    /** Whether the API answers (`ready`: and its database). */
+    health: {
+      live: () => http.get<void>('health', { skipAuth: true }),
+      ready: () => http.get<void>('health/ready', { skipAuth: true }),
+    },
+    // rawasi:feature accounts
     auth: {
       /** With two-step sign-in on, the first try answers MFA_REQUIRED: send it again with `code`. */
       login: (body: Login) => http.post<Session>('auth/login', body, { skipAuth: true }),
@@ -157,6 +165,7 @@ export function createApi(http: HttpClient) {
         endOthers: () => http.delete<void>('auth/sessions'),
       },
     },
+    // rawasi:end accounts
     // rawasi:feature organizations
     /** The organization the session acts in (`x-organization-id`), and a person's own. */
     organization: {
@@ -215,6 +224,7 @@ export function createApi(http: HttpClient) {
       remove: (id: string) => http.delete<void>(`roles/${id}`),
     },
     // rawasi:end organizations
+    // rawasi:feature accounts
     /** For the people who run the app: every account, their staff roles (every organization). */
     platform: {
       // rawasi:feature organizations
@@ -249,6 +259,7 @@ export function createApi(http: HttpClient) {
         remove: (id: string) => http.delete<void>(`platform/roles/${id}`),
       },
     },
+    // rawasi:end accounts
     // rawasi:feature billing
     /** My subscription: the plans, subscribing and changing, its invoices and paying them. */
     subscriptions: {
@@ -276,9 +287,11 @@ export function createApi(http: HttpClient) {
     site: createSiteApi(http),
     // rawasi:end cms
     // rawasi:endpoints — `pnpm rawasi make:page` adds each page's routes above this line
+    // rawasi:feature accounts
     /** Any module's picker (`GET /<resource>/lookup`): 15 a page, `search`, `includeIds`. */
     lookup: (resource: string, query: LookupQuery = {}) =>
       http.get<Page<LookupRow>>(`${resource}/lookup`, { query }),
+    // rawasi:end accounts
   };
 }
 

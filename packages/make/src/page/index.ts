@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { names } from '../names';
 import { parseModels } from '../schema';
-import { insertBefore, MakeError, writeAll } from '../write';
+import { insertBefore, MakeError, requireAccounts, writeAll } from '../write';
 import { describeResource, type OpenApi, type PageField } from './openapi';
 import {
   apiClientGroup,
@@ -139,6 +139,7 @@ export async function makePage(o: MakePageOptions): Promise<PageMade> {
     throw new MakeError(
       'make:page writes screens into apps/web or apps/mobile: this project has neither',
     );
+  requireAccounts(path('apps/api'));
   const own = (f: string) =>
     f.startsWith('apps/web/') ? web : f.startsWith('apps/mobile/') ? mobile : true;
   for (const f of Object.values(FILES))

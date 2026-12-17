@@ -34,16 +34,19 @@ const HELP = `create-rawasi [folder] [options]
 
 Starts a new project from the Rawasi starter, a pnpm monorepo: the API (NestJS + Prisma), the
 web app (React, Vite), the phone app (Expo) and the public site (React Router, the CMS's pages and
-posts), with sign-in, people, roles and permissions, the packages they share, tests and CI. Run it
-with no options in a terminal and it asks.
+posts), with the features you keep (sign-in, people, roles and permissions; organizations;
+subscriptions; the site's content), the packages they share, tests and CI. Run it with no options
+in a terminal and it asks.
 
   --apps       the apps to keep: all (default), or some of api,web,mobile,site (the API comes
                with any choice)
-  --features   the features to keep: all (default), none (accounts only), or some of
-               organizations,billing,cms (organizations: each customer an organization with its
-               members, roles, invitations and teams; billing: plans and subscriptions paid on the
-               gateway's page, which need organizations; cms: the site's pages, posts and media,
-               which the public site needs: without cms, the apps by default leave it out)
+  --features   the features to keep: all (default), none (the structure only: the apps and the
+               API, no accounts), or some of accounts,organizations,billing,cms (accounts: sign-in,
+               people, staff roles and permissions; organizations: each customer an organization
+               with its members, roles, invitations and teams; billing: plans and subscriptions
+               paid on the gateway's page; cms: the site's pages, posts and media, which the public
+               site needs: without cms, the apps by default leave it out). Organizations and cms
+               need accounts, billing needs organizations
   --name       the root package's name (default: the folder's); its scope names the project's own
                packages: acme → @acme/api, @acme/web, @acme/mobile, @acme/shared…
   --title      the name the apps show (default: «التطبيق»)
@@ -52,10 +55,11 @@ with no options in a terminal and it asks.
                --database-url)
   --database-url  the local PostgreSQL's address (default: postgresql://postgres:postgres@
                localhost:5432/<name>); implies --db local
-  --env        write apps/api/.env with fresh secrets and the first administrator's password
-               (on unless --no-env)
+  --env        write apps/api/.env (with accounts, fresh secrets and the first administrator's
+               password; on unless --no-env)
   --install    run pnpm install
-  --setup      then pnpm db:setup: the database started, its tables, the first administrator
+  --setup      then pnpm db:setup: the database started, its tables and seed (with accounts, the
+               first administrator)
   --git        start a git repository with a first commit
   -y, --yes    ask nothing: the folder must be given; --install, --setup and --git are on unless
                turned off (--no-install, --no-setup, --no-git)
@@ -128,6 +132,10 @@ function answer<T>(value: T): Exclude<T, symbol> {
 
 /** What each feature brings, as the question shows it. */
 const FEATURE_CHOICES: Record<FeatureName, { label: string; hint: string }> = {
+  accounts: {
+    label: 'Accounts',
+    hint: 'sign-in, people, staff roles and permissions, password resets, two-step sign-in',
+  },
   organizations: {
     label: 'Organizations',
     hint: 'each customer an organization: its members, roles, invitations and teams',
@@ -140,6 +148,32 @@ const FEATURE_CHOICES: Record<FeatureName, { label: string; hint: string }> = {
     label: 'Site content (CMS)',
     hint: 'pages, posts, media and menus; the public site shows them',
   },
+};
+
+/** How much the project starts with, before (or instead of) choosing the features one by one. */
+type Level = 'all' | 'accounts' | 'none' | 'pick';
+const LEVELS: { value: Level; label: string; hint: string }[] = [
+  {
+    value: 'all',
+    label: 'Everything',
+    hint: 'accounts, organizations, subscriptions and the site’s content',
+  },
+  {
+    value: 'accounts',
+    label: 'Accounts only',
+    hint: 'sign-in, people, staff roles and permissions: the rest added later',
+  },
+  {
+    value: 'none',
+    label: 'The structure only',
+    hint: 'the apps and the API, no accounts: features added later',
+  },
+  { value: 'pick', label: 'Let me choose', hint: 'feature by feature' },
+];
+const LEVEL_FEATURES: Record<Exclude<Level, 'pick'>, FeatureName[]> = {
+  all: [...FEATURE_NAMES],
+  accounts: ['accounts'],
+  none: [],
 };
 
 interface Answers {
@@ -218,22 +252,24 @@ async function ask(given: {
 
   let features = given.features;
   if (!features) {
-    features = answer(
-      await p.multiselect<FeatureName>({
-        message: 'Which features? (space to choose, enter to go on)',
-        options: FEATURE_NAMES.map((f) => ({ value: f, ...FEATURE_CHOICES[f] })),
-        initialValues: [...FEATURE_NAMES],
-        required: false,
+    const level = answer(
+      await p.select<Level>({
+        message: 'What does it start with?',
+        options: LEVELS,
+        initialValue: 'all',
       }),
     );
-  }
-  // A feature another one needs stays with it (subscriptions are an organization's).
-  for (let missing = missingNeeds(features); missing.length > 0; missing = missingNeeds(features)) {
-    const { feature, needs } = missing[0]!;
-    p.log.warn(
-      `${FEATURE_CHOICES[feature].label} need ${FEATURE_CHOICES[needs].label}: ${needs} stays`,
-    );
-    features = FEATURE_NAMES.filter((f) => f === needs || features!.includes(f));
+    features =
+      level === 'pick'
+        ? answer(
+            await p.multiselect<FeatureName>({
+              message: 'Which features? (space to choose, enter to go on)',
+              options: FEATURE_NAMES.map((f) => ({ value: f, ...FEATURE_CHOICES[f] })),
+              initialValues: [...FEATURE_NAMES],
+              required: false,
+            }),
+          )
+        : LEVEL_FEATURES[level];
   }
   // The public site shows the CMS's content: it stays with the site.
   if (apps.includes('site') && !features.includes('cms')) {
@@ -241,6 +277,15 @@ async function ask(given: {
       'The public site shows the CMS’s content: the CMS stays (leave the site out to drop it)',
     );
     features = FEATURE_NAMES.filter((f) => f === 'cms' || features!.includes(f));
+  }
+  // A feature another one needs stays with it (subscriptions are an organization's, and the
+  // organizations and the site's content are edited by people who sign in).
+  for (let missing = missingNeeds(features); missing.length > 0; missing = missingNeeds(features)) {
+    const { feature, needs } = missing[0]!;
+    p.log.warn(
+      `${FEATURE_CHOICES[feature].label} need ${FEATURE_CHOICES[needs].label}: ${needs} stays`,
+    );
+    features = FEATURE_NAMES.filter((f) => f === needs || features!.includes(f));
   }
 
   let database = given.database;
@@ -549,9 +594,13 @@ async function main(): Promise<number> {
     });
     if (values.vendor) vendor({ root: target, from: values.vendor });
     const left = FEATURE_NAMES.filter((f) => !a.features.includes(f));
-    s.stop(
-      `Created ${relative(process.cwd(), target) || '.'} (${a.apps.join(' + ')}${left.length ? `, without ${left.join(' and ')}` : ''})`,
-    );
+    const kept =
+      a.features.length === 0
+        ? ', the structure only'
+        : left.length
+          ? `, without ${left.join(' and ')}`
+          : '';
+    s.stop(`Created ${relative(process.cwd(), target) || '.'} (${a.apps.join(' + ')}${kept})`);
 
     // The database's address in .env (the example already names the project's own or Docker's).
     const env =
@@ -560,7 +609,8 @@ async function main(): Promise<number> {
         : prepareEnv(target, {
             values: a.database === 'local' && a.databaseUrl ? { DATABASE_URL: a.databaseUrl } : {},
           });
-    if (env) p.log.success('apps/api/.env written with fresh secrets');
+    if (env) p.log.success(`apps/api/.env written${env.admin ? ' with fresh secrets' : ''}`);
+    const accounts = a.features.includes('accounts');
 
     let installed = false;
     if (a.install) {
@@ -590,12 +640,13 @@ async function main(): Promise<number> {
 
     let ready = false;
     if (a.setup && installed) {
+      const seeded = accounts ? 'its tables, the first administrator' : 'its tables';
       s.start(
         a.database === 'embedded'
-          ? "Starting the project's PostgreSQL, its tables, the first administrator"
+          ? `Starting the project's PostgreSQL, ${seeded}`
           : a.database === 'docker'
-            ? 'Starting the database in Docker, its tables, the first administrator'
-            : 'The database: its tables, the first administrator',
+            ? `Starting the database in Docker, ${seeded}`
+            : `The database: ${seeded}`,
       );
       const r = await run('pnpm', ['db:setup'], target);
       if (r.ok) s.stop('Database ready');
@@ -625,13 +676,18 @@ async function main(): Promise<number> {
       formatted,
       ready,
       vendored: Boolean(values.vendor),
+      accounts,
     });
     p.note(steps.join('\n'), 'Next');
-    if (env)
+    if (env?.admin)
       p.log.info(
-        `First administrator: ${env.adminEmail} / ${env.adminPassword}  (in apps/api/.env)`,
+        `First administrator: ${env.admin.email} / ${env.admin.password}  (in apps/api/.env)`,
       );
-    const sent = a.features.includes('organizations') ? 'invitations, reset codes' : 'reset codes';
+    const sent = !accounts
+      ? 'what the app sends'
+      : a.features.includes('organizations')
+        ? 'invitations, reset codes'
+        : 'reset codes';
     p.log.info(
       a.database === 'docker'
         ? `Emails (${sent}): Mailpit, http://localhost:${ports.mailpit ?? DEFAULT_PORTS.mailpit}`
@@ -640,7 +696,9 @@ async function main(): Promise<number> {
     if (a.database === 'embedded' && ready)
       p.log.info('PostgreSQL runs in the background (.data/postgres): pnpm db:stop stops it');
     p.log.info(
-      `Your packages: ${a.apps.map((x) => `${scope}/${x}`).join(', ')}. New features: pnpm rawasi make:module`,
+      `Your packages: ${a.apps.map((x) => `${scope}/${x}`).join(', ')}. New features: ${
+        accounts ? 'pnpm rawasi make:module' : 'pnpm rawasi add accounts, then make:module'
+      }`,
     );
     p.outro(`Guides: ${DOCS}`);
     // Ready to run: offer to start it here, and open the web app (or the API's docs) once it answers.

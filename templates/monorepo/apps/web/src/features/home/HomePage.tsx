@@ -10,21 +10,25 @@ import { keys } from '@/api/keys';
 import { Icon, type IconName } from '@/components/Icon';
 // rawasi:end organizations|cms
 import { PageHeader } from '@/components/Layout';
+// rawasi:feature accounts
 import { useSession } from '@/features/auth/useSession';
+// rawasi:end accounts
 // rawasi:feature organizations
 import { useActiveOrganization } from '@/features/organization/useOrganization';
 // rawasi:end organizations
 
 /**
- * The first page: who is signed in, and the places their permissions open (with organizations,
- * in the one they act in).
+ * The first page (with accounts: who is signed in, and the places their permissions open; with
+ * organizations, in the one they act in).
  */
 export function HomePage() {
   const { t } = useTranslation();
   // rawasi:feature organizations|cms
   const { can } = useCan();
   // rawasi:end organizations|cms
+  // rawasi:feature accounts
   const { user } = useSession();
+  // rawasi:end accounts
   // rawasi:feature organizations
   const { active } = useActiveOrganization();
   // rawasi:end organizations
@@ -34,7 +38,13 @@ export function HomePage() {
         // rawasi:feature organizations
         eyebrow={active?.name}
         // rawasi:end organizations
-        title={t('home.greeting', { name: user?.name ?? '' })}
+        // The greeting by name when someone is signed in.
+        title={[
+          // rawasi:feature accounts
+          user && t('home.greeting', { name: user.name }),
+          // rawasi:end accounts
+          t('home.welcome'),
+        ].find(Boolean)}
         subtitle={t('home.subtitle')}
       />
       {/* rawasi:feature organizations|cms */}

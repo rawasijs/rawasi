@@ -5,7 +5,9 @@ export * from './status';
 // rawasi:feature billing
 export * from './subscriptions';
 // rawasi:end billing
+// rawasi:feature accounts
 export * from './users';
+// rawasi:end accounts
 export * from './form';
 // rawasi:feature cms
 export * from './cms';

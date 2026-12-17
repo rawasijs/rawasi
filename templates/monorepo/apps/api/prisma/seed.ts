@@ -1,5 +1,7 @@
-// pnpm db:seed — idempotent: run it any number of times.
-// Creates the staff role every installation starts with and the first administrator.
+// pnpm db:seed — idempotent: run it any number of times. What every installation starts with.
+// rawasi:feature accounts
+// The staff role and the first administrator.
+// rawasi:end accounts
 // rawasi:feature organizations
 // With organizations, the administrator's first organization too (named APP_NAME: a one-company
 // app needs no other).
@@ -7,10 +9,14 @@
 // rawasi:feature cms
 // Once, the site's first pages and menus (the CMS), so the public site shows something at once.
 // rawasi:end cms
+// rawasi:feature accounts
 import { Logger } from '@nestjs/common';
 import { hashPassword } from '@rawasi/server';
+// rawasi:end accounts
 import { PrismaClient } from '../src/generated/prisma';
+// rawasi:feature accounts
 import { PERMISSION_KEYS } from '../src/common/permissions';
+// rawasi:end accounts
 // rawasi:feature organizations
 import { defaultOrganizationRoles, ORGANIZATION_ROLE_NAMES } from '@rawasi/nest-organizations';
 import { ORGANIZATION_KEYS } from '../src/common/permissions';
@@ -20,6 +26,7 @@ import { blocksToText, excerptOf, slugify, type Block } from '@rawasi/cms';
 import { normalizeArabic } from '@rawasi/shared';
 import type { Prisma } from '../src/generated/prisma';
 // rawasi:end cms
+// rawasi:feature accounts
 
 /** The app's own staff roles. */
 const STAFF_ROLES = [
@@ -29,6 +36,44 @@ const STAFF_ROLES = [
     permissions: [...PERMISSION_KEYS],
   },
 ];
+
+/** The staff roles, and the first administrator (ADMIN_EMAIL, ADMIN_PASSWORD). */
+async function seedAccounts(prisma: PrismaClient) {
+  for (const role of STAFF_ROLES) {
+    await prisma.role.upsert({
+      where: { name: role.name },
+      create: role,
+      // New permission keys reach the administrator on every run.
+      update: { permissions: role.permissions },
+    });
+  }
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD;
+  if (!email || !password) {
+    new Logger('Seed').warn('ADMIN_EMAIL / ADMIN_PASSWORD not set: no administrator created');
+    return;
+  }
+  const admin = await prisma.role.findUniqueOrThrow({ where: { name: 'Administrator' } });
+  await prisma.user.upsert({
+    where: { email },
+    create: {
+      email,
+      name: 'Administrator',
+      passwordHash: await hashPassword(password),
+      isAdmin: true,
+      roleId: admin.id,
+    },
+    update: {},
+  });
+  // rawasi:end accounts
+  // rawasi:feature organizations
+  // Organizations' new features reach their owners at once (they hold every key); give them to
+  // other roles in each organization's «الأدوار».
+  await seedOrganization(prisma, email);
+  // rawasi:end organizations
+  // rawasi:feature accounts
+}
+// rawasi:end accounts
 // rawasi:feature organizations
 
 /** The administrator's first organization, with the roles every organization starts with. */
@@ -176,40 +221,13 @@ async function seedSite(prisma: PrismaClient) {
 async function main() {
   const prisma = new PrismaClient();
   try {
-    for (const role of STAFF_ROLES) {
-      await prisma.role.upsert({
-        where: { name: role.name },
-        create: role,
-        // New permission keys reach the administrator on every run.
-        update: { permissions: role.permissions },
-      });
-    }
+    // What the app needs in every database (idempotent): add yours here.
+    // rawasi:feature accounts
+    await seedAccounts(prisma);
+    // rawasi:end accounts
     // rawasi:feature cms
     await seedSite(prisma);
     // rawasi:end cms
-    const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-    const password = process.env.ADMIN_PASSWORD;
-    if (!email || !password) {
-      new Logger('Seed').warn('ADMIN_EMAIL / ADMIN_PASSWORD not set: no administrator created');
-      return;
-    }
-    const admin = await prisma.role.findUniqueOrThrow({ where: { name: 'Administrator' } });
-    await prisma.user.upsert({
-      where: { email },
-      create: {
-        email,
-        name: 'Administrator',
-        passwordHash: await hashPassword(password),
-        isAdmin: true,
-        roleId: admin.id,
-      },
-      update: {},
-    });
-    // rawasi:feature organizations
-    // Organizations' new features reach their owners at once (they hold every key); give them to
-    // other roles in each organization's «الأدوار».
-    await seedOrganization(prisma, email);
-    // rawasi:end organizations
   } finally {
     await prisma.$disconnect();
   }

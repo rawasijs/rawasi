@@ -1,31 +1,43 @@
 import { createHttpClient, type HttpClient } from '@rawasi/http';
 import type { Locale } from '@rawasi/shared';
+// rawasi:feature accounts
 import type { Session } from '@starter/api-types';
+// rawasi:end accounts
 import { createApi } from './endpoints';
 // rawasi:feature cms
 import { createSiteApi } from './endpoints';
 // rawasi:end cms
+// rawasi:feature accounts
 import type { SessionStore } from './session';
+// rawasi:end accounts
 
 export interface ClientOptions {
   /** `/api/v1` on the web app's own origin, or the API's full address from the phone. */
   baseUrl: string;
+  // rawasi:feature accounts
   session: SessionStore;
+  // rawasi:end accounts
   locale: Locale;
+  // rawasi:feature accounts
   /**
    * Runs refreshes one at a time where several copies of the app share one stored token (the
    * web's tabs take turns through a browser lock). One JavaScript context needs none.
    */
   inTurn?: <T>(work: () => Promise<T>) => Promise<T>;
+  // rawasi:end accounts
   fetch?: typeof fetch;
 }
 
 /**
- * The API as the apps call it: requests carry the access token (with organizations, and the one
- * the session acts in), a 401 buys a new token from the stored refresh token (spent on use, so one
- * refresh at a time), and a session that cannot be renewed ends.
+ * The API as the apps call it, in the person's language.
+ * rawasi:feature accounts
+ * Requests carry the access token (with organizations, and the one the session acts in), a 401
+ * buys a new token from the stored refresh token (spent on use, so one refresh at a time), and a
+ * session that cannot be renewed ends.
+ * rawasi:end accounts
  */
 export function createClient(o: ClientOptions) {
+  // rawasi:feature accounts
   const inTurn = o.inTurn ?? (<T>(work: () => Promise<T>) => work());
 
   /** A new access token from the stored refresh token, or null when the session is over. */
@@ -37,12 +49,15 @@ export function createClient(o: ClientOptions) {
       o.session.start(fresh);
       return fresh.accessToken;
     });
+  // rawasi:end accounts
 
   const http: HttpClient = createHttpClient({
     baseUrl: o.baseUrl,
+    // rawasi:feature accounts
     getAccessToken: () => o.session.get().accessToken,
     refresh,
     onSessionExpired: () => o.session.end(),
+    // rawasi:end accounts
     getLocale: () => o.locale,
     // rawasi:feature organizations
     // Routes that act in no organization (sign-in, my account, the platform's) ignore it.
@@ -54,7 +69,13 @@ export function createClient(o: ClientOptions) {
     fetch: o.fetch,
   });
 
-  return { http, refresh, api: createApi(http) };
+  return {
+    http,
+    // rawasi:feature accounts
+    refresh,
+    // rawasi:end accounts
+    api: createApi(http),
+  };
 }
 // rawasi:feature cms
 

@@ -3,7 +3,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { names, type Names } from './names';
 import { nextMigrationStamp, nextSecond, prismaFormat } from './project';
 import { parseEnums, parseModels, type Model } from './schema';
-import { MakeError, writeAll } from './write';
+import { MakeError, requireAccounts, writeAll } from './write';
 
 export interface RemoveModuleOptions {
   /** The project's folder (the one with package.json). */
@@ -37,6 +37,7 @@ const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export async function removeModule(o: RemoveModuleOptions): Promise<Removed> {
   const n = names(o.resource, o.singular);
   const read = (file: string) => readFileSync(join(o.root, file), 'utf8');
+  requireAccounts(o.root);
   for (const f of ['prisma/schema.prisma', 'src/app.module.ts', 'src/common/permissions.ts'])
     if (!existsSync(join(o.root, f)))
       throw new MakeError(`${f} not found: run this in a project made by create-rawasi`);

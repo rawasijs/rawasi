@@ -8,6 +8,7 @@ export const keys = {
   permissions: ['roles', 'permissions'] as const,
   invitations: ['invitations'] as const,
   // rawasi:end organizations
+  // rawasi:feature accounts
   signUp: ['sign-up'] as const,
   // The platform's: every account, the staff roles (and every organization).
   // rawasi:feature organizations
@@ -17,6 +18,7 @@ export const keys = {
   staffRoles: ['platform', 'roles'] as const,
   staffPermissions: ['platform', 'roles', 'permissions'] as const,
   sessions: ['sessions'] as const,
+  // rawasi:end accounts
   // rawasi:feature billing
   subscription: ['subscription'] as const,
   plans: ['subscription', 'plans'] as const,

@@ -2,6 +2,7 @@ import type { components, paths } from './schema';
 
 /** The API's shapes, generated from openapi.json (`pnpm api:types` at the root). Never hand-written. */
 export type Schemas = components['schemas'];
+// rawasi:feature accounts
 
 export type Session = Schemas['SessionDto'];
 export type Me = Schemas['MeDto'];
@@ -11,6 +12,7 @@ export type MyOrganization = Schemas['MyOrganizationDto'];
 export type Login = Schemas['LoginDto'];
 export type SignUp = Schemas['SignUpDto'];
 export type SignUpStatus = Schemas['SignUpStatusDto'];
+// rawasi:end accounts
 // rawasi:feature organizations
 
 // The organization a request acts in: its details, members, roles and teams.
@@ -35,6 +37,7 @@ export type PlatformOrganization = Schemas['PlatformOrganizationDto'];
 export type CreatePlatformOrganization = Schemas['CreatePlatformOrganizationDto'];
 export type UpdatePlatformOrganization = Schemas['UpdatePlatformOrganizationDto'];
 // rawasi:end organizations
+// rawasi:feature accounts
 
 // For the people who run the app: every account, their staff roles.
 export type User = Schemas['UserResponseDto'];
@@ -55,6 +58,7 @@ export type ChangePassword = Schemas['ChangePasswordDto'];
 export type TwoFactorSetup = Schemas['TwoFactorSetupDto'];
 export type RecoveryCodes = Schemas['RecoveryCodesDto'];
 export type DeviceSession = Schemas['DeviceSessionDto'];
+// rawasi:end accounts
 // rawasi:feature organizations
 export type Invitation = Schemas['InvitationResponseDto'];
 export type CreateInvitation = Schemas['CreateInvitationDto'];
@@ -141,11 +145,13 @@ export type QueryOf<P extends keyof paths> = paths[P] extends {
   ? NonNullable<Q>
   : never;
 
+// rawasi:feature accounts
 /** The list routes' queries. */
 export type UserQuery = QueryOf<'/api/v1/platform/users'>;
 export type SearchQuery = QueryOf<'/api/v1/platform/roles'>;
 export type LookupQuery = QueryOf<'/api/v1/platform/roles/lookup'>;
 export type PageQuery = QueryOf<'/api/v1/auth/sessions'>;
+// rawasi:end accounts
 // rawasi:feature organizations
 export type MemberQuery = QueryOf<'/api/v1/members'>;
 export type PlatformOrganizationQuery = QueryOf<'/api/v1/platform/organizations'>;

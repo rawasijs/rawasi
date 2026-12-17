@@ -1,5 +1,7 @@
 import { Global, Module } from '@nestjs/common';
+// rawasi:feature accounts
 import { Public } from '@rawasi/nest-auth';
+// rawasi:end accounts
 import { createHealthController } from '@rawasi/nest-common';
 import { PrismaService } from './prisma.service';
 
@@ -13,7 +15,9 @@ const prisma = new PrismaService();
   // GET /health (alive) and /health/ready (the database answers), open to the load balancer.
   controllers: [
     createHealthController({
+      // rawasi:feature accounts
       decorators: [Public()],
+      // rawasi:end accounts
       checks: { database: () => prisma.$queryRaw`SELECT 1` },
     }),
   ],

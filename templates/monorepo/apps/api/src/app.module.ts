@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
-import { ThrottlerModule } from '@nestjs/throttler';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { JobsModule } from '@rawasi/nest-jobs';
 // rawasi:feature organizations
 import { OrganizationAccessModule } from '@rawasi/nest-organizations';
@@ -13,7 +14,9 @@ import { PaymentsModule } from './payments/payments.module';
 // rawasi:end billing
 import { ENV, type Env } from './config/env';
 import { SCHEDULES } from './jobs/schedules';
+// rawasi:feature accounts
 import { AuthModule } from './modules/auth/auth.module';
+// rawasi:end accounts
 // rawasi:feature billing
 import { BillingModule } from './modules/billing/billing.module';
 // rawasi:end billing
@@ -29,14 +32,16 @@ import {
 } from './modules/organizations/interfaces/organizations.repository.interface';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
 // rawasi:end organizations
+// rawasi:feature accounts
 import { PlatformModule } from './modules/platform/platform.module';
+// rawasi:end accounts
 // rawasi:feature organizations
 import { RolesModule } from './modules/roles/roles.module';
 import { TeamsModule } from './modules/teams/teams.module';
 // rawasi:end organizations
 // rawasi:imports — `pnpm rawasi make:module` adds imports above this line
 
-/** Requests per address per minute on any route (sign-in has its own, lower limit). */
+/** Requests per address per minute on any route (a route may set its own: `@Throttle`). */
 const DEFAULT_RATE_LIMIT = { limit: 300, ttl: 60_000 };
 
 @Module({
@@ -61,8 +66,10 @@ const DEFAULT_RATE_LIMIT = { limit: 300, ttl: 60_000 };
         schedules: SCHEDULES,
       }),
     }),
+    // rawasi:feature accounts
     // Sign-in, and who may call a route: its keys are the person's staff role's (an admin's: all).
     AuthModule,
+    // rawasi:end accounts
     // rawasi:feature organizations
     // Who may act in which organization: a route naming an organization key acts in the one in
     // `x-organization-id`, through the person's role there (common/permissions.ts).
@@ -85,13 +92,17 @@ const DEFAULT_RATE_LIMIT = { limit: 300, ttl: 60_000 };
     // Plans and subscriptions; after AuthModule, so its guard runs after the sign-in's.
     BillingModule,
     // rawasi:end billing
+    // rawasi:feature accounts
     // For the people who run the app: every account, their staff roles (and every organization).
     PlatformModule,
+    // rawasi:end accounts
     // rawasi:feature cms
     // The site's content (pages, posts, media, menus) and the public site's API.
     CmsModule,
     // rawasi:end cms
     // rawasi:modules — `pnpm rawasi make:module` adds modules above this line
   ],
+  // The rate limit, first of every route's guards (with accounts, then who calls and may they).
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

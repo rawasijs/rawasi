@@ -1,10 +1,20 @@
 # app
 
 Started from `create-rawasi` on the `rawasijs/rawasi` packages: an API, a web app, a phone app
-and a public site in one pnpm monorepo, with sign-in, people, roles and permissions already
-working in the API and both apps, and the account basics: invitations by email, password resets
-by email or SMS, two-step sign-in and the list of signed-in devices. The rules are in `CLAUDE.md`
-(the root, then each app's own).
+and a public site in one pnpm monorepo. The rules are in `CLAUDE.md` (the root, then each app's
+own).
+
+<!-- rawasi:feature accounts -->
+
+Sign-in, people, roles and permissions already work in the API and both apps, with the account
+basics: password resets by email or SMS, two-step sign-in and the list of signed-in devices.
+
+<!-- rawasi:end accounts -->
+<!-- rawasi:feature organizations -->
+
+Every customer is an organization: its members, roles, teams and invitations by email.
+
+<!-- rawasi:end organizations -->
 
 <!-- rawasi:feature billing -->
 
@@ -37,15 +47,14 @@ packages/
 ```bash
 pnpm install
 pnpm db:setup        # the database (the project's own, Docker's, or yours at DATABASE_URL in
-                     # apps/api/.env), its tables, the roles, the first administrator and site;
-                     # again any time
+                     # apps/api/.env), its tables and what the app starts with; again any time
 pnpm dev             # the database, the API (:3000/api/v1, Swagger at /docs), the web app (:5173),
                      # the site (:5174)
 pnpm dev:mobile      # Expo: scan with Expo Go on the same Wi-Fi, in a second terminal
 pnpm db:stop         # the database, when you are done (its data stays)
 ```
 
-`pnpm db:setup` writes `apps/api/.env` with fresh secrets when there is none. The project's own
+`pnpm db:setup` writes `apps/api/.env` when there is none (with fresh secrets). The project's own
 PostgreSQL (the default) needs no Docker and nothing installed: it comes with `pnpm install`
 (`embedded-postgres`), keeps its data in `.data/postgres`, listens on 127.0.0.1 at the port in
 `DATABASE_URL`, and runs in the background until `pnpm db:stop` (`pnpm db:start` starts it; `pnpm
@@ -55,7 +64,13 @@ http://localhost:8025), started the same way. Each app alone: `pnpm dev:api`, `p
 `pnpm dev:site`. The phone app reaches the API on the computer running Expo, at its address on the
 network: set `EXPO_PUBLIC_API_URL` only for a store build.
 
-Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The name people see is `app.name` in
+<!-- rawasi:feature accounts -->
+
+Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD` (the seed made that administrator).
+
+<!-- rawasi:end accounts -->
+
+The name people see is `app.name` in
 `packages/strings/src/ar.ts`, `<title>` in `apps/web/index.html` and `expo.name` in
 `apps/mobile/app.json` (with the phone app's `bundleIdentifier` and `package`: set yours before the
 first store build, they never change after it).
@@ -71,6 +86,8 @@ sitemap, RSS and the tags search engines and WhatsApp previews read. Its design 
 purpose: restyle `apps/site/app/components` freely.
 
 <!-- rawasi:end cms -->
+
+<!-- rawasi:feature accounts -->
 
 ## Adding a feature
 
@@ -88,16 +105,24 @@ purpose: restyle `apps/site/app/components` freely.
    again. A new route gets its function in `packages/api-client/src/endpoints.ts`; every word goes
    in `packages/strings`, every colour in `packages/tokens`.
 
+<!-- rawasi:end accounts -->
+
 ## Checks
 
 ```bash
 pnpm verify                                # formatting, then every app and package
-pnpm --filter @starter/web e2e             # the web app in Chromium, against the running API
 ```
 
 The API's e2e tests use `DATABASE_URL` (or `APP_TEMPLATE_DATABASE_URL`): a database of their own,
-emptied before every test file. CI (`.github/workflows/ci.yml`) runs `pnpm verify` and the web
-e2e tests on fresh PostgreSQL databases.
+emptied before every test file. CI (`.github/workflows/ci.yml`) runs `pnpm verify` on a fresh
+PostgreSQL database.
+
+<!-- rawasi:feature accounts -->
+
+The web app's browser tests (`pnpm --filter @starter/web e2e`, in Chromium) run against the
+running API; CI runs them too, on a database of their own.
+
+<!-- rawasi:end accounts -->
 
 ## The @rawasi packages
 

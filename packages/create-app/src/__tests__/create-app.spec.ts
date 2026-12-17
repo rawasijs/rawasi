@@ -403,11 +403,22 @@ describe('prepareEnv', () => {
     expect(env).toContain(`JWT_SECRET=${Buffer.alloc(48, 7).toString('base64url')}\n`);
     expect(env).toContain(`ENCRYPTION_KEYS=k1:${Buffer.alloc(32, 7).toString('base64')}\n`);
     expect(env).toContain('APP_NAME=x\n');
-    expect(made).toMatchObject({
-      adminEmail: 'admin@example.com',
-      adminPassword: Buffer.alloc(18, 7).toString('base64url'),
+    expect(made.admin).toEqual({
+      email: 'admin@example.com',
+      password: Buffer.alloc(18, 7).toString('base64url'),
     });
-    expect(env).toContain(`ADMIN_PASSWORD=${made.adminPassword}\n`);
+    expect(env).toContain(`ADMIN_PASSWORD=${made.admin!.password}\n`);
+  });
+
+  it('writes no secret and no administrator where the example asks for none (no accounts)', () => {
+    const d = project(
+      'NODE_ENV=development\nDATABASE_URL=postgresql://app:app@127.0.0.1:5432/app\n',
+    );
+    const made = prepareEnv(d, { random });
+    expect(made.admin).toBeUndefined();
+    expect(readFileSync(join(d, 'apps/api/.env'), 'utf8')).toBe(
+      'NODE_ENV=development\nDATABASE_URL=postgresql://app:app@127.0.0.1:5432/app\n',
+    );
   });
 
   it('writes the other values given, such as the database’s address', () => {
@@ -419,9 +430,9 @@ describe('prepareEnv', () => {
   });
 
   it('takes the administrator’s email given, and makes new secrets each time', () => {
-    const a = project('JWT_SECRET=\nADMIN_EMAIL=admin@example.com\n');
-    const b = project('JWT_SECRET=\nADMIN_EMAIL=admin@example.com\n');
-    expect(prepareEnv(a, { adminEmail: 'me@acme.sa' }).adminEmail).toBe('me@acme.sa');
+    const a = project('JWT_SECRET=\nADMIN_EMAIL=admin@example.com\nADMIN_PASSWORD=\n');
+    const b = project('JWT_SECRET=\nADMIN_EMAIL=admin@example.com\nADMIN_PASSWORD=\n');
+    expect(prepareEnv(a, { adminEmail: 'me@acme.sa' }).admin?.email).toBe('me@acme.sa');
     prepareEnv(b);
     expect(readFileSync(join(a, 'apps/api/.env'), 'utf8')).toContain('ADMIN_EMAIL=me@acme.sa');
     expect(readFileSync(join(a, 'apps/api/.env'), 'utf8')).not.toBe(
@@ -445,8 +456,8 @@ describe('prepareEnv', () => {
     const env = readFileSync(join(d, 'apps/api/.env'), 'utf8');
     expect(env).toMatch(/^JWT_SECRET=.{32,}$/m);
     expect(env).toMatch(/^ENCRYPTION_KEYS=k1:[A-Za-z0-9+/]{43}=$/m);
-    expect(made.adminEmail).toBe('admin@example.com');
-    expect(made.adminPassword.length).toBeGreaterThanOrEqual(16);
+    expect(made.admin?.email).toBe('admin@example.com');
+    expect(made.admin?.password.length).toBeGreaterThanOrEqual(16);
   });
 });
 
@@ -465,6 +476,10 @@ describe('nextSteps', () => {
     );
     expect(nextSteps({ dir: 'a', apps: ['api'], database: 'local' })[3]).toMatch(
       /^pnpm db:setup +# tables, first admin$/,
+    );
+    // Without accounts there is no administrator to make.
+    expect(nextSteps({ dir: 'a', apps: ['api'], database: 'local', accounts: false })[3]).toMatch(
+      /^pnpm db:setup +# tables$/,
     );
     // Installed, but Prettier did not run: the layout is still to do.
     expect(nextSteps({ dir: '.', apps: ['api'], installed: true })[0]).toMatch(/^pnpm format /);
@@ -503,6 +518,7 @@ describe('the features kept', () => {
     expect(existsSync(join(target, 'apps/api/src/modules/billing'))).toBe(true);
     expect(existsSync(join(target, 'apps/api/src/modules/cms'))).toBe(true);
     expect(existsSync(join(target, 'apps/api/src/modules/organizations'))).toBe(true);
+    expect(existsSync(join(target, 'apps/api/src/modules/auth'))).toBe(true);
     for (const f of texts(target))
       expect(readFileSync(f, 'utf8'), f).not.toMatch(/rawasi:(feature|end) [a-z]/);
     expect(readFileSync(join(target, 'apps/api/src/app.module.ts'), 'utf8')).toContain(
@@ -516,7 +532,7 @@ describe('the features kept', () => {
       templateDir: STARTER,
       version: '1.0.0',
       apps: ['api', 'web', 'mobile'],
-      features: [],
+      features: ['accounts'],
     });
     for (const path of [
       'apps/api/src/modules/billing',
@@ -580,6 +596,68 @@ describe('the features kept', () => {
     );
   });
 
+  it('keeps the structure only without accounts: open routes, no sign-in, no permissions', () => {
+    const target = createApp({
+      targetDir: join(tmp(), 'acme'),
+      templateDir: STARTER,
+      version: '1.0.0',
+      apps: ['api', 'web', 'mobile'],
+      features: [],
+    });
+    for (const path of [
+      'apps/api/src/modules/auth',
+      'apps/api/src/modules/platform',
+      'apps/api/src/common/permissions.ts',
+      'apps/api/test/e2e/auth.e2e-spec.ts',
+      'apps/web/src/features/auth',
+      'apps/web/src/features/account',
+      'apps/web/src/features/platform',
+      'apps/web/e2e',
+      'apps/mobile/src/app/sign-in.tsx',
+      'apps/mobile/src/app/(tabs)/more.tsx',
+      'apps/mobile/src/hooks/useSession.ts',
+      'packages/api-client/src/session.ts',
+    ])
+      expect(existsSync(join(target, path)), path).toBe(false);
+    // The API keeps its pipeline: health, the document, jobs, emails; no table yet.
+    expect(existsSync(join(target, 'apps/api/src/database/database.module.ts'))).toBe(true);
+    expect(
+      readdirSync(join(target, 'apps/api/prisma/migrations')).filter(
+        (m) => m !== 'migration_lock.toml',
+      ),
+    ).toEqual([]);
+    expect(readFileSync(join(target, 'apps/api/prisma/schema.prisma'), 'utf8')).not.toMatch(
+      /^model /m,
+    );
+    const api = readPkg(join(target, 'apps/api/package.json'));
+    for (const d of ['@rawasi/nest-auth', '@rawasi/server', 'jose', 'qrcode'])
+      expect(api.dependencies?.[d], d).toBeUndefined();
+    expect(api.dependencies?.['@rawasi/nest-common']).toBeDefined();
+    const document = JSON.parse(readFileSync(join(target, 'apps/api/openapi.json'), 'utf8')) as {
+      paths: object;
+      components: { schemas: object };
+    };
+    expect(Object.keys(document.paths)).toEqual(['/api/v1/health', '/api/v1/health/ready']);
+    expect(document.components.schemas).toEqual({});
+    expect(readFileSync(join(target, 'packages/api-types/src/schema.d.ts'), 'utf8')).toContain(
+      'schemas: never;',
+    );
+    // No secret to make, no administrator to seed, no browser journey to run.
+    const example = readFileSync(join(target, 'apps/api/.env.example'), 'utf8');
+    expect(example).not.toMatch(/^(JWT_SECRET|ENCRYPTION_KEYS|ADMIN_PASSWORD|SIGN_UP)=/m);
+    expect(readFileSync(join(target, '.github/workflows/ci.yml'), 'utf8')).not.toContain('web-e2e');
+    for (const f of texts(target)) {
+      const text = readFileSync(f, 'utf8');
+      expect(text, f).not.toMatch(/rawasi:(feature|end) [a-z]/);
+      expect(text, f).not.toMatch(
+        /@rawasi\/nest-auth'|features\/auth\/|modules\/auth\/|hooks\/useSession'|createSession\(|x-organization-id/,
+      );
+    }
+    expect(readFileSync(join(target, 'packages/strings/src/ar.ts'), 'utf8')).not.toMatch(
+      /^ {2}(auth|forgot|signUp|account|users|roles|staffRoles): \{/m,
+    );
+  });
+
   it('keeps organizations while subscriptions are kept: they are an organization’s', () => {
     expect(() =>
       createApp({
@@ -590,7 +668,22 @@ describe('the features kept', () => {
       }),
     ).toThrow(/billing needs organizations/);
     expect(missingNeeds(['billing'])).toEqual([{ feature: 'billing', needs: 'organizations' }]);
-    expect(missingNeeds(['organizations', 'billing'])).toEqual([]);
+    expect(missingNeeds(['accounts', 'organizations', 'billing'])).toEqual([]);
+  });
+
+  it('keeps accounts while organizations or the site’s content are kept: people sign in to them', () => {
+    expect(() =>
+      createApp({
+        targetDir: join(tmp(), 'acme'),
+        templateDir: STARTER,
+        apps: ['api', 'web'],
+        features: ['cms'],
+      }),
+    ).toThrow(/cms needs accounts/);
+    expect(missingNeeds(['organizations', 'cms'])).toEqual([
+      { feature: 'organizations', needs: 'accounts' },
+      { feature: 'cms', needs: 'accounts' },
+    ]);
   });
 
   it('keeps the CMS while the public site is there', () => {
@@ -598,19 +691,21 @@ describe('the features kept', () => {
       createApp({
         targetDir: join(tmp(), 'acme'),
         templateDir: STARTER,
-        features: ['organizations', 'billing'],
+        features: ['accounts', 'organizations', 'billing'],
       }),
     ).toThrow(/public site/);
   });
 
   it('reads all, none, or names separated by commas, in the starter’s order', () => {
-    expect(parseFeatures('all')).toEqual(['organizations', 'billing', 'cms']);
-    expect(parseFeatures(' cms , billing,organizations ')).toEqual([
+    expect(parseFeatures('all')).toEqual(['accounts', 'organizations', 'billing', 'cms']);
+    expect(parseFeatures(' cms , billing,organizations,accounts ')).toEqual([
+      'accounts',
       'organizations',
       'billing',
       'cms',
     ]);
-    expect(parseFeatures('organizations')).toEqual(['organizations']);
+    expect(parseFeatures('accounts')).toEqual(['accounts']);
+    expect(() => parseFeatures('organizations')).toThrow(/organizations needs accounts/);
     expect(parseFeatures('none')).toEqual([]);
     expect(() => parseFeatures('none,cms')).toThrow(/alone/);
     expect(() => parseFeatures('shop')).toThrow(/not a feature/);

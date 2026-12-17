@@ -81,8 +81,9 @@ describe('LoginPage', () => {
     ).toBeInTheDocument();
     vi.mocked(api.auth.signUpStatus).mockResolvedValue({ open: true });
     renderScreen(<LoginPage />, { path: '/login' });
-    expect(
-      await screen.findByRole('link', { name: 'جديد هنا؟ أنشئ حسابًا لمنشأتك' }),
-    ).toHaveAttribute('href', '/sign-up');
+    expect(await screen.findByRole('link', { name: 'جديد هنا؟ أنشئ حسابًا' })).toHaveAttribute(
+      'href',
+      '/sign-up',
+    );
   });
 });

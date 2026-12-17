@@ -26,15 +26,20 @@ In a terminal it asks, one question at a time:
   site, API + web, API + phone, or the API alone. The API is always there; with no web app, phone
   app or site, the packages only they use do not come either. `make:page` then writes screens only
   into the apps the project has.
-- **Which features:** **organizations** (each customer an organization: its members, roles,
-  invitations and teams, every request acting in one), **subscriptions** (plans, paying on the
-  gateway's page, renewals and invoices) and the **site's content** (pages, posts, media and menus).
-  All are chosen by default, and what you leave out brings nothing: no API module, no tables, no
-  screens, no words, no settings. Without organizations the app is accounts only: what a person
-  may do comes from their role in the app, which the app's staff manage under «إدارة التطبيق», and
-  `make:module` writes modules whose records are the whole app's. Subscriptions need organizations
-  (each one pays for itself) and the public site needs the site's content: each stays with what it
-  needs.
+- **What it starts with:** **everything** (the default), **accounts only**, **the structure
+  only**, or **let me choose**, feature by feature: **accounts** (sign-in, people, the app's staff
+  roles and permissions, password resets and two-step sign-in), **organizations** (each customer an
+  organization: its members, roles, invitations and teams, every request acting in one),
+  **subscriptions** (plans, paying on the gateway's page, renewals and invoices) and the **site's
+  content** (pages, posts, media and menus). What you leave out brings nothing: no API module, no
+  tables, no screens, no words, no settings. Without organizations the app is accounts only: what a
+  person may do comes from their role in the app, which the app's staff manage under «إدارة
+  التطبيق», and `make:module` writes modules whose records are the whole app's. **The structure
+  only** has no accounts: the apps, the API with its pipeline (settings, database, health, jobs,
+  messages, errors) and the shared packages, its routes open with no sign-in and no permission, and
+  `make:module` waits for accounts to be added. Organizations and the site's content need accounts,
+  subscriptions need organizations (each one pays for itself) and the public site needs the site's
+  content: each stays with what it needs.
 - **Where the database runs:** **inside the project** (the default: a real PostgreSQL that comes
   with `pnpm install`, with no Docker and nothing installed on your machine, its data in
   `.data/postgres`), **in Docker** (PostgreSQL, and Mailpit to read the emails), or **your own
@@ -46,8 +51,8 @@ In a terminal it asks, one question at a time:
   you to start it, or puts it off.
 - **Start a git repository** with a first commit.
 
-It writes `apps/api/.env` with fresh secrets (`JWT_SECRET`, `ENCRYPTION_KEYS`) and the first
-administrator's password, printed once at the end. When the database's port is taken on your
+It writes `apps/api/.env`, with accounts with fresh secrets (`JWT_SECRET`, `ENCRYPTION_KEYS`) and
+the first administrator's password, printed once at the end. When the database's port is taken on your
 machine (another project's, say) it picks a free one and writes it in the settings. Once the
 database is set up it offers to **start the project now** and opens the web app in the browser.
 
@@ -60,9 +65,9 @@ npm create rawasi@latest acme -- --database-url postgresql://postgres:postgres@l
 
 `--yes` turns on `--install`, `--setup` and `--git` (`--no-setup` and the like turn one off).
 `--features` picks the features: `all` (the default), `none`, or some of them
-(`organizations,billing,cms`); `--features none` makes accounts only: no organizations,
-subscriptions or site content, and no public site, which shows that content; `--features cms`,
-accounts and the site's content.
+(`accounts,organizations,billing,cms`); `--features accounts` makes accounts only: no
+organizations, subscriptions or site content, and no public site, which shows that content;
+`--features accounts,cms`, accounts and the site's content; `--features none`, the structure only.
 `--db embedded` (inside the project) is the default, `--db docker` uses Docker, and
 `--database-url` means your own PostgreSQL. `--name` sets the root
 package's name instead of the folder's. The phone app's store identifier (`sa.acme.app`) comes

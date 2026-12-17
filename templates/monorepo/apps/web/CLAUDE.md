@@ -34,15 +34,20 @@ e2e/              # admin.spec.ts (Playwright, against the real API)
 - **Forms:** react-hook-form + zod; the API's field errors (`fieldError`) show under their field.
 - **Text** is a key in `@starter/strings`; an API error is shown by its `errors[].code`
   (`errors.<CODE>`), never by its message text. Dates through the `@starter/shared` formatters.
-- **Permissions:** `useCan()` hides what the API would refuse; the API still decides. What the
-  person may do is their staff role's keys (`permissionsIn`, in `RequireAuth`). The app's own
-  pages (and what `make:page` writes) sit at the top of the menu; the staff's (`/platform/users`,
-  `/platform/roles`) in «إدارة التطبيق». `/sign-up` shows only while the API takes sign-ups
-  (`GET /auth/sign-up`).
 - **RTL:** logical classes only (`ms-`, `pe-`, `start-`, `text-start`); no raw colours (tokens).
-- **Tests:** component tests beside the code (`*.test.tsx`, Vitest + Testing Library); the
-  administrator's journey in `e2e/` against the real API (CI runs it on the built app).
+- **Tests:** component tests beside the code (`*.test.tsx`, Vitest + Testing Library); with
+  accounts, the administrator's journey in `e2e/` against the real API (CI runs it on the built
+  app).
 
+<!-- rawasi:feature accounts -->
+
+**Permissions:** `useCan()` hides what the API would refuse; the API still decides. What the
+person may do is their staff role's keys (`permissionsIn`, in `RequireAuth`, the route in front of
+the shell). The app's own pages (and what `make:page` writes) sit at the top of the menu; the
+staff's (`/platform/users`, `/platform/roles`) in «إدارة التطبيق». `/sign-up` shows only while the
+API takes sign-ups (`GET /auth/sign-up`).
+
+<!-- rawasi:end accounts -->
 <!-- rawasi:feature organizations -->
 
 **Organizations:** the session acts in one organization (`session.organizationId`, remembered in
@@ -69,7 +74,9 @@ to open it again.
 ```bash
 pnpm dev        # http://localhost:5173, /api sent to the API (API_ORIGIN, default :3000)
 pnpm verify     # typecheck, lint, component tests, build
+# rawasi:feature accounts
 pnpm e2e        # the browser journey, against the running API (ADMIN_EMAIL, ADMIN_PASSWORD)
+# rawasi:end accounts
 ```
 
 `pnpm build` writes static files to `dist`: serve them with `/api` sent to the API on the same

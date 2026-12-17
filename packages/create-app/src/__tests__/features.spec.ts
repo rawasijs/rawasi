@@ -123,9 +123,31 @@ describe('settleFeatures', () => {
     expect(bad('// rawasi:feature cms\na')).toThrow(/never ends/);
     expect(bad('a\n// rawasi:end cms')).toThrow(/without its start/);
     expect(bad('// rawasi:feature cms\n// rawasi:end billing')).toThrow(FeatureMarkerError);
-    expect(bad('// rawasi:feature cms\n// rawasi:feature billing\n// rawasi:end billing')).toThrow(
-      /inside cms/,
+    expect(bad('// rawasi:feature cms\n// rawasi:feature billing\n// rawasi:end cms')).toThrow(
+      /end cms while billing \(line 2\) is open/,
     );
+    expect(bad('// rawasi:feature cms\n// rawasi:feature billing\n// rawasi:end billing')).toThrow(
+      /x\.ts:1: rawasi:feature cms never ends/,
+    );
+  });
+
+  it('settles a block inside another: its lines stay only while both features do', () => {
+    const text = [
+      'a',
+      '// rawasi:feature accounts',
+      'b',
+      '// rawasi:feature organizations',
+      'c',
+      '// rawasi:end organizations',
+      'd',
+      '// rawasi:end accounts',
+      'e',
+    ].join('\n');
+    const keeping = (...names: string[]) => settleFeatures(text, (n) => names.includes(n));
+    expect(keeping('accounts', 'organizations')).toBe('a\nb\nc\nd\ne');
+    expect(keeping('accounts')).toBe('a\nb\nd\ne');
+    expect(keeping('organizations')).toBe('a\ne');
+    expect(keeping()).toBe('a\ne');
   });
 });
 
@@ -297,8 +319,13 @@ describe('the starter’s features', () => {
       for (const [manifest, deps] of Object.entries(FEATURES[f].dependencies)) {
         const pkg = JSON.parse(readFileSync(join(STARTER, manifest), 'utf8')) as {
           dependencies?: Record<string, string>;
+          devDependencies?: Record<string, string>;
         };
-        for (const d of deps) expect(pkg.dependencies?.[d], `${manifest}: ${d}`).toBeDefined();
+        for (const d of deps)
+          expect(
+            pkg.dependencies?.[d] ?? pkg.devDependencies?.[d],
+            `${manifest}: ${d}`,
+          ).toBeDefined();
       }
     }
   });

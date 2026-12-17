@@ -2,7 +2,9 @@
 import { useHomeStore } from './slices/home.slice';
 import { useMembersStore } from './slices/members.slice';
 // rawasi:end organizations
+// rawasi:feature accounts
 import { useSessionsStore } from './slices/sessions.slice';
+// rawasi:end accounts
 // rawasi:feature organizations
 
 /**
@@ -24,7 +26,10 @@ export function organizationChanged() {
 }
 // rawasi:end organizations
 
+// rawasi:feature accounts
+
 /** My devices changed (a new password signs the others out): their list reloads when next seen. */
 export function sessionsChanged() {
   useSessionsStore.getState().markStale();
 }
+// rawasi:end accounts

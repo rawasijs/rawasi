@@ -1,7 +1,11 @@
-import { createClient, createSession } from '@starter/api-client';
+import { createClient } from '@starter/api-client';
+// rawasi:feature accounts
+import { createSession } from '@starter/api-client';
+// rawasi:end accounts
 import { LOCALE } from '@starter/shared';
 
 const BASE_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api/v1';
+// rawasi:feature accounts
 
 /** Where the refresh token waits between visits; the access token lives in memory only. */
 const REFRESH_KEY = 'app.refresh';
@@ -31,11 +35,21 @@ function inTurn<T>(work: () => Promise<T>): Promise<T> {
   if (typeof navigator === 'undefined' || !('locks' in navigator)) return work();
   return navigator.locks.request(REFRESH_KEY, work);
 }
+// rawasi:end accounts
 
-const client = createClient({ baseUrl: BASE_URL, session, locale: LOCALE, inTurn });
+const client = createClient({
+  baseUrl: BASE_URL,
+  // rawasi:feature accounts
+  session,
+  inTurn,
+  // rawasi:end accounts
+  locale: LOCALE,
+});
 
 /** Every API call, one function per route (`@starter/api-client`, shared with the phone app). */
 export const { api } = client;
+// rawasi:feature accounts
 
 /** A new access token from the stored refresh token, or null when the session is over. */
 export const refreshSession = client.refresh;
+// rawasi:end accounts

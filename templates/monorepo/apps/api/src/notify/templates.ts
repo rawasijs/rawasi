@@ -2,6 +2,7 @@ import type { NotificationTemplate } from '@rawasi/notify';
 
 /** Every message the app sends, in Arabic and English (`{{name}}` placeholders). */
 export const TEMPLATES = {
+  // rawasi:feature accounts
   resetCode: {
     key: 'auth.reset-code',
     email: {
@@ -18,6 +19,7 @@ export const TEMPLATES = {
       },
     },
   },
+  // rawasi:end accounts
   // rawasi:feature organizations
   invitation: {
     key: 'users.invitation',

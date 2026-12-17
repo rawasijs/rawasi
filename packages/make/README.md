@@ -26,7 +26,8 @@ listed, read, changed or deleted. A ref is checked inside the same organization 
 `ref:users`, must be one of its members), and the e2e spec tries each from another organization.
 In a project without them (`create-rawasi --features` leaving out `organizations`), the records are
 the app's, its keys are the staff's (`platform`, held through their roles), and a person is picked
-among every account (`/platform/users/lookup`).
+among every account (`/platform/users/lookup`). A project with its structure only (no accounts) has
+no permissions to name: `make:module`, `make:page` and `remove:module` say so and change nothing.
 
 Field types: `string` (searched), `text`, `int`, `money` (halalas), `boolean`, `date`
 (`YYYY-MM-DD`), `datetime`, `uuid`, `mobile` (a Saudi mobile, stored as `+966…`),

@@ -7,9 +7,7 @@ const err = (code: string, message = 'Server says') =>
 
 describe('errorMessage', () => {
   it('says the app’s own words for the codes it knows', () => {
-    expect(errorMessage(err('ROLE_IN_USE'))).toBe(
-      'هذا الدور يحمله أشخاص؛ انقلهم إلى دور آخر أولًا.',
-    );
+    expect(errorMessage(err('RATE_LIMITED'))).toBe('محاولات كثيرة. انتظر دقيقة ثم أعد المحاولة.');
     expect(
       errorMessage(new HttpError({ status: 0, code: 'NETWORK_ERROR', message: 'x' })),
     ).toContain('لا اتصال');

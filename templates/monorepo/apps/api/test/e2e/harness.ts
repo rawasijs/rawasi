@@ -1,4 +1,6 @@
+// rawasi:feature accounts
 import { randomUUID } from 'node:crypto';
+// rawasi:end accounts
 import type { INestApplication, Type } from '@nestjs/common';
 import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import type { PrismaClient } from '../../src/generated/prisma';
@@ -7,20 +9,28 @@ import { JOB_QUEUE, type InlineJobQueue } from '@rawasi/nest-jobs';
 import { defaultOrganizationRoles, ORGANIZATION_ROLE_NAMES } from '@rawasi/nest-organizations';
 // rawasi:end organizations
 import type { EmailMessage, LogSender, SmsMessage } from '@rawasi/notify';
+// rawasi:feature accounts
 import { hashPassword } from '@rawasi/server';
 import request from 'supertest';
+// rawasi:end accounts
 import type { App } from 'supertest/types';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/bootstrap';
+// rawasi:feature accounts
 import { PERMISSION_KEYS, PLATFORM_KEYS } from '../../src/common/permissions';
+// rawasi:end accounts
 // rawasi:feature organizations
 import { ORGANIZATION_KEYS } from '../../src/common/permissions';
 // rawasi:end organizations
 import { ENV, type Env } from '../../src/config/env';
+// rawasi:feature accounts
 import { AccessTokens } from '../../src/modules/auth/access-tokens';
+// rawasi:end accounts
 import { EMAIL_SENDER, SMS_SENDER } from '../../src/notify/notify.module';
+// rawasi:feature accounts
 
 export const PASSWORD = 'correct-horse-battery';
+// rawasi:end accounts
 // rawasi:feature organizations
 
 /** The organization the tests act in (`bearer()` sends it), and another one, for isolation. */
@@ -78,20 +88,26 @@ export const addOrganization = (prisma: PrismaClient, name: string) =>
 // rawasi:end organizations
 
 /**
- * A clean database (every table emptied) with four people: `admin` (the app's administrator),
- * `viewer` (on the app's staff, with the platform's `view` keys), `inactive` (deactivated) and
- * `other` (no role).
+ * A clean database: every table emptied.
+ * rawasi:feature accounts
+ * With four people: `admin` (the app's administrator), `viewer` (on the app's staff, with the
+ * platform's `view` keys), `inactive` (deactivated) and `other` (no role).
  * rawasi:feature organizations
  * With two organizations: `admin` owns the test organization, `viewer` and `inactive` are
  * members there (the `view` keys), and `other` owns the other organization.
  * rawasi:end organizations
+ * rawasi:end accounts
  */
 export async function resetDatabase(prisma: PrismaClient) {
   // Every table the migrations made, so a new module's table starts empty too.
   const tables = await prisma.$queryRaw<{ name: string }[]>`
     SELECT tablename AS name FROM pg_tables
     WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
-  await prisma.$executeRawUnsafe(`TRUNCATE ${tables.map((t) => `"${t.name}"`).join(', ')} CASCADE`);
+  if (tables.length > 0)
+    await prisma.$executeRawUnsafe(
+      `TRUNCATE ${tables.map((t) => `"${t.name}"`).join(', ')} CASCADE`,
+    );
+  // rawasi:feature accounts
   const staffAdmin = await prisma.role.create({
     data: { name: 'Administrator', permissions: [...PERMISSION_KEYS] },
   });
@@ -165,6 +181,7 @@ export async function resetDatabase(prisma: PrismaClient) {
       }),
     },
   };
+  // rawasi:end accounts
 }
 // rawasi:feature organizations
 
@@ -176,6 +193,7 @@ async function join(prisma: PrismaClient, userId: string, roleId: string) {
   });
 }
 // rawasi:end organizations
+// rawasi:feature accounts
 
 export async function signIn(app: INestApplication<App>, email: string, device?: string) {
   const res = await request(app.getHttpServer())
@@ -233,6 +251,7 @@ export async function addPerson(
   // rawasi:end organizations
   return user;
 }
+// rawasi:end accounts
 
 /** What the app sent (kept in memory in tests), once its background jobs have run. */
 export async function sent(app: INestApplication<App>) {
@@ -243,6 +262,7 @@ export async function sent(app: INestApplication<App>) {
   };
 }
 
+// rawasi:feature accounts
 /**
  * A request's headers: the token (with organizations, and the organization it acts in: the test
  * organization unless given, null for none; routes that act in none ignore it).
@@ -258,6 +278,7 @@ export const bearer = (
   ...(organizationId ? { 'x-organization-id': organizationId } : {}),
   // rawasi:end organizations
 });
+// rawasi:end accounts
 
 export interface ErrorBody {
   statusCode: number;

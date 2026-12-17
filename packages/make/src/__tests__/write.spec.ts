@@ -1,7 +1,8 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { writeAll } from '../write';
+import { makeModule, makePage, removeModule } from '../index';
+import { MakeError, NO_ACCOUNTS, requireAccounts, writeAll } from '../write';
 
 describe('writeAll', () => {
   const dirs: string[] = [];
@@ -28,5 +29,39 @@ describe('writeAll', () => {
       writeAll(d, { 'src/ok.ts': 'export const ok = 1;', 'src/broken.ts': 'export const = ;' }),
     ).rejects.toThrow();
     expect(existsSync(join(d, 'src'))).toBe(false);
+  });
+});
+
+describe('a project without accounts (its structure only)', () => {
+  const dirs: string[] = [];
+  afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
+  /** An API with its module but no permission catalog, as create-rawasi makes it without accounts. */
+  const structureOnly = () => {
+    const d = mkdtempSync(join(resolve(__dirname, '../..'), '.no-accounts-'));
+    dirs.push(d);
+    mkdirSync(join(d, 'apps/api/src'), { recursive: true });
+    writeFileSync(join(d, 'apps/api/src/app.module.ts'), 'export class AppModule {}\n');
+    return d;
+  };
+
+  it('refuses make:module, remove:module and make:page: their routes need accounts', async () => {
+    const d = structureOnly();
+    const api = join(d, 'apps/api');
+    await expect(
+      makeModule({ root: api, resource: 'invoices', fields: 'number:string', now: new Date() }),
+    ).rejects.toThrow(NO_ACCOUNTS);
+    await expect(
+      removeModule({ root: api, resource: 'invoices', now: new Date() }),
+    ).rejects.toThrow(NO_ACCOUNTS);
+    mkdirSync(join(d, 'apps/web'));
+    await expect(makePage({ root: d, resource: 'invoices' })).rejects.toThrow(NO_ACCOUNTS);
+    expect(() => requireAccounts(api)).toThrow(MakeError);
+  });
+
+  it('lets them run once the project has accounts', () => {
+    const d = structureOnly();
+    mkdirSync(join(d, 'apps/api/src/common'));
+    writeFileSync(join(d, 'apps/api/src/common/permissions.ts'), 'export {};\n');
+    expect(() => requireAccounts(join(d, 'apps/api'))).not.toThrow();
   });
 });

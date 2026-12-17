@@ -6,7 +6,7 @@ import { nextMigrationStamp, prismaFormat } from './project';
 import * as r from './render';
 import { fixtures, parseEnums, parseModels } from './schema';
 import { relationName } from './types';
-import { insertBefore, MakeError, writeAll } from './write';
+import { insertBefore, MakeError, requireAccounts, writeAll } from './write';
 
 export { FIELD_TYPES, parseFields, type Field, type FieldType } from './fields';
 export { names, singularize, type Names } from './names';
@@ -89,6 +89,7 @@ export async function makeModule(o: MakeModuleOptions): Promise<string[]> {
     appModule: path('src/app.module.ts'),
     permissions: path('src/common/permissions.ts'),
   };
+  requireAccounts(o.root);
   for (const f of Object.values(files))
     if (!existsSync(f))
       throw new MakeError(

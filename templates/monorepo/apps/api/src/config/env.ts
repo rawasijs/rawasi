@@ -4,8 +4,10 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  // rawasi:feature accounts
   IsUrl,
   Matches,
+  // rawasi:end accounts
   Max,
   Min,
   MinLength,
@@ -34,6 +36,7 @@ export class Env {
 
   @IsString()
   DATABASE_URL: string;
+  // rawasi:feature accounts
 
   @IsString()
   @MinLength(32)
@@ -50,6 +53,7 @@ export class Env {
   @Min(1)
   @Max(90)
   REFRESH_TOKEN_DAYS = 7;
+  // rawasi:end accounts
 
   @IsOptional()
   @Transform(list)
@@ -75,21 +79,11 @@ export class Env {
   @IsString()
   @MinLength(1)
   APP_NAME = 'التطبيق';
+  // rawasi:feature accounts
 
   /** The web app's address: links in emails (an invitation) open there. */
   @IsUrl({ require_tld: false, protocols: ['http', 'https'] })
   APP_URL = 'http://localhost:5173';
-
-  /**
-   * `open`: anyone may sign up (their account). `closed`: the app's staff add the accounts.
-   * rawasi:feature organizations
-   * With organizations, signing up makes the account and its organization, and a signed-in person
-   * may make another organization; closed, the staff add organizations and people join by
-   * invitation (one company's own app, or customers taken on by hand).
-   * rawasi:end organizations
-   */
-  @IsIn(['open', 'closed'])
-  SIGN_UP: 'open' | 'closed' = 'closed';
 
   /**
    * Keys that seal secrets kept in the database (authenticator secrets): `id:base64` of 32 random
@@ -100,6 +94,16 @@ export class Env {
     message: 'ENCRYPTION_KEYS must be id:base64 (32 bytes), comma-separated',
   })
   ENCRYPTION_KEYS: string;
+
+  /** `open`: anyone may sign up (their account). `closed`: the app's staff add the accounts. */
+  @IsIn(['open', 'closed'])
+  SIGN_UP: 'open' | 'closed' = 'closed';
+  // rawasi:end accounts
+  // rawasi:feature organizations
+  // With organizations, signing up makes the account and its organization, and a signed-in person
+  // may make another organization; closed, the staff add organizations and people join by
+  // invitation (one company's own app, or customers taken on by hand).
+  // rawasi:end organizations
 
   /**
    * `smtp` or `resend` wherever people get emails; `console` prints each one in the API's terminal
@@ -266,9 +270,15 @@ export class Env {
 export const ENV = Symbol('ENV');
 
 /**
- * The validated settings. In production, values that would quietly break the account pages or
- * the site are refused too: emails kept in memory (`EMAIL_DRIVER=log`) or printed, codes printed
- * (`SMS_DRIVER=console`), uploads kept in memory, and links or images pointing at `localhost`.
+ * The validated settings.
+ * rawasi:feature accounts
+ * In production, values that would quietly break the account pages are refused too: emails kept
+ * in memory (`EMAIL_DRIVER=log`) or printed, codes printed (`SMS_DRIVER=console`), links pointing
+ * at `localhost`.
+ * rawasi:end accounts
+ * rawasi:feature cms
+ * And the site's: uploads kept in memory, images or previews on `localhost`.
+ * rawasi:end cms
  */
 export function loadEnv(raw: Record<string, unknown> = process.env): Env {
   // `KEY=` in .env (as .env.example leaves the optional ones) means not set, not an empty value.
@@ -276,6 +286,7 @@ export function loadEnv(raw: Record<string, unknown> = process.env): Env {
   const env = createEnvValidator(Env)(given);
   if (env.NODE_ENV !== 'production') return env;
   const problems = [
+    // rawasi:feature accounts
     env.EMAIL_DRIVER === 'log' &&
       '  EMAIL_DRIVER: log sends nothing; set smtp or resend (invitations, password resets)',
     env.EMAIL_DRIVER === 'console' &&
@@ -284,6 +295,7 @@ export function loadEnv(raw: Record<string, unknown> = process.env): Env {
       '  SMS_DRIVER: console prints reset codes in the log; set an SMS provider, or log for none',
     /\/\/(localhost|127\.0\.0\.1)\b/.test(env.APP_URL) &&
       '  APP_URL: links in emails would open localhost; set the web app’s address',
+    // rawasi:end accounts
     // rawasi:feature cms
     /\/\/(localhost|127\.0\.0\.1)\b/.test(env.MEDIA_BASE_URL) &&
       '  MEDIA_BASE_URL: images would point at localhost; set the API’s public address + /api/v1/site/media',

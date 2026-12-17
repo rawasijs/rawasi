@@ -3,17 +3,17 @@
 A pnpm monorepo: the API, the web app, the public site and the phone app, and the packages they share. Started from
 `create-rawasi`. Each app has its own `CLAUDE.md`: read it before working there.
 
-| Path                  | What                                                                                        | Rules                   |
-| --------------------- | ------------------------------------------------------------------------------------------- | ----------------------- |
-| `apps/api`            | NestJS + Prisma + PostgreSQL, `/api/v1` on :3000. Every rule, every write                   | `apps/api/CLAUDE.md`    |
-| `apps/web`            | The web app (React, Vite), :5173                                                            | `apps/web/CLAUDE.md`    |
-| `apps/mobile`         | The phone app (Expo, iOS and Android)                                                       | `apps/mobile/CLAUDE.md` |
-| `apps/site`           | The public site (React Router, server-rendered), :5174: the CMS's content                   | `apps/site/CLAUDE.md`   |
-| `packages/api-types`  | The API's types, generated from `apps/api/openapi.json`; never edited                       |                         |
-| `packages/api-client` | `createApi` (one function per route), the session (and its organization), the token refresh |                         |
-| `packages/shared`     | What both apps show the same way: dates, statuses, list filters, error words                |                         |
-| `packages/strings`    | Every word the apps show, in Arabic (the site's in Arabic and English)                      |                         |
-| `packages/tokens`     | Colours, fonts, corners, icons: `theme.css` for the web, TypeScript for both                |                         |
+| Path                  | What                                                                                   | Rules                   |
+| --------------------- | -------------------------------------------------------------------------------------- | ----------------------- |
+| `apps/api`            | NestJS + Prisma + PostgreSQL, `/api/v1` on :3000. Every rule, every write              | `apps/api/CLAUDE.md`    |
+| `apps/web`            | The web app (React, Vite), :5173                                                       | `apps/web/CLAUDE.md`    |
+| `apps/mobile`         | The phone app (Expo, iOS and Android)                                                  | `apps/mobile/CLAUDE.md` |
+| `apps/site`           | The public site (React Router, server-rendered), :5174: the CMS's content              | `apps/site/CLAUDE.md`   |
+| `packages/api-types`  | The API's types, generated from `apps/api/openapi.json`; never edited                  |                         |
+| `packages/api-client` | `createApi` (one function per route); with accounts, the session and the token refresh |                         |
+| `packages/shared`     | What both apps show the same way: dates, statuses, list filters, error words           |                         |
+| `packages/strings`    | Every word the apps show, in Arabic (the site's in Arabic and English)                 |                         |
+| `packages/tokens`     | Colours, fonts, corners, icons: `theme.css` for the web, TypeScript for both           |                         |
 
 ## Rules for every app and package
 
@@ -51,13 +51,15 @@ together.
 
 ```bash
 pnpm install
-pnpm db:setup                        # the database (the project's own, Docker or DATABASE_URL), tables, roles, first admin
+pnpm db:setup                        # the database (the project's own, Docker or DATABASE_URL), its tables, the seed
 pnpm db:start / pnpm db:stop         # the project's own PostgreSQL (.data/postgres), in the background
 pnpm dev                             # the database, the API (:3000/api/v1, Swagger at /docs), web (:5173), site (:5174)
 pnpm dev:mobile                      # Expo: the phone app, on the same Wi-Fi as this computer
 pnpm db:migrate                      # after changing prisma/schema.prisma: a new migration
 pnpm api:types                       # after an API change: openapi.json → packages/api-types
+# rawasi:feature accounts
 pnpm rawasi make:page invoices        # a module's screens in both apps, from openapi.json
+# rawasi:end accounts
 pnpm verify                          # everything (the API's e2e tests need DATABASE_URL)
 pnpm rawasi vendor --from ../platform # the @rawasi packages in vendor/, no registry token
 ```

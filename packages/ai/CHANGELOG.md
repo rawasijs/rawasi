@@ -1,5 +1,12 @@
 # @rawasi/ai
 
+## 0.19.0
+
+### Patch Changes
+
+- Updated dependencies [8ac78a6]
+  - @rawasi/server@0.19.0
+
 ## 0.18.0
 
 ### Patch Changes

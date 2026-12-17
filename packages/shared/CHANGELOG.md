@@ -1,5 +1,43 @@
 # @rawasi/shared
 
+## 0.19.0
+
+### Minor Changes
+
+- b5ebdd1: New package `@rawasi/nest-organizations`: organizations for a NestJS app. Its
+  `OrganizationAccessChecker` (provided as `ACCESS_CHECKER` by `OrganizationAccessModule`) makes every
+  route that names an organization key act in the organization sent in `x-organization-id`: the
+  caller's role there gives its keys (an owner every one), their platform role's keys count in every
+  organization (the people who run the app), platform keys come only from the platform role, and an
+  API key bound to an organization never holds more than its maker does there. It answers
+  `ORGANIZATION_REQUIRED`, `ORGANIZATION_NOT_MEMBER`, `ORGANIZATION_SUSPENDED` and
+  `ORGANIZATION_NOT_FOUND`. `@ActiveOrganization()`, `@OrganizationId()`, `organizationOf(request)`
+  and `currentOrganization()` give the organization to routes and services. The owner rules in one
+  place: `checkNewMember`, `checkRoleChange` (an owner may step down while another remains),
+  `checkRemoval`, `checkLeave`, `checkMemberLimit`, `cleanRoleKeys`, `checkGrantable` (nobody gives what they do not hold), `checkRoleDeletable`, and
+  `defaultOrganizationRoles` (owners, a manager, a default member). `documentOrganizationHeader` adds
+  the header to the OpenAPI document as a security scheme. The `OrganizationResolver` port, with its
+  tables (`organizations`, `organization_roles`, `memberships`) in the Prisma and TypeORM templates.
+  
+  `@rawasi/shared`: a catalog resource may mark actions as `platform` (held only by the app's own
+  staff); `platformKeys(catalog)` and `organizationKeys(catalog)` split them.
+- 2d5849a: Saudi tools that every app ends up writing:
+  
+  - `amountInWords(halalas, locale)`: an amount in words for invoices, receipts and contracts, in
+    Arabic with the number–noun rules («مائة وريال سعودي», «ألفا ريال سعودي», «أحد عشر ريالًا
+    سعوديًا، وخمس وعشرون هللةً») or in English. Checked against arqam's reference on about 27,000
+    amounts.
+  - `normalizeSaudiId`, `isSaudiId(value, kind?)`, `saudiIdKind`: national ID (1…) and Iqama (2…)
+    numbers, the check digit checked, Arabic-Indic digits and spaces accepted.
+  - `normalizeSaudiIban`, `isSaudiIban`, `formatSaudiIban`: Saudi IBANs, mod 97 checked, printed in
+    groups of four.
+  - `isWorkingDay`, `addWorkingDays`, `countWorkingDays` (Friday and Saturday off by default, with
+    the holidays you give) and `saudiHolidays(year)`: the Labor Law regulations' paid holidays —
+    Founding Day, Eid al-Fitr from the day after 29 Ramadan, Eid al-Adha from the day of Arafah (four
+    days each, by Umm al-Qura), National Day.
+  - nest-common: `@IsSaudiId()` (or `@IsSaudiId('resident')`) and `@IsSaudiIban()`, which normalize
+    the value like `@IsSaudiMobile()` and report the rules `isSaudiId` and `isSaudiIban`.
+
 ## 0.18.0
 
 No changes in this release.

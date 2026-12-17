@@ -1,5 +1,100 @@
 # create-rawasi
 
+## 0.19.0
+
+### Minor Changes
+
+- 8ac78a6: A CMS: the site's content managed from the admin, served to a public site that search engines
+  and link previews read.
+  
+  New package `@rawasi/cms`, pure, for the API, the admin and the site alike: content blocks
+  (heading, paragraph, list, quote, image, video, button, divider, FAQ) checked by
+  `validateBlocks` with each problem's path, written to text (`blocksToText`, `excerptOf`,
+  `readingMinutes`, `outlineOf`) and to escaped HTML (`blocksToHtml`); inline `**bold**`,
+  `*italic*` and `[links](/x)` (`parseInline`, `inlineToHtml`, `safeHref`: never `javascript:`);
+  Arabic-aware slugs (`slugify`, `isSlug`, `nextFreeSlug`); publishing with scheduling
+  (`publishState`, `isLive`); YouTube and Vimeo embeds (`videoEmbedUrl`); menus
+  (`validateMenu`, `isActiveHref`); SEO tags with hreflang (`seoTags`); `sitemapXml` and `rssXml`.
+  
+  `@rawasi/server`: `imageSize(bytes)` reads a JPEG's (its EXIF turn included), PNG's, GIF's or
+  WebP's width and height from its header.
+  
+  The starter (`create-rawasi`) gets the CMS in three places:
+  
+  - The API (`modules/cms`): pages and posts (drafts, publishing now or at a time ahead with
+    `publish` as a permission of its own, a revision kept at every save and restorable, a save
+    from an older version refused, translations linked between Arabic and English, an old address
+    of a published entry leading to its new one), post categories and tags, a media library
+    (images and PDFs checked by their bytes, sized, kept on a disk or in any S3-compatible bucket,
+    a file in use never deleted), header and footer menus per language, the site's settings,
+    redirects, and contact messages emailed to the site's address in the background. The public
+    site's routes under `/site`: no sign-in, published content only, search that matches Arabic
+    spellings, the sitemap's and the feed's data, previews of drafts by a signed link.
+    `pnpm db:seed` makes a first site (home, about and privacy pages, a post, menus) once.
+  - The admin (`apps/web`): a «الموقع» group with pages and posts (a block editor with
+    formatting buttons, publishing and scheduling, history, preview), categories, the media
+    library (upload by button or drop), menus, settings, messages and redirects.
+  - The public site (`apps/site`, new): server-rendered with React Router, Arabic at the root and
+    English under `/en`, a simple design to make your own: home, pages, the blog with categories
+    and tags, posts, search, the contact form, previews, sitemap, RSS and robots.txt, SEO and
+    link-preview tags on every page. It is one of the apps `create-rawasi` asks about (`--apps`
+    takes `site`; `all` includes it); a project without it keeps the API's CMS and its admin.
+  
+  New environment variables in the API: `SITE_URL`, `MEDIA_BASE_URL`, `MEDIA_MAX_MB`,
+  `STORAGE_DRIVER` (`local` or `s3`), `STORAGE_DIR`, `S3_*`. In production the API refuses
+  `STORAGE_DRIVER=memory` and a `SITE_URL` or `MEDIA_BASE_URL` on localhost.
+- 2764b1b: `create-rawasi` asks where the database runs: in Docker (PostgreSQL and Mailpit, the default) or
+  your own PostgreSQL at the address you give (`--db docker|local`, `--database-url`). It always
+  writes `apps/api/.env` with fresh secrets (`--no-env` to skip), and after installing it can set up
+  the database at once (`--setup`, on with `--yes`). The starter gains `pnpm db:setup` (the
+  containers with Docker, the Prisma client, the migrations and the seed; safe to run again) and
+  `pnpm dev` (the API, the web app and the site together), written for the apps and the database
+  chosen. The library gains `database` on `createApp`, `values` on `prepareEnv`, `isDatabaseUrl` and
+  `defaultDatabaseUrl`; `nextSteps` takes `database` and `ready` in place of `envReady`.
+  
+  Fixed: the starter's API refused to start from its own `.env.example` (`API_URL=`, `S3_ENDPOINT=`
+  and `PAYMENT_WEBHOOK_SECRET=` left empty); an empty value now counts as not set.
+- 5abdb59: `create-rawasi` asks, in a terminal: where the project goes, the name people see, which apps (API +
+  web + phone, API + web, API + phone, or the API alone), whether to write `apps/api/.env` with fresh
+  secrets and the first administrator's password, to install the packages and to start a git
+  repository. Each question has an option for scripts and CI: `--apps`, `--env`, `--install`,
+  `--git` and `--yes`; without a terminal and those options it makes the same project as before.
+  The library gains `apps` on `createApp`, `parseApps`, `prepareEnv` and `nextSteps`.
+  
+  `make:page` writes screens only into the apps a project has (`apps/web`, `apps/mobile`, or both),
+  and refuses a project with neither.
+- b247174: The starter is built on organizations (@rawasi/nest-organizations). Every customer is an
+  organization with its own members, roles (which its own people edit, starting from an owner, a
+  manager and a member), invitations and teams; a route naming an organization key acts in the one
+  sent in `x-organization-id`, and its queries filter by it. The permission catalog marks the
+  platform's keys (the site's content, `/platform`: every organization, every account and the staff
+  roles) apart from each organization's. Subscriptions belong to the organization, its plan's
+  `members` limit counts invitations, and invoice emails go to its owners. `SIGN_UP=open` lets anyone
+  sign up (an account and its organization); closed (the default), the staff take organizations on
+  and people join by invitation, a one-company app keeping the seed's organization. New tables and
+  migrations (organizations, organization roles, memberships, teams and their members; invitations
+  now per organization; `roles` are the staff's), the organization error codes in Arabic, and e2e
+  tests that one organization never sees another's members, roles, teams or invitations.
+- f6882f9: The starter's phone app gets «حسابي» under «المزيد»: changing the password (the other devices are
+  signed out), two-step sign-in (the setup opens the authenticator app on the phone itself through
+  `otpauth://`, with the QR code and the key for another device; the recovery codes are shown once
+  and shared to keep; turned off with a code or a recovery code), and the signed-in devices (paged,
+  any but this one signed out after a yes, or all the others at once).
+- 2a3387e: The starter has subscriptions: the plans (`apps/api/src/modules/billing/plans.ts`), «my
+  subscription» in the web and phone apps (subscribe, pay on the payment gateway's page with the card
+  kept, move to another plan, cancel and take it back, forget the card, the invoices), the gateway
+  from `PAYMENT_DRIVER` (Tap, PayTabs or Moyasar), its webhook, renewals charged to the kept card by
+  a daily job, and an email when an invoice waits for payment. Three tables and their migrations,
+  the `subscriptions:view|update|manage` permissions (the default role manages its own
+  subscription), the error codes in Arabic, and e2e tests with a stand-in gateway.
+
+### Patch Changes
+
+- Updated dependencies [5abdb59]
+- Updated dependencies [b247174]
+- Updated dependencies [2a3387e]
+  - @rawasi/make@0.19.0
+
 ## 0.18.0
 
 ### Minor Changes

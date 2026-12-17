@@ -105,7 +105,7 @@ describe('invitations', () => {
   });
 
   it('joins someone who signs in already with the token alone, in the default role', async () => {
-    await addPerson(prisma, 'fahad@example.com', seed.other.roles.member.id);
+    await addPerson(prisma, 'fahad@example.com', { roleId: seed.other.roles.member.id });
     await invite({ email: 'fahad@example.com' }).expect(201);
     const token = await lastToken();
     expect(
@@ -179,7 +179,7 @@ describe('invitations', () => {
         permissions: ['members:view', 'members:create'],
       },
     });
-    await addPerson(prisma, 'hind@example.com', inviters.id);
+    await addPerson(prisma, 'hind@example.com', { roleId: inviters.id });
     const hind = await tokenFor(app, prisma, 'hind@example.com');
     expect(
       codeOf(

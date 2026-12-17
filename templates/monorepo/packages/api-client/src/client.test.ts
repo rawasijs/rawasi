@@ -4,7 +4,10 @@ import { createClient } from './client';
 // rawasi:feature cms
 import { createSiteClient } from './client';
 // rawasi:end cms
-import { createSession, organizationToActIn, permissionsIn, type TokenStore } from './session';
+import { createSession, permissionsIn, type TokenStore } from './session';
+// rawasi:feature organizations
+import { organizationToActIn } from './session';
+// rawasi:end organizations
 
 const memory = (token: string | null = null): TokenStore & { token: string | null } => {
   const store = {
@@ -25,6 +28,7 @@ const org = (id: string, isActive = true, permissions: string[] = []) => ({
   permissions,
 });
 type Me = Session['user'];
+/** A signed-in person (with organizations, in theirs). */
 const person = (organizations: ReturnType<typeof org>[] = [org('o1'), org('o2')]) =>
   ({ id: 'u1', name: 'سارة', permissions: [], isAdmin: true, organizations }) as unknown as Me;
 
@@ -51,11 +55,14 @@ describe('createSession', () => {
       status: 'signed-out',
       accessToken: null,
       user: null,
+      // rawasi:feature organizations
       organizationId: null,
+      // rawasi:end organizations
     });
     expect(seen).toHaveBeenCalledTimes(2);
   });
 
+  // rawasi:feature organizations
   it('acts in the organization chosen last, remembered, and only in one of the person’s', () => {
     const chosen = memory();
     const s = createSession(memory(), chosen);
@@ -73,7 +80,9 @@ describe('createSession', () => {
     again.setUser(person([org('o1')]));
     expect(again.get().organizationId).toBe('o1');
   });
+  // rawasi:end organizations
 });
+// rawasi:feature organizations
 
 describe('organizationToActIn', () => {
   it('passes over a suspended organization, unless there is no other', () => {
@@ -82,15 +91,33 @@ describe('organizationToActIn', () => {
     expect(organizationToActIn(person([]), 'a')).toBeNull();
   });
 });
+// rawasi:end organizations
 
 describe('permissionsIn', () => {
+  it('gives the staff role’s keys, and nothing signed out', () => {
+    const user = person();
+    user.permissions = ['users:view'];
+    const s = createSession(memory());
+    expect(permissionsIn(s.get())).toEqual([]);
+    s.start(session(1, user));
+    expect(permissionsIn(s.get())).toEqual(['users:view']);
+  });
+  // rawasi:feature organizations
+
   it('joins the staff keys with the keys of the role where the person acts', () => {
     const user = person([org('a', true, ['members:view']), org('b', true, ['teams:view'])]);
     user.permissions = ['cms-pages:view', 'members:view'];
-    expect(permissionsIn(user, 'a')).toEqual(['cms-pages:view', 'members:view']);
-    expect(permissionsIn(user, 'b')).toEqual(['cms-pages:view', 'members:view', 'teams:view']);
-    expect(permissionsIn(user, null)).toEqual(['cms-pages:view', 'members:view']);
+    const where = (organizationId: string | null) => ({
+      status: 'signed-in' as const,
+      accessToken: 'a',
+      user,
+      organizationId,
+    });
+    expect(permissionsIn(where('a'))).toEqual(['cms-pages:view', 'members:view']);
+    expect(permissionsIn(where('b'))).toEqual(['cms-pages:view', 'members:view', 'teams:view']);
+    expect(permissionsIn(where(null))).toEqual(['cms-pages:view', 'members:view']);
   });
+  // rawasi:end organizations
 });
 
 describe('createClient', () => {
@@ -119,11 +146,13 @@ describe('createClient', () => {
 
     await expect(api.platform.users.list()).resolves.toEqual(page);
     expect(s.get().accessToken).toBe('access-2');
+    // rawasi:feature organizations
     // Every request names the organization it acts in.
     const sent = fetch.mock.calls.map(([, init]) =>
       new Headers(init?.headers).get('x-organization-id'),
     );
     expect(sent).toEqual(['o1', 'o1', 'o1']);
+    // rawasi:end organizations
     expect(s.refreshToken()).toBe('refresh-2');
     expect(fetch).toHaveBeenCalledTimes(3);
   });
@@ -138,7 +167,7 @@ describe('createClient', () => {
       fetch,
     });
 
-    await expect(api.roles.list()).rejects.toMatchObject({ status: 401 });
+    await expect(api.platform.roles.list()).rejects.toMatchObject({ status: 401 });
     expect(s.get().status).toBe('signed-out');
   });
 
@@ -158,7 +187,7 @@ describe('createClient', () => {
     });
 
     await api.platform.users.list({ search: 'سارة', isActive: false, page: 2, limit: 20 });
-    await api.roles.lookup({ includeIds: 'r1,r2' });
+    await api.platform.roles.lookup({ includeIds: 'r1,r2' });
     expect(urls[0]!.pathname).toBe('/api/v1/platform/users');
     expect(Object.fromEntries(urls[0]!.searchParams)).toEqual({
       search: 'سارة',
@@ -166,7 +195,7 @@ describe('createClient', () => {
       page: '2',
       limit: '20',
     });
-    expect(urls[1]!.pathname).toBe('/api/v1/roles/lookup');
+    expect(urls[1]!.pathname).toBe('/api/v1/platform/roles/lookup');
     expect(urls[1]!.searchParams.get('includeIds')).toBe('r1,r2');
   });
 
@@ -194,14 +223,16 @@ describe('createClient', () => {
       code: 'MFA_REQUIRED',
     });
     await api.auth.password.forgot({ email: 'a@b.co' });
-    await api.invitations.preview('inv_token');
     await api.auth.twoFactor.enable('123456');
     expect(calls).toEqual([
       ['/api/v1/auth/login', null],
       ['/api/v1/auth/password/forgot', null],
-      ['/api/v1/invitations/preview', null],
       ['/api/v1/auth/two-factor/enable', 'Bearer access-1'],
     ]);
+    // rawasi:feature organizations
+    await api.invitations.preview('inv_token');
+    expect(calls.at(-1)).toEqual(['/api/v1/invitations/preview', null]);
+    // rawasi:end organizations
     expect(s.get().status).toBe('signed-in');
   });
 });

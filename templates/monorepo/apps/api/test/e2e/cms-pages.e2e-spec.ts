@@ -52,7 +52,7 @@ describe('cms pages', () => {
         permissions: ['cms-pages:view', 'cms-pages:create', 'cms-pages:update'],
       },
     });
-    await addPerson(prisma, 'writer@example.com', null, { staffRoleId: writers.id });
+    await addPerson(prisma, 'writer@example.com', { staffRoleId: writers.id });
     writer = await tokenFor(app, prisma, 'writer@example.com');
   });
   afterAll(async () => {

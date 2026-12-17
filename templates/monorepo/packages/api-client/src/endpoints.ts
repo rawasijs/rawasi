@@ -1,40 +1,18 @@
 import type { HttpClient } from '@rawasi/http';
 import type {
-  AcceptedInvitation,
-  AcceptInvitation,
   ChangePassword,
-  AddTeamMember,
-  ChangeMemberRole,
-  CreateInvitation,
-  CreateOrganization,
-  CreatePlatformOrganization,
-  CreateRole,
   CreateStaffRole,
-  CreateTeam,
   CreateUser,
   DeviceSession,
   ForgotPassword,
-  Invitation,
-  InvitationPreview,
-  InvitationQuery,
   Login,
   LookupQuery,
   LookupRow,
   Me,
-  Member,
-  MemberOption,
-  MemberQuery,
-  MyOrganization,
-  Organization,
   Page,
   PageQuery,
-  PermissionGroup,
-  PlatformOrganization,
-  PlatformOrganizationQuery,
   RecoveryCodes,
   ResetPassword,
-  Role,
-  RoleOption,
   SearchQuery,
   Session,
   SignUp,
@@ -42,20 +20,44 @@ import type {
   StaffPermissionGroup,
   StaffRole,
   StaffRoleOption,
-  Team,
-  TeamMember,
-  TeamOption,
   TwoFactorSetup,
-  UpdateOrganization,
-  UpdatePlatformOrganization,
-  UpdateRole,
   UpdateStaffRole,
-  UpdateTeam,
-  UpdateTeamMember,
   UpdateUser,
   User,
   UserOption,
   UserQuery,
+  // rawasi:feature organizations
+  AcceptedInvitation,
+  AcceptInvitation,
+  AddTeamMember,
+  ChangeMemberRole,
+  CreateInvitation,
+  CreateOrganization,
+  CreatePlatformOrganization,
+  CreateRole,
+  CreateTeam,
+  Invitation,
+  InvitationPreview,
+  InvitationQuery,
+  Member,
+  MemberOption,
+  MemberQuery,
+  MyOrganization,
+  Organization,
+  PermissionGroup,
+  PlatformOrganization,
+  PlatformOrganizationQuery,
+  Role,
+  RoleOption,
+  Team,
+  TeamMember,
+  TeamOption,
+  UpdateOrganization,
+  UpdatePlatformOrganization,
+  UpdateRole,
+  UpdateTeam,
+  UpdateTeamMember,
+  // rawasi:end organizations
   // rawasi:feature billing
   CancelSubscription,
   Checkout,
@@ -130,9 +132,9 @@ export function createApi(http: HttpClient) {
     auth: {
       /** With two-step sign-in on, the first try answers MFA_REQUIRED: send it again with `code`. */
       login: (body: Login) => http.post<Session>('auth/login', body, { skipAuth: true }),
-      /** A new account and its organization, signed in (only while the app takes sign-ups). */
+      /** A new account (with organizations, its own one too), signed in (while sign-ups are open). */
       signUp: (body: SignUp) => http.post<Session>('auth/sign-up', body, { skipAuth: true }),
-      /** Whether the app takes sign-ups: the apps show the way to it, and to more organizations. */
+      /** Whether the app takes sign-ups: the apps show the way to it. */
       signUpStatus: () => http.get<SignUpStatus>('auth/sign-up', { skipAuth: true }),
       logout: (refreshToken: string) =>
         http.post<void>('auth/logout', { refreshToken }, { skipAuth: true }),
@@ -155,6 +157,7 @@ export function createApi(http: HttpClient) {
         endOthers: () => http.delete<void>('auth/sessions'),
       },
     },
+    // rawasi:feature organizations
     /** The organization the session acts in (`x-organization-id`), and a person's own. */
     organization: {
       get: () => http.get<Organization>('organization'),
@@ -211,8 +214,10 @@ export function createApi(http: HttpClient) {
       update: (id: string, body: UpdateRole) => http.patch<Role>(`roles/${id}`, body),
       remove: (id: string) => http.delete<void>(`roles/${id}`),
     },
-    /** For the people who run the app: every organization, every account, their staff roles. */
+    // rawasi:end organizations
+    /** For the people who run the app: every account, their staff roles (every organization). */
     platform: {
+      // rawasi:feature organizations
       organizations: {
         list: (query: PlatformOrganizationQuery = {}) =>
           http.get<Page<PlatformOrganization>>('platform/organizations', { query }),
@@ -222,6 +227,7 @@ export function createApi(http: HttpClient) {
         update: (id: string, body: UpdatePlatformOrganization) =>
           http.patch<PlatformOrganization>(`platform/organizations/${id}`, body),
       },
+      // rawasi:end organizations
       users: {
         list: (query: UserQuery = {}) => http.get<Page<User>>('platform/users', { query }),
         lookup: (query: LookupQuery = {}) =>

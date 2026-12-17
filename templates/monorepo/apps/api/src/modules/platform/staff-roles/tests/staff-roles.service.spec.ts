@@ -48,19 +48,30 @@ describe('StaffRolesService', () => {
     expect(page.meta).toEqual({ total: 16, page: 2, limit: 15, totalPages: 2 });
   });
 
-  it('keeps any known key, once each, sorted: platform keys and organization keys alike', async () => {
+  it('keeps any known key, once each, sorted', async () => {
     repo.create.mockResolvedValue(role());
     repo.findById.mockResolvedValue(role());
     await service.create({
       name: 'Support',
-      permissions: ['organizations:view', 'members:view', 'organizations:view'],
+      permissions: ['users:view', 'staff-roles:view', 'users:view'],
     });
     expect(repo.create).toHaveBeenCalledWith({
       name: 'Support',
       description: null,
-      permissions: ['members:view', 'organizations:view'],
+      permissions: ['staff-roles:view', 'users:view'],
     });
   });
+  // rawasi:feature organizations
+
+  it('keeps organization keys too: they count in every organization', async () => {
+    repo.create.mockResolvedValue(role());
+    repo.findById.mockResolvedValue(role());
+    await service.create({ name: 'Support', permissions: ['organizations:view', 'members:view'] });
+    expect(repo.create).toHaveBeenCalledWith(
+      expect.objectContaining({ permissions: ['members:view', 'organizations:view'] }),
+    );
+  });
+  // rawasi:end organizations
 
   it('refuses an unknown permission before writing', async () => {
     await expect(
@@ -106,8 +117,11 @@ describe('StaffRolesService', () => {
 
   it('builds the whole catalog for the editor, marking the platform’s', () => {
     const catalog = service.permissionCatalog();
+    expect(catalog.find((r) => r.resource === 'users')).toMatchObject({ platform: true });
+    // rawasi:feature organizations
     expect(catalog.find((r) => r.resource === 'members')).toMatchObject({ platform: false });
     expect(catalog.find((r) => r.resource === 'organizations')).toMatchObject({ platform: true });
+    // rawasi:end organizations
     // rawasi:feature billing
     // Its everyone's-subscriptions key is the platform's; the rest are each organization's.
     expect(catalog.find((r) => r.resource === 'subscriptions')).toMatchObject({ platform: false });

@@ -59,13 +59,12 @@ export default function MoreScreen() {
                 {m.user.email}
               </Text>
               <Text variant="caption" color="faint" start>
-                {m.active
-                  ? `${m.active.role.name} · ${m.active.name}`
-                  : (m.user.staffRole?.name ?? t('users.noRole'))}
+                {m.roleLine}
               </Text>
             </View>
           </Card>
         ) : null}
+        {/* rawasi:feature organizations */}
         {m.organizations.length > 1 && (
           <Section title={t('mobile.more.organizations')}>
             <Text variant="small" color="muted">
@@ -104,6 +103,7 @@ export default function MoreScreen() {
             </View>
           </Section>
         )}
+        {/* rawasi:end organizations */}
         <Section title={t('account.title')}>
           <View style={styles.list}>
             {account.map((l, i) => (

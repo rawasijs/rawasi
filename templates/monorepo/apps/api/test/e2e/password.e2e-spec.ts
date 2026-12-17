@@ -19,12 +19,11 @@ const codeIn = (text: string) => /\b(\d{6})\b/.exec(text)?.[1];
 describe('passwords', () => {
   const prisma = new PrismaClient();
   let app: INestApplication<App>;
-  let viewerRole: string;
   const http = () => request(app.getHttpServer());
   const codeOf = (res: { body: unknown }) => (res.body as ErrorBody).errors[0]!.code;
 
   beforeAll(async () => {
-    viewerRole = (await resetDatabase(prisma)).roles.viewer.id;
+    await resetDatabase(prisma);
     app = await createTestApp();
   });
   afterAll(async () => {
@@ -33,7 +32,7 @@ describe('passwords', () => {
   });
 
   it('resets by a code sent to the email, and signs out everywhere', async () => {
-    await addPerson(prisma, 'sara@example.com', viewerRole);
+    await addPerson(prisma, 'sara@example.com');
     const before = await signIn(app, 'sara@example.com');
     await http()
       .post('/api/v1/auth/password/forgot')
@@ -66,7 +65,7 @@ describe('passwords', () => {
   });
 
   it('resets by a code sent to the mobile', async () => {
-    await addPerson(prisma, 'majed@example.com', viewerRole, { mobile: '+966551234567' });
+    await addPerson(prisma, 'majed@example.com', { mobile: '+966551234567' });
     await http().post('/api/v1/auth/password/forgot').send({ mobile: '0551234567' }).expect(202);
     const sms = (await sent(app)).sms.at(-1)!;
     expect(sms.to).toBe('+966551234567');
@@ -107,7 +106,7 @@ describe('passwords', () => {
   });
 
   it('changes my password with the current one, and signs out my other devices', async () => {
-    await addPerson(prisma, 'noura@example.com', viewerRole);
+    await addPerson(prisma, 'noura@example.com');
     const other = await signIn(app, 'noura@example.com');
     const here = await signIn(app, 'noura@example.com');
 

@@ -2,8 +2,10 @@ import type { INestApplication } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { SwaggerModule } from '@nestjs/swagger';
 import { buildOpenApi, setupApp } from '@rawasi/nest-common';
+// rawasi:feature organizations
 import { documentOrganizationHeader } from '@rawasi/nest-organizations';
 import { ORGANIZATION_KEYS } from './common/permissions';
+// rawasi:end organizations
 import type { Env } from './config/env';
 
 export const API_PREFIX = 'api/v1';
@@ -19,12 +21,14 @@ export function configureApp(app: INestApplication, env: Env): void {
   });
 }
 
-/** The API's document: the routes acting in an organization ask for `x-organization-id`. */
+/** The API's document: what the apps' types are made from. */
 export function openApiDocument(app: INestApplication) {
-  return documentOrganizationHeader(
-    buildOpenApi(app, { title: 'API', apiKey: false }),
-    ORGANIZATION_KEYS,
-  );
+  const document = buildOpenApi(app, { title: 'API', apiKey: false });
+  // rawasi:feature organizations
+  // The routes acting in an organization ask for `x-organization-id`.
+  documentOrganizationHeader(document, ORGANIZATION_KEYS);
+  // rawasi:end organizations
+  return document;
 }
 
 /** Swagger UI at /docs, outside production. */

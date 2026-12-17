@@ -26,7 +26,9 @@ const schema = z.object({
     .min(1, 'auth.required')
     .pipe(z.email({ error: 'auth.invalidEmail' })),
   password: z.string().min(MIN_PASSWORD, 'users.form.shortPassword'),
+  // rawasi:feature organizations
   organizationName: z.string().trim().min(2, 'users.form.shortName'),
+  // rawasi:end organizations
   mobile: z
     .string()
     .trim()
@@ -35,9 +37,9 @@ const schema = z.object({
 type Values = z.infer<typeof schema>;
 
 /**
- * Signing up, while the app takes sign-ups (`SIGN_UP=open`): an account and its organization,
- * of which the person is the owner, signed straight in. Closed, the page says to ask for an
- * invitation.
+ * Signing up, while the app takes sign-ups (`SIGN_UP=open`): an account (with organizations, and
+ * its organization, of which the person is the owner), signed straight in. Closed, the page says
+ * whom to ask.
  */
 export function SignUpPage() {
   const { t } = useTranslation();
@@ -50,7 +52,15 @@ export function SignUpPage() {
   });
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { name: '', email: '', password: '', organizationName: '', mobile: '' },
+    defaultValues: {
+      name: '',
+      email: '',
+      password: '',
+      // rawasi:feature organizations
+      organizationName: '',
+      // rawasi:end organizations
+      mobile: '',
+    },
   });
   const signUp = useMutation({
     mutationFn: (v: Values) =>
@@ -58,7 +68,9 @@ export function SignUpPage() {
         name: v.name,
         email: v.email,
         password: v.password,
+        // rawasi:feature organizations
         organizationName: v.organizationName,
+        // rawasi:end organizations
         ...(v.mobile ? { mobile: v.mobile } : {}),
         locale: LOCALE,
         device: thisDevice(),
@@ -84,7 +96,7 @@ export function SignUpPage() {
     return (
       <AuthLayout title={t('signUp.closedTitle')} subtitle={t('signUp.closedText')}>
         <ButtonLink to="/login" variant="secondary">
-          {t('invite.toLogin')}
+          {t('signUp.toLogin')}
         </ButtonLink>
       </AuthLayout>
     );
@@ -131,6 +143,7 @@ export function SignUpPage() {
             />
           )}
         </Field>
+        {/* rawasi:feature organizations */}
         <Field
           label={t('signUp.organizationName')}
           hint={t('signUp.organizationHint')}
@@ -140,9 +153,10 @@ export function SignUpPage() {
             <Input {...p} autoComplete="organization" {...form.register('organizationName')} />
           )}
         </Field>
+        {/* rawasi:end organizations */}
         <Field
           label={`${t('signUp.mobile')} ${t('common.optional')}`}
-          hint={t('invite.mobileHint')}
+          hint={t('signUp.mobileHint')}
           error={err('mobile')}
         >
           {(p) => (

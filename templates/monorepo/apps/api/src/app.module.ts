@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { JobsModule } from '@rawasi/nest-jobs';
+// rawasi:feature organizations
 import { OrganizationAccessModule } from '@rawasi/nest-organizations';
 import { ORGANIZATION_KEYS } from './common/permissions';
+// rawasi:end organizations
 import { ConfigModule } from './config/config.module';
 import { DatabaseModule } from './database/database.module';
 import { NotifyModule } from './notify/notify.module';
@@ -18,6 +20,7 @@ import { BillingModule } from './modules/billing/billing.module';
 // rawasi:feature cms
 import { CmsModule } from './modules/cms/cms.module';
 // rawasi:end cms
+// rawasi:feature organizations
 import { InvitationsModule } from './modules/invitations/invitations.module';
 import { MembersModule } from './modules/members/members.module';
 import {
@@ -25,9 +28,12 @@ import {
   type IOrganizationsRepository,
 } from './modules/organizations/interfaces/organizations.repository.interface';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
+// rawasi:end organizations
 import { PlatformModule } from './modules/platform/platform.module';
+// rawasi:feature organizations
 import { RolesModule } from './modules/roles/roles.module';
 import { TeamsModule } from './modules/teams/teams.module';
+// rawasi:end organizations
 // rawasi:imports — `pnpm rawasi make:module` adds imports above this line
 
 /** Requests per address per minute on any route (sign-in has its own, lower limit). */
@@ -55,7 +61,9 @@ const DEFAULT_RATE_LIMIT = { limit: 300, ttl: 60_000 };
         schedules: SCHEDULES,
       }),
     }),
+    // Sign-in, and who may call a route: its keys are the person's staff role's (an admin's: all).
     AuthModule,
+    // rawasi:feature organizations
     // Who may act in which organization: a route naming an organization key acts in the one in
     // `x-organization-id`, through the person's role there (common/permissions.ts).
     OrganizationAccessModule.forRootAsync({
@@ -72,11 +80,12 @@ const DEFAULT_RATE_LIMIT = { limit: 300, ttl: 60_000 };
     RolesModule,
     InvitationsModule,
     TeamsModule,
+    // rawasi:end organizations
     // rawasi:feature billing
     // Plans and subscriptions; after AuthModule, so its guard runs after the sign-in's.
     BillingModule,
     // rawasi:end billing
-    // For the people who run the app: every organization, every account, their staff roles.
+    // For the people who run the app: every account, their staff roles (and every organization).
     PlatformModule,
     // rawasi:feature cms
     // The site's content (pages, posts, media, menus) and the public site's API.

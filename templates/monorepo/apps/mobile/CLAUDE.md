@@ -29,18 +29,23 @@ src/app/<screen>.tsx → src/hooks/use<Feature>Data.ts → src/store/slices/<fea
 - **Hooks** load, refresh and change data, navigate, and return what the screen shows. Lists use
   `usePagedList` (first page, more near the end, pull to refresh, reload when stale).
 - **Slices** hold state and setters that take values (`createPagedSlice` for the API's lists).
-  After a change, `src/store/changes.ts` marks what it touches stale (`membersChanged()`): those
-  screens reload when next seen. Moving to another organization («المزيد») calls
-  `organizationChanged()`: a slice of an organization's data starts again there.
-- **Organizations:** the session acts in one (`session.organizationId`, kept in the keychain), and
-  the shared client sends it with every request; `useCan()` reads the keys of the person's role
-  there (and their staff role's).
+  After a change, `src/store/changes.ts` marks what it touches stale (`sessionsChanged()`): those
+  screens reload when next seen. `useCan()` reads the person's staff role's keys.
 - **Services** are `@starter/api-client`, shared with the web: a route is added there once, typed
   by `@starter/api-types`. `src/services/api/client.ts` is the only place that makes the client.
 - **An API module's screens:** `pnpm rawasi make:page <resource>` writes `src/app/<resource>/`
   (the list and the form), their hooks, the slice (with `<resource>Changed()`), a test and a link
   under «المزيد», from `apps/api/openapi.json`; they are then yours to change. Keep the `rawasi:`
   marker comments: the generator adds its lines above them.
+
+<!-- rawasi:feature organizations -->
+
+**Organizations:** the session acts in one (`session.organizationId`, kept in the keychain), and
+the shared client sends it with every request; `useCan()` reads the keys of the person's role
+there too. A change to the people calls `membersChanged()`; moving to another organization
+(«المزيد») calls `organizationChanged()`: a slice of an organization's data starts again there.
+
+<!-- rawasi:end organizations -->
 
 ## Rules
 

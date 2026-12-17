@@ -1146,12 +1146,17 @@ export function e2eSpec(
 
 // ── Edits to the project's own files ──────────────────────────────────────────
 
-export function catalogEntry(n: Names, labelAr: string): string {
+/**
+ * The module's resource in the catalog. With organizations its keys are each organization's;
+ * without, they are the app's staff's (`platform`): their roles hold them.
+ */
+export function catalogEntry(n: Names, labelAr: string, scoped = true): string {
   return lines(
     '  {',
     `    resource: '${n.kebab}',`,
     `    label: { ar: '${labelAr.replace(/'/g, "\\'")}', en: '${n.title}' },`,
     '    actions: CRUD_ACTIONS,',
+    scoped ? null : '    platform: CRUD_ACTIONS,',
     '  },',
   );
 }

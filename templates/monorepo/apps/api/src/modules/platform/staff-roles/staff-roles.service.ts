@@ -16,7 +16,10 @@ import type { IStaffRolesService } from './interfaces/staff-roles.service.interf
 
 /**
  * The roles of the app's own staff (`users.roleId`): any key of the catalog. Platform keys open
- * the staff's pages; organization keys count in every organization (support sees all of them).
+ * the staff's pages.
+ * rawasi:feature organizations
+ * Organization keys count in every organization (support sees all of them).
+ * rawasi:end organizations
  */
 @Injectable()
 export class StaffRolesService implements IStaffRolesService {

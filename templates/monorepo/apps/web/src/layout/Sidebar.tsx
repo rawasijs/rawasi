@@ -5,8 +5,10 @@ import { initialsOf } from '@starter/shared';
 import type { Strings } from '@starter/strings';
 import { Icon, type IconName } from '@/components/Icon';
 import { useSession } from '@/features/auth/useSession';
+// rawasi:feature organizations
 import { OrganizationSwitcher } from '@/features/organization/OrganizationSwitcher';
 import { useActiveOrganization } from '@/features/organization/useOrganization';
+// rawasi:end organizations
 import { api, session } from '@/api/client';
 
 /** A page's name in the menu: a key of `nav` in the strings. */
@@ -18,28 +20,35 @@ type NavLink = { to: string; key: NavKey; icon: IconName; permission?: string };
 
 /**
  * The menu: a page shows only to someone whose permissions open it (the API checks again). These
- * are the organization's pages, where the person acts now (a generated module's too).
+ * are the app's pages (with organizations, the one the person acts in now), a generated module's
+ * too.
  */
 const LINKS: NavLink[] = [
   { to: '/', key: 'home', icon: 'dashboard' },
+  // rawasi:feature organizations
   { to: '/members', key: 'members', icon: 'users', permission: 'members:view' },
   { to: '/teams', key: 'teams', icon: 'team', permission: 'teams:view' },
   { to: '/roles', key: 'roles', icon: 'roles', permission: 'roles:view' },
+  // rawasi:end organizations
   // rawasi:feature billing
   { to: '/subscription', key: 'subscription', icon: 'card', permission: 'subscriptions:view' },
   // rawasi:end billing
+  // rawasi:feature organizations
   { to: '/organization', key: 'organization', icon: 'building', permission: 'organization:view' },
+  // rawasi:end organizations
   // rawasi:links — `pnpm rawasi make:page` adds each page's link above this line
 ];
 
-/** For the people who run the app: every organization, every account, the staff's roles. */
+/** For the people who run the app: every account, the staff's roles (and every organization). */
 const PLATFORM_LINKS: NavLink[] = [
+  // rawasi:feature organizations
   {
     to: '/platform/organizations',
     key: 'organizations',
     icon: 'building',
     permission: 'organizations:view',
   },
+  // rawasi:end organizations
   { to: '/platform/users', key: 'users', icon: 'user', permission: 'users:view' },
   { to: '/platform/roles', key: 'staffRoles', icon: 'roles', permission: 'staff-roles:view' },
 ];
@@ -62,8 +71,17 @@ export function Sidebar() {
   const { t } = useTranslation();
   const { can } = useCan();
   const { user } = useSession();
+  // rawasi:feature organizations
   const { active } = useActiveOrganization();
+  // rawasi:end organizations
   if (!user) return null;
+  // The role shown under the name (with organizations, first the one where the person acts).
+  const roles = [
+    // rawasi:feature organizations
+    active?.role.name,
+    // rawasi:end organizations
+    user.staffRole?.name,
+  ];
 
   const signOut = () => {
     const token = session.refreshToken();
@@ -82,7 +100,9 @@ export function Sidebar() {
         </span>
         <span className="font-display text-xl leading-tight font-bold">{t('app.name')}</span>
       </div>
+      {/* rawasi:feature organizations */}
       <OrganizationSwitcher />
+      {/* rawasi:end organizations */}
       <Links links={LINKS.filter((l) => !l.permission || can(l.permission))} />
       <Group title={t('nav.platform')} links={PLATFORM_LINKS} />
       {/* rawasi:feature cms */}
@@ -104,7 +124,7 @@ export function Sidebar() {
         >
           <span className="truncate text-sm font-semibold text-ink">{user.name}</span>
           <span className="truncate text-[12.5px] text-faint">
-            {active?.role.name ?? user.staffRole?.name ?? t('users.noRole')}
+            {roles.find(Boolean) ?? t('users.noRole')}
           </span>
         </NavLink>
         <button

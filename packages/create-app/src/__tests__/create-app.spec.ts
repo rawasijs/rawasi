@@ -19,6 +19,7 @@ import {
   freePort,
   isDatabaseUrl,
   mobileIds,
+  missingNeeds,
   nextSteps,
   nodeAtLeast,
   parseApps,
@@ -501,6 +502,7 @@ describe('the features kept', () => {
     });
     expect(existsSync(join(target, 'apps/api/src/modules/billing'))).toBe(true);
     expect(existsSync(join(target, 'apps/api/src/modules/cms'))).toBe(true);
+    expect(existsSync(join(target, 'apps/api/src/modules/organizations'))).toBe(true);
     for (const f of texts(target))
       expect(readFileSync(f, 'utf8'), f).not.toMatch(/rawasi:(feature|end) [a-z]/);
     expect(readFileSync(join(target, 'apps/api/src/app.module.ts'), 'utf8')).toContain(
@@ -519,20 +521,29 @@ describe('the features kept', () => {
     for (const path of [
       'apps/api/src/modules/billing',
       'apps/api/src/modules/cms',
+      'apps/api/src/modules/organizations',
+      'apps/api/src/modules/members',
       'apps/api/src/payments',
       'apps/web/src/features/cms',
       'apps/web/src/features/subscription',
+      'apps/web/src/features/organization',
       'apps/mobile/src/app/account/subscription.tsx',
+      'apps/mobile/src/app/members',
       'packages/shared/src/site.ts',
     ])
       expect(existsSync(join(target, path)), path).toBe(false);
     expect(
       readdirSync(join(target, 'apps/api/prisma/migrations')).filter((m) =>
-        /cms|subscription/.test(m),
+        /cms|subscription|organization|membership|team|invitation/.test(m),
       ),
     ).toEqual([]);
     const api = readPkg(join(target, 'apps/api/package.json'));
-    for (const d of ['@rawasi/cms', '@rawasi/payments', '@rawasi/nest-subscriptions'])
+    for (const d of [
+      '@rawasi/cms',
+      '@rawasi/payments',
+      '@rawasi/nest-subscriptions',
+      '@rawasi/nest-organizations',
+    ])
       expect(api.dependencies?.[d], d).toBeUndefined();
     expect(
       readPkg(join(target, 'apps/web/package.json')).dependencies?.['@rawasi/cms'],
@@ -544,8 +555,15 @@ describe('the features kept', () => {
         }
       ).paths,
     );
-    expect(paths.filter((p) => /\/(cms|site|subscriptions)(\/|$)/.test(p))).toEqual([]);
-    expect(paths).toContain('/api/v1/members');
+    expect(
+      paths.filter((p) =>
+        /\/(cms|site|subscriptions|organizations?|members|roles|teams|invitations)(\/|$)/.test(
+          p.replace('/platform/roles', ''),
+        ),
+      ),
+    ).toEqual([]);
+    expect(paths).toContain('/api/v1/platform/users');
+    expect(paths).toContain('/api/v1/platform/roles');
     expect(readFileSync(join(target, 'packages/api-types/src/schema.d.ts'), 'utf8')).not.toContain(
       '/api/v1/cms',
     );
@@ -554,12 +572,25 @@ describe('the features kept', () => {
       expect(text, f).not.toMatch(/rawasi:(feature|end) [a-z]/);
       if (!f.endsWith('openapi.json'))
         expect(text, f).not.toMatch(
-          /modules\/(billing|cms)\/|@rawasi\/(payments|cms)'|features\/(cms|subscription)/,
+          /modules\/(billing|cms|organizations|members)\/|@rawasi\/(payments|cms|nest-organizations)'|features\/(cms|subscription|organization)\/|x-organization-id/,
         );
     }
     expect(readFileSync(join(target, 'packages/strings/src/ar.ts'), 'utf8')).not.toMatch(
-      /^ {2}(cms|subscription): \{/m,
+      /^ {2}(cms|subscription|members|teams|organization|invitations): \{/m,
     );
+  });
+
+  it('keeps organizations while subscriptions are kept: they are an organization’s', () => {
+    expect(() =>
+      createApp({
+        targetDir: join(tmp(), 'acme'),
+        templateDir: STARTER,
+        apps: ['api', 'web'],
+        features: ['billing'],
+      }),
+    ).toThrow(/billing needs organizations/);
+    expect(missingNeeds(['billing'])).toEqual([{ feature: 'billing', needs: 'organizations' }]);
+    expect(missingNeeds(['organizations', 'billing'])).toEqual([]);
   });
 
   it('keeps the CMS while the public site is there', () => {
@@ -567,14 +598,19 @@ describe('the features kept', () => {
       createApp({
         targetDir: join(tmp(), 'acme'),
         templateDir: STARTER,
-        features: ['billing'],
+        features: ['organizations', 'billing'],
       }),
     ).toThrow(/public site/);
   });
 
   it('reads all, none, or names separated by commas, in the starter’s order', () => {
-    expect(parseFeatures('all')).toEqual(['billing', 'cms']);
-    expect(parseFeatures(' cms , billing ')).toEqual(['billing', 'cms']);
+    expect(parseFeatures('all')).toEqual(['organizations', 'billing', 'cms']);
+    expect(parseFeatures(' cms , billing,organizations ')).toEqual([
+      'organizations',
+      'billing',
+      'cms',
+    ]);
+    expect(parseFeatures('organizations')).toEqual(['organizations']);
     expect(parseFeatures('none')).toEqual([]);
     expect(() => parseFeatures('none,cms')).toThrow(/alone/);
     expect(() => parseFeatures('shop')).toThrow(/not a feature/);

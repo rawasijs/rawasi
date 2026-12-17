@@ -156,7 +156,7 @@ export async function makeModule(o: MakeModuleOptions): Promise<string[]> {
     insertBefore(
       permissions,
       MARKERS.catalog,
-      r.catalogEntry(n, o.labelAr ?? n.title),
+      r.catalogEntry(n, o.labelAr ?? n.title, scoped),
       'src/common/permissions.ts',
     ),
     MARKERS.permissions,

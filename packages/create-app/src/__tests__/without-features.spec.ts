@@ -14,11 +14,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../index';
 
 /**
- * A project made without every feature the starter can leave out (and without the public site,
- * which needs the CMS) must still compile, pass its linters, keep Prettier's format, and its types
- * must be the API's document's. Its packages come from the starter's installed ones (the scope
- * stays `@starter`, so the project's own resolve to its folders). With CREATE_TEST_DATABASE_URL
- * (an empty database), the API also checks its cut openapi.json against its code.
+ * A project made without every feature the starter can leave out (organizations, subscriptions,
+ * the site's content, and so the public site): accounts only. Laid out by Prettier as the CLI
+ * does, it must still compile, pass its linters and its tests, and its types must be the API's
+ * document's. Its packages come from the starter's installed ones (the scope stays `@starter`, so
+ * the project's own resolve to its folders). With CREATE_TEST_DATABASE_URL (an empty database),
+ * the API's e2e tests run too, one of them checking its cut openapi.json against its code.
  */
 const STARTER = resolve(__dirname, '../../../../templates/monorepo');
 const PLATFORM = resolve(STARTER, '../..');
@@ -34,7 +35,7 @@ const MEMBERS = [
 ];
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
 
-describe('a project without the features it may leave out', () => {
+describe('a project with accounts only (every feature it may leave out left out)', () => {
   let root: string;
   let project: string;
 
@@ -96,6 +97,8 @@ describe('a project without the features it may leave out', () => {
     symlinkSync(join(PLATFORM, 'node_modules'), join(project, 'node_modules'));
     for (const m of MEMBERS) linkModules(m);
     run('apps/api', 'prisma', ['generate']);
+    // What the CLI does once the packages are installed.
+    run('.', 'prettier', ['--write', '.', '--log-level', 'warn']);
   }, 120_000);
 
   afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -108,8 +111,13 @@ describe('a project without the features it may leave out', () => {
     for (const m of ['apps/api', 'apps/web', 'apps/mobile']) run(m, 'eslint', ['.']);
   }, 600_000);
 
-  it('keeps Prettier’s format, and its types are its cut document’s', () => {
-    run('.', 'prettier', ['--check', '.']);
+  it('passes its unit tests: the API’s, the web app’s and the phone app’s', () => {
+    run('apps/api', 'vitest', ['run', '--project', 'unit']);
+    run('apps/web', 'vitest', ['run']);
+    run('apps/mobile', 'jest', ['--ci']);
+  }, 600_000);
+
+  it('has its types made from its cut document', () => {
     run('packages/api-types', 'openapi-typescript', [
       '../../apps/api/openapi.json',
       '-o',
@@ -117,19 +125,18 @@ describe('a project without the features it may leave out', () => {
       '--default-non-nullable=false',
       '--check',
     ]);
-    expect(readFileSync(join(project, 'apps/api/openapi.json'), 'utf8')).not.toContain(
-      '/api/v1/subscriptions',
-    );
+    const document = readFileSync(join(project, 'apps/api/openapi.json'), 'utf8');
+    for (const route of ['/api/v1/subscriptions', '/api/v1/members', '/api/v1/cms'])
+      expect(document).not.toContain(route);
+    expect(document).not.toContain('x-organization-id');
   }, 300_000);
 
   it.skipIf(!DB)(
-    'serves the document its openapi.json says, on its own tables',
+    'passes its e2e tests on its own tables, the document its openapi.json says among them',
     () => {
       run('apps/api', 'prisma', ['migrate', 'deploy'], { DATABASE_URL: DB! });
-      run('apps/api', 'vitest', ['run', '--project', 'e2e', 'test/e2e/openapi.e2e-spec.ts'], {
-        APP_TEMPLATE_DATABASE_URL: DB!,
-      });
+      run('apps/api', 'vitest', ['run', '--project', 'e2e'], { APP_TEMPLATE_DATABASE_URL: DB! });
     },
-    300_000,
+    600_000,
   );
 });

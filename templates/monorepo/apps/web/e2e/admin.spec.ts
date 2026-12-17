@@ -2,17 +2,20 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * The administrator's first day, against the real API (started beforehand on a database that
- * `pnpm db:seed` filled: ADMIN_EMAIL and ADMIN_PASSWORD, the owner of the seed's organization and
- * the app's administrator). Names carry the run's time, so a run can repeat on the same database.
+ * `pnpm db:seed` filled: ADMIN_EMAIL and ADMIN_PASSWORD, the app's administrator, and with
+ * organizations the owner of the seed's one). Names carry the run's time, so a run can repeat on
+ * the same database.
  */
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? 'admin@example.com';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? 'e2e-admin-password';
 const run = Date.now().toString(36);
+const person = { name: `ريم ${run}`, email: `reem.${run}@example.com` };
+// rawasi:feature organizations
 const roleName = `المبيعات ${run}`;
 const teamName = `الميدان ${run}`;
-const person = { name: `ريم ${run}`, email: `reem.${run}@example.com` };
 const invited = `sami.${run}@example.com`;
 const organization = `شركة ${run}`;
+// rawasi:end organizations
 
 test.describe.configure({ mode: 'serial' });
 
@@ -24,17 +27,24 @@ test.afterAll(async () => {
   await page.close();
 });
 
-test('signs in and lands where the visit started, in the organization', async () => {
-  await page.goto('/members');
+test('signs in and lands where the visit started', async () => {
+  await page.goto('/platform/users');
   await expect(page).toHaveURL(/\/login$/);
   await page.getByLabel('البريد الإلكتروني').fill(ADMIN_EMAIL);
   await page.getByLabel('كلمة المرور', { exact: true }).fill(ADMIN_PASSWORD);
   await page.getByRole('button', { name: 'دخول' }).click();
-  // Back where the visit started: the organization's people, the administrator among them.
-  await expect(page.getByRole('heading', { level: 1, name: 'الأشخاص' })).toBeVisible();
-  await expect(page.getByRole('row').filter({ hasText: ADMIN_EMAIL })).toContainText('المالك');
+  // Back where the visit started: every account, the administrator's among them.
+  await expect(page.getByRole('heading', { level: 1, name: 'الحسابات' })).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: ADMIN_EMAIL })).toBeVisible();
   await page.getByRole('link', { name: 'الرئيسية' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('أهلًا');
+});
+// rawasi:feature organizations
+
+test('shows the organization’s people, the administrator its owner', async () => {
+  await page.getByRole('link', { name: 'الأشخاص' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'الأشخاص' })).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: ADMIN_EMAIL })).toContainText('المالك');
 });
 
 test('makes a role in the organization that may see people', async () => {
@@ -94,6 +104,7 @@ test('makes a team and leads it', async () => {
   await page.getByRole('dialog').getByRole('button', { name: 'نعم، احذف' }).click();
   await expect(page.getByRole('status')).toContainText(`حُذف فريق ${teamName}.`);
 });
+// rawasi:end organizations
 
 test('adds an account for the app, finds it, and stops it', async () => {
   await page.getByRole('link', { name: 'الحسابات' }).click();
@@ -108,9 +119,12 @@ test('adds an account for the app, finds it, and stops it', async () => {
   await page.getByRole('searchbox').fill(run);
   await expect(page).toHaveURL(new RegExp(`search=${run}`));
   const row = page.getByRole('row').filter({ hasText: person.email });
+  // rawasi:feature organizations
   await expect(row).toContainText('لا منشأة');
+  // rawasi:end organizations
   await expect(row).toContainText('يدخل');
 });
+// rawasi:feature organizations
 
 test('takes an organization on with that account as its owner, and suspends it', async () => {
   await page.getByRole('link', { name: 'المنشآت' }).click();
@@ -139,3 +153,4 @@ test('deletes the role nobody holds', async () => {
   await page.getByRole('dialog').getByRole('button', { name: 'نعم، احذف' }).click();
   await expect(page.getByRole('status')).toContainText(`حُذف دور ${roleName}.`);
 });
+// rawasi:end organizations

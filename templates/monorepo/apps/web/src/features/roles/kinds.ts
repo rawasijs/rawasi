@@ -38,6 +38,7 @@ export interface RoleKind {
   ofOrganization: boolean;
 }
 
+// rawasi:feature organizations
 /** The organization's own roles, which its people edit. */
 export const ORGANIZATION_ROLES: RoleKind = {
   resource: 'roles',
@@ -52,8 +53,9 @@ export const ORGANIZATION_ROLES: RoleKind = {
   remove: (id) => api.roles.remove(id),
   ofOrganization: true,
 };
+// rawasi:end organizations
 
-/** The roles of the people who run the app (their organization keys count in every one). */
+/** The roles of the people who run the app (an organization key among them counts in every one). */
 export const STAFF_ROLES: RoleKind = {
   resource: 'staff-roles',
   listKey: keys.staffRoles,

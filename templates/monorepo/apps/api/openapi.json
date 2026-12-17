@@ -125,7 +125,7 @@
             "description": ""
           }
         },
-        "summary": "Sign up: my account and my organization, of which I am the owner (SIGN_UP=open)",
+        "summary": "Sign up (SIGN_UP=open): my account, signed in",
         "tags": [
           "auth"
         ]
@@ -3826,7 +3826,7 @@
             "api-key": []
           }
         ],
-        "summary": "An account, with its organizations",
+        "summary": "An account",
         "tags": [
           "platform"
         ],
@@ -8202,7 +8202,7 @@
             ]
           },
           "permissions": {
-            "description": "My staff role’s keys (their organization keys count in every organization). What the UI may show; the API checks again on every call",
+            "description": "My staff role’s keys: what the UI may show; the API checks again on every call",
             "type": "array",
             "items": {
               "type": "string"
@@ -8288,7 +8288,7 @@
           "organizationName": {
             "type": "string",
             "example": "مؤسسة الرواسي التجارية",
-            "description": "My organization’s name"
+            "description": "My organization’s name: it is made with my account, and I am its owner"
           },
           "mobile": {
             "type": "string",
@@ -10234,11 +10234,11 @@
         "properties": {
           "ar": {
             "type": "string",
-            "example": "الأعضاء والدعوات"
+            "example": "كل الحسابات"
           },
           "en": {
             "type": "string",
-            "example": "Members and invitations"
+            "example": "All accounts"
           }
         },
         "required": [
@@ -10251,15 +10251,15 @@
         "properties": {
           "resource": {
             "type": "string",
-            "example": "members"
+            "example": "users"
           },
           "label": {
             "$ref": "#/components/schemas/LocalizedLabelDto"
           },
           "keys": {
             "example": [
-              "members:view",
-              "members:create"
+              "users:view",
+              "users:create"
             ],
             "type": "array",
             "items": {
@@ -10268,7 +10268,7 @@
           },
           "platform": {
             "type": "boolean",
-            "description": "Held only by the app’s staff (the site, every organization), never in one"
+            "description": "Held only by the app’s staff (never through a role elsewhere)"
           }
         },
         "required": [
@@ -10287,14 +10287,13 @@
           },
           "description": {
             "type": "string",
-            "example": "Sees every organization to help its people"
+            "example": "Helps the people who use the app"
           },
           "permissions": {
             "example": [
-              "organizations:view",
-              "members:view"
+              "users:view"
             ],
-            "description": "Any key of the catalog: its organization keys count in every organization",
+            "description": "Any key of the catalog",
             "type": "array",
             "items": {
               "type": "string"
@@ -10315,14 +10314,13 @@
           },
           "description": {
             "type": "string",
-            "example": "Sees every organization to help its people"
+            "example": "Helps the people who use the app"
           },
           "permissions": {
             "example": [
-              "organizations:view",
-              "members:view"
+              "users:view"
             ],
-            "description": "Any key of the catalog: its organization keys count in every organization",
+            "description": "Any key of the catalog",
             "type": "array",
             "items": {
               "type": "string"

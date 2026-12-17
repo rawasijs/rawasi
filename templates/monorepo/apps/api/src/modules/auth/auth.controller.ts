@@ -67,9 +67,7 @@ export class AuthController {
   @Post('sign-up')
   @Public()
   @Throttle(SIGN_IN_LIMIT)
-  @ApiOperation({
-    summary: 'Sign up: my account and my organization, of which I am the owner (SIGN_UP=open)',
-  })
+  @ApiOperation({ summary: 'Sign up (SIGN_UP=open): my account, signed in' })
   @ApiCreatedResponse({ type: SessionDto })
   @ApiForbiddenResponse({ description: 'SIGN_UP_CLOSED' })
   @ApiConflictResponse({ description: 'USER_EMAIL_TAKEN; USER_MOBILE_TAKEN' })

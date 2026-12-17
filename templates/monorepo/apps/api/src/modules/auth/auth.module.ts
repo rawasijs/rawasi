@@ -10,7 +10,9 @@ import {
   RefreshTokens,
 } from '@rawasi/nest-auth';
 import { PEOPLE_ONLY } from '../../common/permissions';
+// rawasi:feature organizations
 import { OrganizationsModule } from '../organizations/organizations.module';
+// rawasi:end organizations
 import { ENV, type Env } from '../../config/env';
 import { AccessTokens } from './access-tokens';
 import { AuthController } from './auth.controller';
@@ -29,7 +31,11 @@ import { TwoFactorController } from './two-factor.controller';
 import { TwoFactorService } from './two-factor.service';
 
 @Module({
-  imports: [OrganizationsModule],
+  imports: [
+    // rawasi:feature organizations
+    OrganizationsModule,
+    // rawasi:end organizations
+  ],
   controllers: [AuthController, PasswordController, TwoFactorController],
   providers: [
     SendResetCodeHandler,

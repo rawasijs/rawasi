@@ -95,6 +95,19 @@ describe('describeResource', () => {
     expect(field('legacyId')!.ref).toBeUndefined();
   });
 
+  it('picks a person among every account in a project without organizations', () => {
+    const doc = clone();
+    doc.paths['/api/v1/platform/users/lookup'] = doc.paths['/api/v1/members/lookup']!;
+    delete doc.paths['/api/v1/members/lookup'];
+    const create = doc.components!.schemas!.CreateInvoiceDto!;
+    create.properties!.openedById = { type: 'string', format: 'uuid' };
+    const spec = describeResource(doc, 'invoices', new Map([['openedById', 'users']]));
+    expect(spec.fields.find((f) => f.name === 'openedById')).toMatchObject({
+      kind: 'ref',
+      ref: { resource: 'platform/users', labelKey: 'name' },
+    });
+  });
+
   it('leaves out what a page cannot show, and says so', () => {
     const doc = clone();
     doc.components!.schemas!.CreateInvoiceDto!.properties!.lines = {

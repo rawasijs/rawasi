@@ -8,7 +8,7 @@ import { bearer, createTestApp, resetDatabase, signIn, type ErrorBody } from './
 type Role = { id: string; name: string; permissions: string[]; usersCount: number };
 const URL = '/api/v1/platform/roles';
 
-/** The app's own staff roles (`/platform/roles`): their keys count in every organization. */
+/** The app's own staff roles (`/platform/roles`). */
 describe('staff roles', () => {
   const prisma = new PrismaClient();
   let app: INestApplication<App>;
@@ -29,7 +29,7 @@ describe('staff roles', () => {
     await prisma.$disconnect();
   });
 
-  it('lists staff roles with how many hold each; an organization’s owner sees none', async () => {
+  it('lists staff roles with how many hold each; someone without one sees none', async () => {
     const res = (await http().get(URL).set(bearer(viewer)).expect(200)).body as {
       data: Role[];
       meta: { total: number };
@@ -63,7 +63,9 @@ describe('staff roles', () => {
       keys: ['users:view', 'users:create', 'users:update', 'users:delete'],
       platform: true,
     });
+    // rawasi:feature organizations
     expect(res.find((r) => r.resource === 'members')).toMatchObject({ platform: false });
+    // rawasi:end organizations
   });
 
   it('creates a role with any key, refusing a taken name, an unknown key and a bad body', async () => {
@@ -77,12 +79,12 @@ describe('staff roles', () => {
       .set(bearer(admin))
       .send({
         name: ' Support ',
-        permissions: ['members:view', 'organizations:view', 'members:view'],
+        permissions: ['users:view', 'staff-roles:view', 'users:view'],
       })
       .expect(201);
     expect(res.body).toMatchObject({
       name: 'Support',
-      permissions: ['members:view', 'organizations:view'],
+      permissions: ['staff-roles:view', 'users:view'],
       usersCount: 0,
     });
     expect(
@@ -106,37 +108,46 @@ describe('staff roles', () => {
     await http().post(URL).set(bearer(admin)).send({ name: 'O' }).expect(400);
   });
 
-  it('changes a role, and its staff feel it on their next request, in every organization', async () => {
-    const support = (
-      await http()
-        .post(URL)
-        .set(bearer(admin))
-        .send({ name: 'Helpdesk', permissions: [] })
-        .expect(201)
+  /** One of the staff, with a new role holding no key yet. */
+  const helperWithRole = async (email: string, name: string) => {
+    const role = (
+      await http().post(URL).set(bearer(admin)).send({ name, permissions: [] }).expect(201)
     ).body as Role;
-    const helper = await prisma.user.create({
-      data: {
-        email: 'helper@example.com',
-        name: 'Helper',
-        passwordHash: seed.users.admin.passwordHash,
-        roleId: support.id,
-      },
+    await prisma.user.create({
+      data: { email, name, passwordHash: seed.users.admin.passwordHash, roleId: role.id },
     });
-    const token = (await signIn(app, helper.email)).accessToken;
-    // Not a member of the other organization: kept out until the role holds a key there.
-    await http().get('/api/v1/members').set(bearer(token, seed.other.id)).expect(403);
+    return { role, token: (await signIn(app, email)).accessToken };
+  };
+
+  it('changes a role, and its staff feel it on their next request', async () => {
+    const { role, token } = await helperWithRole('helper@example.com', 'Helpdesk');
+    await http().get('/api/v1/platform/users').set(bearer(token)).expect(403);
     await http()
-      .patch(`${URL}/${support.id}`)
+      .patch(`${URL}/${role.id}`)
       .set(bearer(admin))
-      .send({ permissions: ['members:view'] })
+      .send({ permissions: ['users:view'] })
       .expect(200);
-    await http().get('/api/v1/members').set(bearer(token, seed.other.id)).expect(200);
+    await http().get('/api/v1/platform/users').set(bearer(token)).expect(200);
     await http()
       .patch(`${URL}/00000000-0000-4000-8000-000000000000`)
       .set(bearer(admin))
       .send({ name: 'X1' })
       .expect(404);
   });
+  // rawasi:feature organizations
+
+  it('counts a staff role’s organization keys in every organization', async () => {
+    const { role, token } = await helperWithRole('support@example.com', 'Support desk');
+    // Not a member of the other organization: kept out until the role holds a key there.
+    await http().get('/api/v1/members').set(bearer(token, seed.other.id)).expect(403);
+    await http()
+      .patch(`${URL}/${role.id}`)
+      .set(bearer(admin))
+      .send({ permissions: ['members:view'] })
+      .expect(200);
+    await http().get('/api/v1/members').set(bearer(token, seed.other.id)).expect(200);
+  });
+  // rawasi:end organizations
 
   it('deletes only a role nobody holds', async () => {
     expect(

@@ -57,7 +57,7 @@ export class RefreshDto {
   refreshToken: string;
 }
 
-/** Signing up (`SIGN_UP=open`): my account and my organization, of which I am the owner. */
+/** Signing up (`SIGN_UP=open`): my account (with organizations, my own one too, which I own). */
 export class SignUpDto {
   @ApiProperty({ example: 'sara@example.com' })
   @Transform(({ value }: { value: unknown }) =>
@@ -80,12 +80,17 @@ export class SignUpDto {
   @MaxLength(MAX_PASSWORD_LENGTH)
   password: string;
 
-  @ApiProperty({ example: 'مؤسسة الرواسي التجارية', description: 'My organization’s name' })
+  // rawasi:feature organizations
+  @ApiProperty({
+    example: 'مؤسسة الرواسي التجارية',
+    description: 'My organization’s name: it is made with my account, and I am its owner',
+  })
   @Transform(trim)
   @IsString()
   @MinLength(2)
   @MaxLength(120)
   organizationName: string;
+  // rawasi:end organizations
 
   @ApiPropertyOptional({ example: '0551234567', description: 'A Saudi mobile, stored as +966…' })
   @IsOptional()

@@ -30,7 +30,9 @@ const me = (twoFactor: boolean): Me => ({
   isAdmin: false,
   twoFactor,
   staffRole: null,
+  // rawasi:feature organizations
   organizations: [],
+  // rawasi:end organizations
   permissions: [],
 });
 const device = (over: Partial<DeviceSession>): DeviceSession => ({

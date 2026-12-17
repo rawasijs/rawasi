@@ -27,9 +27,9 @@ const schema = z.object({
 type Values = z.infer<typeof schema>;
 
 /**
- * Sign-in: people are invited into their organization, or sign up while the app takes sign-ups
- * (then the page shows the way). With two-step sign-in on, the API answers MFA_REQUIRED and the
- * page asks for the code next.
+ * Sign-in: people are added (or, with organizations, invited into theirs), or sign up while the
+ * app takes sign-ups (then the page shows the way). With two-step sign-in on, the API answers
+ * MFA_REQUIRED and the page asks for the code next.
  */
 export function LoginPage() {
   const { t } = useTranslation();

@@ -19,6 +19,7 @@ import {
   type FeatureName,
   freePort,
   isDatabaseUrl,
+  missingNeeds,
   nextSteps,
   nodeAtLeast,
   parseApps,
@@ -38,9 +39,11 @@ with no options in a terminal and it asks.
 
   --apps       the apps to keep: all (default), or some of api,web,mobile,site (the API comes
                with any choice)
-  --features   the features to keep: all (default), none, or some of billing,cms (billing:
-               plans and subscriptions paid on the gateway's page; cms: the site's pages, posts and
-               media, which the public site needs: without cms, the apps by default leave it out)
+  --features   the features to keep: all (default), none (accounts only), or some of
+               organizations,billing,cms (organizations: each customer an organization with its
+               members, roles, invitations and teams; billing: plans and subscriptions paid on the
+               gateway's page, which need organizations; cms: the site's pages, posts and media,
+               which the public site needs: without cms, the apps by default leave it out)
   --name       the root package's name (default: the folder's); its scope names the project's own
                packages: acme → @acme/api, @acme/web, @acme/mobile, @acme/shared…
   --title      the name the apps show (default: «التطبيق»)
@@ -125,6 +128,10 @@ function answer<T>(value: T): Exclude<T, symbol> {
 
 /** What each feature brings, as the question shows it. */
 const FEATURE_CHOICES: Record<FeatureName, { label: string; hint: string }> = {
+  organizations: {
+    label: 'Organizations',
+    hint: 'each customer an organization: its members, roles, invitations and teams',
+  },
   billing: {
     label: 'Subscriptions',
     hint: 'plans, paying on the gateway’s page, renewals and invoices',
@@ -219,6 +226,14 @@ async function ask(given: {
         required: false,
       }),
     );
+  }
+  // A feature another one needs stays with it (subscriptions are an organization's).
+  for (let missing = missingNeeds(features); missing.length > 0; missing = missingNeeds(features)) {
+    const { feature, needs } = missing[0]!;
+    p.log.warn(
+      `${FEATURE_CHOICES[feature].label} need ${FEATURE_CHOICES[needs].label}: ${needs} stays`,
+    );
+    features = FEATURE_NAMES.filter((f) => f === needs || features!.includes(f));
   }
   // The public site shows the CMS's content: it stays with the site.
   if (apps.includes('site') && !features.includes('cms')) {
@@ -616,10 +631,11 @@ async function main(): Promise<number> {
       p.log.info(
         `First administrator: ${env.adminEmail} / ${env.adminPassword}  (in apps/api/.env)`,
       );
+    const sent = a.features.includes('organizations') ? 'invitations, reset codes' : 'reset codes';
     p.log.info(
       a.database === 'docker'
-        ? `Emails (invitations, reset codes): Mailpit, http://localhost:${ports.mailpit ?? DEFAULT_PORTS.mailpit}`
-        : "Emails and SMS codes (invitations, resets) print in the API's terminal until SMTP_* or RESEND_API_KEY is set in apps/api/.env",
+        ? `Emails (${sent}): Mailpit, http://localhost:${ports.mailpit ?? DEFAULT_PORTS.mailpit}`
+        : `Emails and SMS codes (${sent}) print in the API's terminal until SMTP_* or RESEND_API_KEY is set in apps/api/.env`,
     );
     if (a.database === 'embedded' && ready)
       p.log.info('PostgreSQL runs in the background (.data/postgres): pnpm db:stop stops it');

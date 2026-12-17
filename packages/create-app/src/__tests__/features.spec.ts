@@ -78,6 +78,17 @@ describe('settleFeatures', () => {
     );
   });
 
+  it('keeps a block naming several features while any of them is kept', () => {
+    const shared = [
+      '// rawasi:feature billing|cms',
+      'const shared = 1;',
+      '// rawasi:end billing|cms',
+      '',
+    ].join('\n');
+    expect(settleFeatures(shared, (n) => n === 'cms')).toBe('const shared = 1;\n');
+    expect(settleFeatures(shared, () => false)).toBe('');
+  });
+
   it('reads markers in any comment: #, <!-- -->, {/* */}', () => {
     const doc = ['a', '<!-- rawasi:feature cms -->', 'b', '<!-- rawasi:end cms -->', 'c'].join(
       '\n',
@@ -130,6 +141,20 @@ describe('matchPaths', () => {
     expect(matchPaths(root, 'gone')).toEqual([]);
     expect(matchPaths(root, 'nowhere/*_x')).toEqual([]);
   });
+
+  it('takes more than one star, the name going on past the last', () => {
+    const root = tmp();
+    mkdirSync(join(root, 'm/1_invitations'), { recursive: true });
+    mkdirSync(join(root, 'm/2_invitations_organization'));
+    mkdirSync(join(root, 'm/3_team_members'));
+    mkdirSync(join(root, 'm/4_teams'));
+    expect(matchPaths(root, 'm/*_invitations*').sort()).toEqual([
+      'm/1_invitations',
+      'm/2_invitations_organization',
+    ]);
+    expect(matchPaths(root, 'm/*_organization*')).toEqual(['m/2_invitations_organization']);
+    expect(matchPaths(root, 'm/*_teams')).toEqual(['m/4_teams']);
+  });
 });
 
 describe('cutOpenApi', () => {
@@ -178,6 +203,53 @@ describe('cutOpenApi', () => {
     expect(cut.document).toEqual(doc);
     expect(cut.schemas).toEqual([]);
   });
+
+  it('takes out properties and a security scheme, and the schemas only they reached', () => {
+    const withMore: OpenApiDocument = {
+      ...doc,
+      paths: {
+        ...doc.paths,
+        '/api/v1/me': {
+          get: {
+            operationId: 'Me',
+            security: [{ bearer: [], org: [] }],
+            responses: { 200: { content: { 'application/json': { schema: ref('Me') } } } },
+          },
+        },
+        '/api/v1/open': { get: { operationId: 'Open', security: [{ org: [] }], responses: {} } },
+      },
+      components: {
+        securitySchemes: { bearer: { type: 'http' }, org: { type: 'apiKey' } },
+        schemas: {
+          ...doc.components!.schemas,
+          Me: {
+            type: 'object',
+            properties: { id: { type: 'string' }, orgs: { type: 'array', items: ref('Org') } },
+            required: ['id', 'orgs'],
+          },
+          Org: { type: 'object' },
+        },
+      },
+    };
+    const cut = cutOpenApi(withMore, [], {
+      securitySchemes: ['org'],
+      properties: { Me: ['orgs'] },
+    });
+    expect(cut.properties).toEqual({ Me: ['orgs'] });
+    expect(cut.schemas).toEqual(['Org']);
+    const me = cut.document.components!.schemas!.Me as { properties: object; required: string[] };
+    expect(Object.keys(me.properties)).toEqual(['id']);
+    expect(me.required).toEqual(['id']);
+    expect(cut.document.components!.securitySchemes).toEqual({ bearer: { type: 'http' } });
+    const ops = cut.document.paths;
+    expect(ops['/api/v1/me']!.get!.security).toEqual([{ bearer: [] }]);
+    // Nothing left of its only scheme: the operation names none.
+    expect(ops['/api/v1/open']!.get!.security).toBeUndefined();
+    // The document given is never changed.
+    expect(
+      Object.keys((withMore.components!.schemas!.Me as { properties: object }).properties),
+    ).toEqual(['id', 'orgs']);
+  });
 });
 
 describe('the starter’s features', () => {
@@ -187,12 +259,24 @@ describe('the starter’s features', () => {
   const types = readFileSync(join(STARTER, 'packages/api-types/src/schema.d.ts'), 'utf8');
   const generator = join(STARTER, 'packages/api-types/node_modules/.bin/openapi-typescript');
 
-  it.each([[['billing']], [['cms']], [['billing', 'cms']]] as const)(
+  it.each([
+    [['billing']],
+    [['cms']],
+    [['billing', 'cms']],
+    [['organizations', 'billing']],
+    [['organizations', 'billing', 'cms']],
+  ] as const)(
     'cut out (%j), its types are the ones openapi-typescript writes for the cut document',
     (off) => {
       const cut = cutOpenApi(
         document,
         off.flatMap((f) => FEATURES[f].routes),
+        {
+          securitySchemes: off.flatMap((f) => FEATURES[f].document?.securitySchemes ?? []),
+          properties: Object.fromEntries(
+            off.flatMap((f) => Object.entries(FEATURES[f].document?.properties ?? {})),
+          ),
+        },
       );
       expect(cut.paths.length).toBeGreaterThan(0);
       const dir = tmp();
@@ -219,6 +303,12 @@ describe('the starter’s features', () => {
     }
   });
 
+  it('names, for each feature, the features it needs', () => {
+    for (const f of FEATURE_NAMES)
+      for (const n of FEATURES[f].needs ?? []) expect(FEATURE_NAMES).toContain(n);
+    expect(FEATURES.billing.needs).toEqual(['organizations']);
+  });
+
   it('marks its blocks in pairs, each naming a feature', () => {
     const skip = new Set(['node_modules', 'dist', 'generated', 'coverage', '.expo', 'build']);
     const walk = (dir: string): string[] =>
@@ -231,6 +321,12 @@ describe('the starter’s features', () => {
     for (const file of walk(STARTER)) {
       if (!/\.(ts|tsx|mjs|json|md|ya?ml|prisma|example)$/.test(file)) continue;
       const text = readFileSync(file, 'utf8');
+      // A marker line goes whole: nothing but its comment may be on it (no code Prettier put there).
+      for (const line of text.split('\n'))
+        if (/rawasi:(feature|end) /.test(line))
+          expect(line.trim(), file).toMatch(
+            /^(\/\/|#|\*|\/\*|<!--|\{\/\*) ?rawasi:(feature|end) [a-z][a-z-]*(\|[a-z][a-z-]*)*( ?(-->|\*\/\}|\*\/))?$/,
+          );
       const settled = settleFeatures(
         text,
         (name) => {

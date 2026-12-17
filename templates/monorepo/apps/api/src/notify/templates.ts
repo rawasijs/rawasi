@@ -18,6 +18,7 @@ export const TEMPLATES = {
       },
     },
   },
+  // rawasi:feature organizations
   invitation: {
     key: 'users.invitation',
     email: {
@@ -31,6 +32,7 @@ export const TEMPLATES = {
       },
     },
   },
+  // rawasi:end organizations
   // rawasi:feature billing
   invoiceDue: {
     key: 'billing.invoice-due',

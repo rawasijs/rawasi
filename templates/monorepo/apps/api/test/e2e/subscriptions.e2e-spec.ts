@@ -136,8 +136,8 @@ describe('subscriptions', () => {
     const omars = await addOrganization(prisma, 'Omar Co');
     saraOrg = saras.id;
     omarOrg = omars.id;
-    await addPerson(prisma, 'sara@example.com', saras.roles.owner.id);
-    await addPerson(prisma, 'omar@example.com', omars.roles.owner.id);
+    await addPerson(prisma, 'sara@example.com', { roleId: saras.roles.owner.id });
+    await addPerson(prisma, 'omar@example.com', { roleId: omars.roles.owner.id });
     app = await createTestApp(
       (b) => b.overrideProvider(PAYMENT_GATEWAY).useValue(gateway),
       [ExportsProbeModule],

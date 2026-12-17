@@ -64,8 +64,10 @@ export default function RootLayout() {
           >
             <Stack.Protected guard={signedIn}>
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              {/* rawasi:feature organizations */}
               <Stack.Screen name="members/form" options={{ presentation: 'modal', title: '' }} />
               <Stack.Screen name="members/invite" options={{ presentation: 'modal', title: '' }} />
+              {/* rawasi:end organizations */}
               <Stack.Screen name="account/password" options={{ title: '' }} />
               <Stack.Screen name="account/two-factor" options={{ title: '' }} />
               <Stack.Screen name="account/devices" options={{ title: '' }} />

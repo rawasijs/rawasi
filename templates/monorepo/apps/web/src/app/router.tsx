@@ -15,26 +15,32 @@ const page =
 /** The signed-in pages, inside the shell. */
 const pages: RouteObject[] = [
   { index: true, lazy: page(() => import('@/features/home/HomePage'), 'HomePage') },
+  // rawasi:feature organizations
   // The organization the person acts in.
   { path: 'members', lazy: page(() => import('@/features/members/MembersPage'), 'MembersPage') },
   { path: 'teams', lazy: page(() => import('@/features/teams/TeamsPage'), 'TeamsPage') },
   { path: 'roles', lazy: page(() => import('@/features/roles/RolesPage'), 'RolesPage') },
+  // rawasi:end organizations
   // rawasi:feature billing
   {
     path: 'subscription',
     lazy: page(() => import('@/features/subscription/SubscriptionPage'), 'SubscriptionPage'),
   },
   // rawasi:end billing
+  // rawasi:feature organizations
   {
     path: 'organization',
     lazy: page(() => import('@/features/organization/OrganizationPage'), 'OrganizationPage'),
   },
+  // rawasi:end organizations
   { path: 'account', lazy: page(() => import('@/features/account/AccountPage'), 'AccountPage') },
   // For the people who run the app.
+  // rawasi:feature organizations
   {
     path: 'platform/organizations',
     lazy: page(() => import('@/features/platform/OrganizationsPage'), 'OrganizationsPage'),
   },
+  // rawasi:end organizations
   {
     path: 'platform/users',
     lazy: page(() => import('@/features/platform/UsersPage'), 'UsersPage'),
@@ -103,8 +109,10 @@ export const router = createBrowserRouter([
         path: '/forgot-password',
         lazy: page(() => import('@/features/auth/ForgotPasswordPage'), 'ForgotPasswordPage'),
       },
+      // rawasi:feature organizations
       // An invitation's link: /invite#<token>.
       { path: '/invite', lazy: page(() => import('@/features/auth/InvitePage'), 'InvitePage') },
+      // rawasi:end organizations
       {
         element: (
           <RequireAuth>

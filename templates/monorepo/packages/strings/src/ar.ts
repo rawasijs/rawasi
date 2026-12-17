@@ -8,18 +8,24 @@ export const ar = {
   nav: {
     label: 'القائمة الرئيسية',
     home: 'الرئيسية',
+    // rawasi:feature organizations
     members: 'الأشخاص',
     teams: 'الفرق',
     roles: 'الأدوار والصلاحيات',
+    // rawasi:end organizations
     // rawasi:feature billing
     subscription: 'الاشتراك',
     // rawasi:end billing
+    // rawasi:feature organizations
     organization: 'المنشأة',
+    // rawasi:end organizations
     account: 'حسابي',
     signOut: 'تسجيل الخروج',
     skip: 'تخطَّ إلى المحتوى',
     platform: 'إدارة التطبيق',
+    // rawasi:feature organizations
     organizations: 'المنشآت',
+    // rawasi:end organizations
     users: 'الحسابات',
     staffRoles: 'أدوار الفريق',
     // rawasi:feature cms
@@ -120,19 +126,25 @@ export const ar = {
   },
   signUp: {
     title: 'أنشئ حسابك',
-    subtitle: 'حسابك ومنشأتك معًا، وأنت مالكها. تدعو فريقك بعدها.',
+    subtitle: 'سجّل حسابك وادخل مباشرة.',
     name: 'اسمك',
     email: 'البريد الإلكتروني',
     password: 'كلمة المرور',
     passwordHint: '8 أحرف على الأقل.',
+    // rawasi:feature organizations
     organizationName: 'اسم منشأتك',
-    organizationHint: 'اسم شركتك أو مؤسستك كما يعرفه عملاؤك. تغيّره متى شئت.',
+    organizationHint:
+      'اسم شركتك أو مؤسستك كما يعرفه عملاؤك: تكون مالكها وتدعو فريقك إليها. تغيّره متى شئت.',
+    // rawasi:end organizations
     mobile: 'رقم الجوال',
+    mobileHint: 'لتستعيد كلمة مرورك برسالة نصية إن نسيتها.',
     submit: 'أنشئ الحساب',
     haveAccount: 'لك حساب؟ ادخل',
     closedTitle: 'التسجيل مغلق',
-    closedText: 'ينضم الأشخاص بدعوة من منشآتهم. اطلب دعوة من مسؤول منشأتك.',
+    closedText: 'يُضاف الأشخاص إلى هذا التطبيق ولا يسجّلون بأنفسهم. اطلب من مسؤوله أن يضيفك.',
+    toLogin: 'إلى تسجيل الدخول',
   },
+  // rawasi:feature organizations
   invite: {
     title: 'أهلًا بك',
     subtitle: 'دُعيت للانضمام إلى {{organization}} بالبريد {{email}}. اكتب اسمك واختر كلمة مرورك.',
@@ -150,6 +162,7 @@ export const ar = {
     invalidText: 'ربما استُخدم الرابط أو انتهت مدته. اطلب دعوة جديدة من مسؤول الحساب.',
     toLogin: 'إلى تسجيل الدخول',
   },
+  // rawasi:end organizations
   account: {
     title: 'حسابي',
     subtitle: 'كلمة مرورك، والتحقق بخطوتين، والأجهزة التي دخلت منها.',
@@ -200,6 +213,7 @@ export const ar = {
   home: {
     greeting: 'أهلًا، {{name}}',
     subtitle: 'هذه بداية تطبيقك: كل صفحة جديدة تُضاف إلى القائمة.',
+    // rawasi:feature organizations
     members: 'الأشخاص',
     membersText: 'أعضاء المنشأة، ودور كل واحد فيها.',
     roles: 'الأدوار',
@@ -212,7 +226,9 @@ export const ar = {
     teamCount_few: '{{count}} فرق',
     teamCount_many: '{{count}} فريقًا',
     teamCount_other: '{{count}} فريق',
+    // rawasi:end organizations
     open: 'افتح',
+    // rawasi:feature organizations
     people_zero: 'لا أحد بعد',
     people_one: 'شخص واحد',
     people_two: 'شخصان',
@@ -225,6 +241,7 @@ export const ar = {
     roleCount_few: '{{count}} أدوار',
     roleCount_many: '{{count}} دورًا',
     roleCount_other: '{{count}} دور',
+    // rawasi:end organizations
     // rawasi:feature cms
     site: 'الموقع',
     siteText: 'صفحات الموقع ومقالاته ورسائل زواره.',
@@ -238,12 +255,14 @@ export const ar = {
   },
   users: {
     title: 'الحسابات',
-    subtitle: 'كل من يدخل التطبيق في كل المنشآت، ودور من كان منهم في فريق التطبيق.',
+    subtitle: 'كل من يدخل التطبيق، ودور من كان منهم في فريق التطبيق.',
     add: 'أضف حسابًا',
     twoFactor: 'بخطوتين',
     admin: 'مسؤول التطبيق',
+    // rawasi:feature organizations
     organizations: 'المنشآت',
     noOrganizations: 'لا منشأة',
+    // rawasi:end organizations
     searchPlaceholder: 'ابحث بالاسم أو البريد',
     filter: 'الحالة',
     status: { all: 'الكل', active: 'يدخل', inactive: 'موقوف' },
@@ -289,6 +308,7 @@ export const ar = {
       done: 'حُذف {{name}}.',
     },
   },
+  // rawasi:feature organizations
   members: {
     title: 'الأشخاص',
     subtitle: 'أعضاء المنشأة ودور كل واحد فيها. الصلاحيات تُفحص في الخادم مع كل طلب.',
@@ -320,6 +340,8 @@ export const ar = {
       label: 'أخرِج {{name}}',
     },
   },
+  // rawasi:end organizations
+  // rawasi:feature organizations
   teams: {
     title: 'الفرق',
     subtitle: 'مجموعات من أعضاء المنشأة، لكل فريق قادة.',
@@ -370,6 +392,8 @@ export const ar = {
       done: 'حُذف فريق {{name}}.',
     },
   },
+  // rawasi:end organizations
+  // rawasi:feature organizations
   organization: {
     title: 'المنشأة',
     subtitle: 'اسمها وبياناتها الرسمية، كما تظهر لأعضائها وفي فواتيرها.',
@@ -412,6 +436,8 @@ export const ar = {
       text: 'انضم بدعوة من مسؤول منشأتك، أو أنشئ منشأتك إن كان التسجيل مفتوحًا.',
     },
   },
+  // rawasi:end organizations
+  // rawasi:feature organizations
   platform: {
     organizations: {
       title: 'المنشآت',
@@ -447,6 +473,8 @@ export const ar = {
       },
     },
   },
+  // rawasi:end organizations
+  // rawasi:feature organizations
   invitations: {
     title: 'الدعوات',
     subtitle: 'من دُعي ولم يقبل بعد. يعمل رابط الدعوة مرة واحدة، لسبعة أيام.',
@@ -478,6 +506,7 @@ export const ar = {
       done: 'أُلغيت الدعوة.',
     },
   },
+  // rawasi:end organizations
   roles: {
     title: 'الأدوار والصلاحيات',
     subtitle: 'ما يستطيع كل دور فعله في المنشأة. لكل عضو دور واحد.',
@@ -509,8 +538,7 @@ export const ar = {
       permissions: 'الصلاحيات',
       permissionsHint: 'اختر ما يستطيع حاملو هذا الدور فعله.',
       ownerHint: 'يملك المالك كل صلاحيات المنشأة، فلا تُختار له.',
-      staffHint:
-        'ما يستطيعه حاملو هذا الدور في التطبيق كله. صلاحيات المنشأة فيه تعمل في كل منشأة، للدعم.',
+      staffHint: 'ما يستطيعه حاملو هذا الدور في التطبيق كله.',
       isDefault: 'دور الأشخاص الجدد',
       isDefaultHint: 'يأخذه كل من يُدعى بلا دور. دور واحد فقط يكون الافتراضي.',
       actions: {
@@ -534,7 +562,7 @@ export const ar = {
   },
   staffRoles: {
     title: 'أدوار فريق التطبيق',
-    subtitle: 'أدوار من يدير التطبيق نفسه: المنشآت والحسابات ومحتوى الموقع.',
+    subtitle: 'أدوار من يدير التطبيق نفسه، وما يستطيعه كل دور.',
     empty: 'لا أدوار بعد.',
   },
   // rawasi:feature billing
@@ -622,10 +650,13 @@ export const ar = {
     MFA_SETUP_REQUIRED: 'ابدأ التفعيل من أوله.',
     OTP_INVALID: 'الرمز غير صحيح.',
     OTP_EXPIRED: 'انتهت مدة الرمز. اطلب رمزًا آخر.',
+    // rawasi:feature organizations
     INVITATION_INVALID: 'رابط الدعوة لا يعمل: استُخدم أو انتهت مدته.',
+    // rawasi:end organizations
     USER_SELF_CHANGE: 'لا توقف حسابك ولا تحذفه ولا تغيّر دورك بنفسك؛ يفعلها لك مسؤول آخر.',
     ROLE_NAME_TAKEN: 'يوجد دور بهذا الاسم.',
     ROLE_IN_USE: 'هذا الدور يحمله أشخاص؛ انقلهم إلى دور آخر أولًا.',
+    // rawasi:feature organizations
     ORGANIZATION_REQUIRED: 'اختر المنشأة التي تعمل فيها أولًا.',
     ORGANIZATION_NOT_MEMBER: 'لست عضوًا في هذه المنشأة.',
     ORGANIZATION_SUSPENDED: 'هذه المنشأة موقوفة؛ تواصل مع إدارة التطبيق.',
@@ -641,8 +672,11 @@ export const ar = {
     ORGANIZATION_ROLE_IN_USE: 'هذا الدور يحمله أعضاء؛ انقلهم إلى دور آخر أولًا.',
     ORGANIZATION_ROLE_KEYS_INVALID: 'بعض الصلاحيات لا تصلح لدور داخل المنشأة.',
     ORGANIZATION_KEYS_NOT_HELD: 'لا تمنح صلاحيات لا تملكها أنت.',
-    SIGN_UP_CLOSED: 'التسجيل مغلق؛ انضم بدعوة من منشأتك.',
+    // rawasi:end organizations
+    SIGN_UP_CLOSED: 'التسجيل مغلق؛ اطلب من مسؤول التطبيق أن يضيفك.',
+    // rawasi:feature organizations
     TEAM_NAME_TAKEN: 'يوجد فريق بهذا الاسم.',
+    // rawasi:end organizations
     // rawasi:feature billing
     SUBSCRIPTION_EXISTS: 'لك اشتراك قائم: غيّر باقته بدل اشتراك جديد.',
     SUBSCRIPTION_REQUIRED: 'هذه تحتاج اشتراكًا فعّالًا.',
@@ -1017,12 +1051,20 @@ export const ar = {
   // rawasi:end cms
   // rawasi:pages — `pnpm rawasi make:page` adds each page's words above this line
   mobile: {
-    tabs: { home: 'الرئيسية', users: 'الأشخاص', more: 'المزيد' },
+    tabs: {
+      home: 'الرئيسية',
+      // rawasi:feature organizations
+      users: 'الأشخاص',
+      // rawasi:end organizations
+      more: 'المزيد',
+    },
     date: { pick: 'اختر التاريخ', previousMonth: 'الشهر السابق', nextMonth: 'الشهر التالي' },
     more: {
       title: 'المزيد',
+      // rawasi:feature organizations
       organizations: 'منشآتك',
       organizationsHint: 'اختر المنشأة التي تعمل فيها.',
+      // rawasi:end organizations
       signOutConfirm: 'تسجيل الخروج من هذا الجهاز؟',
       version: 'الإصدار {{version}}',
     },

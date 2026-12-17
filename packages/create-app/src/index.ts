@@ -12,7 +12,7 @@ import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:net';
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FEATURE_NAMES, type FeatureName, settleProject } from './features';
+import { FEATURE_NAMES, FEATURES, type FeatureName, settleProject } from './features';
 
 export {
   cutOpenApi,
@@ -355,7 +355,24 @@ function normalizeFeatures(features: readonly string[]): FeatureName[] {
   for (const f of features)
     if (!(FEATURE_NAMES as readonly string[]).includes(f))
       throw new CreateAppError(`"${f}" is not a feature: choose from ${FEATURE_NAMES.join(', ')}`);
-  return FEATURE_NAMES.filter((f) => features.includes(f));
+  const kept = FEATURE_NAMES.filter((f) => features.includes(f));
+  const [missing] = missingNeeds(kept);
+  if (missing)
+    throw new CreateAppError(
+      `${missing.feature} needs ${missing.needs}: keep ${missing.needs}, or leave ${missing.feature} out`,
+    );
+  return kept;
+}
+
+/** What the features chosen need and lack: each feature with one it cannot go without. */
+export function missingNeeds(
+  features: readonly FeatureName[],
+): { feature: FeatureName; needs: FeatureName }[] {
+  return features.flatMap((feature) =>
+    (FEATURES[feature].needs ?? [])
+      .filter((n) => !features.includes(n))
+      .map((needs) => ({ feature, needs })),
+  );
 }
 
 /**

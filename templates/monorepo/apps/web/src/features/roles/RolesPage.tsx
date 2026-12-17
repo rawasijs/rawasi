@@ -11,8 +11,12 @@ import { Card, PageHeader, TableBox, VisuallyHidden } from '@/components/Layout'
 import { Pagination } from '@/components/Pagination';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { useToast } from '@/components/useToast';
-import { ORGANIZATION_ROLES, type RoleKind, type RoleRow } from './kinds';
+import type { RoleKind, RoleRow } from './kinds';
+// rawasi:feature organizations
+import { ORGANIZATION_ROLES } from './kinds';
+// rawasi:end organizations
 import { RoleForm } from './RoleForm';
+// rawasi:feature organizations
 
 /** The organization's own roles, which its people edit: the owner's stays as it is. */
 export function RolesPage() {
@@ -21,6 +25,7 @@ export function RolesPage() {
     <RolesView kind={ORGANIZATION_ROLES} title={t('roles.title')} subtitle={t('roles.subtitle')} />
   );
 }
+// rawasi:end organizations
 
 /**
  * What each role of a kind may do, and how many hold it: search, 20 a page; add, change, delete

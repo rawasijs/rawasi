@@ -1,6 +1,9 @@
+// rawasi:feature organizations
 import { useHomeStore } from './slices/home.slice';
 import { useMembersStore } from './slices/members.slice';
+// rawasi:end organizations
 import { useSessionsStore } from './slices/sessions.slice';
+// rawasi:feature organizations
 
 /**
  * After a change, the screens that show it reload when next seen (like the web's query
@@ -19,6 +22,7 @@ export function organizationChanged() {
   useMembersStore.getState().setFilters({ search: '' });
   useHomeStore.getState().markStale();
 }
+// rawasi:end organizations
 
 /** My devices changed (a new password signs the others out): their list reloads when next seen. */
 export function sessionsChanged() {

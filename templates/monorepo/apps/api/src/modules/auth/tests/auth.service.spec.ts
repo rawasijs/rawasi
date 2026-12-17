@@ -4,7 +4,9 @@ import { hashPassword } from '@rawasi/server';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Env } from '../../../config/env';
 import type { PrismaService } from '../../../database/prisma.service';
+// rawasi:feature organizations
 import type { IOrganizationsService } from '../../organizations/interfaces/organizations.service.interface';
+// rawasi:end organizations
 import { AccessTokens, sessionIdOf } from '../access-tokens';
 import { AuthService } from '../auth.service';
 import type { IAuthRepository, SessionUser } from '../interfaces/auth.repository.interface';
@@ -23,17 +25,21 @@ const sessionUser: SessionUser = {
   staffRole: { id: 'r', name: 'Support' },
   permissions: ['users:view', 'members:view'],
 };
+// rawasi:feature organizations
 const membership = (isOwner: boolean, permissions: string[]) => ({
   organization: { id: 'o1', name: 'Acme', isActive: true },
   role: { id: 'or1', name: isOwner ? 'Owner' : 'Clerk', isOwner, permissions },
 });
+// rawasi:end organizations
 const login = { email: 'sara@example.com', password: 'right-password' };
 
 describe('AuthService', () => {
   let hash: string;
   let repo: { [K in keyof IAuthRepository]: ReturnType<typeof vi.fn> };
   let twoFactor: { [K in keyof ITwoFactorService]: ReturnType<typeof vi.fn> };
+  // rawasi:feature organizations
   let organizations: { create: ReturnType<typeof vi.fn> };
+  // rawasi:end organizations
   let signUpEnv: Env;
   let tokens: AccessTokens;
   let service: AuthService;
@@ -56,7 +62,9 @@ describe('AuthService', () => {
         !sessionId || sessions.has(sessionId) ? sessionUser : null,
       ),
       recordLogin: vi.fn(),
+      // rawasi:feature organizations
       findMemberships: vi.fn().mockResolvedValue([]),
+      // rawasi:end organizations
       emailTaken: vi.fn().mockResolvedValue(false),
       mobileTaken: vi.fn().mockResolvedValue(false),
       createAccount: vi.fn().mockResolvedValue({ id: 'u1' }),
@@ -86,7 +94,9 @@ describe('AuthService', () => {
       revokeFamily: vi.fn((familyId: string) => void sessions.delete(familyId)),
     };
     twoFactor = { setup: vi.fn(), enable: vi.fn(), disable: vi.fn(), check: vi.fn() };
+    // rawasi:feature organizations
     organizations = { create: vi.fn().mockResolvedValue({ id: 'o1', ownerRoleId: 'or1' }) };
+    // rawasi:end organizations
     signUpEnv = { ...env };
     const clock = () => now;
     const r = repo as unknown as IAuthRepository;
@@ -97,7 +107,9 @@ describe('AuthService', () => {
       tokens,
       new RefreshTokens(r),
       twoFactor as unknown as ITwoFactorService,
+      // rawasi:feature organizations
       organizations as unknown as IOrganizationsService,
+      // rawasi:end organizations
       prisma as unknown as PrismaService,
       signUpEnv,
       clock,
@@ -273,12 +285,15 @@ describe('AuthService', () => {
       email: 'sara@example.com',
       twoFactor: false,
       staffRole: { name: 'Support' },
+      // rawasi:feature organizations
       organizations: [],
+      // rawasi:end organizations
     });
     repo.findSessionUser.mockResolvedValue(null);
     await expect(service.me('u1')).rejects.toMatchObject({ status: 401 });
   });
 
+  // rawasi:feature organizations
   it('lists my organizations, with what I may do in each', async () => {
     repo.findMemberships.mockResolvedValue([
       membership(false, ['teams:view', 'organizations:view']),
@@ -298,24 +313,29 @@ describe('AuthService', () => {
     repo.findMemberships.mockResolvedValue([membership(true, [])]);
     expect((await service.me('u1')).organizations[0]!.permissions).toContain('roles:delete');
   });
+  // rawasi:end organizations
 
-  it('signs up: an account and its organization in one write, then signed in', async () => {
+  it('signs up: an account (and its organization) in one write, then signed in', async () => {
     const s = await service.signUp({
       email: 'noura@example.com',
       name: 'Noura',
       password: 'a-long-passphrase',
+      // rawasi:feature organizations
       organizationName: 'Noura Trading',
+      // rawasi:end organizations
       device: 'Safari · iPhone',
     });
     expect(repo.createAccount).toHaveBeenCalledWith(
       expect.objectContaining({ email: 'noura@example.com', name: 'Noura', locale: 'ar' }),
       'tx',
     );
+    // rawasi:feature organizations
     expect(organizations.create).toHaveBeenCalledWith(
       { name: 'Noura Trading', locale: 'ar' },
       'u1',
       'tx',
     );
+    // rawasi:end organizations
     expect(repo.createSession.mock.calls[0]![0]).toMatchObject({ device: 'Safari · iPhone' });
     expect(s.accessToken).toBeTruthy();
   });
@@ -325,7 +345,9 @@ describe('AuthService', () => {
       email: 'noura@example.com',
       name: 'Noura',
       password: 'a-long-passphrase',
+      // rawasi:feature organizations
       organizationName: 'Noura Trading',
+      // rawasi:end organizations
       mobile: '+966551234567',
     };
     repo.emailTaken.mockResolvedValueOnce(true);

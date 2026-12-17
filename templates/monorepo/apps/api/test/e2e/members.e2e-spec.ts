@@ -171,7 +171,7 @@ describe('members', () => {
   });
 
   it('takes a member out (their account stays), never oneself, an owner only by an owner', async () => {
-    await addPerson(prisma, 'sami@example.com', seed.roles.member.id);
+    await addPerson(prisma, 'sami@example.com', { roleId: seed.roles.member.id });
     const sami = await find('sami@example.com');
     const ownerMember = await find('admin@example.com');
     expect(

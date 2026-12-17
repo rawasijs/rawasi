@@ -5,19 +5,93 @@ import { basename, dirname, join } from 'node:path';
  * The starter's features a project may leave out. Each brings its API module and tables, its
  * screens and words in the apps, its settings and what only it uses.
  */
-export type FeatureName = 'billing' | 'cms';
-export const FEATURE_NAMES: readonly FeatureName[] = ['billing', 'cms'];
+export type FeatureName = 'organizations' | 'billing' | 'cms';
+export const FEATURE_NAMES: readonly FeatureName[] = ['organizations', 'billing', 'cms'];
 
 export interface Feature {
-  /** Folders and files only it has; one ending in `*` is every entry of its folder starting so. */
+  /** Folders and files only it has; one with a `*` is every entry of its folder matching it. */
   paths: readonly string[];
   /** Dependencies only it needs, by manifest (as the starter names them). */
   dependencies: Readonly<Record<string, readonly string[]>>;
   /** The API's routes it serves: the paths of openapi.json starting so. */
   routes: readonly string[];
+  /** The features it cannot go without: it is kept only with them. */
+  needs?: readonly FeatureName[];
+  /**
+   * What it adds to the API's document besides its routes: security schemes (and their place in
+   * every operation), and properties of schemas the other routes share (by schema).
+   */
+  document?: {
+    securitySchemes?: readonly string[];
+    properties?: Readonly<Record<string, readonly string[]>>;
+  };
 }
 
 export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
+  // Customers as organizations: their members, roles, invitations and teams, each request acting
+  // in one (x-organization-id). Without them, a person's keys are their staff role's.
+  organizations: {
+    paths: [
+      'apps/api/src/modules/organizations',
+      'apps/api/src/modules/members',
+      'apps/api/src/modules/roles',
+      'apps/api/src/modules/invitations',
+      'apps/api/src/modules/teams',
+      'apps/api/src/modules/platform/organizations',
+      'apps/api/src/common/organization.ts',
+      'apps/api/src/common/plan-limits.ts',
+      'apps/api/src/database/organization-lock.ts',
+      'apps/api/test/e2e/organizations.e2e-spec.ts',
+      'apps/api/test/e2e/members.e2e-spec.ts',
+      'apps/api/test/e2e/roles.e2e-spec.ts',
+      'apps/api/test/e2e/invitations.e2e-spec.ts',
+      'apps/api/test/e2e/teams.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_organization*',
+      'apps/api/prisma/migrations/*_memberships',
+      'apps/api/prisma/migrations/*_teams',
+      'apps/api/prisma/migrations/*_team_members',
+      'apps/api/prisma/migrations/*_invitations*',
+      'apps/web/src/features/members',
+      'apps/web/src/features/organization',
+      'apps/web/src/features/teams',
+      'apps/web/src/features/auth/InvitePage.tsx',
+      'apps/web/src/features/auth/InvitePage.test.tsx',
+      'apps/web/src/features/platform/OrganizationForm.tsx',
+      'apps/web/src/features/platform/OrganizationsPage.tsx',
+      'apps/web/src/features/platform/OrganizationsPage.test.tsx',
+      'apps/mobile/src/app/(tabs)/members.tsx',
+      'apps/mobile/src/app/members',
+      'apps/mobile/src/components/features/members',
+      'apps/mobile/src/components/features/home',
+      'apps/mobile/src/hooks/useHomeData.ts',
+      'apps/mobile/src/hooks/useInviteData.ts',
+      'apps/mobile/src/hooks/useMemberFormData.ts',
+      'apps/mobile/src/hooks/useMemberFormData.test.tsx',
+      'apps/mobile/src/hooks/useMembersData.ts',
+      'apps/mobile/src/store/slices/home.slice.ts',
+      'apps/mobile/src/store/slices/members.slice.ts',
+    ],
+    dependencies: {
+      'apps/api/package.json': ['@rawasi/nest-organizations'],
+    },
+    routes: [
+      '/api/v1/organization',
+      '/api/v1/organizations',
+      '/api/v1/members',
+      '/api/v1/roles',
+      '/api/v1/invitations',
+      '/api/v1/teams',
+      '/api/v1/platform/organizations',
+    ],
+    document: {
+      securitySchemes: ['organization'],
+      properties: {
+        SignUpDto: ['organizationName'],
+        MeDto: ['organizations'],
+        UserResponseDto: ['organizations'],
+      },
+    },
+  },
   // Plans and subscriptions per organization, paid on the gateway's page, renewed every morning.
   billing: {
     paths: [
@@ -40,6 +114,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       ],
     },
     routes: ['/api/v1/subscriptions'],
+    needs: ['organizations'],
   },
   // The site's content: pages, posts, media, menus and messages, edited in the web app and shown
   // by the public site.
@@ -68,16 +143,17 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
   },
 };
 
-const START = /rawasi:feature ([a-z][a-z-]*)/;
-const END = /rawasi:end ([a-z][a-z-]*)/;
+// A block's name is a feature, or several joined by `|`: the block stays while any of them does.
+const START = /rawasi:feature ([a-z][a-z-]*(?:\|[a-z][a-z-]*)*)/;
+const END = /rawasi:end ([a-z][a-z-]*(?:\|[a-z][a-z-]*)*)/;
 
 export class FeatureMarkerError extends Error {}
 
 /**
  * A file's text with its feature blocks settled: between `rawasi:feature <name>` and
  * `rawasi:end <name>` (in any comment), the lines stay when `<name>` is kept and go when it is
- * left out; the two marker lines go either way. Blank lines left doubled by a removal become one.
- * `undefined` when the text has no marker.
+ * left out (`a|b`: kept while either is); the two marker lines go either way. Blank lines left
+ * doubled by a removal become one. `undefined` when the text has no marker.
  */
 export function settleFeatures(
   text: string,
@@ -99,7 +175,7 @@ export function settleFeatures(
         throw new FeatureMarkerError(
           `${file}:${i + 1}: rawasi:feature ${start} inside ${open.name} (line ${open.line})`,
         );
-      open = { name: start, keep: kept(start), line: i + 1 };
+      open = { name: start, keep: start.split('|').some((n) => kept(n)), line: i + 1 };
       return;
     }
     if (end) {
@@ -128,14 +204,20 @@ export function settleFeatures(
   return settled.join('\n');
 }
 
-/** The entries `pattern` names under `root`: one path, or a folder's entries starting so. */
+/** The entries `pattern` names under `root`: one path, or a folder's entries matching it. */
 export function matchPaths(root: string, pattern: string): string[] {
   if (!pattern.includes('*')) return existsSync(join(root, pattern)) ? [pattern] : [];
   const dir = dirname(pattern);
-  const [before, after] = basename(pattern).split('*') as [string, string];
   if (!existsSync(join(root, dir))) return [];
+  // `*` is any text; the name may go on past the pattern (`*_cms_` is every `…_cms_media`).
+  const name = new RegExp(
+    `^${basename(pattern)
+      .split('*')
+      .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
+      .join('.*')}`,
+  );
   return readdirSync(join(root, dir))
-    .filter((e) => e.startsWith(before) && e.includes(after))
+    .filter((e) => name.test(e))
     .map((e) => join(dir, e));
 }
 
@@ -179,63 +261,80 @@ export interface OpenApiCut {
   paths: string[];
   operations: string[];
   schemas: string[];
+  /** The properties taken out of the schemas that stay, by schema. */
+  properties: Record<string, string[]>;
 }
 
+/** What a feature adds to the document besides its routes (`Feature.document`). */
+export type DocumentEdits = NonNullable<Feature['document']>;
+
+const METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
+
 /**
- * The API's document without the routes given: their paths, and the schemas nothing else uses
- * (a schema the rest still reaches stays, and so does one no route ever reached).
+ * The API's document without the routes given (their paths), the properties and security schemes
+ * in `edits`, and the schemas only they reached. A schema no route reached (and what it points
+ * at) stays, as it was.
  */
-export function cutOpenApi(document: OpenApiDocument, routes: readonly string[]): OpenApiCut {
-  const schemas = document.components?.schemas ?? {};
-  const gone = Object.keys(document.paths).filter((p) => under(p, routes));
-  const kept = Object.fromEntries(
-    Object.entries(document.paths).filter(([p]) => !under(p, routes)),
-  );
-  const reachedByGone = schemasReachedFrom(
-    gone.map((p) => document.paths[p]),
-    schemas,
-  );
-  // What stays reaches: the other routes, the other components, and every schema the cut routes
-  // never reached (one no route uses stays, and so does what it points at).
-  const reachedByKept = schemasReachedFrom(
-    [
-      kept,
-      Object.fromEntries(
-        Object.entries(document.components ?? {}).filter(([k]) => k !== 'schemas'),
-      ),
-      Object.keys(schemas)
-        .filter((s) => !reachedByGone.has(s))
-        .map((s) => ({ $ref: `#/components/schemas/${s}` })),
-    ],
-    schemas,
-  );
-  const goneSchemas = Object.keys(schemas).filter(
-    (s) => reachedByGone.has(s) && !reachedByKept.has(s),
-  );
+export function cutOpenApi(
+  document: OpenApiDocument,
+  routes: readonly string[],
+  edits: DocumentEdits = {},
+): OpenApiCut {
+  const doc = structuredClone(document);
+  const schemas = doc.components?.schemas ?? {};
+  const roots = (d: OpenApiDocument) => [
+    d.paths,
+    Object.fromEntries(Object.entries(d.components ?? {}).filter(([k]) => k !== 'schemas')),
+  ];
+  const reachedBefore = schemasReachedFrom(roots(doc), schemas);
+  const unreached = Object.keys(schemas).filter((s) => !reachedBefore.has(s));
+
+  const gone = Object.keys(doc.paths).filter((p) => under(p, routes));
   const operations = gone.flatMap((p) =>
-    Object.values(document.paths[p]!)
+    Object.values(doc.paths[p]!)
       .map((op) => op.operationId)
       .filter((id): id is string => typeof id === 'string'),
   );
-  return {
-    document: {
-      ...document,
-      paths: kept,
-      ...(document.components
-        ? {
-            components: {
-              ...document.components,
-              schemas: Object.fromEntries(
-                Object.entries(schemas).filter(([s]) => !goneSchemas.includes(s)),
-              ),
-            },
-          }
-        : {}),
-    },
-    paths: gone,
-    operations,
-    schemas: goneSchemas,
-  };
+  for (const p of gone) delete doc.paths[p];
+
+  const properties: Record<string, string[]> = {};
+  for (const [name, props] of Object.entries(edits.properties ?? {})) {
+    const schema = schemas[name] as
+      { properties?: Record<string, unknown>; required?: string[] } | undefined;
+    const taken = props.filter((p) => schema?.properties?.[p] !== undefined);
+    if (!schema || taken.length === 0) continue;
+    for (const p of taken) delete schema.properties![p];
+    if (schema.required) {
+      schema.required = schema.required.filter((r) => !taken.includes(r));
+      if (schema.required.length === 0) delete schema.required;
+    }
+    properties[name] = taken;
+  }
+
+  const schemes = edits.securitySchemes ?? [];
+  if (schemes.length > 0) {
+    const defined = doc.components?.securitySchemes as Record<string, unknown> | undefined;
+    for (const name of schemes) delete defined?.[name];
+    for (const item of Object.values(doc.paths))
+      for (const method of METHODS) {
+        const op = item[method] as { security?: Record<string, unknown>[] } | undefined;
+        if (!op?.security) continue;
+        op.security = op.security
+          .map((s) => Object.fromEntries(Object.entries(s).filter(([k]) => !schemes.includes(k))))
+          .filter((s) => Object.keys(s).length > 0);
+        if (op.security.length === 0) delete op.security;
+      }
+  }
+
+  const reachedAfter = schemasReachedFrom(
+    [...roots(doc), unreached.map((s) => ({ $ref: `#/components/schemas/${s}` }))],
+    schemas,
+  );
+  const goneSchemas = Object.keys(schemas).filter(
+    (s) => reachedBefore.has(s) && !reachedAfter.has(s),
+  );
+  for (const s of goneSchemas) delete schemas[s];
+  return { document: doc, paths: gone, operations, schemas: goneSchemas, properties };
 }
 
 /**
@@ -278,10 +377,14 @@ function blockOf(lines: string[], opening: string, closing: string, from = 0) {
 
 /**
  * openapi-typescript's types (packages/api-types/src/schema.d.ts) without what `cutOpenApi`
- * took out: the paths, the schemas and the operations, each with its comment. The result is the
- * file the generator writes for the cut document.
+ * took out: the paths, the schemas, the operations and the properties, each with its comment. The
+ * result is the file the generator writes for the cut document.
  */
-export function cutTypes(text: string, cut: Pick<OpenApiCut, 'paths' | 'operations' | 'schemas'>) {
+export function cutTypes(
+  text: string,
+  cut: Pick<OpenApiCut, 'paths' | 'operations' | 'schemas'> &
+    Partial<Pick<OpenApiCut, 'properties'>>,
+) {
   const lines = text.split('\n');
   const drop = new Set<number>();
   const take = (
@@ -296,8 +399,18 @@ export function cutTypes(text: string, cut: Pick<OpenApiCut, 'paths' | 'operatio
   };
   take(blockOf(lines, 'export interface paths {', '}'), 4, cut.paths);
   const components = blockOf(lines, 'export interface components {', '}');
-  if (components)
-    take(blockOf(lines, '    schemas: {', '    };', components.start), 8, cut.schemas);
+  const schemas = components && blockOf(lines, '    schemas: {', '    };', components.start);
+  take(schemas, 8, cut.schemas);
+  // A property of a schema that stays: its line (and comment) inside the schema's block.
+  if (schemas)
+    for (const e of entriesOf(lines, schemas.start + 1, schemas.end, 8)) {
+      const props = cut.properties?.[e.key];
+      if (!props) continue;
+      // Past the schema's own comment, to the line that opens it.
+      let open = e.start;
+      while (lines[open]!.startsWith('        /**') || lines[open]![8] === ' ') open++;
+      take({ start: open, end: e.end - 1 }, 12, props);
+    }
   take(blockOf(lines, 'export interface operations {', '}'), 4, cut.operations);
   return lines.filter((_, i) => !drop.has(i)).join('\n');
 }
@@ -344,9 +457,19 @@ export function settleProject(
   }
 
   const routes = off.flatMap((f) => FEATURES[f].routes);
+  const edits: DocumentEdits = {
+    securitySchemes: off.flatMap((f) => FEATURES[f].document?.securitySchemes ?? []),
+    properties: Object.fromEntries(
+      off.flatMap((f) => Object.entries(FEATURES[f].document?.properties ?? {})),
+    ),
+  };
   const openapi = join(target, 'apps/api/openapi.json');
-  if (routes.length === 0 || !existsSync(openapi)) return;
-  const cut = cutOpenApi(JSON.parse(readFileSync(openapi, 'utf8')) as OpenApiDocument, routes);
+  if (off.length === 0 || !existsSync(openapi)) return;
+  const cut = cutOpenApi(
+    JSON.parse(readFileSync(openapi, 'utf8')) as OpenApiDocument,
+    routes,
+    edits,
+  );
   writeFileSync(openapi, JSON.stringify(cut.document, null, 2) + '\n');
   const types = join(target, 'packages/api-types/src/schema.d.ts');
   if (existsSync(types)) writeFileSync(types, cutTypes(readFileSync(types, 'utf8'), cut));

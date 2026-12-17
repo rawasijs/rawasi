@@ -4,7 +4,9 @@ import { PrismaService, type Db } from '../../database/prisma.service';
 import type {
   Contact,
   IAuthRepository,
+  // rawasi:feature organizations
   MembershipRow,
+  // rawasi:end organizations
   NewAccount,
   NewSession,
   SessionUser,
@@ -52,6 +54,7 @@ export class AuthRepository implements IAuthRepository {
     };
   }
 
+  // rawasi:feature organizations
   findMemberships(userId: string): Promise<MembershipRow[]> {
     return this.prisma.membership.findMany({
       where: { userId },
@@ -63,6 +66,7 @@ export class AuthRepository implements IAuthRepository {
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
   }
+  // rawasi:end organizations
 
   async emailTaken(email: string) {
     return (await this.prisma.user.count({ where: { email } })) > 0;

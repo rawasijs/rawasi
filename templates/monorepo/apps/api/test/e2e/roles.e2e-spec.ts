@@ -43,7 +43,7 @@ describe('roles (an organization’s)', () => {
         permissions: ['roles:view', 'roles:create', 'roles:update', 'members:view'],
       },
     });
-    await addPerson(prisma, 'editor@example.com', editors.id);
+    await addPerson(prisma, 'editor@example.com', { roleId: editors.id });
     editor = (await signIn(app, 'editor@example.com')).accessToken;
   });
   afterAll(async () => {

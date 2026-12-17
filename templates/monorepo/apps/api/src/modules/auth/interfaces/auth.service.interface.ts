@@ -7,7 +7,7 @@ export const AUTH_SERVICE = Symbol('AUTH_SERVICE');
 export interface IAuthService {
   /** With two-step sign-in on, `code` is needed too (MFA_REQUIRED without it). */
   login(dto: LoginDto): Promise<SessionDto>;
-  /** A new account and its organization (`SIGN_UP=open`), signed in. */
+  /** A new account (`SIGN_UP=open`; with organizations, its own one too), signed in. */
   signUp(dto: SignUpDto): Promise<SessionDto>;
   /** Whether anyone may sign up, for the apps to show the way or not. */
   signUpStatus(): SignUpStatusDto;

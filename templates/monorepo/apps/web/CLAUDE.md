@@ -35,18 +35,24 @@ e2e/              # admin.spec.ts (Playwright, against the real API)
 - **Text** is a key in `@starter/strings`; an API error is shown by its `errors[].code`
   (`errors.<CODE>`), never by its message text. Dates through the `@starter/shared` formatters.
 - **Permissions:** `useCan()` hides what the API would refuse; the API still decides. What the
-  person may do is their staff role's keys and their role's in the organization they act in
-  (`permissionsIn`, in `RequireAuth`).
-- **Organizations:** the session acts in one organization (`session.organizationId`, remembered in
-  the browser), and the shared client sends it with every request (`x-organization-id`). Someone in
-  more than one switches in the menu (`OrganizationSwitcher`): `useSwitchOrganization()` clears every
-  query, so a page never shows one organization's data in another. The organization's pages
-  (`members`, `teams`, `roles`, `organization`, and what `make:page` writes) sit at the top of the
-  menu; the app's staff's (`/platform/organizations`, `/platform/users`, `/platform/roles`) in
-  «إدارة التطبيق». `/sign-up` shows only while the API takes sign-ups (`GET /auth/sign-up`).
+  person may do is their staff role's keys (`permissionsIn`, in `RequireAuth`). The app's own
+  pages (and what `make:page` writes) sit at the top of the menu; the staff's (`/platform/users`,
+  `/platform/roles`) in «إدارة التطبيق». `/sign-up` shows only while the API takes sign-ups
+  (`GET /auth/sign-up`).
 - **RTL:** logical classes only (`ms-`, `pe-`, `start-`, `text-start`); no raw colours (tokens).
 - **Tests:** component tests beside the code (`*.test.tsx`, Vitest + Testing Library); the
   administrator's journey in `e2e/` against the real API (CI runs it on the built app).
+
+<!-- rawasi:feature organizations -->
+
+**Organizations:** the session acts in one organization (`session.organizationId`, remembered in
+the browser), and the shared client sends it with every request (`x-organization-id`); a person's
+keys there join their staff role's (`permissionsIn`). Someone in more than one switches in the
+menu (`OrganizationSwitcher`): `useSwitchOrganization()` clears every query, so a page never shows
+one organization's data in another. The organization's pages (`members`, `teams`, `roles`,
+`organization`) sit at the top of the menu, and `/platform/organizations` with the staff's.
+
+<!-- rawasi:end organizations -->
 
 <!-- rawasi:feature cms -->
 

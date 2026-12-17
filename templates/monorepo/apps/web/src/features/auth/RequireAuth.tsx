@@ -9,10 +9,11 @@ import { useSession } from './useSession';
 /**
  * The signed-in part of the app. On a fresh visit the stored refresh token buys an access token
  * (and says who is signed in); without one, or when it is spent, the way is to sign-in. What the
- * person may do is what their staff role and their role in the organization they act in give.
+ * person may do is what their staff role gives (and their role in the organization they act in).
  */
 export function RequireAuth({ children }: { children: ReactNode }) {
-  const { status, user, organizationId } = useSession();
+  const state = useSession();
+  const { status, user } = state;
   const location = useLocation();
 
   useEffect(() => {
@@ -28,7 +29,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   if (status === 'signed-out' || !user)
     return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   return (
-    <PermissionsProvider permissions={permissionsIn(user, organizationId)} isAdmin={user.isAdmin}>
+    <PermissionsProvider permissions={permissionsIn(state)} isAdmin={user.isAdmin}>
       {children}
     </PermissionsProvider>
   );

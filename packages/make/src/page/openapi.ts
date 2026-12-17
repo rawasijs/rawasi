@@ -128,10 +128,11 @@ function kindOf(s: Schema): PageKind | undefined {
 }
 
 /**
- * Where a ref's record is picked, when not from its own module: a person (`ref:users`) is picked
- * among the organization's members, whose picker answers with the person's id.
+ * Where a ref's record is picked, when not from its own module, in order: a person (`ref:users`)
+ * among the organization's members (whose picker answers with the person's id), or, in a project
+ * without organizations, among every account.
  */
-const PICKED_FROM: Record<string, string> = { users: 'members' };
+const PICKED_FROM: Record<string, readonly string[]> = { users: ['members', 'platform/users'] };
 
 /** A picker row's name property: `label` (generated modules), else `name`, else the first text. */
 function labelKey(row: Schema | undefined): string | undefined {
@@ -192,7 +193,11 @@ export function describeResource(
     if (kind === 'enum') field.values = s.enum!.map(String);
     if (kind === 'uuid') {
       const target = refTargets.get(name) ?? guessTarget(doc, prefix, name);
-      const from = target && (PICKED_FROM[target] ?? target);
+      const from =
+        target &&
+        [...(PICKED_FROM[target] ?? []), target].find(
+          (f) => doc.paths[`${prefix}/${f}/lookup`]?.get,
+        );
       const picker = from ? doc.paths[`${prefix}/${from}/lookup`]?.get : undefined;
       const key = labelKey(schemaOf(doc, listRow(picker)));
       if (from && picker && key) {

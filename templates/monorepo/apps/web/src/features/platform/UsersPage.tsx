@@ -27,8 +27,8 @@ import { UserForm } from './UserForm';
 const FILTERS = ['status'] as const;
 
 /**
- * Every account of the app, in every organization, for the people who run it: search, a status
- * view, 20 a page; add, change (their staff role too), delete.
+ * Every account of the app, for the people who run it: search, a status view, 20 a page; add,
+ * change (their staff role too), delete.
  */
 export function UsersPage() {
   const { t } = useTranslation();
@@ -114,9 +114,11 @@ export function UsersPage() {
                       <th scope="col" style={{ width: '16%' }}>
                         {t('users.role')}
                       </th>
+                      {/* rawasi:feature organizations */}
                       <th scope="col" style={{ width: '18%' }}>
                         {t('users.organizations')}
                       </th>
+                      {/* rawasi:end organizations */}
                       <th scope="col" style={{ width: '12%' }}>
                         {t('users.state')}
                       </th>
@@ -147,10 +149,12 @@ export function UsersPage() {
                           </span>
                         </th>
                         <td>{u.staffRole?.name ?? t('users.noRole')}</td>
+                        {/* rawasi:feature organizations */}
                         <td className="text-muted">
                           {u.organizations.map((o) => o.name).join('، ') ||
                             t('users.noOrganizations')}
                         </td>
+                        {/* rawasi:end organizations */}
                         <td>
                           <Chip tone={activeTone(u.isActive)}>
                             {t(u.isActive ? 'users.status.active' : 'users.status.inactive')}

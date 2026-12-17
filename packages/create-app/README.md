@@ -11,8 +11,10 @@ npm create rawasi@latest
 
 In a terminal it asks: where the project goes, the name people see, **which apps** (all four, API +
 web + phone, API + web + site, API + web, API + phone, or the API alone), **which features**
-(subscriptions, and the site's content: both by default; a project without one has none of its
-module, tables, screens, words or settings; the public site needs the site's content), **where
+(organizations, subscriptions, and the site's content: all by default; a project without one has
+none of its module, tables, screens, words or settings; without organizations it is accounts only,
+a person's keys their staff role's; subscriptions need organizations, the public site the site's
+content), **where
 the database runs** (inside the project, the default: PostgreSQL with no Docker and nothing to
 install; in Docker with Mailpit; or your own PostgreSQL at the address you give), whether to install the
 packages, to set up the database now and to start a git repository. It writes `apps/api/.env`
@@ -44,7 +46,7 @@ npm create rawasi@latest acme -- --database-url postgresql://postgres:postgres@l
 | Option                 | What                                                                     |
 | ---------------------- | ------------------------------------------------------------------------ |
 | `--apps`               | `all` (default), or some of `api,web,mobile,site`; the API always comes  |
-| `--features`           | `all` (default), `none`, or some of `billing,cms` (no cms: no site)      |
+| `--features`           | `all` (default), `none`, or some of `organizations,billing,cms`          |
 | `--db`                 | `embedded` (default: in the project), `docker` (with Mailpit) or `local` |
 | `--database-url <url>` | your own PostgreSQL's address (means `--db local`)                       |
 | `--name`               | the root package's name (default: the folder's)                          |

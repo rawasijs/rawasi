@@ -63,7 +63,7 @@ export interface paths {
         /** Whether anyone may sign up (SIGN_UP=open): the apps show the way */
         get: operations["Auth_signUpStatus"];
         put?: never;
-        /** Sign up: my account and my organization, of which I am the owner (SIGN_UP=open) */
+        /** Sign up (SIGN_UP=open): my account, signed in */
         post: operations["Auth_signUp"];
         delete?: never;
         options?: never;
@@ -900,7 +900,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** An account, with its organizations */
+        /** An account */
         get: operations["Users_get"];
         put?: never;
         post?: never;
@@ -1769,7 +1769,7 @@ export interface components {
             twoFactor: boolean;
             /** @description My role among the app’s staff; null for everyone else */
             staffRole?: components["schemas"]["MeRoleDto"] | null;
-            /** @description My staff role’s keys (their organization keys count in every organization). What the UI may show; the API checks again on every call */
+            /** @description My staff role’s keys: what the UI may show; the API checks again on every call */
             permissions: string[];
             /** @description The organizations I belong to, the one I joined first first: send one’s id in x-organization-id to act there */
             organizations: components["schemas"]["MyOrganizationDto"][];
@@ -1796,7 +1796,7 @@ export interface components {
             /** @example a-long-passphrase */
             password: string;
             /**
-             * @description My organization’s name
+             * @description My organization’s name: it is made with my account, and I am its owner
              * @example مؤسسة الرواسي التجارية
              */
             organizationName: string;
@@ -2541,35 +2541,34 @@ export interface components {
             name: string;
         };
         LocalizedLabelDto: {
-            /** @example الأعضاء والدعوات */
+            /** @example كل الحسابات */
             ar: string;
-            /** @example Members and invitations */
+            /** @example All accounts */
             en: string;
         };
         PermissionResourceDto: {
-            /** @example members */
+            /** @example users */
             resource: string;
             label: components["schemas"]["LocalizedLabelDto"];
             /**
              * @example [
-             *       "members:view",
-             *       "members:create"
+             *       "users:view",
+             *       "users:create"
              *     ]
              */
             keys: string[];
-            /** @description Held only by the app’s staff (the site, every organization), never in one */
+            /** @description Held only by the app’s staff (never through a role elsewhere) */
             platform: boolean;
         };
         CreateStaffRoleDto: {
             /** @example Support */
             name: string;
-            /** @example Sees every organization to help its people */
+            /** @example Helps the people who use the app */
             description?: string;
             /**
-             * @description Any key of the catalog: its organization keys count in every organization
+             * @description Any key of the catalog
              * @example [
-             *       "organizations:view",
-             *       "members:view"
+             *       "users:view"
              *     ]
              */
             permissions: string[];
@@ -2577,13 +2576,12 @@ export interface components {
         UpdateStaffRoleDto: {
             /** @example Support */
             name?: string;
-            /** @example Sees every organization to help its people */
+            /** @example Helps the people who use the app */
             description?: string;
             /**
-             * @description Any key of the catalog: its organization keys count in every organization
+             * @description Any key of the catalog
              * @example [
-             *       "organizations:view",
-             *       "members:view"
+             *       "users:view"
              *     ]
              */
             permissions?: string[];

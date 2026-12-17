@@ -56,7 +56,7 @@ export class UsersController {
 
   @Get(':id')
   @RequirePermissions(PERMISSIONS.users.view)
-  @ApiOperation({ summary: 'An account, with its organizations' })
+  @ApiOperation({ summary: 'An account' })
   @ApiOkResponse({ type: UserResponseDto })
   @ApiNotFoundResponse()
   get(@Param('id', ParseUUIDPipe) id: string) {

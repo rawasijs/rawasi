@@ -21,9 +21,9 @@ export interface ClientOptions {
 }
 
 /**
- * The API as the apps call it: requests carry the access token and the organization the session
- * acts in, a 401 buys a new token from the stored refresh token (spent on use, so one refresh at
- * a time), and a session that cannot be renewed ends.
+ * The API as the apps call it: requests carry the access token (with organizations, and the one
+ * the session acts in), a 401 buys a new token from the stored refresh token (spent on use, so one
+ * refresh at a time), and a session that cannot be renewed ends.
  */
 export function createClient(o: ClientOptions) {
   const inTurn = o.inTurn ?? (<T>(work: () => Promise<T>) => work());
@@ -44,11 +44,13 @@ export function createClient(o: ClientOptions) {
     refresh,
     onSessionExpired: () => o.session.end(),
     getLocale: () => o.locale,
+    // rawasi:feature organizations
     // Routes that act in no organization (sign-in, my account, the platform's) ignore it.
     headers: (): Record<string, string> => {
       const id = o.session.get().organizationId;
       return id ? { 'x-organization-id': id } : {};
     },
+    // rawasi:end organizations
     fetch: o.fetch,
   });
 

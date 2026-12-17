@@ -22,12 +22,14 @@ const toView = (u: UserRow): UserView => ({
   mobile: u.mobile,
   twoFactor: !!u.totpEnabledAt,
   staffRole: u.role,
+  // rawasi:feature organizations
   organizations: u.memberships.map((m) => ({
     id: m.organization.id,
     name: m.organization.name,
     role: m.role.name,
     isOwner: m.role.isOwner,
   })),
+  // rawasi:end organizations
   lastLoginAt: u.lastLoginAt,
   createdAt: u.createdAt,
   updatedAt: u.updatedAt,

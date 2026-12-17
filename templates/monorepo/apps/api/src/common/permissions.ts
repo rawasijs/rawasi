@@ -1,7 +1,9 @@
 import {
   catalogKeys,
   CRUD_ACTIONS,
+  // rawasi:feature organizations
   organizationKeys,
+  // rawasi:end organizations
   peopleOnlyKeys,
   platformKeys,
   type PermissionResource,
@@ -11,14 +13,17 @@ import {
  * Every permission in the app, one entry per resource. A new feature adds its resource here
  * first; every route then names its key with `@RequirePermissions('<resource>:<action>')`.
  * Labels feed the role editors' permission pickers.
+ * rawasi:feature organizations
  *
  * Two kinds of keys. **Organization keys** (the default) are held through a role inside each
  * organization, which that organization's own people edit: every route naming one acts in the
  * organization sent in `x-organization-id`. **Platform keys** (`platform`) are held only by the
  * app's own staff (their staff role, or `isAdmin`): the site's content, every organization,
  * every account. A staff role's organization keys count in every organization: support.
+ * rawasi:end organizations
  */
 export const PERMISSION_CATALOG: readonly PermissionResource[] = [
+  // rawasi:feature organizations
   // Inside each organization.
   {
     resource: 'organization',
@@ -44,6 +49,7 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     label: { ar: 'الفرق', en: 'Teams' },
     actions: CRUD_ACTIONS,
   },
+  // rawasi:end organizations
   // rawasi:feature billing
   {
     resource: 'subscriptions',
@@ -54,10 +60,11 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     platform: ['manage'],
   },
   // rawasi:end billing
-  // An organization's own features: `pnpm rawasi make:module` adds them here.
+  // The app's own features: `pnpm rawasi make:module` adds them here.
   // rawasi:catalog — `pnpm rawasi make:module` adds resources above this line
 
-  // For the people who run the app, across every organization.
+  // For the people who run the app.
+  // rawasi:feature organizations
   {
     resource: 'organizations',
     label: { ar: 'كل المنشآت', en: 'All organizations' },
@@ -65,6 +72,7 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     peopleOnly: ['create', 'update'],
     platform: ['view', 'create', 'update'],
   },
+  // rawasi:end organizations
   {
     resource: 'users',
     label: { ar: 'كل الحسابات', en: 'All accounts' },
@@ -142,12 +150,15 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
 
 export const PERMISSION_KEYS: readonly string[] = catalogKeys(PERMISSION_CATALOG);
 export const PEOPLE_ONLY: readonly string[] = peopleOnlyKeys(PERMISSION_CATALOG);
+// rawasi:feature organizations
 /** What a role inside an organization may hold. */
 export const ORGANIZATION_KEYS: readonly string[] = organizationKeys(PERMISSION_CATALOG);
+// rawasi:end organizations
 /** What only the app's staff hold. */
 export const PLATFORM_KEYS: readonly string[] = platformKeys(PERMISSION_CATALOG);
 
 export const PERMISSIONS = {
+  // rawasi:feature organizations
   organization: { view: 'organization:view', update: 'organization:update' },
   members: {
     view: 'members:view',
@@ -167,6 +178,7 @@ export const PERMISSIONS = {
     update: 'teams:update',
     delete: 'teams:delete',
   },
+  // rawasi:end organizations
   // rawasi:feature billing
   subscriptions: {
     view: 'subscriptions:view',
@@ -174,11 +186,13 @@ export const PERMISSIONS = {
     manage: 'subscriptions:manage',
   },
   // rawasi:end billing
+  // rawasi:feature organizations
   organizations: {
     view: 'organizations:view',
     create: 'organizations:create',
     update: 'organizations:update',
   },
+  // rawasi:end organizations
   users: {
     view: 'users:view',
     create: 'users:create',

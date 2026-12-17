@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+// rawasi:feature organizations
 import { MyOrganizationDto } from '../../organizations/dto/organization.dto';
+// rawasi:end organizations
 
 export class MeRoleDto {
   @ApiProperty({ format: 'uuid' }) id: string;
@@ -23,16 +25,17 @@ export class MeDto {
   staffRole: MeRoleDto | null;
   @ApiProperty({
     type: [String],
-    description:
-      'My staff role’s keys (their organization keys count in every organization). What the UI may show; the API checks again on every call',
+    description: 'My staff role’s keys: what the UI may show; the API checks again on every call',
   })
   permissions: string[];
+  // rawasi:feature organizations
   @ApiProperty({
     type: [MyOrganizationDto],
     description:
       'The organizations I belong to, the one I joined first first: send one’s id in x-organization-id to act there',
   })
   organizations: MyOrganizationDto[];
+  // rawasi:end organizations
 }
 
 export class SignUpStatusDto {

@@ -3,17 +3,17 @@
 A pnpm monorepo: the API, the web app, the public site and the phone app, and the packages they share. Started from
 `create-rawasi`. Each app has its own `CLAUDE.md`: read it before working there.
 
-| Path                  | What                                                                                      | Rules                   |
-| --------------------- | ----------------------------------------------------------------------------------------- | ----------------------- |
-| `apps/api`            | NestJS + Prisma + PostgreSQL, `/api/v1` on :3000. Every rule, every write                 | `apps/api/CLAUDE.md`    |
-| `apps/web`            | The web app (React, Vite), :5173                                                          | `apps/web/CLAUDE.md`    |
-| `apps/mobile`         | The phone app (Expo, iOS and Android)                                                     | `apps/mobile/CLAUDE.md` |
-| `apps/site`           | The public site (React Router, server-rendered), :5174: the CMS's content                 | `apps/site/CLAUDE.md`   |
-| `packages/api-types`  | The API's types, generated from `apps/api/openapi.json`; never edited                     |                         |
-| `packages/api-client` | `createApi` (one function per route), the session and its organization, the token refresh |                         |
-| `packages/shared`     | What both apps show the same way: dates, statuses, list filters, error words              |                         |
-| `packages/strings`    | Every word the apps show, in Arabic (the site's in Arabic and English)                    |                         |
-| `packages/tokens`     | Colours, fonts, corners, icons: `theme.css` for the web, TypeScript for both              |                         |
+| Path                  | What                                                                                        | Rules                   |
+| --------------------- | ------------------------------------------------------------------------------------------- | ----------------------- |
+| `apps/api`            | NestJS + Prisma + PostgreSQL, `/api/v1` on :3000. Every rule, every write                   | `apps/api/CLAUDE.md`    |
+| `apps/web`            | The web app (React, Vite), :5173                                                            | `apps/web/CLAUDE.md`    |
+| `apps/mobile`         | The phone app (Expo, iOS and Android)                                                       | `apps/mobile/CLAUDE.md` |
+| `apps/site`           | The public site (React Router, server-rendered), :5174: the CMS's content                   | `apps/site/CLAUDE.md`   |
+| `packages/api-types`  | The API's types, generated from `apps/api/openapi.json`; never edited                       |                         |
+| `packages/api-client` | `createApi` (one function per route), the session (and its organization), the token refresh |                         |
+| `packages/shared`     | What both apps show the same way: dates, statuses, list filters, error words                |                         |
+| `packages/strings`    | Every word the apps show, in Arabic (the site's in Arabic and English)                      |                         |
+| `packages/tokens`     | Colours, fonts, corners, icons: `theme.css` for the web, TypeScript for both                |                         |
 
 ## Rules for every app and package
 

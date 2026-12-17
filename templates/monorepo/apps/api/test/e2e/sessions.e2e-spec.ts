@@ -22,7 +22,6 @@ interface Device {
 describe('signed-in devices', () => {
   const prisma = new PrismaClient();
   let app: INestApplication<App>;
-  let viewerRole: string;
   const http = () => request(app.getHttpServer());
   const devices = async (token: string) =>
     (await http().get('/api/v1/auth/sessions').set(bearer(token)).expect(200)).body as {
@@ -31,7 +30,7 @@ describe('signed-in devices', () => {
     };
 
   beforeAll(async () => {
-    viewerRole = (await resetDatabase(prisma)).roles.viewer.id;
+    await resetDatabase(prisma);
     app = await createTestApp();
   });
   afterAll(async () => {
@@ -40,7 +39,7 @@ describe('signed-in devices', () => {
   });
 
   it('lists my devices, marks this one, and signs one out at once', async () => {
-    await addPerson(prisma, 'huda@example.com', viewerRole);
+    await addPerson(prisma, 'huda@example.com');
     const laptop = await signIn(app, 'huda@example.com', 'Chrome · Windows');
     const phone = await signIn(app, 'huda@example.com', 'iPhone · iOS 18');
 
@@ -68,7 +67,7 @@ describe('signed-in devices', () => {
   });
 
   it('signs out every other device, keeping this one', async () => {
-    await addPerson(prisma, 'omar@example.com', viewerRole);
+    await addPerson(prisma, 'omar@example.com');
     const a = await signIn(app, 'omar@example.com');
     const b = await signIn(app, 'omar@example.com');
     const c = await signIn(app, 'omar@example.com');
@@ -115,7 +114,7 @@ describe('signed-in devices', () => {
 
   it('signs out a person whose account is switched off', async () => {
     const admin = await tokenFor(app, prisma, 'admin@example.com');
-    const person = await addPerson(prisma, 'lina@example.com', viewerRole);
+    const person = await addPerson(prisma, 'lina@example.com');
     const s = await signIn(app, 'lina@example.com');
     await http()
       .patch(`/api/v1/platform/users/${person.id}`)

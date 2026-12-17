@@ -27,7 +27,9 @@ const person = (over: Partial<User>): User => ({
   mobile: null,
   twoFactor: false,
   staffRole: { id: 'r1', name: 'المبيعات' },
+  // rawasi:feature organizations
   organizations: [],
+  // rawasi:end organizations
   lastLoginAt: null,
   createdAt: '2026-12-01T09:00:00Z',
   updatedAt: '2026-12-01T09:00:00Z',
@@ -50,15 +52,17 @@ describe('UsersPage', () => {
     );
   });
 
-  it('lists every account with its staff role, organizations and status, 20 a page', async () => {
+  it('lists every account with its staff role and status, 20 a page', async () => {
     const { api } = await import('@/api/client');
     vi.mocked(api.platform.users.list).mockResolvedValue(
       page([
         person({
+          // rawasi:feature organizations
           organizations: [
             { id: 'o1', name: 'Sara Co', role: 'المالك', isOwner: true },
             { id: 'o2', name: 'Other Co', role: 'العضو', isOwner: false },
           ],
+          // rawasi:end organizations
         }),
         person({ id: 'u2', name: 'نواف', email: 'nawaf@example.com', isActive: false }),
       ]),
@@ -66,7 +70,9 @@ describe('UsersPage', () => {
     renderScreen(<UsersPage />);
     const row = (await screen.findByRole('rowheader', { name: /سارة أحمد/ })).closest('tr')!;
     expect(within(row).getByText('المبيعات')).toBeInTheDocument();
+    // rawasi:feature organizations
     expect(within(row).getByText('Sara Co، Other Co')).toBeInTheDocument();
+    // rawasi:end organizations
     expect(within(row).getByText('يدخل')).toBeInTheDocument();
     expect(screen.getByText('موقوف', { selector: 'td span' })).toBeInTheDocument();
     expect(api.platform.users.list).toHaveBeenCalledWith({ page: 1, limit: 20 });

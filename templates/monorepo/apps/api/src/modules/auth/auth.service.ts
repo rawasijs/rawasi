@@ -4,22 +4,22 @@ import { hashPassword, needsRehash, verifyPassword } from '@rawasi/server';
 import { paginated } from '@rawasi/shared';
 import { CLOCK, type Clock } from '../../common/clock';
 import { AppError, ERROR_CODES } from '../../common/error-codes';
+// rawasi:feature organizations
 import { keysIn } from '../../common/organization';
+// rawasi:end organizations
 import { ENV, type Env } from '../../config/env';
 import { isUniqueViolation } from '../../database/prisma-errors';
 import { PrismaService } from '../../database/prisma.service';
+// rawasi:feature organizations
 import {
   ORGANIZATIONS_SERVICE,
   type IOrganizationsService,
 } from '../organizations/interfaces/organizations.service.interface';
+// rawasi:end organizations
 import { AccessTokens } from './access-tokens';
 import type { LoginDto, SignUpDto } from './dto/login.dto';
 import type { DeviceSessionDto, MeDto, SessionDto, SignUpStatusDto } from './dto/session.dto';
-import {
-  AUTH_REPOSITORY,
-  type IAuthRepository,
-  type SessionUser,
-} from './interfaces/auth.repository.interface';
+import { AUTH_REPOSITORY, type IAuthRepository } from './interfaces/auth.repository.interface';
 import type { IAuthService } from './interfaces/auth.service.interface';
 import {
   TWO_FACTOR_SERVICE,
@@ -46,7 +46,9 @@ export class AuthService implements IAuthService {
     private readonly accessTokens: AccessTokens,
     private readonly refreshTokens: RefreshTokens,
     @Inject(TWO_FACTOR_SERVICE) private readonly twoFactor: ITwoFactorService,
+    // rawasi:feature organizations
     @Inject(ORGANIZATIONS_SERVICE) private readonly organizations: IOrganizationsService,
+    // rawasi:end organizations
     private readonly prisma: PrismaService,
     @Inject(ENV) private readonly env: Env,
     @Inject(CLOCK) private readonly now: Clock,
@@ -58,11 +60,7 @@ export class AuthService implements IAuthService {
 
   async signUp(dto: SignUpDto): Promise<SessionDto> {
     if (this.env.SIGN_UP !== 'open')
-      throw AppError.of(
-        HttpStatus.FORBIDDEN,
-        ERROR_CODES.SIGN_UP_CLOSED,
-        'Signing up is closed: ask for an invitation',
-      );
+      throw AppError.of(HttpStatus.FORBIDDEN, ERROR_CODES.SIGN_UP_CLOSED, 'Signing up is closed');
     if (await this.repo.emailTaken(dto.email)) throw emailTaken();
     if (dto.mobile && (await this.repo.mobileTaken(dto.mobile))) throw mobileTaken();
     const passwordHash = await hashPassword(dto.password);
@@ -74,7 +72,9 @@ export class AuthService implements IAuthService {
           { email: dto.email, name: dto.name, passwordHash, locale, mobile: dto.mobile ?? null },
           tx,
         );
+        // rawasi:feature organizations
         await this.organizations.create({ name: dto.organizationName, locale }, id, tx);
+        // rawasi:end organizations
         return id;
       });
     } catch (e) {
@@ -126,10 +126,33 @@ export class AuthService implements IAuthService {
     await this.refreshTokens.revoke(refreshToken, this.now());
   }
 
+  /** Who I am (with organizations: in each of mine, my role and what I may do there). */
   async me(userId: string): Promise<MeDto> {
-    const user = await this.repo.findSessionUser(userId);
-    if (!user) throw signInAgain();
-    return this.toMe(user);
+    const u = await this.repo.findSessionUser(userId);
+    if (!u) throw signInAgain();
+    // rawasi:feature organizations
+    const memberships = await this.repo.findMemberships(u.id);
+    // rawasi:end organizations
+    return {
+      id: u.id,
+      email: u.email,
+      name: u.name,
+      mobile: u.mobile,
+      locale: u.locale,
+      isAdmin: u.isAdmin,
+      twoFactor: u.twoFactor,
+      staffRole: u.staffRole,
+      permissions: u.permissions,
+      // rawasi:feature organizations
+      organizations: memberships.map((m) => ({
+        id: m.organization.id,
+        name: m.organization.name,
+        isActive: m.organization.isActive,
+        role: { id: m.role.id, name: m.role.name, isOwner: m.role.isOwner },
+        permissions: keysIn(m.role, u),
+      })),
+      // rawasi:end organizations
+    };
   }
 
   async sessions(userId: string, currentId: string | null, q: { page: number; limit: number }) {
@@ -175,37 +198,13 @@ export class AuthService implements IAuthService {
     refreshToken: string,
     refreshExpiresAt: Date,
   ): Promise<SessionDto> {
-    const user = await this.repo.findSessionUser(userId);
-    if (!user) throw signInAgain();
+    const user = await this.me(userId);
     return {
       accessToken: await this.accessTokens.sign(userId, sessionId),
       expiresIn: this.accessTokens.ttlSeconds,
       refreshToken,
       refreshExpiresAt,
-      user: await this.toMe(user),
-    };
-  }
-
-  /** Who I am, and in each of my organizations my role and what I may do there. */
-  private async toMe(u: SessionUser): Promise<MeDto> {
-    const memberships = await this.repo.findMemberships(u.id);
-    return {
-      id: u.id,
-      email: u.email,
-      name: u.name,
-      mobile: u.mobile,
-      locale: u.locale,
-      isAdmin: u.isAdmin,
-      twoFactor: u.twoFactor,
-      staffRole: u.staffRole,
-      permissions: u.permissions,
-      organizations: memberships.map((m) => ({
-        id: m.organization.id,
-        name: m.organization.name,
-        isActive: m.organization.isActive,
-        role: { id: m.role.id, name: m.role.name, isOwner: m.role.isOwner },
-        permissions: keysIn(m.role, u),
-      })),
+      user,
     };
   }
 }

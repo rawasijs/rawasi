@@ -1,41 +1,61 @@
+// rawasi:feature organizations|cms
 import { useCan } from '@rawasi/react-hooks';
 import { useQuery } from '@tanstack/react-query';
+// rawasi:end organizations|cms
 import { useTranslation } from 'react-i18next';
+// rawasi:feature organizations|cms
 import { Link } from 'react-router';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { Icon, type IconName } from '@/components/Icon';
+// rawasi:end organizations|cms
 import { PageHeader } from '@/components/Layout';
 import { useSession } from '@/features/auth/useSession';
+// rawasi:feature organizations
 import { useActiveOrganization } from '@/features/organization/useOrganization';
+// rawasi:end organizations
 
 /**
- * The first page: who is signed in, the organization they act in, and the places their
- * permissions open there.
+ * The first page: who is signed in, and the places their permissions open (with organizations,
+ * in the one they act in).
  */
 export function HomePage() {
   const { t } = useTranslation();
+  // rawasi:feature organizations|cms
   const { can } = useCan();
+  // rawasi:end organizations|cms
   const { user } = useSession();
+  // rawasi:feature organizations
   const { active } = useActiveOrganization();
+  // rawasi:end organizations
   return (
     <>
       <PageHeader
+        // rawasi:feature organizations
         eyebrow={active?.name}
+        // rawasi:end organizations
         title={t('home.greeting', { name: user?.name ?? '' })}
         subtitle={t('home.subtitle')}
       />
+      {/* rawasi:feature organizations|cms */}
       <div className="flex flex-wrap gap-4">
+        {/* rawasi:end organizations|cms */}
+        {/* rawasi:feature organizations */}
         {active && can('members:view') && <MembersCard />}
         {active && can('teams:view') && <TeamsCard />}
         {active && can('roles:view') && <RolesCard />}
+        {/* rawasi:end organizations */}
         {/* rawasi:feature cms */}
         {can('cms-messages:view') && <SiteCard />}
         {/* rawasi:end cms */}
+        {/* rawasi:feature organizations|cms */}
       </div>
+      {/* rawasi:end organizations|cms */}
     </>
   );
 }
+
+// rawasi:feature organizations
 
 /** One call per card: the list's first row is enough to read its total. */
 function MembersCard() {
@@ -88,6 +108,7 @@ function RolesCard() {
     />
   );
 }
+// rawasi:end organizations
 // rawasi:feature cms
 
 /** The site's new contact messages: the place to look first. */
@@ -108,6 +129,7 @@ function SiteCard() {
   );
 }
 // rawasi:end cms
+// rawasi:feature organizations|cms
 
 function PlaceCard({
   to,
@@ -150,3 +172,4 @@ function PlaceCard({
     </Link>
   );
 }
+// rawasi:end organizations|cms

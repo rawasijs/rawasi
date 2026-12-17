@@ -16,8 +16,10 @@ export interface UserView {
   twoFactor: boolean;
   /** Their role among the app's staff; null for everyone else. */
   staffRole: { id: string; name: string } | null;
+  // rawasi:feature organizations
   /** The organizations they belong to, and their role in each. */
   organizations: { id: string; name: string; role: string; isOwner: boolean }[];
+  // rawasi:end organizations
   lastLoginAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -65,6 +67,7 @@ export interface IUsersRepository {
 
 export const USER_INCLUDE = {
   role: { select: { id: true, name: true } },
+  // rawasi:feature organizations
   memberships: {
     select: {
       organization: { select: { id: true, name: true } },
@@ -72,6 +75,7 @@ export const USER_INCLUDE = {
     },
     orderBy: { createdAt: 'asc' },
   },
+  // rawasi:end organizations
 } as const satisfies Prisma.UserInclude;
 
 export type UserRow = Prisma.UserGetPayload<{ include: typeof USER_INCLUDE }>;

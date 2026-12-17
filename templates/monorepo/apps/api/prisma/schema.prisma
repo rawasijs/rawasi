@@ -13,8 +13,8 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-/// A role of the app's own staff, the people who run it: its keys count in every organization
-/// (support, the site's editors). Customers hold none: their roles are their organization's.
+/// A role of the app's own staff, the people who run it (support, the site's editors): the keys
+/// they hold. Ordinary accounts hold none.
 model Role {
   id          String   @id @default(uuid()) @db.Uuid
   name        String   @unique
@@ -26,6 +26,8 @@ model Role {
 
   @@map("roles")
 }
+
+// rawasi:feature organizations
 
 /// A customer of the app (a company, a clinic, a shop): its own members, roles, teams and data.
 /// Every route that names an organization key acts in one (`x-organization-id`).
@@ -120,6 +122,8 @@ model TeamMember {
   @@map("team_members")
 }
 
+// rawasi:end organizations
+
 model User {
   id            String    @id @default(uuid()) @db.Uuid
   /// Stored lowercase; unique.
@@ -127,9 +131,9 @@ model User {
   name          String
   passwordHash  String    @map("password_hash")
   isActive      Boolean   @default(true) @map("is_active")
-  /// Every permission, in every organization: the app's own. Give it to as few people as possible.
+  /// Every permission: the app's own. Give it to as few people as possible.
   isAdmin       Boolean   @default(false) @map("is_admin")
-  /// The app's staff only: their role across every organization. Customers have none.
+  /// The app's staff only: their staff role. Everyone else has none.
   roleId        String?   @map("role_id") @db.Uuid
   role          Role?     @relation(fields: [roleId], references: [id], onDelete: Restrict)
   locale        String    @default("ar")
@@ -148,8 +152,10 @@ model User {
   refreshTokens   RefreshToken[]
   sessions        Session[]
   recoveryCodes   RecoveryCode[]
+  // rawasi:feature organizations
   memberships     Membership[]
   invitationsSent Invitation[]
+  // rawasi:end organizations
   // rawasi:feature cms
   cmsPagesEdited  CmsPage[]      @relation("CmsPageEditor")
   cmsPostsWritten CmsPost[]      @relation("CmsPostAuthor")
@@ -223,6 +229,8 @@ model RecoveryCode {
   @@map("recovery_codes")
 }
 
+// rawasi:feature organizations
+
 /// An invitation to join an organization by email. The link's token is kept only as a hash;
 /// accepting it adds the person (a new account, or the one that email signs in with). One per
 /// organization and email: inviting again replaces it.
@@ -249,6 +257,8 @@ model Invitation {
   @@index([invitedById])
   @@map("invitations")
 }
+
+// rawasi:end organizations
 
 // rawasi:feature billing
 

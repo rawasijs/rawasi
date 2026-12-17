@@ -1,6 +1,8 @@
 import { BASE_ERROR_CODES } from '@rawasi/shared';
 import { appErrorFor } from '@rawasi/nest-common';
+// rawasi:feature organizations
 import { ORGANIZATION_ERROR_CODES } from '@rawasi/nest-organizations';
+// rawasi:end organizations
 // rawasi:feature billing
 import { SUBSCRIPTIONS_ERROR_CODES } from '@rawasi/nest-subscriptions';
 import { PAYMENT_ERROR_CODES } from '@rawasi/payments';
@@ -19,16 +21,20 @@ export const ERROR_CODES = {
   MFA_NOT_ENABLED: 'MFA_NOT_ENABLED',
   /** Turning two-step sign-in on before its setup (the secret) was started. */
   MFA_SETUP_REQUIRED: 'MFA_SETUP_REQUIRED',
+  // rawasi:feature organizations
   /** An invitation link that is wrong, used or expired. */
   INVITATION_INVALID: 'INVITATION_INVALID',
+  // rawasi:end organizations
   ROLE_NAME_TAKEN: 'ROLE_NAME_TAKEN',
   ROLE_IN_USE: 'ROLE_IN_USE',
   UNKNOWN_PERMISSION: 'UNKNOWN_PERMISSION',
+  /** Signing up is closed (`SIGN_UP=closed`): people are added, they do not sign up. */
+  SIGN_UP_CLOSED: 'SIGN_UP_CLOSED',
+  // rawasi:feature organizations
   // Organizations: who acts where, and the owners' rules (@rawasi/nest-organizations).
   ...ORGANIZATION_ERROR_CODES,
-  /** Signing up is closed (`SIGN_UP=closed`): the app's staff add organizations. */
-  SIGN_UP_CLOSED: 'SIGN_UP_CLOSED',
   TEAM_NAME_TAKEN: 'TEAM_NAME_TAKEN',
+  // rawasi:end organizations
   // rawasi:feature billing
   // Subscriptions: the module's codes, the plans' rules, and what the payment gateway refused.
   ...SUBSCRIPTIONS_ERROR_CODES,

@@ -2,12 +2,15 @@ import { createHmac } from 'node:crypto';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
 /**
- * A person's own account against the real API: two-step sign-in with an authenticator app, and
- * joining from an invitation email (with Mailpit: MAILPIT_URL, the API sending to its SMTP).
+ * A person's own account against the real API: two-step sign-in with an authenticator app (with
+ * organizations, and joining one from an invitation email: Mailpit, MAILPIT_URL, the API sending
+ * to its SMTP).
  */
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? 'admin@example.com';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? 'e2e-admin-password';
+// rawasi:feature organizations
 const MAILPIT = process.env.MAILPIT_URL;
+// rawasi:end organizations
 const run = Date.now().toString(36);
 
 /** What an authenticator app shows for a base32 secret (RFC 6238, SHA-1, 6 digits, 30 s). */
@@ -52,7 +55,7 @@ test('a person turns two-step sign-in on, then signs in with the code', async ({
     email: `hind.${run}@example.com`,
     password: 'hind-first-password',
   };
-  // An account of the app, in no organization yet: its own account pages are its.
+  // An account of the app, with no role: its own account pages are its.
   await admin.getByRole('link', { name: 'الحسابات', exact: true }).click();
   await admin.getByRole('button', { name: 'أضف حسابًا' }).click();
   const form = admin.getByRole('complementary', { name: 'شخص جديد' });
@@ -90,6 +93,8 @@ test('a person turns two-step sign-in on, then signs in with the code', async ({
   await expect(admin.getByRole('region', { name: 'الأجهزة' })).toContainText('هذا الجهاز');
 });
 
+// rawasi:feature organizations
+
 test('an owner invites someone into the organization, who joins from the email', async ({
   browser,
 }) => {
@@ -124,3 +129,4 @@ test('an owner invites someone into the organization, who joins from the email',
   await guest.getByRole('button', { name: 'انضم' }).click();
   await expect(guest.getByRole('heading', { level: 1 })).toContainText(`أهلًا، ندى ${run}`);
 });
+// rawasi:end organizations

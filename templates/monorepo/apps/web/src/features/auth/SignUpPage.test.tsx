@@ -12,7 +12,7 @@ vi.mock('@/api/client', async (original) => ({
 }));
 
 describe('SignUpPage', () => {
-  it('makes an account and its organization, then signs in', async () => {
+  it('makes an account (and its organization), then signs in', async () => {
     const { api } = await import('@/api/client');
     vi.mocked(api.auth.signUpStatus).mockResolvedValue({ open: true });
     vi.mocked(api.auth.signUp).mockRejectedValue(new Error('not in this test'));
@@ -20,21 +20,25 @@ describe('SignUpPage', () => {
     await userEvent.type(await screen.findByLabelText('اسمك'), 'نورة');
     await userEvent.type(screen.getByLabelText('البريد الإلكتروني'), 'noura@example.com');
     await userEvent.type(screen.getByLabelText('كلمة المرور'), 'a-long-passphrase');
+    // rawasi:feature organizations
     await userEvent.type(screen.getByLabelText('اسم منشأتك'), 'نورة للتجارة');
+    // rawasi:end organizations
     await userEvent.click(screen.getByRole('button', { name: 'أنشئ الحساب' }));
     await waitFor(() =>
       expect(api.auth.signUp).toHaveBeenCalledWith({
         name: 'نورة',
         email: 'noura@example.com',
         password: 'a-long-passphrase',
+        // rawasi:feature organizations
         organizationName: 'نورة للتجارة',
+        // rawasi:end organizations
         locale: 'ar',
         device: undefined,
       }),
     );
   });
 
-  it('says to ask for an invitation while sign-ups are closed', async () => {
+  it('says whom to ask while sign-ups are closed', async () => {
     const { api } = await import('@/api/client');
     vi.mocked(api.auth.signUpStatus).mockResolvedValue({ open: false });
     renderScreen(<SignUpPage />, { path: '/sign-up' });

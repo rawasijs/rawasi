@@ -3,7 +3,9 @@ import { Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@/components/common';
+// rawasi:feature organizations
 import { useCan } from '@/hooks/useSession';
+// rawasi:end organizations
 import { colors, fonts } from '@/theme';
 
 /** The label's line, and the bar's height around it: paddings, the icon's place (29) and the label. */
@@ -17,7 +19,9 @@ const tab = (icon: IconName) => ({
 /** The places people go most, and the rest under «المزيد». A tab shows to those it opens for. */
 export default function TabsLayout() {
   const { t } = useTranslation();
+  // rawasi:feature organizations
   const { can } = useCan();
+  // rawasi:end organizations
   const insets = useSafeAreaInsets();
   return (
     <Tabs
@@ -40,6 +44,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: t('mobile.tabs.home'), ...tab('dashboard') }} />
+      {/* rawasi:feature organizations */}
       <Tabs.Screen
         name="members"
         options={{
@@ -48,6 +53,7 @@ export default function TabsLayout() {
           href: can('members:view') ? undefined : null,
         }}
       />
+      {/* rawasi:end organizations */}
       <Tabs.Screen name="more" options={{ title: t('mobile.tabs.more'), ...tab('more') }} />
     </Tabs>
   );

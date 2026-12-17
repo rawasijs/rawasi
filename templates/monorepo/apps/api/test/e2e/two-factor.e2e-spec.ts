@@ -20,7 +20,6 @@ const codeFor = (secret: string, ahead = 0) => totpCodeAt(secret, totpStep(new D
 describe('two-step sign-in', () => {
   const prisma = new PrismaClient();
   let app: INestApplication<App>;
-  let viewerRole: string;
   const http = () => request(app.getHttpServer());
   const codeOf = (res: { body: unknown }) => (res.body as ErrorBody).errors[0]!.code;
   const login = (email: string, code?: string) =>
@@ -28,7 +27,7 @@ describe('two-step sign-in', () => {
 
   /** A person with two-step sign-in on: their secret and recovery codes. */
   async function withTwoFactor(email: string) {
-    await addPerson(prisma, email, viewerRole);
+    await addPerson(prisma, email);
     const accessToken = await tokenFor(app, prisma, email);
     const setup = (
       await http().post('/api/v1/auth/two-factor/setup').set(bearer(accessToken)).expect(200)
@@ -44,7 +43,7 @@ describe('two-step sign-in', () => {
   }
 
   beforeAll(async () => {
-    viewerRole = (await resetDatabase(prisma)).roles.viewer.id;
+    await resetDatabase(prisma);
     app = await createTestApp();
   });
   afterAll(async () => {
@@ -97,7 +96,7 @@ describe('two-step sign-in', () => {
   });
 
   it('refuses the steps out of order, and a wrong code', async () => {
-    await addPerson(prisma, 'fahad@example.com', viewerRole);
+    await addPerson(prisma, 'fahad@example.com');
     const accessToken = await tokenFor(app, prisma, 'fahad@example.com');
     const call = (path: string, body?: object) =>
       http().post(`/api/v1/auth/two-factor/${path}`).set(bearer(accessToken)).send(body);
@@ -113,7 +112,7 @@ describe('two-step sign-in', () => {
   });
 
   it('gives each person a few tries at a time', async () => {
-    await addPerson(prisma, 'ghada@example.com', viewerRole);
+    await addPerson(prisma, 'ghada@example.com');
     const accessToken = await tokenFor(app, prisma, 'ghada@example.com');
     const { secret } = (
       await http().post('/api/v1/auth/two-factor/setup').set(bearer(accessToken)).expect(200)

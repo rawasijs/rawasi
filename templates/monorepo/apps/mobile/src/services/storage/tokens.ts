@@ -26,5 +26,7 @@ const stored = (key: string): TokenStore =>
 /** The refresh token; the access token lives in memory only. */
 export const tokenStore = stored('app.refresh');
 
+// rawasi:feature organizations
 /** The organization chosen last, to act in it again on the next launch. */
 export const organizationStore = stored('app.organization');
+// rawasi:end organizations

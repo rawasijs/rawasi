@@ -3,23 +3,30 @@ import type { INestApplication, Type } from '@nestjs/common';
 import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import type { PrismaClient } from '../../src/generated/prisma';
 import { JOB_QUEUE, type InlineJobQueue } from '@rawasi/nest-jobs';
+// rawasi:feature organizations
 import { defaultOrganizationRoles, ORGANIZATION_ROLE_NAMES } from '@rawasi/nest-organizations';
+// rawasi:end organizations
 import type { EmailMessage, LogSender, SmsMessage } from '@rawasi/notify';
 import { hashPassword } from '@rawasi/server';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/bootstrap';
-import { ORGANIZATION_KEYS, PERMISSION_KEYS, PLATFORM_KEYS } from '../../src/common/permissions';
+import { PERMISSION_KEYS, PLATFORM_KEYS } from '../../src/common/permissions';
+// rawasi:feature organizations
+import { ORGANIZATION_KEYS } from '../../src/common/permissions';
+// rawasi:end organizations
 import { ENV, type Env } from '../../src/config/env';
 import { AccessTokens } from '../../src/modules/auth/access-tokens';
 import { EMAIL_SENDER, SMS_SENDER } from '../../src/notify/notify.module';
 
 export const PASSWORD = 'correct-horse-battery';
+// rawasi:feature organizations
 
 /** The organization the tests act in (`bearer()` sends it), and another one, for isolation. */
 export const TEST_ORGANIZATION_ID = '00000000-0000-4000-8000-0000000000a1';
 export const OTHER_ORGANIZATION_ID = '00000000-0000-4000-8000-0000000000a2';
+// rawasi:end organizations
 
 /**
  * The real app with the real pipeline (prefix, validation, error filter, guards). `override`
@@ -41,6 +48,7 @@ export async function createTestApp(
   await app.init();
   return app;
 }
+// rawasi:feature organizations
 
 /** An organization with the roles every one starts with (named in English here). */
 export async function makeOrganization(prisma: PrismaClient, id: string, name: string) {
@@ -67,12 +75,16 @@ export async function makeOrganization(prisma: PrismaClient, id: string, name: s
 /** One more organization (a new id), for a test that needs its own. */
 export const addOrganization = (prisma: PrismaClient, name: string) =>
   makeOrganization(prisma, randomUUID(), name);
+// rawasi:end organizations
 
 /**
- * A clean database (every table emptied) with two organizations and four people: `admin` (the
- * app's administrator, and the test organization's owner), `viewer` (a member there, with the
- * `view` keys; and on the app's staff, seeing the platform's pages), `inactive` (a member,
- * deactivated) and `other` (the other organization's owner).
+ * A clean database (every table emptied) with four people: `admin` (the app's administrator),
+ * `viewer` (on the app's staff, with the platform's `view` keys), `inactive` (deactivated) and
+ * `other` (no role).
+ * rawasi:feature organizations
+ * With two organizations: `admin` owns the test organization, `viewer` and `inactive` are
+ * members there (the `view` keys), and `other` owns the other organization.
+ * rawasi:end organizations
  */
 export async function resetDatabase(prisma: PrismaClient) {
   // Every table the migrations made, so a new module's table starts empty too.
@@ -83,17 +95,25 @@ export async function resetDatabase(prisma: PrismaClient) {
   const staffAdmin = await prisma.role.create({
     data: { name: 'Administrator', permissions: [...PERMISSION_KEYS] },
   });
-  // The platform's `view` keys only: in an organization, its holder is just its member there.
+  // The platform's `view` keys only (in an organization, its holder is just its member there).
   const staffViewer = await prisma.role.create({
     data: { name: 'Viewer', permissions: PLATFORM_KEYS.filter((k) => k.endsWith(':view')) },
   });
+  // rawasi:feature organizations
   const organization = await makeOrganization(prisma, TEST_ORGANIZATION_ID, 'Test Org');
   const other = await makeOrganization(prisma, OTHER_ORGANIZATION_ID, 'Other Org');
+  // rawasi:end organizations
   const passwordHash = await hashPassword(PASSWORD);
   const mk = async (
     email: string,
-    roleId: string,
-    more: { isActive?: boolean; isAdmin?: boolean; staffRoleId?: string } = {},
+    more: {
+      isActive?: boolean;
+      isAdmin?: boolean;
+      staffRoleId?: string;
+      // rawasi:feature organizations
+      roleId?: string;
+      // rawasi:end organizations
+    } = {},
   ) => {
     const user = await prisma.user.create({
       data: {
@@ -105,31 +125,57 @@ export async function resetDatabase(prisma: PrismaClient) {
         roleId: more.staffRoleId ?? null,
       },
     });
-    const role = await prisma.organizationRole.findUniqueOrThrow({ where: { id: roleId } });
-    await prisma.membership.create({
-      data: { organizationId: role.organizationId, userId: user.id, roleId },
-    });
+    // rawasi:feature organizations
+    if (more.roleId) await join(prisma, user.id, more.roleId);
+    // rawasi:end organizations
     return user;
   };
   return {
+    // rawasi:feature organizations
     organization,
     other,
     /** The test organization's roles (`viewer`: its member role, the default). */
     roles: { ...organization.roles, viewer: organization.roles.member },
+    // rawasi:end organizations
     staffRoles: { admin: staffAdmin, viewer: staffViewer },
     users: {
-      admin: await mk('admin@example.com', organization.roles.owner.id, {
+      admin: await mk('admin@example.com', {
         isAdmin: true,
         staffRoleId: staffAdmin.id,
+        // rawasi:feature organizations
+        roleId: organization.roles.owner.id,
+        // rawasi:end organizations
       }),
-      viewer: await mk('viewer@example.com', organization.roles.member.id, {
+      viewer: await mk('viewer@example.com', {
         staffRoleId: staffViewer.id,
+        // rawasi:feature organizations
+        roleId: organization.roles.member.id,
+        // rawasi:end organizations
       }),
-      inactive: await mk('inactive@example.com', organization.roles.member.id, { isActive: false }),
-      other: await mk('other@example.com', other.roles.owner.id),
+      inactive: await mk('inactive@example.com', {
+        isActive: false,
+        // rawasi:feature organizations
+        roleId: organization.roles.member.id,
+        // rawasi:end organizations
+      }),
+      other: await mk('other@example.com', {
+        // rawasi:feature organizations
+        roleId: other.roles.owner.id,
+        // rawasi:end organizations
+      }),
     },
   };
 }
+// rawasi:feature organizations
+
+/** Makes the person a member of the organization `roleId` belongs to, with that role. */
+async function join(prisma: PrismaClient, userId: string, roleId: string) {
+  const role = await prisma.organizationRole.findUniqueOrThrow({ where: { id: roleId } });
+  await prisma.membership.create({
+    data: { organizationId: role.organizationId, userId, roleId },
+  });
+}
+// rawasi:end organizations
 
 export async function signIn(app: INestApplication<App>, email: string, device?: string) {
   const res = await request(app.getHttpServer())
@@ -159,14 +205,19 @@ export async function tokenFor(app: INestApplication<App>, prisma: PrismaClient,
 }
 
 /**
- * One more person (password `PASSWORD`): a member with `roleId` (a role of an organization;
- * null for none), and `staffRoleId` for one of the app's staff.
+ * One more person (password `PASSWORD`): `staffRoleId` for one of the app's staff (with
+ * organizations, `roleId` for a member: a role of an organization).
  */
 export async function addPerson(
   prisma: PrismaClient,
   email: string,
-  roleId: string | null,
-  more: { mobile?: string; staffRoleId?: string } = {},
+  more: {
+    mobile?: string;
+    staffRoleId?: string;
+    // rawasi:feature organizations
+    roleId?: string;
+    // rawasi:end organizations
+  } = {},
 ) {
   const user = await prisma.user.create({
     data: {
@@ -177,12 +228,9 @@ export async function addPerson(
       ...(more.mobile ? { mobile: more.mobile } : {}),
     },
   });
-  if (roleId) {
-    const role = await prisma.organizationRole.findUniqueOrThrow({ where: { id: roleId } });
-    await prisma.membership.create({
-      data: { organizationId: role.organizationId, userId: user.id, roleId },
-    });
-  }
+  // rawasi:feature organizations
+  if (more.roleId) await join(prisma, user.id, more.roleId);
+  // rawasi:end organizations
   return user;
 }
 
@@ -196,12 +244,19 @@ export async function sent(app: INestApplication<App>) {
 }
 
 /**
- * A request's headers: the token, and the organization it acts in (the test organization unless
- * given; null for none). Routes that act in no organization ignore the header.
+ * A request's headers: the token (with organizations, and the organization it acts in: the test
+ * organization unless given, null for none; routes that act in none ignore it).
  */
-export const bearer = (token: string, organizationId: string | null = TEST_ORGANIZATION_ID) => ({
+export const bearer = (
+  token: string,
+  // rawasi:feature organizations
+  organizationId: string | null = TEST_ORGANIZATION_ID,
+  // rawasi:end organizations
+) => ({
   authorization: `Bearer ${token}`,
+  // rawasi:feature organizations
   ...(organizationId ? { 'x-organization-id': organizationId } : {}),
+  // rawasi:end organizations
 });
 
 export interface ErrorBody {

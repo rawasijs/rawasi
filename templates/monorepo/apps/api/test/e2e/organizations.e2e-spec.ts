@@ -210,7 +210,7 @@ describe('organizations', () => {
             .expect(409),
         ),
       ).toBe('ORGANIZATION_LAST_OWNER');
-      await addPerson(prisma, 'leaver@example.com', seed.roles.member.id);
+      await addPerson(prisma, 'leaver@example.com', { roleId: seed.roles.member.id });
       const leaver = await tokenFor(app, prisma, 'leaver@example.com');
       await http()
         .delete(`/api/v1/organizations/${TEST_ORGANIZATION_ID}/membership`)

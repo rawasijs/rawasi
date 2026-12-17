@@ -22,15 +22,17 @@ export interface SessionUser {
   twoFactor: boolean;
   /** Their role among the app's staff; null for everyone else. */
   staffRole: { id: string; name: string } | null;
-  /** The staff role's keys (organization keys among them count in every organization). */
+  /** The staff role's keys. */
   permissions: string[];
 }
+// rawasi:feature organizations
 
 /** One of a person's organizations, with their role there. */
 export interface MembershipRow {
   organization: { id: string; name: string; isActive: boolean };
   role: { id: string; name: string; isOwner: boolean; permissions: string[] };
 }
+// rawasi:end organizations
 
 /** A new account, made by signing up. */
 export interface NewAccount {
@@ -84,8 +86,10 @@ export interface IAuthRepository extends RefreshTokenStore {
   /** Null when the user is gone or deactivated, or (with `sessionId`) that session has ended. */
   findSessionUser(userId: string, sessionId?: string): Promise<SessionUser | null>;
   recordLogin(userId: string, at: Date, newPasswordHash?: string): Promise<void>;
+  // rawasi:feature organizations
   /** The organizations a person belongs to, by name. */
   findMemberships(userId: string): Promise<MembershipRow[]>;
+  // rawasi:end organizations
   emailTaken(email: string): Promise<boolean>;
   mobileTaken(mobile: string): Promise<boolean>;
   createAccount(data: NewAccount, db?: Db): Promise<{ id: string }>;

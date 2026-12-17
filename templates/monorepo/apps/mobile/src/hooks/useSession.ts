@@ -1,7 +1,9 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { createCan } from '@rawasi/shared';
 import { permissionsIn, type SessionState } from '@starter/api-client';
+// rawasi:feature organizations
 import type { MyOrganization } from '@starter/api-types';
+// rawasi:end organizations
 import { session } from '@/services/api';
 
 /** The signed-in person, re-read whenever the session changes. */
@@ -10,16 +12,15 @@ export function useSession(): SessionState {
 }
 
 /**
- * What the signed-in person may do where they act (`can('members:create')`): their staff role's
- * keys and their role's in the organization. Hides what the API would refuse; the API decides.
+ * What the signed-in person may do (`can('users:create')`): their staff role's keys (with
+ * organizations, and their role's in the one they act in). Hides what the API would refuse; the
+ * API decides.
  */
 export function useCan() {
-  const { user, organizationId } = useSession();
-  return useMemo(
-    () => createCan(user ? permissionsIn(user, organizationId) : [], user?.isAdmin ?? false),
-    [user, organizationId],
-  );
+  const state = useSession();
+  return useMemo(() => createCan(permissionsIn(state), state.user?.isAdmin ?? false), [state]);
 }
+// rawasi:feature organizations
 
 /** The person's organizations, and the one they act in (null for someone in none). */
 export function useActiveOrganization(): {
@@ -33,3 +34,4 @@ export function useActiveOrganization(): {
     active: organizations.find((o) => o.id === organizationId) ?? null,
   };
 }
+// rawasi:end organizations

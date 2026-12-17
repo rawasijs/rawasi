@@ -5,8 +5,10 @@ const BASE_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api/v
 
 /** Where the refresh token waits between visits; the access token lives in memory only. */
 const REFRESH_KEY = 'app.refresh';
+// rawasi:feature organizations
 /** The organization chosen last, to act in it again on the next visit. */
 const ORGANIZATION_KEY = 'app.organization';
+// rawasi:end organizations
 
 const stored = (key: string) => ({
   read: () => localStorage.getItem(key),
@@ -14,7 +16,12 @@ const stored = (key: string) => ({
     value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value),
 });
 
-export const session = createSession(stored(REFRESH_KEY), stored(ORGANIZATION_KEY));
+export const session = createSession(
+  stored(REFRESH_KEY),
+  // rawasi:feature organizations
+  stored(ORGANIZATION_KEY),
+  // rawasi:end organizations
+);
 
 /**
  * A refresh token is spent on use, and every tab shares the stored one: refreshes take turns

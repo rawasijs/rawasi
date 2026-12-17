@@ -12,7 +12,7 @@ export class CreateStaffRoleDto {
   @MaxLength(60)
   name: string;
 
-  @ApiPropertyOptional({ example: 'Sees every organization to help its people' })
+  @ApiPropertyOptional({ example: 'Helps the people who use the app' })
   @IsOptional()
   @Transform(trim)
   @IsString()
@@ -21,8 +21,8 @@ export class CreateStaffRoleDto {
 
   @ApiProperty({
     type: [String],
-    example: ['organizations:view', 'members:view'],
-    description: 'Any key of the catalog: its organization keys count in every organization',
+    example: ['users:view'],
+    description: 'Any key of the catalog',
   })
   @IsArray()
   @ArrayMaxSize(500)

@@ -6,11 +6,13 @@ export interface SessionState {
   status: SessionStatus;
   accessToken: string | null;
   user: Me | null;
+  // rawasi:feature organizations
   /**
    * The organization the person acts in: every request carries it (`x-organization-id`). Null
    * for someone in none (one of the app's staff only, or someone every organization let go).
    */
   organizationId: string | null;
+  // rawasi:end organizations
 }
 
 /**
@@ -34,6 +36,7 @@ export function memoryStore(): TokenStore {
   };
 }
 
+// rawasi:feature organizations
 /**
  * The organization to act in: the one chosen last, while the person is still in it and it is not
  * suspended; else their first that is not; else the one chosen last, or the first (the API then
@@ -49,25 +52,40 @@ export function organizationToActIn(user: Me, chosen: string | null): string | n
   return pick?.id ?? null;
 }
 
+// rawasi:end organizations
+
 /**
- * What the person may do where they act: their staff role's keys (its organization keys count in
- * every organization) and the keys of their role in that organization. The API checks again.
+ * What the person may do: their staff role's keys (with organizations, and the keys of their role
+ * in the one they act in; a staff role's organization keys count in every one). The API checks
+ * again.
  */
-export function permissionsIn(user: Me, organizationId: string | null): string[] {
-  const there = user.organizations.find((o) => o.id === organizationId)?.permissions ?? [];
-  return [...new Set([...user.permissions, ...there])];
+export function permissionsIn(state: SessionState): string[] {
+  const held = new Set(state.user?.permissions ?? []);
+  // rawasi:feature organizations
+  const there = state.user?.organizations.find((o) => o.id === state.organizationId);
+  for (const key of there?.permissions ?? []) held.add(key);
+  // rawasi:end organizations
+  return [...held];
 }
 
 /**
- * The signed-in person: who, the organization they act in, and the short-lived token every request
- * carries. `organizations` remembers the organization chosen last (default: for this run only).
+ * The signed-in person: who, and the short-lived token every request carries (with organizations,
+ * the one they act in too: `organizations` remembers the one chosen last, by default for this run
+ * only).
  */
-export function createSession(store: TokenStore, organizations: TokenStore = memoryStore()) {
+export function createSession(
+  store: TokenStore,
+  // rawasi:feature organizations
+  organizations: TokenStore = memoryStore(),
+  // rawasi:end organizations
+) {
   let state: SessionState = {
     status: 'unknown',
     accessToken: null,
     user: null,
+    // rawasi:feature organizations
     organizationId: null,
+    // rawasi:end organizations
   };
   const listeners = new Set<() => void>();
 
@@ -89,12 +107,20 @@ export function createSession(store: TokenStore, organizations: TokenStore = mem
         status: 'signed-in',
         accessToken: s.accessToken,
         user: s.user,
+        // rawasi:feature organizations
         organizationId: organizationToActIn(s.user, organizations.read()),
+        // rawasi:end organizations
       });
     },
     setUser: (user: Me) => {
-      set({ user, organizationId: organizationToActIn(user, organizations.read()) });
+      set({
+        user,
+        // rawasi:feature organizations
+        organizationId: organizationToActIn(user, organizations.read()),
+        // rawasi:end organizations
+      });
     },
+    // rawasi:feature organizations
     /**
      * Acts in another of the person's organizations from the next request on (what the apps read
      * in the last one is theirs to forget). An organization they are not in is ignored.
@@ -104,9 +130,17 @@ export function createSession(store: TokenStore, organizations: TokenStore = mem
       organizations.write(id);
       set({ organizationId: id });
     },
+    // rawasi:end organizations
     end: () => {
       store.write(null);
-      set({ status: 'signed-out', accessToken: null, user: null, organizationId: null });
+      set({
+        status: 'signed-out',
+        accessToken: null,
+        user: null,
+        // rawasi:feature organizations
+        organizationId: null,
+        // rawasi:end organizations
+      });
     },
   };
 }

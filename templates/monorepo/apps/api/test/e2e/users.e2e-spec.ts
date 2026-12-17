@@ -15,7 +15,9 @@ type User = {
   name: string;
   isActive: boolean;
   staffRole: { name: string } | null;
+  // rawasi:feature organizations
   organizations: { name: string; role: string; isOwner: boolean }[];
+  // rawasi:end organizations
 };
 
 /** Every account in the app, for the people who run it (`/platform/users`, platform keys). */
@@ -73,7 +75,7 @@ describe('users (every account)', () => {
     expect(res.data.map((u) => u.id)).toContain(seed.users.admin.id);
   });
 
-  it('needs a token and the permission: an organization’s owner is not the app’s staff', async () => {
+  it('needs a token and the permission: someone without a staff role is not the staff', async () => {
     await http().get('/api/v1/platform/users').expect(401);
     const res = await http()
       .post('/api/v1/platform/users')
@@ -85,6 +87,7 @@ describe('users (every account)', () => {
     await http().get('/api/v1/platform/users').set(bearer(owner)).expect(403);
   });
 
+  // rawasi:feature organizations
   it('shows the organizations an account belongs to, and its role in each', async () => {
     const res = (
       await http()
@@ -97,6 +100,7 @@ describe('users (every account)', () => {
       organizations: [{ name: 'Test Org', role: 'Owner', isOwner: true }],
     });
   });
+  // rawasi:end organizations
 
   it('adds an account, with no staff role unless given one, once per email', async () => {
     const res = await http()
@@ -107,7 +111,9 @@ describe('users (every account)', () => {
     expect(res.body).toMatchObject({
       email: 'sara@example.com',
       staffRole: null,
+      // rawasi:feature organizations
       organizations: [],
+      // rawasi:end organizations
       isActive: true,
     });
     const support = await http()

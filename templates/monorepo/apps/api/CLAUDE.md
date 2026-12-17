@@ -29,6 +29,13 @@ prisma/            # schema.prisma, one migration per table, seed.ts (idempotent
 and is refused the moment it ends), password reset (a code made and sent by the `send-reset-code`
 job, so the answer never says whether the account exists) and change, two-step sign-in (the secret
 sealed with `ENCRYPTION_KEYS`, a code never accepted twice, recovery codes, a few tries per person).
+What a person may do is what their staff role (`users.roleId`, edited under `/platform/roles`)
+holds, or everything for `isAdmin`; every account is under `/platform/users`. `SIGN_UP=open` lets
+anyone sign up (`/auth/sign-up`: an account holding no role until one is given); closed, the staff
+add the accounts.
+
+<!-- rawasi:feature organizations -->
+
 **Organizations.** Every customer is an organization (`modules/organizations`), with its own
 members (`members`), roles (`roles`, which its own people edit), invitations (`invitations`) and
 teams (`teams`). A route that names an **organization key** acts in the organization the request
@@ -47,9 +54,15 @@ one-company app keeps the seed's organization (named `APP_NAME`) and needs nothi
 `invitations` emails a one-time link (`APP_URL/invite#<token>`, only its hash kept); accepting it
 adds the person to the organization (someone new writes a name and a password; someone who signs
 in already just joins). In the e2e tests, `resetDatabase` makes two organizations and their
-people, `bearer(token)` acts in the test organization (`bearer(token, id)` in another, `null` in
-none), `sent(app)` gives what was emailed or texted (the `log` drivers keep it in memory) and
-`tokenFor(app, prisma, email)` a session without the sign-in route and its rate limit.
+people, and `bearer(token)` acts in the test organization (`bearer(token, id)` in another, `null`
+in none).
+
+<!-- rawasi:end organizations -->
+
+In the e2e tests, `resetDatabase` empties every table and makes the test people (`admin`,
+`viewer`, `inactive`, `other`), `bearer(token)` gives a request's headers, `sent(app)` what was
+emailed or texted (the `log` drivers keep it in memory) and `tokenFor(app, prisma, email)` a
+session without the sign-in route and its rate limit.
 
 <!-- rawasi:feature billing -->
 
@@ -79,8 +92,9 @@ prefixed: a generated module never collides with them.
 
 <!-- rawasi:end cms -->
 
-`members`, `roles` and `teams` are the reference modules. **Start every new feature with the generator**,
-then add its business rules:
+`platform/users` and `platform/staff-roles` are reference modules (with organizations, `members`,
+`roles` and `teams` too). **Start every new feature with the generator**, then add its business
+rules:
 
 ```bash
 pnpm rawasi make:module invoices --fields "number:string amount:money dueDate:date? isPaid:boolean customerId:uuid" --label-ar "الفواتير"
@@ -93,14 +107,20 @@ permissions (`invoices:view|create|update|delete`), the module registration, a p
 field, else the first `mobile`) when it has one, a service spec and an e2e spec. Then
 `pnpm api:types`, and `pnpm rawasi make:page invoices` writes its screens in both apps.
 
-Every record it makes belongs to an organization: the table has `organization_id` (its records go
-with the organization), the controller takes `@OrganizationId()`, the service and repository take
-it first, and every query filters by it (`findFirst({ where: { id, organizationId } })`, never
-`findUnique({ where: { id } })` on its own). A ref is checked inside the same organization (a
-person, `ref:users`, must be one of its members), and the e2e spec checks that the other
-organization's owner sees, changes and deletes none of it. Keep it that way in what you add. Its
-keys are organization keys: an organization's owner holds them at once, and gives them to its
-other roles from the roles screen.
+Its records are the app's, and its keys are held through staff roles (`/platform/roles`).
+
+<!-- rawasi:feature organizations -->
+
+With organizations, every record it makes belongs to one instead: the table has
+`organization_id` (its records go with the organization), the controller takes
+`@OrganizationId()`, the service and repository take it first, and every query filters by it
+(`findFirst({ where: { id, organizationId } })`, never `findUnique({ where: { id } })` on its
+own). A ref is checked inside the same organization (a person, `ref:users`, must be one of its
+members), and the e2e spec checks that the other organization's owner sees, changes and deletes
+none of it. Keep it that way in what you add. Its keys are organization keys: an organization's
+owner holds them at once, and gives them to its other roles from the roles screen.
+
+<!-- rawasi:end organizations -->
 
 Types: `string` (searched), `text`, `int`, `money` (halalas), `boolean`, `date`
 (`YYYY-MM-DD`), `datetime`, `uuid` (filterable), `mobile` (a Saudi mobile: `0551234567` and other
@@ -133,7 +153,7 @@ pnpm rawasi make:job release-deposits --module invoices --cron "0 * * * *"
 
 It writes the job definition, its handler (registered in the module) and a spec; `--cron` adds
 the schedule to `jobs/schedules.ts`. Enqueue with `@Inject(JOB_QUEUE) jobs: JobQueue` →
-`jobs.enqueue(SEND_RECEIPT, { invoiceId })`. Payloads carry ids (an organization's record: its
+`jobs.enqueue(SEND_RECEIPT, { invoiceId })`. Payloads carry ids (with organizations, a record's
 `organizationId` too, for the service's calls), never whole records or secrets. Throw to retry;
 throw `PermanentJobError` when retrying cannot help. Production runs `JOBS_DRIVER=bullmq` with
 `REDIS_URL`; development and tests run them in process (`inline`).

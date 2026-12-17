@@ -5,6 +5,7 @@ export class UserRoleDto {
   @ApiProperty() name: string;
 }
 
+// rawasi:feature organizations
 /** An organization an account belongs to, and its role there. */
 export class UserOrganizationDto {
   @ApiProperty({ format: 'uuid' }) id: string;
@@ -12,6 +13,7 @@ export class UserOrganizationDto {
   @ApiProperty({ description: 'Its role’s name there' }) role: string;
   @ApiProperty() isOwner: boolean;
 }
+// rawasi:end organizations
 
 export class UserResponseDto {
   @ApiProperty({ format: 'uuid' }) id: string;
@@ -29,7 +31,9 @@ export class UserResponseDto {
     description: 'Their role among the app’s staff; null for everyone else',
   })
   staffRole: UserRoleDto | null;
+  // rawasi:feature organizations
   @ApiProperty({ type: [UserOrganizationDto] }) organizations: UserOrganizationDto[];
+  // rawasi:end organizations
   @ApiPropertyOptional({ nullable: true, type: Date }) lastLoginAt: Date | null;
   @ApiProperty() createdAt: Date;
   @ApiProperty() updatedAt: Date;

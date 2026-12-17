@@ -9,7 +9,9 @@ import {
   PASSWORD,
   resetDatabase,
   signIn,
+  // rawasi:feature organizations
   TEST_ORGANIZATION_ID,
+  // rawasi:end organizations
   type ErrorBody,
 } from './harness';
 
@@ -51,9 +53,11 @@ describe('auth', () => {
     expect(me.body).toMatchObject({
       email: 'admin@example.com',
       staffRole: { name: 'Administrator' },
+      // rawasi:feature organizations
       organizations: [
         { id: TEST_ORGANIZATION_ID, name: 'Test Org', role: { name: 'Owner', isOwner: true } },
       ],
+      // rawasi:end organizations
     });
   });
 

@@ -81,9 +81,12 @@ export class Env {
   APP_URL = 'http://localhost:5173';
 
   /**
-   * `open`: anyone may sign up, which makes their account and their organization, and a signed-in
-   * person may make another organization. `closed`: the app's staff add organizations and people
-   * join by invitation (one company's own app, or customers taken on by hand).
+   * `open`: anyone may sign up (their account). `closed`: the app's staff add the accounts.
+   * rawasi:feature organizations
+   * With organizations, signing up makes the account and its organization, and a signed-in person
+   * may make another organization; closed, the staff add organizations and people join by
+   * invitation (one company's own app, or customers taken on by hand).
+   * rawasi:end organizations
    */
   @IsIn(['open', 'closed'])
   SIGN_UP: 'open' | 'closed' = 'closed';

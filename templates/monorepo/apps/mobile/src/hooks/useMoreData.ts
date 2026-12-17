@@ -1,21 +1,27 @@
 import { Alert, Platform } from 'react-native';
 import { useTranslation } from 'react-i18next';
+// rawasi:feature organizations
 import type { MyOrganization } from '@starter/api-types';
 import { useToast } from '@/components/common';
+// rawasi:end organizations
 import { api, session } from '@/services/api';
+// rawasi:feature organizations
 import { organizationChanged } from '@/store';
-import { useActiveOrganization, useCan, useSession } from './useSession';
+import { useActiveOrganization } from './useSession';
+// rawasi:end organizations
+import { useCan, useSession } from './useSession';
 
 /**
- * The «more» tab: who is signed in, the organization they act in (and the others they may move
- * to), the other places, and signing out.
+ * The «more» tab: who is signed in (with organizations, the one they act in and the others they
+ * may move to), the other places, and signing out.
  */
 export function useMoreData() {
   const { t } = useTranslation();
-  const toast = useToast();
   const { user } = useSession();
-  const { organizations, active } = useActiveOrganization();
   const { can } = useCan();
+  // rawasi:feature organizations
+  const toast = useToast();
+  const { organizations, active } = useActiveOrganization();
 
   /** Acts in another organization: the screens forget what they read in the last one. */
   const choose = (organization: MyOrganization) => {
@@ -24,6 +30,16 @@ export function useMoreData() {
     organizationChanged();
     toast(t('organization.switcher.switched', { name: organization.name }));
   };
+  // rawasi:end organizations
+
+  /** The line under the person's name: their role (with organizations, first the one where they act). */
+  const roleLine =
+    [
+      // rawasi:feature organizations
+      active && `${active.role.name} · ${active.name}`,
+      // rawasi:end organizations
+      user?.staffRole?.name,
+    ].find(Boolean) ?? t('users.noRole');
 
   const leave = () => {
     const refreshToken = session.refreshToken();
@@ -40,5 +56,15 @@ export function useMoreData() {
     ]);
   };
 
-  return { user, can, signOut, organizations, active, choose };
+  return {
+    user,
+    can,
+    signOut,
+    roleLine,
+    // rawasi:feature organizations
+    organizations,
+    active,
+    choose,
+    // rawasi:end organizations
+  };
 }

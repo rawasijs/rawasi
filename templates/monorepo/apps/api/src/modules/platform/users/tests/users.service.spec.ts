@@ -15,7 +15,9 @@ const user = (over: Partial<UserView> = {}): UserView => ({
   mobile: null,
   twoFactor: false,
   staffRole: null,
+  // rawasi:feature organizations
   organizations: [],
+  // rawasi:end organizations
   lastLoginAt: null,
   createdAt: NOW,
   updatedAt: NOW,

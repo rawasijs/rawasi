@@ -1,5 +1,24 @@
 # create-rawasi
 
+## 0.26.0
+
+### Minor Changes
+
+- 30ad3f9: `rawasi ai:install` / `ai:update [--check]`: what AI coding tools read in a project, each in its
+  own format (Claude Code: a marked block in CLAUDE.md and skills in `.claude/skills` for the
+  features the project has; AGENTS.md beside each CLAUDE.md; Cursor's `.cursor/rules`; Copilot's
+  instructions), from the project's CLAUDE.md files and the guidelines of the @rawasi packages
+  installed, at their versions. What the project wrote itself is never touched. create-rawasi asks
+  which tools (`--ai`) and writes them once installed; the starter has `pnpm ai:update`.
+  
+  Each package now ships `ai/guidelines.md`: how it is meant to be used, for an AI coding tool.
+
+### Patch Changes
+
+- Updated dependencies [30ad3f9]
+- Updated dependencies [0bce4cf]
+  - @rawasi/make@0.26.0
+
 ## 0.25.0
 
 ### Minor Changes

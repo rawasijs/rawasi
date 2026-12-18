@@ -1,5 +1,30 @@
 # @rawasi/make
 
+## 0.26.0
+
+### Minor Changes
+
+- 30ad3f9: `rawasi ai:install` / `ai:update [--check]`: what AI coding tools read in a project, each in its
+  own format (Claude Code: a marked block in CLAUDE.md and skills in `.claude/skills` for the
+  features the project has; AGENTS.md beside each CLAUDE.md; Cursor's `.cursor/rules`; Copilot's
+  instructions), from the project's CLAUDE.md files and the guidelines of the @rawasi packages
+  installed, at their versions. What the project wrote itself is never touched. create-rawasi asks
+  which tools (`--ai`) and writes them once installed; the starter has `pnpm ai:update`.
+  
+  Each package now ships `ai/guidelines.md`: how it is meant to be used, for an AI coding tool.
+- 0bce4cf: `rawasi mcp`: the project's own MCP server on stdio, for the AI coding tools working on it, read
+  only:
+  
+  - `project_info`: the features, apps and package versions, the settings' names, never their values;
+  - `list_routes` and `route_details`: the API's routes with their permissions, inputs and answers;
+  - `database_schema`, and `database_query`: one statement on the development database, in a
+    read-only transaction, 5 s and 100 rows at most;
+  - `permissions` and `error_codes`;
+  - `package_docs`: the installed @rawasi packages' docs and guidelines at their versions.
+  
+  `ai:install` registers it for Claude Code (`.mcp.json`), Cursor (`.cursor/mcp.json`) and Copilot in
+  VS Code (`.vscode/mcp.json`), keeping the other servers there.
+
 ## 0.25.0
 
 ### Minor Changes

@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/zatca",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "description": "ZATCA e-invoicing phase 2 (Fatoora): the solution unit's key and CSR, onboarding with the OTP and the compliance checks, UBL 2.1 invoices, credit and debit notes signed (XAdES) with the nine-tag QR, clearance and reporting, sandbox, simulation and production.",
   "license": "MIT",
   "type": "module",

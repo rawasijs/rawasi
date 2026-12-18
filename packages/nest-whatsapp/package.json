@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/nest-whatsapp",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "description": "WhatsApp as a ready NestJS module: the webhook (challenge, signature, dedupe), an inbox (conversations and threads), sending within the 24-hour window or by template, and hooks for what each project does with a message.",
   "license": "MIT",
   "type": "module",

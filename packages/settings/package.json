@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/settings",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "description": "Typed settings and feature flags: each setting declared once with its default, scope and validation; per-tenant values over platform values over defaults; secrets sealed at rest; cached; public values for the frontend.",
   "license": "MIT",
   "type": "module",

@@ -1,5 +1,45 @@
 # create-rawasi
 
+## 0.23.0
+
+### Minor Changes
+
+- 1ad0d5d: The activity log, a feature of the starter (`audit`, chosen in the wizard, or `pnpm rawasi add
+  audit`): an `audit_logs` table, `AUDIT` for the services (@rawasi/audit's recorder: changed fields
+  only, secrets redacted, inside the change's transaction), `GET /audit` (by record, kind, person and
+  action; each organization its own; `audit:view`) and the web app's «سجل النشاطات» page. Roles and
+  members record their changes. `make:module` writes the recording into every new module of a
+  project that has it (create, update, delete), with its spec.
+- a41214d: Attachments, a feature of the starter (`attachments`, in the wizard or `pnpm rawasi add
+  attachments`): PDFs and images on any record of the app (a resource of the permission catalog),
+  their type read from their bytes, up to `MEDIA_MAX_MB` and 50 a record, kept in `STORAGE_DRIVER`,
+  downloaded through the API with the session (`attachments:view|create|delete`; each organization
+  its own; recorded in the activity log). The web's `<Attachments>` lists, attaches, downloads and
+  deletes, and `make:page` puts it in every generated form once its record is saved. The storage
+  moves to `apps/api/src/storage`, shared with the CMS; a file's Arabic name arrives intact.
+  create-rawasi keeps what several features share while any of them is chosen, and settles feature
+  blocks in migrations.
+- 17dc1a1: The starter carries a production stack in `deploy/`: PostgreSQL, Redis, the API (its migrations
+  and seed run first, every time), the web app's files, the public site, and Caddy in front with
+  HTTPS from Let's Encrypt. `pnpm prod:init` asks the domains and how emails go out and writes
+  `deploy/.env` with fresh secrets; `pnpm prod:up` builds and starts it, again to deploy a new
+  version; `pnpm prod:logs`. The web app has its own Dockerfile. A project made without the web app
+  or the site gets the stack without their services, domains and routes (`rawasi:app` blocks,
+  `settleApps`).
+- a570fc8: `rawasi doctor` (`pnpm doctor` in the starter) checks what a project needs to run, in the order to
+  fix it: Node and pnpm, the packages, `apps/api/.env` and its secrets, the database (answering, its
+  migrations applied, started the way the project runs it), the Prisma client and the apps' ports;
+  each problem with its fix, exit code 1 while one remains. Exports: `checkProject`,
+  `formatChecks`, `readEnvFile`, `atLeast`, `databaseMode`.
+
+### Patch Changes
+
+- Updated dependencies [1ad0d5d]
+- Updated dependencies [a41214d]
+- Updated dependencies [a570fc8]
+- Updated dependencies [a570fc8]
+  - @rawasi/make@0.23.0
+
 ## 0.22.0
 
 ### Minor Changes

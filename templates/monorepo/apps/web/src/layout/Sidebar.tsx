@@ -14,6 +14,9 @@ import { useActiveOrganization } from '@/features/organization/useOrganization';
 // rawasi:end organizations
 import { api, session } from '@/api/client';
 // rawasi:end accounts
+// rawasi:feature notifications
+import { NotificationBell } from '@/features/notifications/NotificationBell';
+// rawasi:end notifications
 
 /** A page's name in the menu: a key of `nav` in the strings. */
 type NavKey = Exclude<
@@ -63,6 +66,14 @@ const PLATFORM_LINKS: NavLink[] = [
   // rawasi:end organizations
   { to: '/platform/users', key: 'users', icon: 'user', permission: 'users:view' },
   { to: '/platform/roles', key: 'staffRoles', icon: 'roles', permission: 'staff-roles:view' },
+  // rawasi:feature notifications
+  {
+    to: '/platform/notifications',
+    key: 'notificationLog',
+    icon: 'mail',
+    permission: 'notification-log:view',
+  },
+  // rawasi:end notifications
 ];
 // rawasi:end accounts
 // rawasi:feature cms
@@ -114,6 +125,9 @@ export function Sidebar() {
           <Icon name="logo" size={22} />
         </span>
         <span className="font-display text-xl leading-tight font-bold">{t('app.name')}</span>
+        {/* rawasi:feature notifications */}
+        <NotificationBell className="ms-auto" />
+        {/* rawasi:end notifications */}
       </div>
       {/* rawasi:feature organizations */}
       <OrganizationSwitcher />

@@ -33,8 +33,8 @@ describe('SendInvoiceDueHandler', () => {
   const invoice = { id: 'i1', subscriberId: 'o1', total: 14_900, status: 'open' } as StoredInvoice;
   const organization = { id: 'o1', name: 'Acme Co' };
   const owners = [
-    { name: 'Sara', email: 'sara@example.com', mobile: null, locale: 'en' },
-    { name: 'Noura', email: 'noura@example.com', mobile: null, locale: 'ar' },
+    { id: 'u1', name: 'Sara', email: 'sara@example.com', mobile: null, locale: 'en' },
+    { id: 'u2', name: 'Noura', email: 'noura@example.com', mobile: null, locale: 'ar' },
   ];
   let billing: { findInvoice: ReturnType<typeof vi.fn> };
   let organizations: { get: ReturnType<typeof vi.fn>; owners: ReturnType<typeof vi.fn> };
@@ -62,14 +62,26 @@ describe('SendInvoiceDueHandler', () => {
     expect(notifier.notify).toHaveBeenCalledTimes(2);
     expect(notifier.notify).toHaveBeenCalledWith({
       templateKey: 'billing.invoice-due',
-      recipient: { locale: 'en', email: 'sara@example.com' },
+      recipient: {
+        locale: 'en',
+        email: 'sara@example.com',
+        // rawasi:feature notifications
+        userId: 'u1',
+        // rawasi:end notifications
+      },
       vars: {
         app: 'Acme',
         organization: 'Acme Co',
         amount: expect.stringContaining('149.00') as unknown,
         link: 'https://app.example.com/subscription',
       },
-      channels: ['email'],
+      channels: [
+        'email',
+        // rawasi:feature notifications
+        'in_app',
+        // rawasi:end notifications
+      ],
+      subject: { type: 'billing-invoice', id: 'i1' },
     });
     expect(notifier.notify.mock.calls[1]![0]).toMatchObject({
       recipient: { locale: 'ar', email: 'noura@example.com' },

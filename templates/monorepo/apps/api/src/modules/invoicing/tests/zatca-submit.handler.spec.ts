@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { JobContext } from '@rawasi/nest-jobs';
+import type { Notifier } from '@rawasi/notify';
 import { FatooraError } from '@rawasi/zatca';
+import type { Env } from '../../../config/env';
 import type {
   IInvoicingRepository,
   InvoiceRow,
@@ -31,13 +33,20 @@ const result = (over = {}) => ({
 });
 
 function handlerWith(row: InvoiceRow | null, submit: ReturnType<typeof vi.fn>) {
-  const repo = { find: vi.fn().mockResolvedValue(row), update: vi.fn() };
+  const repo = {
+    find: vi.fn().mockResolvedValue(row),
+    update: vi.fn(),
+    person: vi.fn().mockResolvedValue({ id: 'u1', email: 'sara@example.com', locale: 'ar' }),
+  };
+  const notifier = { notify: vi.fn().mockResolvedValue([]) };
   const handler = new ZatcaSubmitHandler(
     repo as unknown as IInvoicingRepository,
     (() => ({ submit })) as unknown as ZatcaUnits,
     () => NOW,
+    notifier as unknown as Notifier,
+    { APP_NAME: 'App', APP_URL: 'https://app.example.com' } as Env,
   );
-  return { handler, repo };
+  return { handler, repo, notifier };
 }
 
 describe('ZatcaSubmitHandler', () => {
@@ -67,19 +76,26 @@ describe('ZatcaSubmitHandler', () => {
     });
   });
 
-  it('keeps a refusal with its errors', async () => {
+  it('keeps a refusal with its errors, and tells the person who issued it', async () => {
     const errors = [{ type: 'ERROR', code: 'E1', category: 'x', message: 'bad', status: 'ERROR' }];
     const submit = vi.fn().mockResolvedValue({
       status: 'REJECTED',
       result: result({ status: 'NOT_CLEARED', httpStatus: 400, errors, warnings: [] }),
     });
-    const { handler, repo } = handlerWith(pending, submit);
+    const { handler, repo, notifier } = handlerWith({ ...pending, issuedById: 'u1' }, submit);
     await handler.handle({ sellerId: 's1', invoiceId: 'i1' }, ctx);
     expect(repo.update).toHaveBeenCalledWith('s1', 'i1', {
       zatcaStatus: 'rejected',
       zatcaErrors: { errors: [{ code: 'E1', message: 'bad' }], warnings: [] },
       zatcaSentAt: NOW,
     });
+    expect(notifier.notify).toHaveBeenCalledWith(
+      expect.objectContaining({
+        templateKey: 'invoicing.zatca-rejected',
+        recipient: { userId: 'u1', email: 'sara@example.com', locale: 'ar' },
+        vars: expect.objectContaining({ number: 'INV-2027-000001', reason: 'bad' }) as unknown,
+      }),
+    );
   });
 
   it('throws when ZATCA does not answer, so the queue tries again', async () => {

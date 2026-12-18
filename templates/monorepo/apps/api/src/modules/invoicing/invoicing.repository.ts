@@ -105,6 +105,13 @@ export class InvoicingRepository implements IInvoicingRepository {
     return row.value;
   }
 
+  person(userId: string): Promise<{ id: string; email: string; locale: string } | null> {
+    return this.prisma.user.findFirst({
+      where: { id: userId, isActive: true },
+      select: { id: true, email: true, locale: true },
+    });
+  }
+
   async lastSigned(
     sellerId: string,
     tx: Db,

@@ -140,6 +140,23 @@ portal: run it before releasing a change to how invoices are built.
 
 <!-- rawasi:end invoicing -->
 
+<!-- rawasi:feature notifications -->
+
+`notifications` is what the Notifier (`notify/`) writes besides emails and texts: the bell
+(`notifications`, a person's own at `GET /notifications`, `/unread`, `POST /notifications/read`),
+what each person turned off (`notification_opt_outs`, `GET|PUT /notifications/preferences`) and the
+log of every attempt on every channel, the address masked and never the text
+(`notification_deliveries`, `GET /notifications/deliveries` for the staff's
+`notification-log:view`). **To tell a person something**, give the template an `inApp` block
+(title, body, `link` inside the web app) and send it with their `userId`:
+`notifier.notify({ templateKey, recipient: { userId, email, locale }, vars, subject: { type, id } })`.
+A notification people may turn off is listed in `modules/notifications/catalog.ts`
+(`NOTIFICATION_CHOICES`, by channel); every other one (a reset code, an invitation) always goes
+out. The nightly `prune-notifications` job removes read notifications after 90 days and the log
+after 180.
+
+<!-- rawasi:end notifications -->
+
 <!-- rawasi:feature accounts -->
 
 `platform/users` and `platform/staff-roles` are reference modules (with organizations, `members`,

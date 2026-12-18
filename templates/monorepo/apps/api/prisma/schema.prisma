@@ -172,6 +172,10 @@ model User {
   // rawasi:feature attachments
   attachmentsUploaded Attachment[]
   // rawasi:end attachments
+  // rawasi:feature notifications
+  notifications       Notification[]
+  notificationOptOuts NotificationOptOut[]
+  // rawasi:end notifications
   // rawasi:feature accounts
 
   @@index([roleId])
@@ -780,3 +784,58 @@ model ZatcaUnitRow {
 }
 
 // rawasi:end invoicing
+// rawasi:feature notifications
+/// A person's in-app notification (the bell): its text already in their language.
+model Notification {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  templateKey String    @map("template_key")
+  title       String
+  body        String
+  /// Where it opens in the apps (`/subscription`).
+  link        String?
+  readAt      DateTime? @map("read_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+/// Every message the app tried to send, on every channel: the address masked, never the text.
+model NotificationDelivery {
+  id                String   @id @default(uuid()) @db.Uuid
+  channel           String
+  templateKey       String   @map("template_key")
+  recipient         String
+  provider          String
+  /// `sent`, `skipped` or `failed`.
+  status            String
+  reason            String?
+  retriable         Boolean?
+  providerMessageId String?  @map("provider_message_id")
+  at                DateTime @db.Timestamptz(3)
+  /// What it was about (`billing-invoice` and its id).
+  subjectType       String?  @map("subject_type")
+  subjectId         String?  @map("subject_id")
+
+  @@index([at])
+  @@index([status, at])
+  @@index([subjectType, subjectId])
+  @@map("notification_deliveries")
+}
+
+/// A notification a person turned off on one channel (everything else reaches them).
+model NotificationOptOut {
+  userId      String   @map("user_id") @db.Uuid
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  templateKey String   @map("template_key")
+  channel     String
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([userId, templateKey, channel])
+  @@map("notification_opt_outs")
+}
+
+// rawasi:end notifications

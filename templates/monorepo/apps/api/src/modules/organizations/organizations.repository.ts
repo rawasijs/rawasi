@@ -104,7 +104,9 @@ export class OrganizationsRepository implements IOrganizationsRepository {
   async owners(organizationId: string, db: Db = this.prisma): Promise<OwnerContact[]> {
     const rows = await db.membership.findMany({
       where: { organizationId, role: { isOwner: true }, user: { isActive: true } },
-      select: { user: { select: { name: true, email: true, mobile: true, locale: true } } },
+      select: {
+        user: { select: { id: true, name: true, email: true, mobile: true, locale: true } },
+      },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
     return rows.map((r) => r.user);

@@ -91,6 +91,10 @@ export const ERROR_CODES = {
   // ZATCA's refusals, as @rawasi/zatca names them.
   ...ZATCA_ERROR_CODES,
   // rawasi:end invoicing
+  // rawasi:feature notifications
+  /** A notification that always goes out on this channel: it cannot be turned off. */
+  NOTIFICATION_NOT_OPTIONAL: 'NOTIFICATION_NOT_OPTIONAL',
+  // rawasi:end notifications
 } as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];

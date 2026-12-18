@@ -45,5 +45,8 @@ export const keys = {
   // rawasi:feature invoicing
   invoicing: ['invoicing'] as const,
   // rawasi:end invoicing
+  // rawasi:feature notifications
+  notifications: ['notifications'] as const,
+  // rawasi:end notifications
   // rawasi:keys — `pnpm rawasi make:page` adds each page's key above this line
 };

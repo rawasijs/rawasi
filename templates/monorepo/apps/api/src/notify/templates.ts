@@ -76,6 +76,19 @@ export const TEMPLATES = {
   },
   // rawasi:end cms
   // rawasi:feature invoicing
+  taxInvoice: {
+    key: 'invoicing.invoice',
+    email: {
+      subject: {
+        ar: '{{document}} {{number}} من {{seller}}',
+        en: '{{documentEn}} {{number}} from {{seller}}',
+      },
+      body: {
+        ar: '{{document}} رقم {{number}} من {{seller}}، بمبلغ {{amount}} شامل ضريبة القيمة المضافة.{{attached}}',
+        en: '{{documentEn}} {{number}} from {{seller}}, {{amount}} including VAT.{{attachedEn}}',
+      },
+    },
+  },
   zatcaRejected: {
     key: 'invoicing.zatca-rejected',
     email: {

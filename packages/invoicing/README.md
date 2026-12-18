@@ -21,6 +21,7 @@ const doc = buildInvoice({
 const pdf = await renderInvoicePdf(doc, pdfRenderer, {
   language: 'both',
   logo: 'data:image/png;base64,…',
+  // title: { ar: 'إشعار دائن', en: 'Credit Note' }, // another document, the same layout
 });
 ```
 

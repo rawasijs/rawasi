@@ -18,6 +18,11 @@ export interface RenderInvoiceOptions {
   logo?: string;
   /** Extra CSS, e.g. an `@font-face` with a data-URL font that carries Arabic. */
   css?: string;
+  /**
+   * The document's title in place of the invoice's kind: a credit note (`إشعار دائن`, `Credit
+   * Note`) printed with the same layout.
+   */
+  title?: { ar: string; en: string };
 }
 
 const LABELS = {
@@ -191,7 +196,17 @@ export async function renderInvoiceHtml(
         <header>
           <div>
             ${options.logo ? raw(html`<img src="${options.logo}" alt="" />`) : ''}
-            <h1>${L(doc.kind)}</h1>
+            <h1>
+              ${
+                options.title
+                  ? raw(
+                      language === 'both'
+                        ? html`${options.title.ar}<span class="en">${options.title.en}</span>`
+                        : html`${language === 'en' ? options.title.en : options.title.ar}`,
+                    )
+                  : L(doc.kind)
+              }
+            </h1>
             <table class="meta">
               ${meta('number', doc.number)}
               ${meta('issuedAt', formatDateTime(doc.issuedAt, locale))}

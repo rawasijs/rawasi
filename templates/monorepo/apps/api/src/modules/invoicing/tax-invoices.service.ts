@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import type { HtmlToPdf } from '@rawasi/invoicing';
 import { JOB_QUEUE, type JobQueue } from '@rawasi/nest-jobs';
 import { businessToday, formatSequence, paginated, zatcaQr, type Paginated } from '@rawasi/shared';
 import {
@@ -40,7 +41,9 @@ import {
   type InvoiceRow,
 } from './interfaces/invoicing.repository.interface';
 import type { ITaxInvoicesService } from './interfaces/invoicing.service.interface';
+import { SEND_TAX_INVOICE } from './jobs/send-invoice.job';
 import { ZATCA_SUBMIT } from './jobs/zatca-submit.job';
+import { INVOICE_PDF, invoicePdf } from './invoice-pdf';
 import { zatcaSeller } from './seller-details';
 import { ZATCA_UNITS, zatcaStep, type ZatcaUnits } from './zatca';
 
@@ -115,9 +118,11 @@ function cleanBuyer(buyer: SaveTaxInvoiceDto['buyer']): BuyerInput {
   const text = (v?: string | null) => v?.trim() || undefined;
   const kept: BuyerInput = {};
   const name = text(buyer.name);
+  const email = text(buyer.email)?.toLowerCase();
   const vatNumber = text(buyer.vatNumber);
   const crNumber = text(buyer.crNumber);
   if (name) kept.name = name;
+  if (email) kept.email = email;
   if (vatNumber) kept.vatNumber = vatNumber;
   if (crNumber) kept.crNumber = crNumber;
   const address: AddressInput = {};
@@ -168,6 +173,7 @@ export class TaxInvoicesService implements ITaxInvoicesService {
     @Inject(ZATCA_UNITS) private readonly units: ZatcaUnits,
     @Inject(JOB_QUEUE) private readonly jobs: JobQueue,
     @Inject(CLOCK) private readonly now: Clock,
+    @Inject(INVOICE_PDF) private readonly pdfRenderer: HtmlToPdf | null,
     // rawasi:feature audit
     @Inject(AUDIT) private readonly audit: IAuditTrail,
     // rawasi:end audit
@@ -313,6 +319,43 @@ export class TaxInvoicesService implements ITaxInvoicesService {
       );
     await this.jobs.enqueue(ZATCA_SUBMIT, { sellerId, invoiceId: row.id }, { dedupeKey: row.id });
     return dto(row);
+  }
+
+  async pdf(sellerId: string, id: string): Promise<{ name: string; pdf: Uint8Array }> {
+    const row = await this.issuedOne(sellerId, id);
+    if (!this.pdfRenderer)
+      throw AppError.of(
+        HttpStatus.SERVICE_UNAVAILABLE,
+        ERROR_CODES.INVOICING_PDF_UNAVAILABLE,
+        'No Chromium for PDFs (PDF_CHROMIUM_PATH): print it from the web app',
+      );
+    const seller = await this.repo.seller(sellerId);
+    return {
+      name: `${row.number}.pdf`,
+      pdf: await invoicePdf(row, seller!, this.pdfRenderer),
+    };
+  }
+
+  async send(sellerId: string, id: string, email?: string): Promise<{ email: string }> {
+    const row = await this.issuedOne(sellerId, id);
+    const to = email?.trim().toLowerCase() || (row.buyer as BuyerInput).email;
+    if (!to)
+      throw AppError.of(
+        HttpStatus.BAD_REQUEST,
+        ERROR_CODES.INVOICING_NO_EMAIL,
+        'Give an address to send it to',
+        { field: 'email' },
+      );
+    await this.jobs.enqueue(SEND_TAX_INVOICE, { sellerId, invoiceId: row.id, email: to });
+    return { email: to };
+  }
+
+  /** An issued document, or why not. */
+  private async issuedOne(sellerId: string, id: string): Promise<InvoiceRow> {
+    const row = await this.find(sellerId, id);
+    if (row.status !== 'issued')
+      throw AppError.conflict(ERROR_CODES.INVOICING_NOT_ISSUED, 'Issue it first');
+    return row;
   }
 
   async xml(sellerId: string, id: string): Promise<{ name: string; xml: string }> {
@@ -483,6 +526,14 @@ export class TaxInvoicesService implements ITaxInvoicesService {
   private async issued(sellerId: string, row: InvoiceRow): Promise<TaxInvoiceDto> {
     if (row.zatcaStatus === 'pending')
       await this.jobs.enqueue(ZATCA_SUBMIT, { sellerId, invoiceId: row.id }, { dedupeKey: row.id });
+    // The buyer gets it by email when the invoice names their address.
+    const email = (row.buyer as BuyerInput).email;
+    if (email)
+      await this.jobs.enqueue(
+        SEND_TAX_INVOICE,
+        { sellerId, invoiceId: row.id, email },
+        { dedupeKey: `${row.id}:${email}` },
+      );
     // rawasi:feature audit
     await this.audit.record({
       entityType: TAX_INVOICES_RESOURCE,

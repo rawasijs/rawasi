@@ -26,6 +26,14 @@ invoicing`) يصدر فواتير ضريبية وإشعارات دائن باس�
 - **«بيانات البائع وزاتكا»:** الاسم النظامي والرقم الضريبي والسجل التجاري والعنوان الوطني (الإصدار
   يُرفض قبل اكتمالها: `INVOICING_SELLER_INCOMPLETE`)، والربط مع زاتكا.
 
+## PDF والبريد
+
+- **PDF:** كل فاتورة صادرة وكل إشعار دائن يُنزَّل PDF بالعربية والإنجليزية، بالمبالغ التي صدر بها ورمزه.
+  يحتاج Chromium على الخادم (`PDF_CHROMIUM_PATH`)، وصورة Docker للواجهة الخلفية فيها Chromium وخط عربي.
+  وبدونه تُطبع الفاتورة من المتصفح، ويرد المسار `INVOICING_PDF_UNAVAILABLE`.
+- **البريد:** إذا كان بريد المشتري في الفاتورة، تصله عند الإصدار مع ملف PDF مرفق. وزر «أرسل بالبريد» يرسلها
+  إلى أي عنوان. والفاتورة الضريبية لا تُرسل إلا بعد أن تعتمدها زاتكا، والمرفوضة لا تُرسل أبداً.
+
 ## الربط مع زاتكا
 
 1. **بيانات الوحدة:** الفرع واسم الوحدة والرقم التسلسلي والموقع والنشاط، في بيئة المطوّرين أولاً.
@@ -64,6 +72,8 @@ PATCH  /api/v1/invoicing/invoices/:id             حفظ المسودة من ج�
 POST   /api/v1/invoicing/invoices/:id/issue       إصدار
 POST   /api/v1/invoicing/invoices/:id/credit-notes إشعار دائن
 POST   /api/v1/invoicing/invoices/:id/zatca       إعادة الإرسال إلى زاتكا
+GET    /api/v1/invoicing/invoices/:id/pdf         PDF
+POST   /api/v1/invoicing/invoices/:id/send        { email? }: بالبريد مع PDF
 GET    /api/v1/invoicing/invoices/:id/xml         ملف XML الموقَّع
 GET|PUT /api/v1/invoicing/seller                  بيانات البائع
 GET|PUT /api/v1/invoicing/zatca                   حالة الوحدة وبياناتها

@@ -130,7 +130,11 @@ credit note, gapless: inside the seller's lock), fixes its totals (ZATCA's rules
 standard-rated lines' sum) and its QR. Once the unit is connected on **production**, the document
 is also signed in that transaction (its place in the chain, hash and XML kept) and the
 `zatca-submit` job clears or reports it after the commit (a cleared one keeps ZATCA's XML and QR).
-An issued document never changes: a credit note corrects it, never past its total. The seller is
+An issued document never changes: a credit note corrects it, never past its total. Its PDF
+(`/pdf`, Arabic and English, the figures it was issued with) comes from @rawasi/invoicing with
+Chromium (`PDF_CHROMIUM_PATH`, in the API's image; without it the route answers 503 and the web
+prints instead); the `send-tax-invoice` job emails it with the PDF attached, at once when the buyer's
+email is on the invoice or on `/send`, a standard invoice only once ZATCA cleared it. The seller is
 the organization the request acts in (`SellerId`), or `default` without organizations; tax
 documents are kept with that id, not tied to the organization's row. The unit is configured,
 connected with the OTP from the Fatoora portal, tested on the sandbox then simulation, and renewed

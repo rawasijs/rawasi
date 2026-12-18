@@ -257,6 +257,25 @@ describe('WhatsApp, email and push drivers', () => {
     ).send({ to: 'a@example.invalid', subject: 's', html: '<p>h</p>', text: 'h' });
     expect(JSON.parse(sent(f).body)).toMatchObject({ to: ['a@example.invalid'], subject: 's' });
   });
+  it('Resend: attachments as base64, with their type', async () => {
+    const f = vi.fn().mockResolvedValue(json({ id: 'em_2' }));
+    await new ResendEmail({ apiKey: 're_x', from: 'a@example.invalid' }, { fetch: f }).send({
+      to: 'b@example.invalid',
+      subject: 's',
+      html: 'h',
+      text: 'h',
+      attachments: [
+        {
+          filename: 'INV-1.pdf',
+          content: new Uint8Array([37, 80]),
+          contentType: 'application/pdf',
+        },
+      ],
+    });
+    expect(JSON.parse(sent(f).body)).toMatchObject({
+      attachments: [{ filename: 'INV-1.pdf', content: 'JVA=', content_type: 'application/pdf' }],
+    });
+  });
   it('Expo push: one message per token; a ticket error fails', async () => {
     const f = vi.fn().mockResolvedValue(json({ data: [{ status: 'ok', id: 'x' }] }));
     await new ExpoPush({}, { fetch: f }).send({
@@ -342,6 +361,24 @@ describe('Notifier', () => {
     expect(email.sent[0]).toMatchObject({ to: 'sara@example.com', subject: 'Your order is ready' });
     expect(inApp.create).toHaveBeenCalledWith(expect.objectContaining({ link: '/orders/A1' }));
     expect(log.map((r) => r.recipient)).toContain('+9665*****567');
+  });
+  it('sends attachments with the email only', async () => {
+    const email = new LogSender();
+    const sms = new LogSender();
+    const n = new Notifier({ templates: [template], email, sms, layout: { brandName: 'Shop' } });
+    const pdf = {
+      filename: 'A1.pdf',
+      content: new Uint8Array([1]),
+      contentType: 'application/pdf',
+    };
+    await n.notify({
+      templateKey: 'order.ready',
+      recipient,
+      vars: { id: 'A1' },
+      attachments: [pdf],
+    });
+    expect(email.sent[0]).toMatchObject({ attachments: [pdf] });
+    expect(sms.sent[0]).not.toHaveProperty('attachments');
   });
   it('keeps what the notification was about with every attempt', async () => {
     const log: DeliveryRecord[] = [];

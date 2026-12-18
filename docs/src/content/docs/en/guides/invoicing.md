@@ -31,6 +31,16 @@ Under «الفواتير» in the menu:
   address (issuing is refused until they are complete: `INVOICING_SELLER_INCOMPLETE`), and the
   connection to ZATCA.
 
+## PDF and email
+
+- **PDF:** every issued invoice and credit note downloads as a PDF in Arabic and English, with the
+  figures it was issued with and its QR. It needs Chromium on the server (`PDF_CHROMIUM_PATH`); the
+  API's Docker image has Chromium and an Arabic font. Without it, invoices print from the browser and
+  the route answers `INVOICING_PDF_UNAVAILABLE`.
+- **Email:** when the buyer's email is on the invoice, it reaches them when issued, with the PDF
+  attached. «أرسل بالبريد» sends it to any address. A standard invoice is sent only once ZATCA has
+  cleared it, and a rejected one never.
+
 ## Connecting to ZATCA
 
 1. **The unit's details:** branch, unit name, serial, location and industry. Start on the sandbox.
@@ -71,6 +81,8 @@ PATCH  /api/v1/invoicing/invoices/:id              the draft saved again
 POST   /api/v1/invoicing/invoices/:id/issue        issue
 POST   /api/v1/invoicing/invoices/:id/credit-notes a credit note
 POST   /api/v1/invoicing/invoices/:id/zatca        send to ZATCA again
+GET    /api/v1/invoicing/invoices/:id/pdf          the PDF
+POST   /api/v1/invoicing/invoices/:id/send         { email? }: by email, the PDF attached
 GET    /api/v1/invoicing/invoices/:id/xml          the signed XML
 GET|PUT /api/v1/invoicing/seller                   the seller's details
 GET|PUT /api/v1/invoicing/zatca                    the unit's state and details

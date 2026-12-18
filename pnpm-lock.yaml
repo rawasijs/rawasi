@@ -272,7 +272,7 @@ importers:
         version: 1.5.6
       puppeteer-core:
         specifier: ^26.1.0
-        version: 26.1.0
+        version: 26.1.0(yauzl@2.10.0)
       tsup:
         specifier: ^9.0.0
         version: 9.0.0(@swc/core@1.16.30)(jiti@2.7.0)(postcss@8.5.35)(tsx@4.23.16)(typescript@6.0.3)(yaml@2.9.1)
@@ -882,7 +882,7 @@ importers:
         version: 24.19.5
       puppeteer-core:
         specifier: ^26.1.0
-        version: 26.1.0
+        version: 26.1.0(yauzl@2.10.0)
       tsup:
         specifier: ^9.0.0
         version: 9.0.0(@swc/core@1.16.30)(jiti@2.7.0)(postcss@8.5.35)(tsx@4.23.16)(typescript@6.0.3)(yaml@2.9.1)
@@ -1177,6 +1177,9 @@ importers:
       '@rawasi/cms':
         specifier: workspace:^
         version: link:../../../../packages/cms
+      '@rawasi/invoicing':
+        specifier: workspace:^
+        version: link:../../../../packages/invoicing
       '@rawasi/mcp':
         specifier: workspace:^
         version: link:../../../../packages/mcp
@@ -1201,6 +1204,9 @@ importers:
       '@rawasi/payments':
         specifier: workspace:^
         version: link:../../../../packages/payments
+      '@rawasi/pdf':
+        specifier: workspace:^
+        version: link:../../../../packages/pdf
       '@rawasi/server':
         specifier: workspace:^
         version: link:../../../../packages/server
@@ -1234,6 +1240,9 @@ importers:
       prisma:
         specifier: ~6.19.3
         version: 6.19.3(typescript@6.0.3)
+      puppeteer-core:
+        specifier: ^26.1.0
+        version: 26.1.0(yauzl@2.10.0)
       qrcode:
         specifier: ^1.5.4
         version: 1.5.4
@@ -7180,6 +7189,9 @@ packages:
   fbjs@3.0.5:
     resolution: {integrity: sha512-ztsSx77JBtkuMrEypfhgc3cI0+0h+svqeie7xHbh1k/IKdcydnvadp/mUaGgjAOXQmQSxsqgaRhS3q9fy+1kxg==}
 
+  fd-slicer@1.1.0:
+    resolution: {integrity: sha512-cE1qsB/VwyQozZ+q1dGxR8LBYNZeofhEdUNGSMbQD3Gw2lAzX9Zb3uIU6Ebc/Fmyjo9AWWfnn0AUCHqtevs/8g==}
+
   fdir@6.5.0:
     resolution: {integrity: sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg==}
     engines: {node: '>=12.0.0'}
@@ -9037,6 +9049,9 @@ packages:
 
   pathe@2.0.3:
     resolution: {integrity: sha512-WUjGcAqP1gQacoQe+OBJsFA7Ld4DyXuUIjZ5cc75cLHvJ7dtNsTugphxIADwspS+AraAUePCKrSVtPLFj/F88w==}
+
+  pend@1.2.0:
+    resolution: {integrity: sha512-F3asv42UuXchdzt+xXqfW1OGlVBe+mxa2mqI0pg5yAHZPvFmY3Y6drSf/GQ1A86WgWEN9Kzh/WrgKa6iGcHXLg==}
 
   perfect-debounce@1.0.0:
     resolution: {integrity: sha512-xCy9V055GLEqoFaHoC1SoLIaLmWctgCUaBaWxDZ7/Zx4CTyX7cJQLJOok/orfjZAh9kEYpjJa4d0KcJmCbctZA==}
@@ -10917,6 +10932,9 @@ packages:
   yargs@18.2.1:
     resolution: {integrity: sha512-0jkW1G4tKoGBS83KX29iv8yjnnfWi2mpl/llURSvX+ldzzowcb7yfhGNWtoInymcYjRSqh1n/ZfcuJZoc/fZfQ==}
     engines: {node: ^20.19.0 || ^22.12.0 || >=23}
+
+  yauzl@2.10.0:
+    resolution: {integrity: sha512-p4a9I6X6nu6IhoGmBqAcbJy1mlC4j27vEPZX9F4L4/vZT3Lyq1VkFHw/V/PUcB9Buo+DG3iHkT0x3Qya58zc3g==}
 
   yocto-queue@0.1.0:
     resolution: {integrity: sha512-rVksvsnNCdJ/ohGc6xgPwyN8eheCxsiLM8mxuE/t/mOVqJewPuO1miLpTHQiRgTKCLexL4MeAFVagts7HmNZ2Q==}
@@ -13691,10 +13709,12 @@ snapshots:
     dependencies:
       '@prisma/debug': 6.19.3
 
-  '@puppeteer/browsers@3.3.2':
+  '@puppeteer/browsers@3.3.2(yauzl@2.10.0)':
     dependencies:
       modern-tar: 0.8.7
       yargs: 18.2.1
+    optionalDependencies:
+      yauzl: 2.10.0
 
   '@radix-ui/react-collection@1.2.3(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
@@ -16822,6 +16842,11 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
+  fd-slicer@1.1.0:
+    dependencies:
+      pend: 1.2.0
+    optional: true
+
   fdir@6.5.0(picomatch@4.0.7):
     optionalDependencies:
       picomatch: 4.0.7
@@ -19316,6 +19341,9 @@ snapshots:
 
   pathe@2.0.3: {}
 
+  pend@1.2.0:
+    optional: true
+
   perfect-debounce@1.0.0: {}
 
   pg-cloudflare@1.4.1:
@@ -19501,9 +19529,9 @@ snapshots:
 
   punycode@2.3.1: {}
 
-  puppeteer-core@26.1.0:
+  puppeteer-core@26.1.0(yauzl@2.10.0):
     dependencies:
-      '@puppeteer/browsers': 3.3.2
+      '@puppeteer/browsers': 3.3.2(yauzl@2.10.0)
       chromium-bidi: 157.0.8090-0(devtools-protocol@0.0.1734725)
       devtools-protocol: 0.0.1734725
       typed-query-selector: 2.12.4
@@ -21311,6 +21339,12 @@ snapshots:
       string-width: 8.3.0
       y18n: 5.0.8
       yargs-parser: 22.0.0
+
+  yauzl@2.10.0:
+    dependencies:
+      buffer-crc32: 0.2.13
+      fd-slicer: 1.1.0
+    optional: true
 
   yocto-queue@0.1.0: {}
 

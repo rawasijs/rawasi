@@ -22,7 +22,18 @@ import { makeModule } from '../index';
  * MAKE_TEST_DATABASE_URL (an empty database), migrate without drift and pass their e2e specs.
  */
 const STARTER = resolve(__dirname, '../../../../templates/monorepo/apps/api');
-const DB = process.env.MAKE_TEST_DATABASE_URL;
+/**
+ * Its own schema of the test database: the other generated-project specs run beside it, in
+ * public, and each empties its schema first.
+ */
+const SCHEMA = 'noorg_test';
+const withSchema = (url: string) => {
+  const u = new URL(url);
+  u.searchParams.set('schema', SCHEMA);
+  return u.toString();
+};
+const BASE = process.env.MAKE_TEST_DATABASE_URL;
+const DB = BASE && withSchema(BASE);
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
 const TEXT = new Set(['.ts', '.tsx', '.json', '.md', '.prisma', '.sql', '.example', '.mjs', '.js']);
 
@@ -115,7 +126,7 @@ describe('a generated module, in a project without organizations', () => {
       ['db', 'execute', '--stdin', '--url', DB!],
       {
         cwd: root,
-        input: 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;',
+        input: `DROP SCHEMA IF EXISTS ${SCHEMA} CASCADE; CREATE SCHEMA ${SCHEMA};`,
         stdio: ['pipe', 'pipe', 'pipe'],
       },
     );

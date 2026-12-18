@@ -8,6 +8,7 @@
     "db:stop": "rawasi db stop",
     "dev": "rawasi db start && pnpm --parallel --filter ./apps/api --filter ./apps/web --filter ./apps/site dev",
     "doctor": "rawasi doctor",
+    "ai:update": "rawasi ai:update",
     "prod:init": "node scripts/prod.mjs",
     "prod:up": "docker compose -f deploy/compose.yml up -d --build --remove-orphans",
     "prod:logs": "docker compose -f deploy/compose.yml logs -f --tail 100",

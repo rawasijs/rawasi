@@ -29,5 +29,7 @@ import { ZATCA_UNITS, zatcaUnits } from './zatca';
     },
     ZatcaSubmitHandler,
   ],
+  // Other modules issue invoices through it (a booking paid): never by writing the tables.
+  exports: [TAX_INVOICES_SERVICE],
 })
 export class InvoicingModule {}

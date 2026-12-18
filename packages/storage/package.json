@@ -31,7 +31,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "ai"
   ],
   "publishConfig": {
     "access": "public"

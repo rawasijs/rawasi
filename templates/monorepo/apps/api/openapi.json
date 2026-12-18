@@ -8943,6 +8943,121 @@
         }
       }
     },
+    "/api/v1/invoicing/invoices/{id}/pdf": {
+      "get": {
+        "operationId": "TaxInvoices_pdf",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INVOICING_NOT_ISSUED"
+          },
+          "503": {
+            "description": "INVOICING_PDF_UNAVAILABLE"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "An issued document as a PDF, in Arabic and English",
+        "tags": [
+          "invoicing"
+        ],
+        "x-permissions": {
+          "all": [
+            "invoicing-invoices:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/invoicing/invoices/{id}/send": {
+      "post": {
+        "operationId": "TaxInvoices_send",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendTaxInvoiceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentTaxInvoiceDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVOICING_NO_EMAIL"
+          },
+          "409": {
+            "description": "INVOICING_NOT_ISSUED"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Email an issued document, its PDF attached (to the buyer’s address by default)",
+        "tags": [
+          "invoicing"
+        ],
+        "x-permissions": {
+          "all": [
+            "invoicing-invoices:issue"
+          ]
+        }
+      }
+    },
     "/api/v1/invoicing/invoices/{id}/xml": {
       "get": {
         "operationId": "TaxInvoices_xml",
@@ -15656,6 +15771,11 @@
             "type": "string",
             "example": "شركة المثال التجارية"
           },
+          "email": {
+            "type": "string",
+            "example": "accounts@example.com",
+            "description": "The invoice is emailed there once issued"
+          },
           "vatNumber": {
             "type": "string",
             "example": "300000000000003",
@@ -16048,6 +16168,27 @@
         },
         "required": [
           "reason"
+        ]
+      },
+      "SendTaxInvoiceDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "accounts@example.com"
+          }
+        }
+      },
+      "SentTaxInvoiceDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Where it goes (in a moment, by a background job)"
+          }
+        },
+        "required": [
+          "email"
         ]
       },
       "InvoicingSellerDto": {

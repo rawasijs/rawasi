@@ -280,6 +280,16 @@ export class Env {
   @IsIn(['expo', 'log'])
   PUSH_DRIVER: 'expo' | 'log' = 'expo';
   // rawasi:end notifications
+  // rawasi:feature invoicing
+
+  /**
+   * Chromium for the invoices' PDF (`/usr/bin/chromium-browser` in the API's image). Without it,
+   * invoices still print from the web app, and their emails go without the PDF.
+   */
+  @IsOptional()
+  @IsString()
+  PDF_CHROMIUM_PATH?: string;
+  // rawasi:end invoicing
   // rawasi:feature assistant
 
   /**

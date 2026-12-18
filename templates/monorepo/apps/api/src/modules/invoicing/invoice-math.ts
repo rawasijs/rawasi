@@ -35,6 +35,8 @@ export type AddressInput = Partial<Record<keyof NationalAddress, string | null>>
 
 export interface BuyerInput {
   name?: string | null;
+  /** Where the invoice is emailed when it is issued. */
+  email?: string | null;
   vatNumber?: string | null;
   crNumber?: string | null;
   address?: AddressInput | null;

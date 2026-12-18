@@ -1,5 +1,35 @@
 # @rawasi/ai
 
+## 0.27.0
+
+### Minor Changes
+
+- 7a37ae8: `@rawasi/ai`: prompt caching on Claude, on by default (`AnthropicModel`'s `cache: false` turns it
+  off). Each turn of a tool loop or a conversation reads the tools, the system and what was said from
+  Claude's cache, at a tenth of the price. `Usage.inputTokens` stays every input token billed, with
+  `cachedInputTokens` and `cacheWriteTokens` beside it; an OpenAI-compatible provider's own cached
+  tokens are read too. The starter's assistant counts cached tokens at a tenth against
+  AI_MONTHLY_TOKENS.
+
+### Patch Changes
+
+- @rawasi/server@0.27.0
+
+## 0.26.0
+
+### Patch Changes
+
+- 30ad3f9: `rawasi ai:install` / `ai:update [--check]`: what AI coding tools read in a project, each in its
+  own format (Claude Code: a marked block in CLAUDE.md and skills in `.claude/skills` for the
+  features the project has; AGENTS.md beside each CLAUDE.md; Cursor's `.cursor/rules`; Copilot's
+  instructions), from the project's CLAUDE.md files and the guidelines of the @rawasi packages
+  installed, at their versions. What the project wrote itself is never touched. create-rawasi asks
+  which tools (`--ai`) and writes them once installed; the starter has `pnpm ai:update`.
+  
+  Each package now ships `ai/guidelines.md`: how it is meant to be used, for an AI coding tool.
+- Updated dependencies [30ad3f9]
+  - @rawasi/server@0.26.0
+
 ## 0.25.0
 
 ### Minor Changes

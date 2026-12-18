@@ -27,6 +27,13 @@ can view accounts".
 **On the phone** the same assistant is under «المزيد» (for `assistant:use`): the person asks, reads
 the answer, and says Yes or No to the change it proposes.
 
+## Cost
+
+Every question sends the model the tools the person may use, with their descriptions and the
+conversation so far. With Claude that stable part is cached (prompt caching), so the next turn reads
+it at a tenth of the price. The organization's monthly budget counts it at a tenth too. Nothing needs
+setting.
+
 ## Turning it on
 
 ```bash

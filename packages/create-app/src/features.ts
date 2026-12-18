@@ -275,7 +275,12 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'packages/shared/src/invoicing*',
     ],
     dependencies: {
-      'apps/api/package.json': ['@rawasi/zatca'],
+      'apps/api/package.json': [
+        '@rawasi/zatca',
+        '@rawasi/invoicing',
+        '@rawasi/pdf',
+        'puppeteer-core',
+      ],
       'apps/web/package.json': ['qrcode', '@types/qrcode'],
     },
     routes: ['/api/v1/invoicing'],

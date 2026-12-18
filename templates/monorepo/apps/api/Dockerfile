@@ -13,6 +13,11 @@ RUN pnpm install --frozen-lockfile --filter @starter/api... \
 FROM node:24-alpine
 WORKDIR /app
 ENV NODE_ENV=production
+# rawasi:feature invoicing
+# Chromium and an Arabic font for the invoices' PDF (PDF_CHROMIUM_PATH).
+RUN apk add --no-cache chromium font-noto-arabic
+ENV PDF_CHROMIUM_PATH=/usr/bin/chromium-browser
+# rawasi:end invoicing
 # dist/, prisma/ (migrations), package.json and the production node_modules (pnpm deploy).
 COPY --from=build /app ./
 # The media library's files with STORAGE_DRIVER=local: mount a volume here to keep them.

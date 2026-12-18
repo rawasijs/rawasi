@@ -35,6 +35,7 @@ interface LineValues {
 }
 interface Values {
   name: string;
+  email: string;
   vatNumber: string;
   crNumber: string;
   address: Record<AddressPart, string>;
@@ -52,6 +53,7 @@ function valuesOf(invoice?: TaxInvoice): Values {
   const address = buyer?.address ?? {};
   return {
     name: buyer?.name ?? '',
+    email: buyer?.email ?? '',
     vatNumber: buyer?.vatNumber ?? '',
     crNumber: buyer?.crNumber ?? '',
     address: Object.fromEntries(ADDRESS.map((k) => [k, address[k] ?? ''])) as Values['address'],
@@ -81,6 +83,7 @@ function bodyOf(v: Values): SaveTaxInvoice {
   return {
     buyer: {
       ...(v.name.trim() ? { name: v.name.trim() } : {}),
+      ...(v.email.trim() ? { email: v.email.trim() } : {}),
       ...(v.vatNumber.trim() ? { vatNumber: v.vatNumber.trim() } : {}),
       ...(v.crNumber.trim() ? { crNumber: v.crNumber.trim() } : {}),
       ...(Object.keys(address).length ? { address } : {}),
@@ -180,6 +183,22 @@ function InvoiceForm({ invoice }: { invoice?: TaxInvoice }) {
                   {...p}
                   value={v.name}
                   onChange={(e) => setV({ ...v, name: e.target.value })}
+                />
+              )}
+            </Field>
+            <Field
+              className="flex-[2_1_220px]"
+              label={`${t('invoicing.form.email')} ${t('common.optional')}`}
+              hint={t('invoicing.form.emailHint')}
+              error={err('buyer.email')}
+            >
+              {(p) => (
+                <Input
+                  {...p}
+                  type="email"
+                  dir="ltr"
+                  value={v.email}
+                  onChange={(e) => setV({ ...v, email: e.target.value })}
                 />
               )}
             </Field>

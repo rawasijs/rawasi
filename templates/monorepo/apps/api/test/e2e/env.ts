@@ -1,3 +1,6 @@
+// rawasi:feature invoicing
+import { existsSync } from 'node:fs';
+// rawasi:end invoicing
 // Runs before every e2e file: the test database and fixed secrets, never the developer's .env.
 process.env.NODE_ENV = 'test';
 process.env.DATABASE_URL = process.env.APP_TEMPLATE_DATABASE_URL ?? process.env.DATABASE_URL;
@@ -15,6 +18,11 @@ process.env.PUSH_DRIVER = 'log';
 // rawasi:feature accounts
 process.env.APP_URL = 'http://localhost:5173';
 // rawasi:end accounts
+// rawasi:feature invoicing
+// The invoices' PDF: the CI's Chromium, or this machine's (none: the PDF routes answer 503).
+const CHROMIUM = '/opt/pw-browsers/chromium';
+process.env.PDF_CHROMIUM_PATH ??= existsSync(CHROMIUM) ? CHROMIUM : '';
+// rawasi:end invoicing
 // rawasi:feature cms
 // The media library's files stay in memory; the addresses the API gives are fixed.
 process.env.STORAGE_DRIVER = 'memory';

@@ -79,6 +79,10 @@ export async function runAssistant(input: RunAssistantInput): Promise<RunAssista
     });
     usage.inputTokens += res.usage.inputTokens;
     usage.outputTokens += res.usage.outputTokens;
+    if (res.usage.cachedInputTokens)
+      usage.cachedInputTokens = (usage.cachedInputTokens ?? 0) + res.usage.cachedInputTokens;
+    if (res.usage.cacheWriteTokens)
+      usage.cacheWriteTokens = (usage.cacheWriteTokens ?? 0) + res.usage.cacheWriteTokens;
     await input.onUsage?.(res.usage);
 
     const assistant: AiMessage = { role: 'assistant', content: res.content };

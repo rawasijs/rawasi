@@ -106,6 +106,15 @@ describe('renderInvoiceHtml', () => {
     expect(out).toContain('Acme Est.');
     expect(out).not.toContain('فاتورة ضريبية');
   });
+  it('prints another document’s title in the same layout (a credit note)', async () => {
+    const title = { ar: 'إشعار دائن', en: 'Credit Note' };
+    const both = await renderInvoiceHtml(buildInvoice(input()), { title });
+    expect(both).toContain('إشعار دائن<span class="en">Credit Note</span>');
+    expect(both).not.toContain('فاتورة ضريبية مبسطة');
+    const en = await renderInvoiceHtml(buildInvoice(input()), { language: 'en', title });
+    expect(en).toContain('Credit Note');
+    expect(en).not.toContain('إشعار دائن');
+  });
 
   it('escapes every value', async () => {
     const out = await renderInvoiceHtml(

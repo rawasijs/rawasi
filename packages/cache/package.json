@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/cache",
-  "version": "0.25.0",
+  "version": "0.27.0",
   "description": "Redis cache and locks behind a small interface: namespaces with required TTLs, getOrSet with one load per key, invalidating a whole namespace without SCAN, failing open, and a lock so one instance runs a job.",
   "license": "MIT",
   "type": "module",

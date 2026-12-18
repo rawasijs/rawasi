@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/payments",
-  "version": "0.25.0",
+  "version": "0.27.0",
   "description": "Saudi payment gateways behind one port, in halalas: a payment page, asking what became of a payment, refunds and verified webhooks. HyperPay, Moyasar, Tap, PayTabs, Geidea, Amazon Payment Services (PayFort), Tabby and Tamara.",
   "license": "MIT",
   "type": "module",

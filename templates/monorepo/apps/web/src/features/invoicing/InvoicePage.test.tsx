@@ -17,6 +17,8 @@ vi.mock('@/api/client', async (original) => ({
       resend: vi.fn(),
       xml: vi.fn(),
       creditNote: vi.fn(),
+      pdf: vi.fn(),
+      send: vi.fn(),
     },
   },
 }));
@@ -101,5 +103,24 @@ describe('InvoicePage', () => {
     await waitFor(() =>
       expect(api.invoicing.creditNote).toHaveBeenCalledWith('i1', { reason: 'مرتجع' }),
     );
+  });
+  it('emails an issued invoice to the address typed (the buyer’s by default)', async () => {
+    const { api } = await import('@/api/client');
+    vi.mocked(api.invoicing.get).mockResolvedValue({
+      ...issued,
+      buyer: { name: 'أحمد', email: 'ahmad@example.com' },
+    });
+    vi.mocked(api.invoicing.send).mockResolvedValue({ email: 'accounts@example.com' });
+    renderScreen(<InvoicePage />, { path: '/invoicing/:id', at: '/invoicing/i1' });
+    await userEvent.click(await screen.findByRole('button', { name: 'أرسل بالبريد' }));
+    const email = screen.getByLabelText('البريد الإلكتروني');
+    expect(email).toHaveValue('ahmad@example.com');
+    await userEvent.clear(email);
+    await userEvent.type(email, 'accounts@example.com');
+    await userEvent.click(screen.getByRole('button', { name: 'أرسل' }));
+    await waitFor(() =>
+      expect(api.invoicing.send).toHaveBeenCalledWith('i1', 'accounts@example.com'),
+    );
+    expect(await screen.findByText('ستصل إلى accounts@example.com بعد قليل.')).toBeInTheDocument();
   });
 });

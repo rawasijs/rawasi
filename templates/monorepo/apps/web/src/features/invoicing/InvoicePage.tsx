@@ -14,6 +14,7 @@ import { Field, Input } from '@/components/Field';
 import { Card, PageHeader, TableBox } from '@/components/Layout';
 import { ErrorState, FormError, Skeleton } from '@/components/States';
 import { useToast } from '@/components/useToast';
+import { fieldError } from '@/lib/errors';
 import { QrCode } from './QrCode';
 
 /** An invoice or a credit note: printable, and what can be done with it now. */
@@ -58,7 +59,7 @@ function Actions({ invoice }: { invoice: TaxInvoice }) {
   const toast = useToast();
   const navigate = useNavigate();
   const client = useQueryClient();
-  const [asking, setAsking] = useState<'issue' | 'remove' | 'credit' | null>(null);
+  const [asking, setAsking] = useState<'issue' | 'remove' | 'credit' | 'send' | null>(null);
   const refresh = () => client.invalidateQueries({ queryKey: keys.invoicing });
   const issue = useMutation({
     mutationFn: () => api.invoicing.issue(invoice.id),
@@ -80,16 +81,13 @@ function Actions({ invoice }: { invoice: TaxInvoice }) {
     mutationFn: () => api.invoicing.resend(invoice.id),
     onSuccess: () => toast(t('invoicing.view.resent')),
   });
+  const pdf = useMutation({
+    mutationFn: () => api.invoicing.pdf(invoice.id),
+    onSuccess: (blob) => download(blob, `${invoice.number ?? invoice.id}.pdf`),
+  });
   const xml = useMutation({
     mutationFn: () => api.invoicing.xml(invoice.id),
-    onSuccess: (blob) => {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${invoice.number ?? invoice.id}.xml`;
-      a.click();
-      URL.revokeObjectURL(url);
-    },
+    onSuccess: (blob) => download(blob, `${invoice.number ?? invoice.id}.xml`),
   });
   const draft = invoice.status === 'draft';
 
@@ -113,6 +111,16 @@ function Actions({ invoice }: { invoice: TaxInvoice }) {
       {!draft && (
         <Button variant="secondary" onClick={() => window.print()}>
           {t('invoicing.view.print')}
+        </Button>
+      )}
+      {!draft && (
+        <Button variant="secondary" busy={pdf.isPending} onClick={() => pdf.mutate()}>
+          {t('invoicing.view.pdf')}
+        </Button>
+      )}
+      {!draft && can('invoicing-invoices:issue') && (
+        <Button variant="secondary" icon="mail" onClick={() => setAsking('send')}>
+          {t('invoicing.view.send')}
         </Button>
       )}
       {invoice.zatca.status !== 'off' && (
@@ -157,7 +165,61 @@ function Actions({ invoice }: { invoice: TaxInvoice }) {
         onClose={() => setAsking(null)}
       />
       {asking === 'credit' && <CreditDialog invoice={invoice} onClose={() => setAsking(null)} />}
+      {asking === 'send' && <SendDialog invoice={invoice} onClose={() => setAsking(null)} />}
+      <FormError error={pdf.error} />
     </div>
+  );
+}
+
+/** Saves a file the API sent, with the session. */
+function download(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/** Emails the document, its PDF attached: to the buyer's address unless another is typed. */
+function SendDialog({ invoice, onClose }: { invoice: TaxInvoice; onClose: () => void }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const [email, setEmail] = useState(invoice.buyer.email ?? '');
+  const send = useMutation({
+    mutationFn: () => api.invoicing.send(invoice.id, email.trim() || undefined),
+    onSuccess: (r) => {
+      toast(t('invoicing.view.sent', { email: r.email }));
+      onClose();
+    },
+  });
+  return (
+    <Dialog
+      open
+      title={t('invoicing.view.sendTitle', { number: invoice.number })}
+      onClose={onClose}
+    >
+      <Field label={t('invoicing.form.email')} error={fieldError(send.error, 'email')}>
+        {(p) => (
+          <Input
+            {...p}
+            type="email"
+            dir="ltr"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        )}
+      </Field>
+      <FormError error={send.error} />
+      <div className="flex flex-wrap justify-end gap-2.5">
+        <Button variant="secondary" onClick={onClose}>
+          {t('common.cancel')}
+        </Button>
+        <Button busy={send.isPending} disabled={!email.trim()} onClick={() => send.mutate()}>
+          {t('invoicing.view.sendConfirm')}
+        </Button>
+      </div>
+    </Dialog>
   );
 }
 

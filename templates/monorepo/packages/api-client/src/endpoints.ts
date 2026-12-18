@@ -357,6 +357,11 @@ export function createApi(http: HttpClient) {
       creditNote: (id: string, body: TaxCreditNote) =>
         http.post<TaxInvoice>(`invoicing/invoices/${id}/credit-notes`, body),
       resend: (id: string) => http.post<TaxInvoice>(`invoicing/invoices/${id}/zatca`),
+      /** An issued document's PDF, with the session. */
+      pdf: (id: string) => http.get<Blob>(`invoicing/invoices/${id}/pdf`, { responseType: 'blob' }),
+      /** Emails an issued document (the buyer's address when `email` is left out). */
+      send: (id: string, email?: string) =>
+        http.post<{ email: string }>(`invoicing/invoices/${id}/send`, email ? { email } : {}),
       /** The signed XML, with the session. */
       xml: (id: string) => http.get<Blob>(`invoicing/invoices/${id}/xml`, { responseType: 'blob' }),
       seller: () => http.get<InvoicingSeller>('invoicing/seller'),

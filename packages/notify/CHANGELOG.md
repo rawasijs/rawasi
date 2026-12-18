@@ -1,5 +1,43 @@
 # @rawasi/notify
 
+## 0.27.0
+
+### Minor Changes
+
+- 57d2269: Tax invoices as PDF, and by email:
+  
+  - `@rawasi/notify`: `attachments` on `notify` (email only), sent by Resend and SMTP.
+  - `@rawasi/invoicing`: `title` prints another document (a credit note) in the invoice's layout.
+  - `@rawasi/invoicing` and `@rawasi/pdf` ship their AI guidelines.
+  
+  The starter:
+  
+  - `GET /invoicing/invoices/:id/pdf` (Arabic and English, the figures it was issued with). It needs
+    Chromium, `PDF_CHROMIUM_PATH`, which the API's image now carries with an Arabic font.
+  - The `send-tax-invoice` job emails a document with its PDF. It goes at once to the buyer's email
+    on the invoice, or to any address with `POST /:id/send`. A standard invoice goes only once ZATCA
+    has cleared it.
+  - The web app downloads the PDF and sends the invoice.
+
+### Patch Changes
+
+- @rawasi/shared@0.27.0
+
+## 0.26.0
+
+### Patch Changes
+
+- 30ad3f9: `rawasi ai:install` / `ai:update [--check]`: what AI coding tools read in a project, each in its
+  own format (Claude Code: a marked block in CLAUDE.md and skills in `.claude/skills` for the
+  features the project has; AGENTS.md beside each CLAUDE.md; Cursor's `.cursor/rules`; Copilot's
+  instructions), from the project's CLAUDE.md files and the guidelines of the @rawasi packages
+  installed, at their versions. What the project wrote itself is never touched. create-rawasi asks
+  which tools (`--ai`) and writes them once installed; the starter has `pnpm ai:update`.
+  
+  Each package now ships `ai/guidelines.md`: how it is meant to be used, for an AI coding tool.
+- Updated dependencies [30ad3f9]
+  - @rawasi/shared@0.26.0
+
 ## 0.25.0
 
 ### Patch Changes

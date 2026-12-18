@@ -15,7 +15,10 @@ import {
   StreamableFile,
 } from '@nestjs/common';
 import {
+  ApiAcceptedResponse,
+  ApiBadRequestResponse,
   ApiConflictResponse,
+  ApiServiceUnavailableResponse,
   ApiCreatedResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
@@ -34,6 +37,8 @@ import {
   TaxInvoiceSummaryDto,
   ListTaxInvoicesDto,
   SaveTaxInvoiceDto,
+  SendTaxInvoiceDto,
+  SentTaxInvoiceDto,
 } from './dto/invoice.dto';
 import {
   TAX_INVOICES_SERVICE,
@@ -136,6 +141,45 @@ export class TaxInvoicesController {
   @ApiConflictResponse({ description: 'INVOICING_NOT_PENDING' })
   resend(@SellerId() seller: string, @Param('id', ParseUUIDPipe) id: string) {
     return this.invoices.resend(seller, id);
+  }
+
+  @Get(':id/pdf')
+  @RequirePermissions(P.view)
+  @ApiOperation({ summary: 'An issued document as a PDF, in Arabic and English' })
+  @ApiProduces('application/pdf')
+  @ApiOkResponse({ schema: { type: 'string', format: 'binary' } })
+  @ApiConflictResponse({ description: 'INVOICING_NOT_ISSUED' })
+  @ApiServiceUnavailableResponse({ description: 'INVOICING_PDF_UNAVAILABLE' })
+  async pdf(
+    @SellerId() seller: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Res({ passthrough: true }) res: { setHeader(name: string, value: string): void },
+  ): Promise<StreamableFile> {
+    const file = await this.invoices.pdf(seller, id);
+    res.setHeader('Cache-Control', 'private, no-store');
+    return new StreamableFile(file.pdf, {
+      type: 'application/pdf',
+      length: file.pdf.byteLength,
+      // The name is the document's number: ASCII only.
+      disposition: `attachment; filename="${file.name}"`,
+    });
+  }
+
+  @Post(':id/send')
+  @RequirePermissions(P.issue)
+  @HttpCode(HttpStatus.ACCEPTED)
+  @ApiOperation({
+    summary: 'Email an issued document, its PDF attached (to the buyer’s address by default)',
+  })
+  @ApiAcceptedResponse({ type: SentTaxInvoiceDto })
+  @ApiBadRequestResponse({ description: 'INVOICING_NO_EMAIL' })
+  @ApiConflictResponse({ description: 'INVOICING_NOT_ISSUED' })
+  send(
+    @SellerId() seller: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: SendTaxInvoiceDto,
+  ) {
+    return this.invoices.send(seller, id, body.email);
   }
 
   @Get(':id/xml')

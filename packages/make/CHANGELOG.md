@@ -1,5 +1,55 @@
 # @rawasi/make
 
+## 0.27.0
+
+### Patch Changes
+
+- 7a37ae8: `@rawasi/ai`: prompt caching on Claude, on by default (`AnthropicModel`'s `cache: false` turns it
+  off). Each turn of a tool loop or a conversation reads the tools, the system and what was said from
+  Claude's cache, at a tenth of the price. `Usage.inputTokens` stays every input token billed, with
+  `cachedInputTokens` and `cacheWriteTokens` beside it; an OpenAI-compatible provider's own cached
+  tokens are read too. The starter's assistant counts cached tokens at a tenth against
+  AI_MONTHLY_TOKENS.
+- 57d2269: Tax invoices as PDF, and by email:
+  
+  - `@rawasi/notify`: `attachments` on `notify` (email only), sent by Resend and SMTP.
+  - `@rawasi/invoicing`: `title` prints another document (a credit note) in the invoice's layout.
+  - `@rawasi/invoicing` and `@rawasi/pdf` ship their AI guidelines.
+  
+  The starter:
+  
+  - `GET /invoicing/invoices/:id/pdf` (Arabic and English, the figures it was issued with). It needs
+    Chromium, `PDF_CHROMIUM_PATH`, which the API's image now carries with an Arabic font.
+  - The `send-tax-invoice` job emails a document with its PDF. It goes at once to the buyer's email
+    on the invoice, or to any address with `POST /:id/send`. A standard invoice goes only once ZATCA
+    has cleared it.
+  - The web app downloads the PDF and sends the invoice.
+
+## 0.26.0
+
+### Minor Changes
+
+- 30ad3f9: `rawasi ai:install` / `ai:update [--check]`: what AI coding tools read in a project, each in its
+  own format (Claude Code: a marked block in CLAUDE.md and skills in `.claude/skills` for the
+  features the project has; AGENTS.md beside each CLAUDE.md; Cursor's `.cursor/rules`; Copilot's
+  instructions), from the project's CLAUDE.md files and the guidelines of the @rawasi packages
+  installed, at their versions. What the project wrote itself is never touched. create-rawasi asks
+  which tools (`--ai`) and writes them once installed; the starter has `pnpm ai:update`.
+  
+  Each package now ships `ai/guidelines.md`: how it is meant to be used, for an AI coding tool.
+- 0bce4cf: `rawasi mcp`: the project's own MCP server on stdio, for the AI coding tools working on it, read
+  only:
+  
+  - `project_info`: the features, apps and package versions, the settings' names, never their values;
+  - `list_routes` and `route_details`: the API's routes with their permissions, inputs and answers;
+  - `database_schema`, and `database_query`: one statement on the development database, in a
+    read-only transaction, 5 s and 100 rows at most;
+  - `permissions` and `error_codes`;
+  - `package_docs`: the installed @rawasi packages' docs and guidelines at their versions.
+  
+  `ai:install` registers it for Claude Code (`.mcp.json`), Cursor (`.cursor/mcp.json`) and Copilot in
+  VS Code (`.vscode/mcp.json`), keeping the other servers there.
+
 ## 0.25.0
 
 ### Minor Changes

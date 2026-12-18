@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/events",
-  "version": "0.25.0",
+  "version": "0.27.0",
   "description": "Domain events: a typed in-process event bus with isolated handlers, and the transactional outbox (write the event with the change, relay it with retries).",
   "license": "MIT",
   "type": "module",

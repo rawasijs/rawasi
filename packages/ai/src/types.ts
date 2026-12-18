@@ -28,8 +28,13 @@ export interface ModelRequest {
 }
 
 export interface Usage {
+  /** Every input token the request was billed for: read fresh, written to the cache, or read from it. */
   inputTokens: number;
   outputTokens: number;
+  /** Of `inputTokens`, read from the provider's cache (cheaper: a tenth on Claude). */
+  cachedInputTokens?: number;
+  /** Of `inputTokens`, written to the provider's cache for the next requests. */
+  cacheWriteTokens?: number;
 }
 
 export interface ModelResponse {

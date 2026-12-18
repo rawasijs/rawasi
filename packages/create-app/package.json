@@ -1,6 +1,6 @@
 {
   "name": "create-rawasi",
-  "version": "0.25.0",
+  "version": "0.27.0",
   "description": "Starts a new project from the platform starter: a pnpm monorepo with the NestJS + Prisma API, a React web app, a public site with its CMS and an Expo phone app, sign-in, people, roles and permissions, the packages they share, tests and CI, on the @rawasi packages.",
   "license": "MIT",
   "type": "module",

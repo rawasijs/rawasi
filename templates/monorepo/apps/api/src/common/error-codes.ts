@@ -88,6 +88,12 @@ export const ERROR_CODES = {
   INVOICING_EXEMPTION_INVALID: 'INVOICING_EXEMPTION_INVALID',
   /** Only a document waiting for ZATCA is sent again. */
   INVOICING_NOT_PENDING: 'INVOICING_NOT_PENDING',
+  /** A draft has no number or QR yet: issue it first. */
+  INVOICING_NOT_ISSUED: 'INVOICING_NOT_ISSUED',
+  /** No Chromium for the PDF (PDF_CHROMIUM_PATH): print it from the web app instead. */
+  INVOICING_PDF_UNAVAILABLE: 'INVOICING_PDF_UNAVAILABLE',
+  /** No address to send it to: give one, or the buyer's email on the invoice. */
+  INVOICING_NO_EMAIL: 'INVOICING_NO_EMAIL',
   // ZATCA's refusals, as @rawasi/zatca names them.
   ...ZATCA_ERROR_CODES,
   // rawasi:end invoicing

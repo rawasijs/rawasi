@@ -10,7 +10,12 @@ interface ChatMessage {
 
 interface ChatResponse {
   choices: { message: ChatMessage; finish_reason: string }[];
-  usage?: { prompt_tokens: number; completion_tokens: number };
+  usage?: {
+    prompt_tokens: number;
+    completion_tokens: number;
+    /** What the provider read from its own cache (OpenAI caches long prompts by itself). */
+    prompt_tokens_details?: { cached_tokens?: number | null } | null;
+  };
 }
 
 /**
@@ -71,6 +76,9 @@ export class OpenAiCompatibleModel implements AiModel {
       usage: {
         inputTokens: res.usage?.prompt_tokens ?? 0,
         outputTokens: res.usage?.completion_tokens ?? 0,
+        ...(res.usage?.prompt_tokens_details?.cached_tokens
+          ? { cachedInputTokens: res.usage.prompt_tokens_details.cached_tokens }
+          : {}),
       },
     };
   }

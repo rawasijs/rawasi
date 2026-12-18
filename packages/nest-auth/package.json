@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/nest-auth",
-  "version": "0.25.0",
+  "version": "0.27.0",
   "description": "NestJS auth by ports: permission decorators that also document the route (x-permissions), an authentication guard for bearer tokens and API keys, a fail-closed permissions guard, refresh-token rotation with reuse detection, API key grant rules, and a route audit for tests.",
   "license": "MIT",
   "type": "module",

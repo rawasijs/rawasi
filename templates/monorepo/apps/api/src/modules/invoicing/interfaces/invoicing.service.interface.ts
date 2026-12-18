@@ -32,6 +32,10 @@ export interface ITaxInvoicesService {
   ): Promise<TaxInvoiceDto>;
   /** A document still waiting for ZATCA, sent again (after the job gave up). */
   resend(sellerId: string, id: string): Promise<TaxInvoiceDto>;
+  /** An issued document's PDF, in Arabic and English. */
+  pdf(sellerId: string, id: string): Promise<{ name: string; pdf: Uint8Array }>;
+  /** Emails an issued document (to `email`, or the buyer's), its PDF attached. */
+  send(sellerId: string, id: string, email?: string): Promise<{ email: string }>;
   /** The signed XML (ZATCA's own once cleared). */
   xml(sellerId: string, id: string): Promise<{ name: string; xml: string }>;
 }

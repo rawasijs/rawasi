@@ -217,8 +217,10 @@ export class Env {
    */
   @IsUrl({ require_tld: false, protocols: ['http', 'https'] })
   MEDIA_BASE_URL = 'http://localhost:3000/api/v1/site/media';
+  // rawasi:end cms
+  // rawasi:feature cms|attachments
 
-  /** The largest upload to the media library, in megabytes. */
+  /** The largest upload (the media library, attachments), in megabytes. */
   @Type(() => Number)
   @IsInt()
   @Min(1)
@@ -263,7 +265,7 @@ export class Env {
   @IsOptional()
   @IsString()
   S3_PREFIX?: string;
-  // rawasi:end cms
+  // rawasi:end cms|attachments
 }
 
 /** The validated settings, injected where needed (never `process.env` in a feature file). */
@@ -277,8 +279,11 @@ export const ENV = Symbol('ENV');
  * at `localhost`.
  * rawasi:end accounts
  * rawasi:feature cms
- * And the site's: uploads kept in memory, images or previews on `localhost`.
+ * And the site's: images or previews on `localhost`.
  * rawasi:end cms
+ * rawasi:feature cms|attachments
+ * And uploads kept in memory.
+ * rawasi:end cms|attachments
  */
 export function loadEnv(raw: Record<string, unknown> = process.env): Env {
   // `KEY=` in .env (as .env.example leaves the optional ones) means not set, not an empty value.
@@ -301,9 +306,11 @@ export function loadEnv(raw: Record<string, unknown> = process.env): Env {
       '  MEDIA_BASE_URL: images would point at localhost; set the API’s public address + /api/v1/site/media',
     /\/\/(localhost|127\.0\.0\.1)\b/.test(env.SITE_URL) &&
       '  SITE_URL: previews would open localhost; set the public site’s address',
+    // rawasi:end cms
+    // rawasi:feature cms|attachments
     env.STORAGE_DRIVER === 'memory' &&
       '  STORAGE_DRIVER: memory forgets every upload at restart; set local or s3',
-    // rawasi:end cms
+    // rawasi:end cms|attachments
   ].filter(Boolean);
   if (problems.length) throw new Error(`Invalid environment:\n${problems.join('\n')}`);
   return env;

@@ -67,6 +67,13 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     actions: ['view'],
   },
   // rawasi:end audit
+  // rawasi:feature attachments
+  {
+    resource: 'attachments',
+    label: { ar: 'المرفقات', en: 'Attachments' },
+    actions: ['view', 'create', 'delete'],
+  },
+  // rawasi:end attachments
   // The app's own features: `pnpm rawasi make:module` adds them here.
   // rawasi:catalog — `pnpm rawasi make:module` adds resources above this line
 
@@ -196,6 +203,13 @@ export const PERMISSIONS = {
   // rawasi:feature audit
   audit: { view: 'audit:view' },
   // rawasi:end audit
+  // rawasi:feature attachments
+  attachments: {
+    view: 'attachments:view',
+    create: 'attachments:create',
+    delete: 'attachments:delete',
+  },
+  // rawasi:end attachments
   // rawasi:feature organizations
   organizations: {
     view: 'organizations:view',

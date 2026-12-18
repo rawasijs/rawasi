@@ -30,6 +30,7 @@ import {
   scopeOf,
   settleApps,
   type AppName,
+  type FeatureName,
   skipped,
 } from '../index';
 
@@ -709,7 +710,14 @@ describe('the features kept', () => {
   });
 
   it('reads all, none, or names separated by commas, in the starter’s order', () => {
-    expect(parseFeatures('all')).toEqual(['accounts', 'organizations', 'billing', 'cms', 'audit']);
+    expect(parseFeatures('all')).toEqual([
+      'accounts',
+      'organizations',
+      'billing',
+      'cms',
+      'audit',
+      'attachments',
+    ]);
     expect(parseFeatures(' cms , billing,organizations,accounts ')).toEqual([
       'accounts',
       'organizations',
@@ -914,5 +922,53 @@ describe('settleApps', () => {
       /not an app/,
     );
     expect(() => settleApps('# rawasi:app-end site', ['api'])).toThrow(/without its start/);
+  });
+});
+
+describe('what features share', () => {
+  const dirs: string[] = [];
+  afterEach(() => {
+    for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  });
+  const make = (features: FeatureName[]) => {
+    const d = mkdtempSync(join(tmpdir(), 'create-shared-'));
+    dirs.push(d);
+    // The public site shows the CMS's content: it goes with it.
+    return createApp({
+      targetDir: join(d, 'acme'),
+      templateDir: STARTER,
+      version: '1.0.0',
+      features,
+      apps: ['api', 'web', 'mobile'],
+    });
+  };
+  const apiDeps = (target: string) =>
+    Object.keys(readPkg(join(target, 'apps/api/package.json')).dependencies ?? {});
+
+  it('keeps the storage and its packages for attachments without the CMS', () => {
+    const target = make(['accounts', 'attachments']);
+    expect(existsSync(join(target, 'apps/api/src/modules/cms'))).toBe(false);
+    expect(existsSync(join(target, 'apps/api/src/storage/storage-driver.ts'))).toBe(true);
+    expect(apiDeps(target)).toEqual(
+      expect.arrayContaining(['@rawasi/storage', '@aws-sdk/client-s3']),
+    );
+    expect(apiDeps(target)).not.toContain('@rawasi/cms');
+    // Without organizations, its table has no organization column: the migration's block went.
+    const [migration] = readdirSync(join(target, 'apps/api/prisma/migrations')).filter((m) =>
+      m.endsWith('_attachments'),
+    );
+    const sql = readFileSync(
+      join(target, 'apps/api/prisma/migrations', migration!, 'migration.sql'),
+      'utf8',
+    );
+    expect(sql).toContain('CREATE TABLE "attachments"');
+    expect(sql).not.toMatch(/organization_id|rawasi:/);
+  });
+
+  it('drops them when neither keeps them', () => {
+    const target = make(['accounts']);
+    expect(existsSync(join(target, 'apps/api/src/storage'))).toBe(false);
+    expect(apiDeps(target)).not.toContain('@rawasi/storage');
+    expect(existsSync(join(target, 'apps/web/src/components/Attachments.tsx'))).toBe(false);
   });
 });

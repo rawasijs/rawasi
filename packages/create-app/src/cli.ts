@@ -71,7 +71,7 @@ Needs Node.js 22.12 or newer, and pnpm (it offers to install pnpm when it is mis
 
 create-rawasi add <feature...> [--dir <project>]
 
-Adds features to a project made without them (accounts, organizations, billing, cms, audit; the ones
+Adds features to a project made without them (accounts, organizations, billing, cms, audit, attachments; the ones
 they need come with them): the starter is made twice the way the project was, and what the
 features change between the two is merged into its files, its own changes kept (git merge-file;
 lines both changed are marked <<<<<<< for you). New migrations run after the project's own, its
@@ -253,6 +253,10 @@ const FEATURE_CHOICES: Record<FeatureName, { label: string; hint: string }> = {
     label: 'Activity log',
     hint: 'who changed what and when, recorded by every module, generated ones too',
   },
+  attachments: {
+    label: 'Attachments',
+    hint: 'PDFs and images on any record, in every generated form',
+  },
 };
 
 /** How much the project starts with, before (or instead of) choosing the features one by one. */
@@ -261,7 +265,7 @@ const LEVELS: { value: Level; label: string; hint: string }[] = [
   {
     value: 'all',
     label: 'Everything',
-    hint: 'accounts, organizations, subscriptions, the site’s content and the activity log',
+    hint: 'accounts, organizations, subscriptions, the site’s content, the log, attachments',
   },
   {
     value: 'accounts',

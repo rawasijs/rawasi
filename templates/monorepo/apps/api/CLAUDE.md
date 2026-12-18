@@ -111,6 +111,15 @@ with `tx` inside a transaction. `make:module` writes it into each new module; ro
 record theirs. Only the changed fields are kept and secrets are redacted.
 
 <!-- rawasi:end audit -->
+<!-- rawasi:feature attachments -->
+
+`attachments` keeps files on any record (`/attachments?entityType=&entityId=`): PDFs and images
+checked by their bytes (`DOCUMENT_TYPES`), at most `MEDIA_MAX_MB` and `MAX_ATTACHMENTS` a record,
+in `STORAGE_DRIVER` (`src/storage`, shared with the CMS), downloaded through the API with the
+session. `entityType` is a resource of the permission catalog. The web's `<Attachments>` shows them
+in every generated form.
+
+<!-- rawasi:end attachments -->
 
 <!-- rawasi:feature accounts -->
 

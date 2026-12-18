@@ -14,6 +14,9 @@ import { PaymentsModule } from './payments/payments.module';
 // rawasi:end billing
 import { ENV, type Env } from './config/env';
 import { SCHEDULES } from './jobs/schedules';
+// rawasi:feature attachments
+import { AttachmentsModule } from './modules/attachments/attachments.module';
+// rawasi:end attachments
 // rawasi:feature audit
 import { AuditModule } from './modules/audit/audit.module';
 // rawasi:end audit
@@ -69,6 +72,10 @@ const DEFAULT_RATE_LIMIT = { limit: 300, ttl: 60_000 };
         schedules: SCHEDULES,
       }),
     }),
+    // rawasi:feature attachments
+    // Files attached to any record (PDFs, images), kept in STORAGE_DRIVER.
+    AttachmentsModule,
+    // rawasi:end attachments
     // rawasi:feature audit
     // The activity log: services record their changes with @Inject(AUDIT).
     AuditModule,

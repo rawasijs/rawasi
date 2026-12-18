@@ -7,13 +7,15 @@ import { basename, dirname, join } from 'node:path';
  * its structure: the apps, the API's pipeline (settings, database, health, jobs, emails, errors)
  * and the shared packages.
  */
-export type FeatureName = 'accounts' | 'organizations' | 'billing' | 'cms' | 'audit';
+export type FeatureName =
+  'accounts' | 'organizations' | 'billing' | 'cms' | 'audit' | 'attachments';
 export const FEATURE_NAMES: readonly FeatureName[] = [
   'accounts',
   'organizations',
   'billing',
   'cms',
   'audit',
+  'attachments',
 ];
 
 export interface Feature {
@@ -192,6 +194,8 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/api/prisma/migrations/*_cms_',
       'apps/web/src/features/cms',
       'apps/web/e2e/cms.spec.ts',
+      // Shared with attachments: kept while either is.
+      'apps/api/src/storage',
       'packages/shared/src/cms.ts',
       'packages/shared/src/site.ts',
       'packages/shared/src/site.test.ts',
@@ -220,6 +224,27 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
     ],
     dependencies: { 'apps/api/package.json': ['@rawasi/audit'] },
     routes: ['/api/v1/audit'],
+    needs: ['accounts'],
+  },
+  // Files attached to any record (PDFs, images): the attachments table, its routes, the files
+  // kept in STORAGE_DRIVER (shared with the CMS), the web's <Attachments> (in generated forms).
+  attachments: {
+    paths: [
+      'apps/api/src/modules/attachments',
+      'apps/api/src/storage',
+      'apps/api/test/e2e/attachments.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_attachments',
+      'apps/web/src/components/Attachments.tsx',
+      'apps/web/src/components/Attachments.test.tsx',
+    ],
+    dependencies: {
+      'apps/api/package.json': [
+        '@rawasi/storage',
+        '@aws-sdk/client-s3',
+        '@aws-sdk/s3-request-presigner',
+      ],
+    },
+    routes: ['/api/v1/attachments'],
     needs: ['accounts'],
   },
 };
@@ -523,10 +548,18 @@ export function settleProject(
   texts: readonly string[],
 ) {
   const off = FEATURE_NAMES.filter((f) => !features.includes(f));
+  // What several features share (the storage, its packages) stays while any of them is kept.
+  const keptPaths = new Set(features.flatMap((f) => FEATURES[f].paths));
+  const keptDeps = new Set(
+    features.flatMap((f) =>
+      Object.entries(FEATURES[f].dependencies).flatMap(([m, deps]) => deps.map((d) => `${m}:${d}`)),
+    ),
+  );
   for (const f of off)
     for (const pattern of FEATURES[f].paths)
-      for (const path of matchPaths(target, pattern))
-        rmSync(join(target, path), { recursive: true, force: true });
+      if (!keptPaths.has(pattern))
+        for (const path of matchPaths(target, pattern))
+          rmSync(join(target, path), { recursive: true, force: true });
 
   for (const f of off)
     for (const [manifest, deps] of Object.entries(FEATURES[f].dependencies)) {
@@ -534,7 +567,7 @@ export function settleProject(
       if (!existsSync(file)) continue;
       const pkg = JSON.parse(readFileSync(file, 'utf8')) as Record<string, Record<string, string>>;
       for (const field of ['dependencies', 'devDependencies'])
-        for (const d of deps) delete pkg[field]?.[d];
+        for (const d of deps) if (!keptDeps.has(`${manifest}:${d}`)) delete pkg[field]?.[d];
       writeFileSync(file, JSON.stringify(pkg, null, 2) + '\n');
     }
 

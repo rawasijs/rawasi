@@ -125,6 +125,10 @@ import type {
   AuditEntry,
   AuditQuery,
   // rawasi:end audit
+  // rawasi:feature attachments
+  Attachment,
+  AttachmentTarget,
+  // rawasi:end attachments
   // rawasi:imports — `pnpm rawasi make:page` adds each page's types above this line
 } from '@starter/api-types';
 // rawasi:end accounts
@@ -297,6 +301,22 @@ export function createApi(http: HttpClient) {
       entityTypes: () => http.get<string[]>('audit/entity-types'),
     },
     // rawasi:end audit
+    // rawasi:feature attachments
+    /** Files attached to a record: PDFs and images. */
+    attachments: {
+      list: (target: AttachmentTarget) => http.get<Attachment[]>('attachments', { query: target }),
+      upload: (target: AttachmentTarget, file: Blob, fileName: string) => {
+        const body = new FormData();
+        body.append('entityType', target.entityType);
+        body.append('entityId', target.entityId);
+        body.append('file', file, fileName);
+        return http.post<Attachment>('attachments', body);
+      },
+      /** The file's bytes (downloaded with the session, never a public link). */
+      file: (id: string) => http.get<Blob>(`attachments/${id}/file`, { responseType: 'blob' }),
+      remove: (id: string) => http.delete<void>(`attachments/${id}`),
+    },
+    // rawasi:end attachments
     // rawasi:endpoints — `pnpm rawasi make:page` adds each page's routes above this line
     // rawasi:feature accounts
     /** Any module's picker (`GET /<resource>/lookup`): 15 a page, `search`, `includeIds`. */

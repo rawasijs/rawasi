@@ -146,6 +146,8 @@ const TEXT = new Set([
   '.css',
   '.html',
   '.example',
+  // Migrations: a table's column that only a feature has sits in its block.
+  '.sql',
   '',
 ]);
 

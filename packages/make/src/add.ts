@@ -20,7 +20,9 @@ export function addCommand(
   o: AddCommandOptions = {},
 ): { command: string; args: string[] } {
   if (features.length === 0)
-    throw new MakeError('Name a feature to add: accounts, organizations, billing, cms or audit');
+    throw new MakeError(
+      'Name a feature to add: accounts, organizations, billing, cms, audit or attachments',
+    );
   const file = join(root, 'package.json');
   const manifest = existsSync(file)
     ? (JSON.parse(readFileSync(file, 'utf8')) as { rawasi?: { version?: string } }).rawasi

@@ -373,7 +373,11 @@ function control(f: PageField, p: PageNames): string[] {
   }
 }
 
-export function webForm(spec: PageSpec, p: PageNames): string {
+/**
+ * The form. `attachments`: the project has them (components/Attachments.tsx), and a saved
+ * record's form shows its files under the fields.
+ */
+export function webForm(spec: PageSpec, p: PageNames, attachments = false): string {
   const t = typeNames(p);
   const refs = spec.fields.filter((f) => f.kind === 'ref');
   const kinds = new Set(spec.fields.map((f) => f.kind));
@@ -413,6 +417,7 @@ export function webForm(spec: PageSpec, p: PageNames): string {
     "import { Button } from '@/components/Button';",
     refs.length ? "import { Combobox } from '@/components/Combobox';" : null,
     fieldParts.length ? `import { ${fieldParts.join(', ')} } from '@/components/Field';` : null,
+    attachments ? "import { Attachments } from '@/components/Attachments';" : null,
     "import { Panel } from '@/components/Panel';",
     "import { FormError } from '@/components/States';",
     "import { useToast } from '@/components/useToast';",
@@ -482,13 +487,14 @@ export function webForm(spec: PageSpec, p: PageNames): string {
     "          {row ? t('common.save') : t('common.add')}",
     '        </Button>',
     '      </form>',
+    attachments ? `      {row && <Attachments entityType="${p.kebab}" entityId={row.id} />}` : null,
     '    </Panel>',
     '  );',
     '}',
   );
 }
 
-export function webTest(spec: PageSpec, p: PageNames): string {
+export function webTest(spec: PageSpec, p: PageNames, attachments = false): string {
   const t = typeNames(p);
   const required = spec.fields.some((f) => !f.optional && f.kind !== 'boolean');
   const group = [
@@ -509,7 +515,7 @@ export function webTest(spec: PageSpec, p: PageNames): string {
     '',
     "vi.mock('@/api/client', async (original) => ({",
     '  ...(await original<typeof Client>()),',
-    `  api: { ${p.camel}: { ${group.join(', ')} }, lookup: vi.fn() },`,
+    `  api: { ${p.camel}: { ${group.join(', ')} }, lookup: vi.fn()${attachments ? ', attachments: { list: vi.fn().mockResolvedValue([]) }' : ''} },`,
     '}));',
     '',
     `const row = { id: 'r1', ...(${sampleBody(spec.fields)} as const), createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' } as ${t.row};`,

@@ -721,6 +721,9 @@ export const ar = {
     CMS_MESSAGE_CONTACT_REQUIRED: 'اكتب بريدًا أو رقم جوال لنرد عليك.',
     CMS_PREVIEW_INVALID: 'رابط المعاينة غير صالح، أو انتهت مدته.',
     // rawasi:end cms
+    // rawasi:feature attachments
+    ATTACHMENTS_TOO_MANY: 'وصل هذا السجل إلى أكثر عدد من الملفات؛ احذف ملفًا قبل إضافة غيره.',
+    // rawasi:end attachments
   },
   // rawasi:feature cms
   cms: {
@@ -1093,6 +1096,22 @@ export const ar = {
     },
   },
   // rawasi:end audit
+  // rawasi:feature attachments
+  attachments: {
+    title: 'المرفقات',
+    add: 'أرفق ملفًا',
+    hint: 'PDF أو صورة، حتى {{mb}} ميجا',
+    empty: 'لا مرفقات بعد.',
+    download: 'نزّل {{name}}',
+    remove: 'احذف {{name}}',
+    removeTitle: 'حذف {{name}}؟',
+    removeText: 'يُحذف الملف نهائيًا.',
+    removeConfirm: 'احذف الملف',
+    added: 'أُرفق {{name}}.',
+    removed: 'حُذف {{name}}.',
+    by: '{{name}} · {{size}}',
+  },
+  // rawasi:end attachments
   // rawasi:pages — `pnpm rawasi make:page` adds each page's words above this line
   mobile: {
     tabs: {

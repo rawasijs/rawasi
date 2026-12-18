@@ -175,5 +175,10 @@ export type SiteSearchQuery = QueryOf<'/api/v1/site/search'>;
 export type AuditEntry = Schemas['AuditEntryDto'];
 export type AuditQuery = QueryOf<'/api/v1/audit'>;
 // rawasi:end audit
+// rawasi:feature attachments
+/** A file attached to a record, and the record it belongs to. */
+export type Attachment = Schemas['AttachmentDto'];
+export type AttachmentTarget = QueryOf<'/api/v1/attachments'>;
+// rawasi:end attachments
 
 // rawasi:types — `pnpm rawasi make:page` adds each page's types above this line

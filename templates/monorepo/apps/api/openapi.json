@@ -32,6 +32,236 @@
         ]
       }
     },
+    "/api/v1/attachments": {
+      "get": {
+        "operationId": "Attachments_list",
+        "parameters": [
+          {
+            "name": "entityType",
+            "required": true,
+            "in": "query",
+            "description": "The record’s resource (kebab-case)",
+            "schema": {
+              "example": "invoices",
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "5f0c2b1e-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AttachmentDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "A record’s files, newest first",
+        "tags": [
+          "attachments"
+        ],
+        "x-permissions": {
+          "all": [
+            "attachments:view"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "Attachments_upload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file",
+                  "entityType",
+                  "entityId"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "entityType": {
+                    "type": "string",
+                    "example": "invoices"
+                  },
+                  "entityId": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "FILE_TYPE_NOT_ALLOWED, or an unknown entityType"
+          },
+          "409": {
+            "description": "ATTACHMENTS_TOO_MANY"
+          },
+          "413": {
+            "description": "FILE_TOO_LARGE"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Attach a PDF or an image to a record, up to MEDIA_MAX_MB",
+        "tags": [
+          "attachments"
+        ],
+        "x-permissions": {
+          "all": [
+            "attachments:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/attachments/{id}/file": {
+      "get": {
+        "operationId": "Attachments_file",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "The file itself",
+        "tags": [
+          "attachments"
+        ],
+        "x-permissions": {
+          "all": [
+            "attachments:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/attachments/{id}": {
+      "delete": {
+        "operationId": "Attachments_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Delete a file",
+        "tags": [
+          "attachments"
+        ],
+        "x-permissions": {
+          "all": [
+            "attachments:delete"
+          ]
+        }
+      }
+    },
     "/api/v1/audit": {
       "get": {
         "operationId": "Audit_list",
@@ -8244,6 +8474,73 @@
       }
     },
     "schemas": {
+      "AttachmentUploaderDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "AttachmentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entityType": {
+            "type": "string",
+            "example": "invoices"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string",
+            "example": "invoice-1043.pdf"
+          },
+          "contentType": {
+            "type": "string",
+            "example": "application/pdf"
+          },
+          "size": {
+            "type": "number",
+            "description": "Bytes"
+          },
+          "uploadedBy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AttachmentUploaderDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "entityType",
+          "entityId",
+          "fileName",
+          "contentType",
+          "size",
+          "uploadedBy",
+          "createdAt"
+        ]
+      },
       "AuditChangeDto": {
         "type": "object",
         "properties": {

@@ -135,6 +135,8 @@ export async function makePage(o: MakePageOptions): Promise<PageMade> {
   // A project may have the web app, the phone app or both: the pages go into the ones it has.
   const web = existsSync(path('apps/web'));
   const mobile = existsSync(path('apps/mobile'));
+  // A saved record's form shows its files when the project has attachments.
+  const attachments = web && existsSync(path('apps/web/src/components/Attachments.tsx'));
   if (!web && !mobile)
     throw new MakeError(
       'make:page writes screens into apps/web or apps/mobile: this project has neither',
@@ -239,7 +241,7 @@ export async function makePage(o: MakePageOptions): Promise<PageMade> {
     ]),
     [FILES.more]: edit(FILES.more, [PAGE_MARKERS.links, mobileLink(spec, p)]),
     [`${featureDir}/${p.pascal}Page.tsx`]: webPage(spec, p),
-    [`${featureDir}/${p.pascal}Page.test.tsx`]: webTest(spec, p),
+    [`${featureDir}/${p.pascal}Page.test.tsx`]: webTest(spec, p, attachments),
     [`apps/mobile/src/store/slices/${p.kebab}.slice.ts`]: mobileSlice(spec, p),
     [`apps/mobile/src/hooks/use${p.pascal}Data.ts`]: mobileListHook(spec, p),
     [`apps/mobile/src/app/${p.kebab}/index.tsx`]: mobileListScreen(spec, p),
@@ -252,7 +254,7 @@ export async function makePage(o: MakePageOptions): Promise<PageMade> {
       ]),
       [`packages/shared/src/forms/${p.kebab}.ts`]: sharedForm(spec, p),
       [`packages/shared/src/forms/${p.kebab}.test.ts`]: sharedFormTest(spec, p),
-      [`${featureDir}/${p.model}Form.tsx`]: webForm(spec, p),
+      [`${featureDir}/${p.model}Form.tsx`]: webForm(spec, p, attachments),
       [`apps/mobile/src/hooks/use${p.model}FormData.ts`]: mobileFormHook(spec, p),
       [`apps/mobile/src/hooks/use${p.model}FormData.test.tsx`]: mobileFormTest(spec, p),
       [`apps/mobile/src/app/${p.kebab}/form.tsx`]: mobileFormScreen(spec, p),

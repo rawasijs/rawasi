@@ -46,6 +46,7 @@ const VARIANTS: { name: string; features: FeatureName[]; gone: string[]; kept: s
       '/api/v1/members',
       '/api/v1/cms',
       '/api/v1/audit',
+      '/api/v1/attachments',
       'x-organization-id',
     ],
     kept: ['/api/v1/auth/login', '/api/v1/platform/users'],

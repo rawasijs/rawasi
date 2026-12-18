@@ -68,6 +68,10 @@ export const ERROR_CODES = {
   /** A contact message with neither an email nor a mobile to answer it on. */
   CMS_MESSAGE_CONTACT_REQUIRED: 'CMS_MESSAGE_CONTACT_REQUIRED',
   // rawasi:end cms
+  // rawasi:feature attachments
+  /** A record already keeps the most files it may (MAX_ATTACHMENTS). */
+  ATTACHMENTS_TOO_MANY: 'ATTACHMENTS_TOO_MANY',
+  // rawasi:end attachments
 } as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];

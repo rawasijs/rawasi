@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/react-hooks",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "description": "React hooks every admin and site repeats, router-agnostic: list state in the URL (page, search, filters, sort), debounced values, the 15-per-page searchable lookup with load-more and includeIds, and permission checks (PermissionsProvider, useCan, <Can>).",
   "license": "MIT",
   "type": "module",

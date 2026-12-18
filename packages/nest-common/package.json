@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/nest-common",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "description": "NestJS basics every API repeats: the one error filter and AppError, validation errors with fields, pagination DTOs, request ids, setupApp, the OpenAPI builder and env validation.",
   "license": "MIT",
   "type": "module",

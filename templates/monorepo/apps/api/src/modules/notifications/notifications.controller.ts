@@ -9,7 +9,7 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   CurrentPrincipal,
   RequirePermissions,
@@ -25,6 +25,7 @@ import {
   NotificationDto,
   NotificationPreferenceDto,
   NotificationsQueryDto,
+  PushDeviceDto,
   SetNotificationPreferenceDto,
   UnreadNotificationsDto,
 } from './dto/notification.dto';
@@ -80,6 +81,24 @@ export class NotificationsController {
   @ApiOkResponse({ type: [NotificationPreferenceDto] })
   setPreference(@CurrentPrincipal() me: Principal, @Body() body: SetNotificationPreferenceDto) {
     return this.notifications.setPreference(me.userId, body);
+  }
+
+  @Post('devices')
+  @SkipPermissionCheck() // a person's own phone
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'This phone gets my notifications as pushes (Expo’s push token)' })
+  @ApiNoContentResponse()
+  addDevice(@CurrentPrincipal() me: Principal, @Body() body: PushDeviceDto) {
+    return this.notifications.addDevice(me.userId, body.token, body.platform ?? null);
+  }
+
+  @Post('devices/forget')
+  @SkipPermissionCheck() // a person's own phone
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'This phone no longer gets my pushes (signing out)' })
+  @ApiNoContentResponse()
+  removeDevice(@CurrentPrincipal() me: Principal, @Body() body: PushDeviceDto) {
+    return this.notifications.removeDevice(me.userId, body.token);
   }
 
   @Get('deliveries')

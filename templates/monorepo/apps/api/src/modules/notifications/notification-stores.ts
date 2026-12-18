@@ -1,17 +1,29 @@
-import type {
-  Channel,
-  DeliveryLog,
-  DeliveryRecord,
-  InAppMessage,
-  InAppStore,
-  SendReceipt,
+import { Logger } from '@nestjs/common';
+import {
+  NotifyError,
+  type Channel,
+  type DeliveryLog,
+  type DeliveryRecord,
+  type InAppMessage,
+  type InAppStore,
+  type PushSender,
+  type SendReceipt,
 } from '@rawasi/notify';
 import type { Db } from '../../database/prisma.service';
 import { isOptional } from './catalog';
 
-/** The bell: what the Notifier sends `in_app` is a row of `notifications`. */
+/**
+ * The bell: what the Notifier sends `in_app` is a row of `notifications`, and a push to each of the
+ * person's phones (`push_devices`) when `push` is given. A phone Expo says is gone is forgotten; a
+ * push that fails never undoes the bell.
+ */
 export class PrismaInAppNotifications implements InAppStore {
-  constructor(private readonly db: Db) {}
+  private readonly logger = new Logger(PrismaInAppNotifications.name);
+
+  constructor(
+    private readonly db: Db,
+    private readonly push?: PushSender,
+  ) {}
 
   async create(m: InAppMessage): Promise<SendReceipt> {
     const row = await this.db.notification.create({
@@ -23,7 +35,29 @@ export class PrismaInAppNotifications implements InAppStore {
         link: m.link ?? null,
       },
     });
+    if (this.push) await this.pushTo(m, this.push);
     return { providerMessageId: row.id };
+  }
+
+  private async pushTo(m: InAppMessage, push: PushSender): Promise<void> {
+    const devices = await this.db.pushDevice.findMany({
+      where: { userId: m.userId },
+      select: { token: true },
+    });
+    for (const { token } of devices) {
+      try {
+        await push.send({
+          tokens: [token],
+          title: m.title,
+          body: m.body,
+          ...(m.link ? { data: { link: m.link } } : {}),
+        });
+      } catch (e) {
+        if (e instanceof NotifyError && e.reason === 'DeviceNotRegistered')
+          await this.db.pushDevice.deleteMany({ where: { token } });
+        else this.logger.warn(`A push was not sent: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
   }
 }
 

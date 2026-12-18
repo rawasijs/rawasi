@@ -79,6 +79,18 @@ export class NotificationsRepository implements INotificationsRepository {
     return { rows, total };
   }
 
+  async addDevice(userId: string, token: string, platform: string | null, at: Date) {
+    await this.prisma.pushDevice.upsert({
+      where: { token },
+      create: { token, userId, platform, createdAt: at, lastSeenAt: at },
+      update: { userId, platform, lastSeenAt: at },
+    });
+  }
+
+  async removeDevice(userId: string, token: string) {
+    await this.prisma.pushDevice.deleteMany({ where: { token, userId } });
+  }
+
   async prune(readBefore: Date, loggedBefore: Date) {
     const [notifications, deliveries] = await this.prisma.$transaction([
       this.prisma.notification.deleteMany({ where: { readAt: { lt: readBefore } } }),

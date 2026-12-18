@@ -8,6 +8,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   MaxLength,
 } from 'class-validator';
 import { PaginationQueryDto } from '@rawasi/nest-common';
@@ -75,6 +76,22 @@ export class SetNotificationPreferenceDto {
   @ApiProperty()
   @IsBoolean()
   enabled: boolean;
+}
+
+export class PushDeviceDto {
+  @ApiProperty({
+    example: 'ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]',
+    description: 'Expo’s push token',
+  })
+  @Matches(/^Expo(nent)?PushToken\[[^\]]{10,200}\]$/, {
+    message: 'token must be an Expo push token',
+  })
+  token: string;
+
+  @ApiPropertyOptional({ enum: ['ios', 'android'] })
+  @IsOptional()
+  @IsIn(['ios', 'android'])
+  platform?: 'ios' | 'android';
 }
 
 export class NotificationDeliveriesQueryDto extends PaginationQueryDto {

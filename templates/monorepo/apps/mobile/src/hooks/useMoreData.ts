@@ -5,6 +5,9 @@ import type { MyOrganization } from '@starter/api-types';
 import { useToast } from '@/components/common';
 // rawasi:end organizations
 import { api, session } from '@/services/api';
+// rawasi:feature notifications
+import { unregisterPush } from '@/services/push';
+// rawasi:end notifications
 // rawasi:feature organizations
 import { organizationChanged } from '@/store';
 import { useActiveOrganization } from './useSession';
@@ -41,18 +44,23 @@ export function useMoreData() {
       user?.staffRole?.name,
     ].find(Boolean) ?? t('users.noRole');
 
-  const leave = () => {
+  const leave = async () => {
+    // rawasi:feature notifications
+    // This phone stops getting the person's pushes, asked while their token still works.
+    await unregisterPush();
+    // rawasi:end notifications
     const refreshToken = session.refreshToken();
     // The refresh token is revoked on the server; the session ends here whatever it answers.
-    if (refreshToken) void api.auth.logout(refreshToken).catch(() => undefined);
+    const revoked = refreshToken ? api.auth.logout(refreshToken).catch(() => undefined) : null;
     session.end();
+    await revoked;
   };
 
   const signOut = () => {
-    if (Platform.OS === 'web') return leave();
+    if (Platform.OS === 'web') return void leave();
     Alert.alert(t('mobile.more.signOutConfirm'), undefined, [
       { text: t('common.cancel'), style: 'cancel' },
-      { text: t('nav.signOut'), style: 'destructive', onPress: leave },
+      { text: t('nav.signOut'), style: 'destructive', onPress: () => void leave() },
     ]);
   };
 

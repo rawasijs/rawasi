@@ -9533,6 +9533,68 @@
         "x-person-only": true
       }
     },
+    "/api/v1/notifications/devices": {
+      "post": {
+        "operationId": "Notifications_addDevice",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushDeviceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "This phone gets my notifications as pushes (Expo’s push token)",
+        "tags": [
+          "notifications"
+        ],
+        "x-person-only": true
+      }
+    },
+    "/api/v1/notifications/devices/forget": {
+      "post": {
+        "operationId": "Notifications_removeDevice",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushDeviceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "This phone no longer gets my pushes (signing out)",
+        "tags": [
+          "notifications"
+        ],
+        "x-person-only": true
+      }
+    },
     "/api/v1/notifications/deliveries": {
       "get": {
         "operationId": "Notifications_deliveries",
@@ -16501,6 +16563,26 @@
           "templateKey",
           "channel",
           "enabled"
+        ]
+      },
+      "PushDeviceDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "example": "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]",
+            "description": "Expo’s push token"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "ios",
+              "android"
+            ]
+          }
+        },
+        "required": [
+          "token"
         ]
       },
       "NotificationDeliveryDto": {

@@ -1,19 +1,3 @@
-import type { TaxInvoice, TaxInvoiceSummary } from '@starter/api-types';
-import type { Tone } from '@starter/shared';
-
-type ZatcaStatus = TaxInvoiceSummary['zatcaStatus'];
-
-export const zatcaTone: Record<ZatcaStatus, Tone> = {
-  off: 'plain',
-  pending: 'amber',
-  cleared: 'brand',
-  reported: 'brand',
-  rejected: 'danger',
-};
-
-export const statusTone = (status: TaxInvoice['status']): Tone =>
-  status === 'issued' ? 'brand' : 'stone';
-
 export const VAT_CATEGORIES = ['S', 'Z', 'E', 'O'] as const;
 export type VatCategory = (typeof VAT_CATEGORIES)[number];
 export const UNTAXED = ['Z', 'E', 'O'] as const;

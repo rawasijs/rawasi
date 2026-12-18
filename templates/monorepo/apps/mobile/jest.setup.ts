@@ -17,5 +17,20 @@ jest.mock(
     jest.requireActual<{ default: unknown }>('react-native-safe-area-context/jest/mock').default,
 );
 
+// rawasi:feature notifications
+// Pushes: no native module in tests; a test that asks sets what it answers.
+jest.mock('expo-notifications', () => ({
+  AndroidImportance: { DEFAULT: 3 },
+  setNotificationHandler: jest.fn(),
+  getPermissionsAsync: jest.fn(() => Promise.resolve({ granted: true })),
+  requestPermissionsAsync: jest.fn(() => Promise.resolve({ granted: true })),
+  setNotificationChannelAsync: jest.fn(() => Promise.resolve(null)),
+  getExpoPushTokenAsync: jest.fn(() =>
+    Promise.resolve({ type: 'expo', data: 'ExponentPushToken[test-token-0001]' }),
+  ),
+  addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+}));
+// rawasi:end notifications
+
 // Screens read their words through i18next, in Arabic, as in the app.
 import '@/i18n';

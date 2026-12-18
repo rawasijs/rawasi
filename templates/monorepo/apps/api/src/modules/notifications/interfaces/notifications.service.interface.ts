@@ -20,5 +20,7 @@ export interface INotificationsService {
     userId: string,
     dto: SetNotificationPreferenceDto,
   ): Promise<NotificationPreferenceDto[]>;
+  addDevice(userId: string, token: string, platform: string | null): Promise<void>;
+  removeDevice(userId: string, token: string): Promise<void>;
   deliveries(q: NotificationDeliveriesQueryDto): Promise<Paginated<NotificationDeliveryDto>>;
 }

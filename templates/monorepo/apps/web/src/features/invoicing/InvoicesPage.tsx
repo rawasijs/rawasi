@@ -3,7 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import type { TaxInvoicesQuery, TaxInvoiceSummary } from '@starter/api-types';
-import { instantDate, money } from '@starter/shared';
+import { instantDate, invoiceStatusTone, money, zatcaTone } from '@starter/shared';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { ButtonLink } from '@/components/Button';
@@ -12,7 +12,6 @@ import { FilterTabs, SearchBox } from '@/components/Filters';
 import { Card, PageHeader, TableBox } from '@/components/Layout';
 import { Pagination } from '@/components/Pagination';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
-import { statusTone, zatcaTone } from './values';
 
 const STATUSES = ['draft', 'issued'] as const;
 type Status = (typeof STATUSES)[number];
@@ -141,7 +140,7 @@ function Row({ row }: { row: TaxInvoiceSummary }) {
       <td className="num text-end">{money(row.grandTotal)}</td>
       <td className="num text-muted">{row.issuedAt ? instantDate(row.issuedAt) : '—'}</td>
       <td>
-        <Chip tone={statusTone(row.status)}>{t(`invoicing.statuses.${row.status}`)}</Chip>
+        <Chip tone={invoiceStatusTone(row.status)}>{t(`invoicing.statuses.${row.status}`)}</Chip>
       </td>
       <td>
         <Chip tone={zatcaTone[row.zatcaStatus]}>

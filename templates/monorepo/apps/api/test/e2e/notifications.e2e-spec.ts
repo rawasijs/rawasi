@@ -1,9 +1,15 @@
 import type { INestApplication } from '@nestjs/common';
 import { Notifier } from '@rawasi/notify';
+// rawasi:feature billing
+import type { LogSender } from '@rawasi/notify';
+// rawasi:end billing
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaClient } from '../../src/generated/prisma';
+// rawasi:feature billing
+import { PUSH_SENDER } from '../../src/notify/notify.module';
+// rawasi:end billing
 import { TEMPLATES } from '../../src/notify/templates';
 import { bearer, createTestApp, resetDatabase, signIn, type ErrorBody } from './harness';
 
@@ -91,7 +97,44 @@ describe('notifications', () => {
     expect(code(res)).toBe('NOTIFICATION_NOT_OPTIONAL');
   });
 
+  it('keeps a person’s phones for their pushes, and forgets one on sign-out', async () => {
+    const token = 'ExponentPushToken[abcdefghijklmnop]';
+    await http()
+      .post(`${URL}/devices`)
+      .set(bearer(admin))
+      .send({ token: 'not-a-token' })
+      .expect(400);
+    await http()
+      .post(`${URL}/devices`)
+      .set(bearer(admin))
+      .send({ token, platform: 'ios' })
+      .expect(204);
+    expect(await prisma.pushDevice.findMany()).toMatchObject([{ token, userId: adminId }]);
+    // Another person's sign-out never takes it from them.
+    await http().post(`${URL}/devices/forget`).set(bearer(other)).send({ token }).expect(204);
+    expect(await prisma.pushDevice.count()).toBe(1);
+    await http().post(`${URL}/devices/forget`).set(bearer(admin)).send({ token }).expect(204);
+    expect(await prisma.pushDevice.count()).toBe(0);
+  });
+
   // rawasi:feature billing
+  it('pushes an in-app notification to the person’s phones', async () => {
+    const token = 'ExponentPushToken[phone-of-the-admin]';
+    await http().post(`${URL}/devices`).set(bearer(admin)).send({ token }).expect(204);
+    const push = app.get<LogSender>(PUSH_SENDER);
+    await app.get(Notifier).notify({
+      templateKey: TEMPLATES.invoiceDue.key,
+      recipient: { userId: adminId, locale: 'ar' },
+      vars: { app: 'App', organization: 'Test Org', amount: '149', link: 'https://x' },
+      channels: ['in_app'],
+    });
+    expect(push.sent.at(-1)).toMatchObject({
+      tokens: [token],
+      data: { link: '/subscription' },
+    });
+    await http().post(`${URL}/devices/forget`).set(bearer(admin)).send({ token }).expect(204);
+  });
+
   it('keeps a notification a person turned off from reaching them there', async () => {
     const prefs = (
       await http()

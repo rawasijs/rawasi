@@ -53,6 +53,19 @@ await this.notifier.notify({
 Send it from a background job (`make:job`), never inside the request. To make it optional, add its
 key and channels to `NOTIFICATION_CHOICES` in `modules/notifications/catalog.ts`.
 
+## On the phone
+
+The phone app shows the same notifications (under «المزيد», with the unread count), lets the person
+turn them off by channel, and gets each one as a push. Once signed in it asks for permission, sends
+its Expo token to `POST /notifications/devices`, and a tap opens the notification's screen (an
+invoice, the subscription). Signing out forgets the token. A token Expo calls
+`DeviceNotRegistered` (the app removed) is dropped at the next push.
+
+Pushes need an EAS project: run `eas init` in `apps/mobile` once (it writes
+`extra.eas.projectId` in `app.json`). Without it, or on a simulator, the app skips the push and the
+bell still works. Set `EXPO_ACCESS_TOKEN` in production when the project turns on Expo's enhanced
+push security. `PUSH_DRIVER=log` keeps pushes in memory (the e2e tests use it).
+
 ## Cleaning up
 
 The `prune-notifications` job runs every night. It removes read notifications after 90 days and the
@@ -67,4 +80,6 @@ POST /api/v1/notifications/read           { ids }, or all
 GET  /api/v1/notifications/preferences    the optional ones and their channels
 PUT  /api/v1/notifications/preferences    { templateKey, channel, enabled }
 GET  /api/v1/notifications/deliveries     the log (status, channel, templateKey)
+POST /api/v1/notifications/devices        { token, platform }: this phone gets my pushes
+POST /api/v1/notifications/devices/forget { token }: and no longer
 ```

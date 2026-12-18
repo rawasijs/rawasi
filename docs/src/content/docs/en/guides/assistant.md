@@ -24,6 +24,9 @@ can view accounts".
 - **A monthly budget per organization:** `AI_MONTHLY_TOKENS` (two million tokens by default, 0 for
   no limit). After that the answer is `ASSISTANT_BUDGET_EXCEEDED`.
 
+**On the phone** the same assistant is under «المزيد» (for `assistant:use`): the person asks, reads
+the answer, and says Yes or No to the change it proposes.
+
 ## Turning it on
 
 ```bash

@@ -31,6 +31,10 @@ Under «الفواتير» in the menu:
   address (issuing is refused until they are complete: `INVOICING_SELLER_INCOMPLETE`), and the
   connection to ZATCA.
 
+**On the phone** (under «المزيد», for `invoicing-invoices:view`): the list (all, drafts, issued),
+an invoice's page with its buyer, lines, totals and where it stands with ZATCA, and issuing a draft
+for `invoicing-invoices:issue`. Invoices are written and edited on the web.
+
 ## Connecting to ZATCA
 
 1. **The unit's details:** branch, unit name, serial, location and industry. Start on the sandbox.

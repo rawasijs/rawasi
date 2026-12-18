@@ -12,6 +12,11 @@ import { ToastProvider } from '@/components/common';
 import { useSession } from '@/hooks/useSession';
 import { refreshSession, session } from '@/services/api';
 // rawasi:end accounts
+// rawasi:feature notifications
+import * as Notifications from 'expo-notifications';
+import { router } from 'expo-router';
+import { appRouteOf, registerPush } from '@/services/push';
+// rawasi:end notifications
 import { colors, fontAssets, fonts } from '@/theme';
 
 // Arabic only, so right to left everywhere. Native builds start that way (expo-localization's
@@ -42,6 +47,18 @@ export default function RootLayout() {
   }, [status]);
   const signedIn = status === 'signed-in';
   // rawasi:end accounts
+  // rawasi:feature notifications
+
+  // Signed in: this phone gets the person's notifications as pushes, and a tap opens its screen.
+  useEffect(() => {
+    if (!signedIn) return;
+    void registerPush().catch(() => undefined);
+    const tapped = Notifications.addNotificationResponseReceivedListener((response) => {
+      router.push(appRouteOf(response.notification.request.content.data?.link));
+    });
+    return () => tapped.remove();
+  }, [signedIn]);
+  // rawasi:end notifications
 
   // The splash stays until the fonts are in (with accounts, and who is signed in is known).
   const ready = [
@@ -85,6 +102,17 @@ export default function RootLayout() {
               <Stack.Screen name="account/two-factor" options={{ title: '' }} />
               <Stack.Screen name="account/devices" options={{ title: '' }} />
               {/* rawasi:end accounts */}
+              {/* rawasi:feature notifications */}
+              <Stack.Screen name="notifications" options={{ title: '' }} />
+              <Stack.Screen name="account/notifications" options={{ title: '' }} />
+              {/* rawasi:end notifications */}
+              {/* rawasi:feature invoicing */}
+              <Stack.Screen name="invoicing/index" options={{ title: '' }} />
+              <Stack.Screen name="invoicing/[id]" options={{ title: '' }} />
+              {/* rawasi:end invoicing */}
+              {/* rawasi:feature assistant */}
+              <Stack.Screen name="assistant" options={{ title: '' }} />
+              {/* rawasi:end assistant */}
               {/* rawasi:screens — `pnpm rawasi make:page` adds each page's screens above this line */}
               {/* rawasi:feature accounts */}
             </Stack.Protected>

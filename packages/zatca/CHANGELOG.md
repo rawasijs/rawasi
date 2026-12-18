@@ -1,5 +1,11 @@
 # @rawasi/zatca
 
+## 0.25.0
+
+### Patch Changes
+
+- @rawasi/shared@0.25.0
+
 ## 0.24.0
 
 ### Patch Changes

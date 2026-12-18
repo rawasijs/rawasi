@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/cms",
-  "version": "0.24.0",
+  "version": "0.25.0",
   "description": "The rules a site's content keeps, shared by the API, the admin and the public site: content blocks (validated, to text and to escaped HTML), safe inline formatting, Arabic-aware slugs, publishing states with scheduling, SEO tags, menus, sitemaps and RSS; pure, the project stores the content.",
   "license": "MIT",
   "type": "module",

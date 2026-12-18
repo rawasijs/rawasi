@@ -7,6 +7,7 @@ import {
   type AiMessage,
   type AiModel,
   type ContentBlock,
+  type Usage,
 } from '@rawasi/ai';
 import { businessToday, paginated, type Paginated } from '@rawasi/shared';
 import { CLOCK, type Clock } from '../../common/clock';
@@ -47,6 +48,15 @@ export function systemPrompt(input: { app: string; today: string; locale: string
     'Amounts in the API are integer halalas: show them as riyals (divide by 100), «ر.س».',
     'To change anything, call the tool once with its exact inputs: it is not run, it is shown to the person, who confirms it. Never say a change is done before they confirm it. One change per answer; ask first when anything is unclear.',
   ].join('\n');
+}
+
+/**
+ * The input tokens a month's budget counts: what was read from the provider's cache costs a tenth
+ * (Claude's prompt caching), so it counts a tenth.
+ */
+export function billedInput(u: Usage): number {
+  const cached = u.cachedInputTokens ?? 0;
+  return u.inputTokens - cached + Math.ceil(cached / 10);
 }
 
 /** Merges consecutive turns of one side (a confirmation after a proposal, then a new question). */
@@ -185,7 +195,7 @@ export class AssistantService implements IAssistantService {
         tools: AssistantTools.forModel(visible),
         isReadOnly: (name) => byName.get(name)?.annotations.readOnlyHint === true,
         execute: (name, input) => this.tools.call(byName.get(name)!, input, caller.headers),
-        onUsage: (u) => this.repo.spend(caller.scopeId, month, u.inputTokens, u.outputTokens),
+        onUsage: (u) => this.repo.spend(caller.scopeId, month, billedInput(u), u.outputTokens),
       });
     } catch (e) {
       if (e instanceof AiProviderError)

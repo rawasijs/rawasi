@@ -13,7 +13,12 @@ const PROVIDER = 'anthropic';
 interface AnthropicResponse {
   content: AnthropicBlock[];
   stop_reason: string;
-  usage: { input_tokens: number; output_tokens: number };
+  usage: {
+    input_tokens: number;
+    output_tokens: number;
+    cache_creation_input_tokens?: number | null;
+    cache_read_input_tokens?: number | null;
+  };
 }
 
 /** Claude through the Messages API, with no SDK. */
@@ -22,12 +27,20 @@ export class AnthropicModel implements AiModel {
     private readonly options: Omit<ProviderHttpOptions, 'baseUrl'> & {
       baseUrl?: string;
       version?: string;
+      /**
+       * Prompt caching (default on): the request's stable start (tools, system, the conversation
+       * so far) is cached, so the next turn of a tool loop or a conversation reads it at a tenth
+       * of the price. `false` turns it off.
+       */
+      cache?: boolean;
     },
   ) {}
 
   async complete(request: ModelRequest): Promise<ModelResponse> {
     const body = {
       model: this.options.model,
+      // Automatic caching: the breakpoint moves to the last cacheable block of every request.
+      ...(this.options.cache === false ? {} : { cache_control: { type: 'ephemeral' } }),
       max_tokens: request.maxTokens ?? 4096,
       ...(request.system ? { system: request.system } : {}),
       messages: request.messages.map((m) => ({
@@ -65,9 +78,21 @@ export class AnthropicModel implements AiModel {
               : res.stop_reason === 'refusal'
                 ? 'refusal'
                 : 'other',
-      usage: { inputTokens: res.usage.input_tokens, outputTokens: res.usage.output_tokens },
+      usage: usageOf(res.usage),
     };
   }
+}
+
+/** Claude's usage: `input_tokens` leaves out what was cached, so the total adds them back. */
+function usageOf(u: AnthropicResponse['usage']): ModelResponse['usage'] {
+  const written = u.cache_creation_input_tokens ?? 0;
+  const read = u.cache_read_input_tokens ?? 0;
+  return {
+    inputTokens: u.input_tokens + written + read,
+    outputTokens: u.output_tokens,
+    ...(written ? { cacheWriteTokens: written } : {}),
+    ...(read ? { cachedInputTokens: read } : {}),
+  };
 }
 
 /** A block as Claude reads it; another provider's own blocks are left out. */

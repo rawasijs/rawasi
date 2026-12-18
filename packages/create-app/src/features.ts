@@ -8,7 +8,7 @@ import { basename, dirname, join } from 'node:path';
  * and the shared packages.
  */
 export type FeatureName =
-  'accounts' | 'organizations' | 'billing' | 'cms' | 'audit' | 'attachments';
+  'accounts' | 'organizations' | 'billing' | 'cms' | 'audit' | 'attachments' | 'invoicing';
 export const FEATURE_NAMES: readonly FeatureName[] = [
   'accounts',
   'organizations',
@@ -16,6 +16,7 @@ export const FEATURE_NAMES: readonly FeatureName[] = [
   'cms',
   'audit',
   'attachments',
+  'invoicing',
 ];
 
 export interface Feature {
@@ -245,6 +246,24 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       ],
     },
     routes: ['/api/v1/attachments'],
+    needs: ['accounts'],
+  },
+  // Saudi tax invoices and credit notes: drafts, issuing (numbers without gaps, the QR), the
+  // seller's legal details, and its unit with ZATCA (phase 2: connected with the OTP, documents
+  // signed and cleared or reported by the zatca-submit job).
+  invoicing: {
+    paths: [
+      'apps/api/src/modules/invoicing',
+      'apps/api/test/e2e/invoicing.e2e-spec.ts',
+      'apps/api/test/e2e/invoicing-zatca.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_invoicing',
+      'apps/web/src/features/invoicing',
+    ],
+    dependencies: {
+      'apps/api/package.json': ['@rawasi/zatca'],
+      'apps/web/package.json': ['qrcode', '@types/qrcode'],
+    },
+    routes: ['/api/v1/invoicing'],
     needs: ['accounts'],
   },
 };

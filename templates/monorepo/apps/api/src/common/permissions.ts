@@ -74,6 +74,20 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     actions: ['view', 'create', 'delete'],
   },
   // rawasi:end attachments
+  // rawasi:feature invoicing
+  // Tax invoices (modules/invoicing): issuing is its own key, since an issued invoice is final.
+  {
+    resource: 'invoicing-invoices',
+    label: { ar: 'الفواتير الضريبية', en: 'Tax invoices' },
+    actions: [...CRUD_ACTIONS, 'issue'],
+  },
+  {
+    resource: 'invoicing-settings',
+    label: { ar: 'بيانات البائع والربط مع زاتكا', en: 'Seller details and ZATCA' },
+    actions: ['view', 'update'],
+    peopleOnly: ['update'],
+  },
+  // rawasi:end invoicing
   // The app's own features: `pnpm rawasi make:module` adds them here.
   // rawasi:catalog — `pnpm rawasi make:module` adds resources above this line
 
@@ -210,6 +224,16 @@ export const PERMISSIONS = {
     delete: 'attachments:delete',
   },
   // rawasi:end attachments
+  // rawasi:feature invoicing
+  invoicingInvoices: {
+    view: 'invoicing-invoices:view',
+    create: 'invoicing-invoices:create',
+    update: 'invoicing-invoices:update',
+    delete: 'invoicing-invoices:delete',
+    issue: 'invoicing-invoices:issue',
+  },
+  invoicingSettings: { view: 'invoicing-settings:view', update: 'invoicing-settings:update' },
+  // rawasi:end invoicing
   // rawasi:feature organizations
   organizations: {
     view: 'organizations:view',

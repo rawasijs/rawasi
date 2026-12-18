@@ -129,6 +129,17 @@ import type {
   Attachment,
   AttachmentTarget,
   // rawasi:end attachments
+  // rawasi:feature invoicing
+  ConfigureZatca,
+  TaxCreditNote,
+  TaxInvoice,
+  TaxInvoicesQuery,
+  TaxInvoiceSummary,
+  SaveTaxInvoice,
+  InvoicingSeller,
+  UpdateInvoicingSeller,
+  ZatcaState,
+  // rawasi:end invoicing
   // rawasi:imports — `pnpm rawasi make:page` adds each page's types above this line
 } from '@starter/api-types';
 // rawasi:end accounts
@@ -317,6 +328,32 @@ export function createApi(http: HttpClient) {
       remove: (id: string) => http.delete<void>(`attachments/${id}`),
     },
     // rawasi:end attachments
+    // rawasi:feature invoicing
+    /** Tax invoices and credit notes; the seller's details and its unit with ZATCA. */
+    invoicing: {
+      list: (query: TaxInvoicesQuery = {}) =>
+        http.get<Page<TaxInvoiceSummary>>('invoicing/invoices', { query }),
+      get: (id: string) => http.get<TaxInvoice>(`invoicing/invoices/${id}`),
+      create: (body: SaveTaxInvoice) => http.post<TaxInvoice>('invoicing/invoices', body),
+      update: (id: string, body: SaveTaxInvoice) =>
+        http.patch<TaxInvoice>(`invoicing/invoices/${id}`, body),
+      remove: (id: string) => http.delete<void>(`invoicing/invoices/${id}`),
+      issue: (id: string) => http.post<TaxInvoice>(`invoicing/invoices/${id}/issue`),
+      creditNote: (id: string, body: TaxCreditNote) =>
+        http.post<TaxInvoice>(`invoicing/invoices/${id}/credit-notes`, body),
+      resend: (id: string) => http.post<TaxInvoice>(`invoicing/invoices/${id}/zatca`),
+      /** The signed XML, with the session. */
+      xml: (id: string) => http.get<Blob>(`invoicing/invoices/${id}/xml`, { responseType: 'blob' }),
+      seller: () => http.get<InvoicingSeller>('invoicing/seller'),
+      updateSeller: (body: UpdateInvoicingSeller) =>
+        http.put<InvoicingSeller>('invoicing/seller', body),
+      zatca: () => http.get<ZatcaState>('invoicing/zatca'),
+      configureZatca: (body: ConfigureZatca) => http.put<ZatcaState>('invoicing/zatca', body),
+      connectZatca: (otp: string) => http.post<ZatcaState>('invoicing/zatca/connect', { otp }),
+      renewZatca: (otp: string) => http.post<ZatcaState>('invoicing/zatca/renew', { otp }),
+      testZatca: () => http.post<ZatcaState>('invoicing/zatca/test'),
+    },
+    // rawasi:end invoicing
     // rawasi:endpoints — `pnpm rawasi make:page` adds each page's routes above this line
     // rawasi:feature accounts
     /** Any module's picker (`GET /<resource>/lookup`): 15 a page, `search`, `includeIds`. */

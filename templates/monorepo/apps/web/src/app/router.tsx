@@ -38,6 +38,28 @@ const pages: RouteObject[] = [
   // rawasi:feature audit
   { path: 'audit', lazy: page(() => import('@/features/audit/AuditPage'), 'AuditPage') },
   // rawasi:end audit
+  // rawasi:feature invoicing
+  {
+    path: 'invoicing',
+    lazy: page(() => import('@/features/invoicing/InvoicesPage'), 'InvoicesPage'),
+  },
+  {
+    path: 'invoicing/new',
+    lazy: page(() => import('@/features/invoicing/InvoiceFormPage'), 'InvoiceFormPage'),
+  },
+  {
+    path: 'invoicing/settings',
+    lazy: page(() => import('@/features/invoicing/InvoicingSettingsPage'), 'InvoicingSettingsPage'),
+  },
+  {
+    path: 'invoicing/:id',
+    lazy: page(() => import('@/features/invoicing/InvoicePage'), 'InvoicePage'),
+  },
+  {
+    path: 'invoicing/:id/edit',
+    lazy: page(() => import('@/features/invoicing/InvoiceFormPage'), 'InvoiceFormPage'),
+  },
+  // rawasi:end invoicing
   // rawasi:feature accounts
   { path: 'account', lazy: page(() => import('@/features/account/AccountPage'), 'AccountPage') },
   // For the people who run the app.

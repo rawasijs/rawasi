@@ -1800,6 +1800,198 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/invoicing/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Invoices and credit notes, newest first: by kind, status, ZATCA */
+        get: operations["TaxInvoices_list"];
+        put?: never;
+        /** A draft invoice: its totals and type worked out here */
+        post: operations["TaxInvoices_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoicing/invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An invoice or a credit note, whole */
+        get: operations["TaxInvoices_get"];
+        put?: never;
+        post?: never;
+        /** Delete a draft (an issued invoice is kept) */
+        delete: operations["TaxInvoices_remove"];
+        options?: never;
+        head?: never;
+        /** A draft, saved again whole */
+        patch: operations["TaxInvoices_update"];
+        trace?: never;
+    };
+    "/api/v1/invoicing/invoices/{id}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue a draft: its number and QR; signed and sent to ZATCA once the unit is live */
+        post: operations["TaxInvoices_issue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoicing/invoices/{id}/credit-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue a credit note on an issued invoice (all its lines, or some) */
+        post: operations["TaxInvoices_creditNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoicing/invoices/{id}/zatca": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a document still waiting for ZATCA again */
+        post: operations["TaxInvoices_resend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoicing/invoices/{id}/xml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed XML (ZATCA’s own once cleared) */
+        get: operations["TaxInvoices_xml"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoicing/seller": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The seller’s legal details, and what is missing */
+        get: operations["InvoicingSettings_seller"];
+        /** Change the seller’s legal details (what is sent is changed) */
+        put: operations["InvoicingSettings_updateSeller"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoicing/zatca": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where the seller’s unit stands with ZATCA */
+        get: operations["InvoicingSettings_zatca"];
+        /** The environment and the unit’s details (a change disconnects) */
+        put: operations["InvoicingSettings_configure"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoicing/zatca/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Connect with the OTP from the Fatoora portal */
+        post: operations["InvoicingSettings_connect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoicing/zatca/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Renew the certificate before it lapses, with a new OTP */
+        post: operations["InvoicingSettings_renew"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoicing/zatca/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test the connection: six samples cleared and reported (never on production) */
+        post: operations["InvoicingSettings_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3522,6 +3714,294 @@ export interface components {
             locale?: "ar" | "en";
             /** @description Leave empty: a field only robots fill */
             website?: string;
+        };
+        TaxInvoiceSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "invoice" | "credit-note";
+            /** @enum {string} */
+            status: "draft" | "issued";
+            number: string | null;
+            /** @enum {string} */
+            type: "standard" | "simplified";
+            buyerName: string | null;
+            /** @description Halalas, VAT included */
+            grandTotal: number;
+            /** Format: date-time */
+            issuedAt: string | null;
+            /** @enum {string} */
+            zatcaStatus: "off" | "pending" | "cleared" | "reported" | "rejected";
+            /** Format: date-time */
+            createdAt: string;
+        };
+        NationalAddressDto: {
+            /** @example King Fahd Road */
+            street?: string;
+            /**
+             * @description Four digits
+             * @example 1234
+             */
+            buildingNumber?: string;
+            /**
+             * @description Four digits
+             * @example 5678
+             */
+            additionalNumber?: string;
+            /** @example Al Olaya */
+            district?: string;
+            /** @example Riyadh */
+            city?: string;
+            /**
+             * @description Five digits
+             * @example 12345
+             */
+            postalCode?: string;
+            /**
+             * @description ISO 3166-1 alpha-2; SA when left out
+             * @example SA
+             */
+            country?: string;
+        };
+        BuyerIdentificationDto: {
+            /**
+             * @description NAT: a citizen’s national ID
+             * @enum {string}
+             */
+            scheme: "NAT" | "IQA" | "TIN" | "CRN" | "PAS" | "MOM" | "MLS" | "SAG" | "GCC" | "OTH";
+            id: string;
+        };
+        TaxInvoiceBuyerDto: {
+            /** @example شركة المثال التجارية */
+            name?: string;
+            /**
+             * @description 15 digits, 3 first and last
+             * @example 300000000000003
+             */
+            vatNumber?: string;
+            crNumber?: string;
+            address?: components["schemas"]["NationalAddressDto"];
+            identification?: components["schemas"]["BuyerIdentificationDto"];
+        };
+        TaxInvoiceLineDto: {
+            name: string;
+            quantity: number;
+            /** @description Halalas, before VAT */
+            unitPrice: number;
+            /** @enum {string} */
+            vatCategory: "S" | "Z" | "E" | "O";
+            /** @description Per cent */
+            vatRate: number;
+            /** @description Halalas: quantity × price */
+            net: number;
+        };
+        VatExemptionDto: {
+            /** @example VATEX-SA-30 */
+            code: string;
+            reason?: string;
+        };
+        VatExemptionsDto: {
+            Z?: components["schemas"]["VatExemptionDto"];
+            E?: components["schemas"]["VatExemptionDto"];
+            O?: components["schemas"]["VatExemptionDto"];
+        };
+        TaxInvoiceRefDto: {
+            /** Format: uuid */
+            id: string;
+            number: string | null;
+        };
+        ZatcaMessageDto: {
+            code: string;
+            message: string;
+        };
+        TaxInvoiceZatcaDto: {
+            /** @enum {string} */
+            status: "off" | "pending" | "cleared" | "reported" | "rejected";
+            /** @description Its place in the unit’s chain */
+            counter: number | null;
+            errors: components["schemas"]["ZatcaMessageDto"][];
+            warnings: components["schemas"]["ZatcaMessageDto"][];
+            /** Format: date-time */
+            sentAt: string | null;
+        };
+        TaxInvoiceDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "invoice" | "credit-note";
+            /** @enum {string} */
+            status: "draft" | "issued";
+            number: string | null;
+            /** @enum {string} */
+            type: "standard" | "simplified";
+            buyer: components["schemas"]["TaxInvoiceBuyerDto"];
+            lines: components["schemas"]["TaxInvoiceLineDto"][];
+            exemptions: components["schemas"]["VatExemptionsDto"] | null;
+            /** @enum {string} */
+            paymentMeans: "10" | "30" | "48" | "1";
+            notes: string | null;
+            /** @description Halalas, before VAT */
+            net: number;
+            /** @description Halalas */
+            vatTotal: number;
+            /** @description Halalas, VAT included */
+            grandTotal: number;
+            /** Format: date-time */
+            issuedAt: string | null;
+            /** @description A credit note’s invoice */
+            corrects: components["schemas"]["TaxInvoiceRefDto"] | null;
+            correctionReason: string | null;
+            /** @description An invoice’s credit notes */
+            creditNotes: components["schemas"]["TaxInvoiceRefDto"][];
+            /** @description Halalas an invoice’s credit notes still may take back */
+            creditable: number;
+            /** @description The QR’s payload (base64 TLV) */
+            qr: string | null;
+            zatca: components["schemas"]["TaxInvoiceZatcaDto"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        TaxInvoiceLineInputDto: {
+            /** @example استشارة */
+            name: string;
+            /**
+             * @description Up to three decimals
+             * @example 1
+             */
+            quantity: number;
+            /**
+             * @description Halalas, before VAT
+             * @example 10000
+             */
+            unitPrice: number;
+            /**
+             * @description S standard (15%, the default), Z zero rated, E exempt, O out of scope
+             * @enum {string}
+             */
+            vatCategory?: "S" | "Z" | "E" | "O";
+        };
+        SaveTaxInvoiceDto: {
+            buyer: components["schemas"]["TaxInvoiceBuyerDto"];
+            lines: components["schemas"]["TaxInvoiceLineInputDto"][];
+            exemptions?: components["schemas"]["VatExemptionsDto"];
+            /**
+             * @description 10 cash (default), 30 transfer, 48 card
+             * @enum {string}
+             */
+            paymentMeans?: "10" | "30" | "48" | "1";
+            notes?: string;
+        };
+        TaxCreditNoteDto: {
+            /** @example Returned goods */
+            reason: string;
+            lines?: components["schemas"]["TaxInvoiceLineInputDto"][];
+        };
+        InvoicingSellerDto: {
+            legalName: string;
+            nameEn: string | null;
+            vatNumber: string;
+            crNumber: string;
+            street: string;
+            buildingNumber: string;
+            additionalNumber: string;
+            district: string;
+            city: string;
+            postalCode: string;
+            /** @description What is missing before an invoice is issued: legalName, vatNumber, commercialRegistration, address */
+            gaps: string[];
+        };
+        UpdateInvoicingSellerDto: {
+            /** @example شركة رواسي للتقنية */
+            legalName?: string;
+            /** @example Rawasi Tech Co. */
+            nameEn?: string;
+            /** @example 300000000000003 */
+            vatNumber?: string;
+            /** @example 1010010000 */
+            crNumber?: string;
+            street?: string;
+            buildingNumber?: string;
+            additionalNumber?: string;
+            district?: string;
+            city?: string;
+            postalCode?: string;
+        };
+        ZatcaUnitDetailsShownDto: {
+            organizationUnit: string;
+            commonName: string;
+            serial: string;
+            location: string;
+            industry: string;
+        };
+        ZatcaCheckMessageDto: {
+            type: string;
+            code: string;
+            message: string;
+        };
+        ZatcaSampleResultDto: {
+            /** @example standard-invoice */
+            kind: string;
+            status: string;
+            passed: boolean;
+            warnings: components["schemas"]["ZatcaCheckMessageDto"][];
+            errors: components["schemas"]["ZatcaCheckMessageDto"][];
+        };
+        ZatcaRunDto: {
+            /** @enum {string} */
+            environment: "sandbox" | "simulation" | "production";
+            passed: boolean;
+            /** @description Still counts: on this code and these legal details */
+            current: boolean;
+            at: string | null;
+            results: components["schemas"]["ZatcaSampleResultDto"][];
+        };
+        ZatcaLastConnectDto: {
+            at: string;
+            passed: boolean;
+            results: components["schemas"]["ZatcaSampleResultDto"][];
+            error?: string;
+        };
+        ZatcaStateDto: {
+            /** @enum {string} */
+            environment: "sandbox" | "simulation" | "production";
+            unit: components["schemas"]["ZatcaUnitDetailsShownDto"];
+            connected: boolean;
+            connectedAt: string | null;
+            certificateNotAfter: string | null;
+            /** @description Warn from 30, then renew */
+            certificateDaysLeft: number | null;
+            /** @description Connected on production: issued invoices are signed and sent */
+            live: boolean;
+            sellerGaps: string[];
+            runs: components["schemas"]["ZatcaRunDto"][];
+            allowedEnvironments: ("sandbox" | "simulation" | "production")[];
+            lastConnect: components["schemas"]["ZatcaLastConnectDto"] | null;
+        };
+        ZatcaUnitDetailsDto: {
+            /** @description The branch, or in a VAT group the member’s TIN */
+            organizationUnit?: string;
+            /** @description This unit’s name, unique to the taxpayer */
+            commonName?: string;
+            /** @description The device’s serial */
+            serial?: string;
+            /** @description Where the unit sits: the branch’s short address */
+            location?: string;
+            /** @example Retail */
+            industry?: string;
+        };
+        ConfigureZatcaDto: {
+            /** @enum {string} */
+            environment?: "sandbox" | "simulation" | "production";
+            unit?: components["schemas"]["ZatcaUnitDetailsDto"];
+        };
+        ZatcaOtpDto: {
+            /**
+             * @description From the Fatoora portal
+             * @example 123345
+             */
+            otp: string;
         };
     };
     responses: never;
@@ -7823,6 +8303,454 @@ export interface operations {
                 content?: never;
             };
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TaxInvoices_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                kind?: "invoice" | "credit-note";
+                status?: "draft" | "issued";
+                zatcaStatus?: "off" | "pending" | "cleared" | "reported" | "rejected";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TaxInvoiceSummaryDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    TaxInvoices_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveTaxInvoiceDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxInvoiceDto"];
+                };
+            };
+        };
+    };
+    TaxInvoices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxInvoiceDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TaxInvoices_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description INVOICING_NOT_DRAFT */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TaxInvoices_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveTaxInvoiceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxInvoiceDto"];
+                };
+            };
+            /** @description INVOICING_NOT_DRAFT */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TaxInvoices_issue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxInvoiceDto"];
+                };
+            };
+            /** @description INVOICING_NOT_DRAFT */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description INVOICING_SELLER_INCOMPLETE */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TaxInvoices_creditNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaxCreditNoteDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxInvoiceDto"];
+                };
+            };
+            /** @description INVOICING_NOT_CREDITABLE, INVOICING_CREDIT_TOO_LARGE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TaxInvoices_resend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxInvoiceDto"];
+                };
+            };
+            /** @description INVOICING_NOT_PENDING */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TaxInvoices_xml: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/xml": string;
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    InvoicingSettings_seller: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoicingSellerDto"];
+                };
+            };
+        };
+    };
+    InvoicingSettings_updateSeller: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateInvoicingSellerDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoicingSellerDto"];
+                };
+            };
+        };
+    };
+    InvoicingSettings_zatca: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZatcaStateDto"];
+                };
+            };
+        };
+    };
+    InvoicingSettings_configure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfigureZatcaDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZatcaStateDto"];
+                };
+            };
+            /** @description ZATCA_TEST_FIRST */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    InvoicingSettings_connect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZatcaOtpDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZatcaStateDto"];
+                };
+            };
+            /** @description ZATCA_REFUSED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ZATCA_SELLER_INCOMPLETE, ZATCA_UNIT_INCOMPLETE, ZATCA_COMPLIANCE_FAILED */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    InvoicingSettings_renew: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZatcaOtpDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZatcaStateDto"];
+                };
+            };
+            /** @description ZATCA_NOT_CONNECTED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    InvoicingSettings_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZatcaStateDto"];
+                };
+            };
+            /** @description ZATCA_NOT_CONNECTED, ZATCA_NO_PRODUCTION_TEST */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

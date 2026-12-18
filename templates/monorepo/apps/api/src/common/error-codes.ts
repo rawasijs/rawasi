@@ -8,6 +8,9 @@ import { SUBSCRIPTIONS_ERROR_CODES } from '@rawasi/nest-subscriptions';
 import { PAYMENT_ERROR_CODES } from '@rawasi/payments';
 import { SUBSCRIPTION_ERROR_CODES } from '@rawasi/subscriptions';
 // rawasi:end billing
+// rawasi:feature invoicing
+import { ZATCA_ERROR_CODES } from '@rawasi/zatca';
+// rawasi:end invoicing
 
 /** The app's error codes: added, never renamed. Clients branch on these, never on messages. */
 export const ERROR_CODES = {
@@ -72,6 +75,22 @@ export const ERROR_CODES = {
   /** A record already keeps the most files it may (MAX_ATTACHMENTS). */
   ATTACHMENTS_TOO_MANY: 'ATTACHMENTS_TOO_MANY',
   // rawasi:end attachments
+  // rawasi:feature invoicing
+  /** Issuing needs the seller's legal details first (`meta.gaps`): the invoicing settings. */
+  INVOICING_SELLER_INCOMPLETE: 'INVOICING_SELLER_INCOMPLETE',
+  /** An issued invoice never changes: correct it with a credit note. */
+  INVOICING_NOT_DRAFT: 'INVOICING_NOT_DRAFT',
+  /** A credit note corrects an issued invoice, not a draft or another credit note. */
+  INVOICING_NOT_CREDITABLE: 'INVOICING_NOT_CREDITABLE',
+  /** The credit notes would come to more than the invoice (`meta.left`, in halalas). */
+  INVOICING_CREDIT_TOO_LARGE: 'INVOICING_CREDIT_TOO_LARGE',
+  /** An untaxed line's reason is missing or wrong: `field` says which, `meta.reason` why. */
+  INVOICING_EXEMPTION_INVALID: 'INVOICING_EXEMPTION_INVALID',
+  /** Only a document waiting for ZATCA is sent again. */
+  INVOICING_NOT_PENDING: 'INVOICING_NOT_PENDING',
+  // ZATCA's refusals, as @rawasi/zatca names them.
+  ...ZATCA_ERROR_CODES,
+  // rawasi:end invoicing
 } as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];

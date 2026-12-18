@@ -21,7 +21,7 @@ export function addCommand(
 ): { command: string; args: string[] } {
   if (features.length === 0)
     throw new MakeError(
-      'Name a feature to add: accounts, organizations, billing, cms, audit or attachments',
+      'Name a feature to add: accounts, organizations, billing, cms, audit, attachments or invoicing',
     );
   const file = join(root, 'package.json');
   const manifest = existsSync(file)

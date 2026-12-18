@@ -43,6 +43,9 @@ const LINKS: NavLink[] = [
   // rawasi:feature audit
   { to: '/audit', key: 'audit', icon: 'history', permission: 'audit:view' },
   // rawasi:end audit
+  // rawasi:feature invoicing
+  { to: '/invoicing', key: 'invoicing', icon: 'page', permission: 'invoicing-invoices:view' },
+  // rawasi:end invoicing
   // rawasi:links — `pnpm rawasi make:page` adds each page's link above this line
 ];
 

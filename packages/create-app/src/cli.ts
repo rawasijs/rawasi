@@ -42,12 +42,14 @@ in a terminal and it asks.
   --apps       the apps to keep: all (default), or some of api,web,mobile,site (the API comes
                with any choice)
   --features   the features to keep: all (default), none (the structure only: the apps and the
-               API, no accounts), or some of accounts,organizations,billing,cms (accounts: sign-in,
+               API, no accounts), or some of
+               accounts,organizations,billing,cms,audit,attachments,invoicing (accounts: sign-in,
                people, staff roles and permissions; organizations: each customer an organization
                with its members, roles, invitations and teams; billing: plans and subscriptions
                paid on the gateway's page; cms: the site's pages, posts and media, which the public
-               site needs: without cms, the apps by default leave it out). Organizations and cms
-               need accounts, billing needs organizations
+               site needs: without cms, the apps by default leave it out; audit: the activity log;
+               attachments: files on any record; invoicing: tax invoices, credit notes and ZATCA).
+               Every other one needs accounts, billing needs organizations
   --name       the root package's name (default: the folder's); its scope names the project's own
                packages: acme → @acme/api, @acme/web, @acme/mobile, @acme/shared…
   --title      the name the apps show (default: «التطبيق»)
@@ -71,7 +73,7 @@ Needs Node.js 22.12 or newer, and pnpm (it offers to install pnpm when it is mis
 
 create-rawasi add <feature...> [--dir <project>]
 
-Adds features to a project made without them (accounts, organizations, billing, cms, audit, attachments; the ones
+Adds features to a project made without them (accounts, organizations, billing, cms, audit, attachments, invoicing; the ones
 they need come with them): the starter is made twice the way the project was, and what the
 features change between the two is merged into its files, its own changes kept (git merge-file;
 lines both changed are marked <<<<<<< for you). New migrations run after the project's own, its
@@ -257,6 +259,10 @@ const FEATURE_CHOICES: Record<FeatureName, { label: string; hint: string }> = {
     label: 'Attachments',
     hint: 'PDFs and images on any record, in every generated form',
   },
+  invoicing: {
+    label: 'Tax invoices and ZATCA',
+    hint: 'invoices and credit notes, numbered, with the QR; phase 2 signing, clearing and reporting',
+  },
 };
 
 /** How much the project starts with, before (or instead of) choosing the features one by one. */
@@ -265,7 +271,7 @@ const LEVELS: { value: Level; label: string; hint: string }[] = [
   {
     value: 'all',
     label: 'Everything',
-    hint: 'accounts, organizations, subscriptions, the site’s content, the log, attachments',
+    hint: 'accounts, organizations, subscriptions, the site’s content, the log, attachments, invoices',
   },
   {
     value: 'accounts',

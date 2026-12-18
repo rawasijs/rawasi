@@ -175,6 +175,7 @@ model User {
   // rawasi:feature notifications
   notifications       Notification[]
   notificationOptOuts NotificationOptOut[]
+  pushDevices         PushDevice[]
   // rawasi:end notifications
   // rawasi:feature assistant
   assistantConversations AssistantConversation[]
@@ -839,6 +840,20 @@ model NotificationOptOut {
 
   @@id([userId, templateKey, channel])
   @@map("notification_opt_outs")
+}
+
+/// A phone that gets a person's notifications as pushes (Expo's push token, one per device).
+model PushDevice {
+  token      String   @id
+  userId     String   @map("user_id") @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// `ios` or `android`.
+  platform   String?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("push_devices")
 }
 
 // rawasi:end notifications

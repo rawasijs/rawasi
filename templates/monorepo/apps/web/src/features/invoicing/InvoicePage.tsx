@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { TaxInvoice, InvoicingSeller } from '@starter/api-types';
-import { instantDate, money } from '@starter/shared';
+import { instantDate, invoiceStatusTone, money, zatcaTone } from '@starter/shared';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { Button, ButtonLink } from '@/components/Button';
@@ -16,7 +16,6 @@ import { ErrorState, FormError, Skeleton } from '@/components/States';
 import { useToast } from '@/components/useToast';
 import { fieldError } from '@/lib/errors';
 import { QrCode } from './QrCode';
-import { statusTone, zatcaTone } from './values';
 
 /** An invoice or a credit note: printable, and what can be done with it now. */
 export function InvoicePage() {
@@ -306,7 +305,9 @@ function ZatcaNotes({ invoice }: { invoice: TaxInvoice }) {
   const notes = [...invoice.zatca.errors, ...invoice.zatca.warnings];
   return (
     <div className="flex flex-wrap items-center gap-2.5 print:hidden">
-      <Chip tone={statusTone(invoice.status)}>{t(`invoicing.statuses.${invoice.status}`)}</Chip>
+      <Chip tone={invoiceStatusTone(invoice.status)}>
+        {t(`invoicing.statuses.${invoice.status}`)}
+      </Chip>
       <Chip tone={zatcaTone[invoice.zatca.status]}>
         {t('invoicing.zatca')}: {t(`invoicing.zatcaStatuses.${invoice.zatca.status}`)}
       </Chip>

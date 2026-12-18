@@ -386,6 +386,10 @@ export function createApi(http: HttpClient) {
       preferences: () => http.get<NotificationPreference[]>('notifications/preferences'),
       setPreference: (body: SetNotificationPreference) =>
         http.put<NotificationPreference[]>('notifications/preferences', body),
+      /** This phone gets my notifications as pushes; and no longer (signing out). */
+      addDevice: (token: string, platform?: 'ios' | 'android') =>
+        http.post<void>('notifications/devices', { token, ...(platform ? { platform } : {}) }),
+      removeDevice: (token: string) => http.post<void>('notifications/devices/forget', { token }),
       deliveries: (query: NotificationDeliveriesQuery = {}) =>
         http.get<Page<NotificationDelivery>>('notifications/deliveries', { query }),
     },

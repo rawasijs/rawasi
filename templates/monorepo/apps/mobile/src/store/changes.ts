@@ -5,6 +5,12 @@ import { useMembersStore } from './slices/members.slice';
 // rawasi:feature accounts
 import { useSessionsStore } from './slices/sessions.slice';
 // rawasi:end accounts
+// rawasi:feature invoicing
+import { useTaxInvoicesStore } from './slices/tax-invoices.slice';
+// rawasi:end invoicing
+// rawasi:feature notifications
+import { useNotificationsStore } from './slices/notifications.slice';
+// rawasi:end notifications
 // rawasi:feature organizations
 
 /**
@@ -26,6 +32,20 @@ export function organizationChanged() {
 }
 // rawasi:end organizations
 
+// rawasi:feature invoicing
+
+/** An invoice was issued or corrected: the list reloads when next seen. */
+export function taxInvoicesChanged() {
+  useTaxInvoicesStore.getState().markStale();
+}
+// rawasi:end invoicing
+// rawasi:feature notifications
+
+/** My notifications were read: the list reloads when next seen. */
+export function notificationsChanged() {
+  useNotificationsStore.getState().markStale();
+}
+// rawasi:end notifications
 // rawasi:feature accounts
 
 /** My devices changed (a new password signs the others out): their list reloads when next seen. */

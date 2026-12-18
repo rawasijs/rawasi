@@ -48,6 +48,15 @@ there too. A change to the people calls `membersChanged()`; moving to another or
 
 <!-- rawasi:end organizations -->
 
+<!-- rawasi:feature notifications -->
+
+**Pushes** (with notifications): `src/services/push.ts` asks once signed in, sends Expo's token to
+the API and forgets it on signing out; a tap opens `appRouteOf(link)` (the notification's web link
+read as a phone screen: add a case when a notification points somewhere new). They need an EAS
+project (`eas init` writes `extra.eas.projectId`); without one, or on a simulator, nothing is asked.
+
+<!-- rawasi:end notifications -->
+
 ## Rules
 
 - **Shared, never copied:** formatting, statuses and list filters from `@starter/shared`; every

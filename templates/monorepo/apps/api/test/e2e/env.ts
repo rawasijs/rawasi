@@ -12,6 +12,9 @@ process.env.ENCRYPTION_KEYS = 'test:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=
 // Messages stay in memory (`app.get(EMAIL_SENDER).sent`): nothing leaves the test.
 process.env.EMAIL_DRIVER = 'log';
 process.env.SMS_DRIVER = 'log';
+// rawasi:feature notifications
+process.env.PUSH_DRIVER = 'log';
+// rawasi:end notifications
 // rawasi:feature accounts
 process.env.APP_URL = 'http://localhost:5173';
 // rawasi:end accounts

@@ -266,6 +266,20 @@ export class Env {
   @IsString()
   S3_PREFIX?: string;
   // rawasi:end cms|attachments
+  // rawasi:feature notifications
+
+  /**
+   * Expo's access token for push notifications, when the Expo project asks for one (its push
+   * security setting).
+   */
+  @IsOptional()
+  @IsString()
+  EXPO_ACCESS_TOKEN?: string;
+
+  /** `expo` sends the phones' pushes; `log` keeps them in memory (tests). */
+  @IsIn(['expo', 'log'])
+  PUSH_DRIVER: 'expo' | 'log' = 'expo';
+  // rawasi:end notifications
   // rawasi:feature invoicing
 
   /**

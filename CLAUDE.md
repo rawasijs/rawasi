@@ -89,7 +89,7 @@ subscription with a switcher between organizations, the app's staff's organizati
 staff roles, the CMS admin under «الموقع»),
 `apps/site` (the public site: React Router server-rendered, Arabic at the root and English under
 `/en`, a simple design projects restyle), `apps/mobile` (Expo: sign-in, a forgotten password,
-the organization's people and invitations, moving between organizations, my account and subscription) and `packages/` (api-types, api-client, shared, strings,
+the organization's people and invitations, moving between organizations, my account and subscription, the invoices, the notifications with Expo pushes, the assistant) and `packages/` (api-types, api-client, shared, strings,
 tokens), all under the `@starter/` scope. The CMS's table names, routes (`/cms`, `/site`) and
 permissions (`cms-*`) are prefixed so a generated module never collides with them.
 `create-rawasi` publishes it and renames the scope to the project's. **Its optional features**

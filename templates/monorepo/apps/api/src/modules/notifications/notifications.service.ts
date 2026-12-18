@@ -80,6 +80,14 @@ export class NotificationsService implements INotificationsService {
     return this.preferences(userId);
   }
 
+  addDevice(userId: string, token: string, platform: string | null): Promise<void> {
+    return this.repo.addDevice(userId, token, platform, this.now());
+  }
+
+  removeDevice(userId: string, token: string): Promise<void> {
+    return this.repo.removeDevice(userId, token);
+  }
+
   async deliveries(q: NotificationDeliveriesQueryDto): Promise<Paginated<NotificationDeliveryDto>> {
     const { rows, total } = await this.repo.deliveries(q);
     return paginated(

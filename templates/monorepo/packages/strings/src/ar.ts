@@ -1395,5 +1395,17 @@ export const ar = {
       endOthersConfirm: 'إخراج كل الأجهزة الأخرى من حسابك؟',
     },
     // rawasi:end accounts
+    // rawasi:feature notifications
+    notifications: {
+      unreadCount: 'الإشعارات ({{count}})',
+      preferences: 'ما يصلني من الإشعارات',
+    },
+    // rawasi:end notifications
+    // rawasi:feature invoicing
+    invoicing: {
+      issueConfirm: 'إصدار هذه الفاتورة؟ تأخذ رقمها ولا تتغيّر بعد ذلك.',
+      editOnWeb: 'تُكتب الفواتير وتُعدَّل من تطبيق الويب.',
+    },
+    // rawasi:end invoicing
   },
 };

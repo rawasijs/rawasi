@@ -16,18 +16,49 @@ import {
   type IconName,
 } from '@/components/common';
 import { useMoreData } from '@/hooks/useMoreData';
+// rawasi:feature notifications
+import { useUnreadNotifications } from '@/hooks/useNotificationsData';
+// rawasi:end notifications
 import { colors, radii, space } from '@/theme';
 
 /** Who is signed in, the app's other places (those their permissions open), and signing out. */
 export default function MoreScreen() {
   const { t } = useTranslation();
   const m = useMoreData();
+  // rawasi:feature notifications
+  const unread = useUnreadNotifications();
+  // rawasi:end notifications
   const links: { href: Href; label: string; icon: IconName; permission: string }[] = [
+    // rawasi:feature invoicing
+    {
+      href: '/invoicing',
+      label: t('invoicing.title'),
+      icon: 'page',
+      permission: 'invoicing-invoices:view',
+    },
+    // rawasi:end invoicing
+    // rawasi:feature assistant
+    { href: '/assistant', label: t('assistant.title'), icon: 'spark', permission: 'assistant:use' },
+    // rawasi:end assistant
     // rawasi:links — `pnpm rawasi make:page` adds each page's link above this line
   ];
   const places = links.filter((l) => m.can(l.permission));
   // My own account: what anyone signed in may change about themselves.
   const account: { href: Href; label: string; icon: IconName }[] = [
+    // rawasi:feature notifications
+    {
+      href: '/notifications',
+      label: unread
+        ? t('mobile.notifications.unreadCount', { count: unread })
+        : t('notifications.title'),
+      icon: 'bell',
+    },
+    {
+      href: '/account/notifications',
+      label: t('mobile.notifications.preferences'),
+      icon: 'settings',
+    },
+    // rawasi:end notifications
     { href: '/account/password', label: t('account.password.title'), icon: 'lock' },
     { href: '/account/two-factor', label: t('account.twoFactor.title'), icon: 'roles' },
     { href: '/account/devices', label: t('account.sessions.title'), icon: 'device' },

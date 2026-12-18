@@ -156,7 +156,9 @@ log of every attempt on every channel, the address masked and never the text
 `notifier.notify({ templateKey, recipient: { userId, email, locale }, vars, subject: { type, id } })`.
 A notification people may turn off is listed in `modules/notifications/catalog.ts`
 (`NOTIFICATION_CHOICES`, by channel); every other one (a reset code, an invitation) always goes
-out. The nightly `prune-notifications` job removes read notifications after 90 days and the log
+out. Every in-app notification is also pushed to the person's phones (`push_devices`, registered
+by the phone app at `POST /notifications/devices`; `PUSH_SENDER`: Expo, or `PUSH_DRIVER=log` in
+the tests). The nightly `prune-notifications` job removes read notifications after 90 days and the log
 after 180.
 
 <!-- rawasi:end notifications -->

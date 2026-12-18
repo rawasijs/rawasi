@@ -36,14 +36,26 @@ export class SendInvoiceDueHandler implements JobHandler<SendInvoiceDueData> {
       const locale = isLocale(owner.locale) ? owner.locale : 'ar';
       const [sent] = await this.notifier.notify({
         templateKey: TEMPLATES.invoiceDue.key,
-        recipient: { locale, email: owner.email },
+        recipient: {
+          locale,
+          email: owner.email,
+          // rawasi:feature notifications
+          userId: owner.id,
+          // rawasi:end notifications
+        },
         vars: {
           app: this.env.APP_NAME,
           organization: organization.name,
           amount: formatMoney(invoice.total, locale),
           link: `${this.env.APP_URL}/subscription`,
         },
-        channels: ['email'],
+        channels: [
+          'email',
+          // rawasi:feature notifications
+          'in_app',
+          // rawasi:end notifications
+        ],
+        subject: { type: 'billing-invoice', id: invoice.id },
       });
       if (sent?.status !== 'sent')
         this.logger.warn(`${ctx.name} #${ctx.id}: an email was not sent (${sent?.reason ?? '-'})`);

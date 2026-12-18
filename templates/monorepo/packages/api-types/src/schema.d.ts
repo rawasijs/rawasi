@@ -1992,6 +1992,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My notifications, newest first (unread only with unread=true) */
+        get: operations["Notifications_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/unread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many of mine are unread: the bell’s badge */
+        get: operations["Notifications_unread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark mine read: these, or every unread one */
+        post: operations["Notifications_markRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The notifications I may turn off, and on which channels I get them */
+        get: operations["Notifications_preferences"];
+        /** Turn one notification on or off on one channel */
+        put: operations["Notifications_setPreference"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every message sent, newest first (addresses masked): for support */
+        get: operations["Notifications_deliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4002,6 +4088,67 @@ export interface components {
              * @example 123345
              */
             otp: string;
+        };
+        NotificationDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example billing.invoice-due */
+            templateKey: string;
+            title: string;
+            body: string;
+            /** @description Where it opens in the apps */
+            link: string | null;
+            /** Format: date-time */
+            readAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        UnreadNotificationsDto: {
+            count: number;
+        };
+        MarkNotificationsReadDto: {
+            /** @description These; every unread one when left out */
+            ids?: string[];
+        };
+        NotificationChannelDto: {
+            /** @enum {string} */
+            channel: "email" | "sms" | "whatsapp" | "push" | "in_app";
+            enabled: boolean;
+        };
+        NotificationPreferenceDto: {
+            /** @example billing.invoice-due */
+            key: string;
+            /** @example فاتورة اشتراك بانتظار الدفع */
+            labelAr: string;
+            /** @example A subscription invoice is due */
+            labelEn: string;
+            channels: components["schemas"]["NotificationChannelDto"][];
+        };
+        SetNotificationPreferenceDto: {
+            /** @example billing.invoice-due */
+            templateKey: string;
+            /** @enum {string} */
+            channel: "email" | "sms" | "whatsapp" | "push" | "in_app";
+            enabled: boolean;
+        };
+        NotificationDeliveryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            channel: "email" | "sms" | "whatsapp" | "push" | "in_app";
+            templateKey: string;
+            /** @example sa***@example.com */
+            recipient: string;
+            /** @example resend */
+            provider: string;
+            /** @enum {string} */
+            status: "sent" | "skipped" | "failed";
+            /** @example opted_out */
+            reason: string | null;
+            subjectType: string | null;
+            subjectId: string | null;
+            /** Format: date-time */
+            at: string;
         };
     };
     responses: never;
@@ -8755,6 +8902,156 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    Notifications_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                /** @description Only the unread */
+                unread?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NotificationDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    Notifications_unread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadNotificationsDto"];
+                };
+            };
+        };
+    };
+    Notifications_markRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkNotificationsReadDto"];
+            };
+        };
+        responses: {
+            /** @description How many were marked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadNotificationsDto"];
+                };
+            };
+        };
+    };
+    Notifications_preferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPreferenceDto"][];
+                };
+            };
+        };
+    };
+    Notifications_setPreference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetNotificationPreferenceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPreferenceDto"][];
+                };
+            };
+        };
+    };
+    Notifications_deliveries: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                status?: "sent" | "skipped" | "failed";
+                channel?: "email" | "sms" | "whatsapp" | "push" | "in_app";
+                templateKey?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NotificationDeliveryDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
             };
         };
     };

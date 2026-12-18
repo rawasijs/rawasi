@@ -194,5 +194,14 @@ export type UpdateInvoicingSeller = Schemas['UpdateInvoicingSellerDto'];
 export type ZatcaState = Schemas['ZatcaStateDto'];
 export type ConfigureZatca = Schemas['ConfigureZatcaDto'];
 // rawasi:end invoicing
+// rawasi:feature notifications
+/** A person's bell and the notifications they choose; the staff's log of what was sent. */
+export type InAppNotification = Schemas['NotificationDto'];
+export type NotificationsQuery = QueryOf<'/api/v1/notifications'>;
+export type NotificationPreference = Schemas['NotificationPreferenceDto'];
+export type SetNotificationPreference = Schemas['SetNotificationPreferenceDto'];
+export type NotificationDelivery = Schemas['NotificationDeliveryDto'];
+export type NotificationDeliveriesQuery = QueryOf<'/api/v1/notifications/deliveries'>;
+// rawasi:end notifications
 
 // rawasi:types — `pnpm rawasi make:page` adds each page's types above this line

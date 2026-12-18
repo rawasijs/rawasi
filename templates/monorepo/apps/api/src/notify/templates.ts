@@ -48,6 +48,16 @@ export const TEMPLATES = {
         en: 'The {{organization}} subscription invoice on {{app}}, {{amount}}, is not paid yet.\n\nPay it on the subscription page:\n{{link}}\n\nThe subscription keeps working for a few days before it stops.',
       },
     },
+    // rawasi:feature notifications
+    inApp: {
+      title: {
+        ar: 'فاتورة اشتراك {{organization}} بانتظار الدفع',
+        en: 'The {{organization}} subscription invoice is due',
+      },
+      body: { ar: 'المبلغ {{amount}}.', en: 'It comes to {{amount}}.' },
+      link: '/subscription',
+    },
+    // rawasi:end notifications
   },
   // rawasi:end billing
   // rawasi:feature cms
@@ -65,4 +75,26 @@ export const TEMPLATES = {
     },
   },
   // rawasi:end cms
+  // rawasi:feature invoicing
+  zatcaRejected: {
+    key: 'invoicing.zatca-rejected',
+    email: {
+      subject: {
+        ar: 'رفضت زاتكا الفاتورة {{number}}',
+        en: 'ZATCA rejected invoice {{number}}',
+      },
+      body: {
+        ar: 'رفضت زاتكا الفاتورة {{number}} التي أصدرتها في {{app}}: {{reason}}\n\nالفاتورة الصادرة لا تتغير: صحّح البيانات وأصدر إشعار دائن عليها ثم فاتورة جديدة.\n{{link}}',
+        en: 'ZATCA rejected invoice {{number}}, which you issued on {{app}}: {{reason}}\n\nAn issued invoice never changes: fix the data, then issue a credit note on it and a new invoice.\n{{link}}',
+      },
+    },
+    // rawasi:feature notifications
+    inApp: {
+      title: { ar: 'رفضت زاتكا الفاتورة {{number}}', en: 'ZATCA rejected invoice {{number}}' },
+      body: { ar: '{{reason}}', en: '{{reason}}' },
+      link: '/invoicing/{{invoiceId}}',
+    },
+    // rawasi:end notifications
+  },
+  // rawasi:end invoicing
 } satisfies Record<string, NotificationTemplate>;

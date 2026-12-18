@@ -140,6 +140,14 @@ import type {
   UpdateInvoicingSeller,
   ZatcaState,
   // rawasi:end invoicing
+  // rawasi:feature notifications
+  InAppNotification,
+  NotificationDeliveriesQuery,
+  NotificationDelivery,
+  NotificationPreference,
+  NotificationsQuery,
+  SetNotificationPreference,
+  // rawasi:end notifications
   // rawasi:imports — `pnpm rawasi make:page` adds each page's types above this line
 } from '@starter/api-types';
 // rawasi:end accounts
@@ -354,6 +362,22 @@ export function createApi(http: HttpClient) {
       testZatca: () => http.post<ZatcaState>('invoicing/zatca/test'),
     },
     // rawasi:end invoicing
+    // rawasi:feature notifications
+    /** My bell, the notifications I choose; the log of what was sent (staff). */
+    notifications: {
+      list: (query: NotificationsQuery = {}) =>
+        http.get<Page<InAppNotification>>('notifications', { query }),
+      unread: () => http.get<{ count: number }>('notifications/unread'),
+      /** These, or every unread one. */
+      read: (ids?: string[]) =>
+        http.post<{ count: number }>('notifications/read', ids ? { ids } : {}),
+      preferences: () => http.get<NotificationPreference[]>('notifications/preferences'),
+      setPreference: (body: SetNotificationPreference) =>
+        http.put<NotificationPreference[]>('notifications/preferences', body),
+      deliveries: (query: NotificationDeliveriesQuery = {}) =>
+        http.get<Page<NotificationDelivery>>('notifications/deliveries', { query }),
+    },
+    // rawasi:end notifications
     // rawasi:endpoints — `pnpm rawasi make:page` adds each page's routes above this line
     // rawasi:feature accounts
     /** Any module's picker (`GET /<resource>/lookup`): 15 a page, `search`, `includeIds`. */

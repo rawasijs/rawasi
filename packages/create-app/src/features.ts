@@ -8,7 +8,14 @@ import { basename, dirname, join } from 'node:path';
  * and the shared packages.
  */
 export type FeatureName =
-  'accounts' | 'organizations' | 'billing' | 'cms' | 'audit' | 'attachments' | 'invoicing';
+  | 'accounts'
+  | 'organizations'
+  | 'billing'
+  | 'cms'
+  | 'audit'
+  | 'attachments'
+  | 'invoicing'
+  | 'notifications';
 export const FEATURE_NAMES: readonly FeatureName[] = [
   'accounts',
   'organizations',
@@ -17,6 +24,7 @@ export const FEATURE_NAMES: readonly FeatureName[] = [
   'audit',
   'attachments',
   'invoicing',
+  'notifications',
 ];
 
 export interface Feature {
@@ -264,6 +272,19 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/web/package.json': ['qrcode', '@types/qrcode'],
     },
     routes: ['/api/v1/invoicing'],
+    needs: ['accounts'],
+  },
+  // In-app notifications (the bell), what each person turns off by channel, and the log of every
+  // message sent (masked) for the staff: the Notifier writes to all three.
+  notifications: {
+    paths: [
+      'apps/api/src/modules/notifications',
+      'apps/api/test/e2e/notifications.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_notifications',
+      'apps/web/src/features/notifications',
+    ],
+    dependencies: {},
+    routes: ['/api/v1/notifications'],
     needs: ['accounts'],
   },
 };

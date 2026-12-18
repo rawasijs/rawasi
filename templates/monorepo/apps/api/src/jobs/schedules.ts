@@ -2,6 +2,9 @@ import type { JobSchedule } from '@rawasi/nest-jobs';
 // rawasi:feature billing
 import { RUN_RENEWALS } from '../modules/billing/jobs/run-renewals.job';
 // rawasi:end billing
+// rawasi:feature notifications
+import { PRUNE_NOTIFICATIONS } from '../modules/notifications/jobs/prune-notifications.job';
+// rawasi:end notifications
 // rawasi:schedule-imports — `pnpm rawasi make:job --cron` adds imports above this line
 
 /**
@@ -13,5 +16,9 @@ export const SCHEDULES: JobSchedule[] = [
   // Every morning: subscriptions renewed and charged, failed charges tried again.
   { job: RUN_RENEWALS, cron: '10 6 * * *' },
   // rawasi:end billing
+  // rawasi:feature notifications
+  // Every night: old read notifications and old delivery log entries removed.
+  { job: PRUNE_NOTIFICATIONS, cron: '40 3 * * *' },
+  // rawasi:end notifications
   // rawasi:schedules — `pnpm rawasi make:job --cron` adds schedules above this line
 ];

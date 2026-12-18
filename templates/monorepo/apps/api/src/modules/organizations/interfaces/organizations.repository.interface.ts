@@ -42,6 +42,8 @@ export interface MembershipRecord {
 
 /** Where emails about an organization go: its owners. */
 export interface OwnerContact {
+  /** The person's account: in-app notifications go to it. */
+  id: string;
   name: string;
   email: string;
   mobile: string | null;

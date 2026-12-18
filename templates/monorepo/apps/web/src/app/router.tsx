@@ -60,6 +60,16 @@ const pages: RouteObject[] = [
     lazy: page(() => import('@/features/invoicing/InvoiceFormPage'), 'InvoiceFormPage'),
   },
   // rawasi:end invoicing
+  // rawasi:feature notifications
+  {
+    path: 'notifications',
+    lazy: page(() => import('@/features/notifications/NotificationsPage'), 'NotificationsPage'),
+  },
+  {
+    path: 'platform/notifications',
+    lazy: page(() => import('@/features/notifications/DeliveriesPage'), 'DeliveriesPage'),
+  },
+  // rawasi:end notifications
   // rawasi:feature accounts
   { path: 'account', lazy: page(() => import('@/features/account/AccountPage'), 'AccountPage') },
   // For the people who run the app.

@@ -28,6 +28,8 @@ export interface IInvoicingRepository {
 
   /** The next number of a series in a period (gapless: inside `issuing`). */
   nextNumber(sellerId: string, series: string, period: string, tx: Db): Promise<number>;
+  /** Where a person's messages go: the one who issued a document ZATCA rejected. */
+  person(userId: string): Promise<{ id: string; email: string; locale: string } | null>;
   /** The seller's last signed document: where the ZATCA chain goes on from. */
   lastSigned(
     sellerId: string,

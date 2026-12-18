@@ -49,6 +49,10 @@ export const ar = {
     // rawasi:feature invoicing
     invoicing: 'الفواتير',
     // rawasi:end invoicing
+    // rawasi:feature notifications
+    notifications: 'الإشعارات',
+    notificationLog: 'الرسائل المرسلة',
+    // rawasi:end notifications
     // rawasi:nav — `pnpm rawasi make:page` adds each page's menu entry above this line
   },
   common: {
@@ -746,6 +750,9 @@ export const ar = {
     ZATCA_NO_PRODUCTION_TEST: 'لا يُختبر الربط في بيئة الإنتاج: مستندات الفحص فيها فواتير حقيقية.',
     ZATCA_NOT_LIVE: 'لا تُوقَّع المستندات الحقيقية إلا بوحدة مربوطة في بيئة الإنتاج.',
     // rawasi:end invoicing
+    // rawasi:feature notifications
+    NOTIFICATION_NOT_OPTIONAL: 'هذا الإشعار يصل دائمًا، ولا يمكن إيقافه.',
+    // rawasi:end notifications
   },
   // rawasi:feature cms
   cms: {
@@ -1273,6 +1280,46 @@ export const ar = {
     },
   },
   // rawasi:end invoicing
+  // rawasi:feature notifications
+  notifications: {
+    title: 'الإشعارات',
+    subtitle: 'ما يخصّك في التطبيق، الأحدث أولًا.',
+    bell: 'الإشعارات',
+    bellUnread: 'الإشعارات: {{count}} غير مقروء',
+    all: 'الكل',
+    unread: 'غير المقروءة',
+    readAll: 'علّم الكل مقروءًا',
+    readAllDone: 'عُلّمت كلها مقروءة.',
+    markRead: 'علّمه مقروءًا',
+    empty: 'لا إشعارات بعد.',
+    noUnread: 'لا إشعارات غير مقروءة.',
+    preferences: 'ما يصلني',
+    preferencesHint: 'أوقف ما لا تريده من الإشعارات، في كل قناة. رموز الدخول والدعوات تصل دائمًا.',
+    noPreferences: 'لا إشعارات اختيارية في التطبيق بعد.',
+    channels: {
+      email: 'البريد',
+      sms: 'رسالة نصية',
+      whatsapp: 'واتساب',
+      push: 'الجوال',
+      in_app: 'داخل التطبيق',
+    },
+    saved: 'حُفظ اختيارك.',
+    log: {
+      title: 'الرسائل المرسلة',
+      subtitle: 'كل محاولة إرسال في كل قناة، والعناوين مخفية جزئيًا. للدعم الفني.',
+      when: 'الوقت',
+      template: 'الرسالة',
+      channel: 'القناة',
+      recipient: 'إلى',
+      status: 'الحالة',
+      reason: 'السبب',
+      statuses: { sent: 'أُرسلت', skipped: 'لم تُرسل', failed: 'فشلت' },
+      allChannels: 'كل القنوات',
+      empty: 'لم يُرسل شيء بعد.',
+      noMatch: 'لا رسائل تطابق.',
+    },
+  },
+  // rawasi:end notifications
   // rawasi:pages — `pnpm rawasi make:page` adds each page's words above this line
   mobile: {
     tabs: {

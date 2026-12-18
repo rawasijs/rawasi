@@ -97,6 +97,7 @@ function memoryRepo() {
       counters.set(key, (counters.get(key) ?? 0) + 1);
       return Promise.resolve(counters.get(key)!);
     },
+    person: () => Promise.resolve(null),
     lastSigned: () => {
       const last = [...rows.values()]
         .filter((r) => r.zatcaCounter !== null)

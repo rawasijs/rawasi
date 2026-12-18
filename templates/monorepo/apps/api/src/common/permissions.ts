@@ -108,6 +108,14 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     peopleOnly: ['create', 'update', 'delete'],
     platform: CRUD_ACTIONS,
   },
+  // rawasi:feature notifications
+  {
+    resource: 'notification-log',
+    label: { ar: 'سجل الرسائل المرسلة', en: 'Messages sent' },
+    actions: ['view'],
+    platform: ['view'],
+  },
+  // rawasi:end notifications
   {
     resource: 'staff-roles',
     label: { ar: 'أدوار فريق التشغيل', en: 'Staff roles' },
@@ -224,6 +232,9 @@ export const PERMISSIONS = {
     delete: 'attachments:delete',
   },
   // rawasi:end attachments
+  // rawasi:feature notifications
+  notificationLog: { view: 'notification-log:view' },
+  // rawasi:end notifications
   // rawasi:feature invoicing
   invoicingInvoices: {
     view: 'invoicing-invoices:view',

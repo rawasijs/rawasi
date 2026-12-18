@@ -7,6 +7,17 @@ The `rawasi` command in a project writes a feature in the same shape as the star
 `members`, `roles` and `teams` modules. What it writes compiles and passes its own tests as it is;
 then you add your business rules.
 
+## Without remembering an option
+
+```bash
+pnpm rawasi
+```
+
+`rawasi` alone asks what to make: a module, its screens, a background job, or taking a module out.
+For a module it asks each field in turn (its name, its type from a list, its Arabic label, whether
+it may be empty), shows the same as a command, writes it, then offers to apply the migration,
+update the types and write the screens at once. Everything below is what it does, as options.
+
 ## A module: `make:module`
 
 ```bash

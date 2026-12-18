@@ -7,6 +7,7 @@
     "db:start": "rawasi db start",
     "db:stop": "rawasi db stop",
     "dev": "rawasi db start && pnpm --parallel --filter ./apps/api --filter ./apps/web --filter ./apps/site dev",
+    "doctor": "rawasi doctor",
     "dev:api": "pnpm --filter @starter/api dev",
     "dev:web": "pnpm --filter @starter/web dev",
     "dev:mobile": "pnpm --filter @starter/mobile dev",

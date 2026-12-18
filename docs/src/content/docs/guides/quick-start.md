@@ -104,6 +104,23 @@ http://localhost:8025. وللإرسال الحقيقي: SMTP أو Resend للب�
 البرمجية بـ https) في `apps/mobile/.env`.
 :::
 
+## إذا ما اشتغل شيء
+
+```bash
+pnpm doctor
+```
+
+يفحص ما يحتاجه المشروع بالترتيب الذي تصلحه به: Node وpnpm، والحزم، و`apps/api/.env` وأسراره، وقاعدة
+البيانات (هل ترد، وهل طُبّقت الـ migrations)، وPrisma client، ومنافذ التطبيقات. ومع كل مشكلة الأمر الذي
+يصلحها:
+
+```text
+✓ Node           24.1.0
+✓ apps/api/.env  its secrets are set
+✗ Database       nothing answers at 127.0.0.1:54329 (embedded)
+                 → pnpm db:start
+```
+
 ## افحص كل شيء
 
 ```bash

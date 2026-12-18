@@ -4,6 +4,9 @@ import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { addCommand } from './add';
 import { FIELD_TYPES } from './fields';
+import { menu } from './menu';
+import { checkProject, formatChecks } from './doctor';
+import { connect } from 'node:net';
 import {
   DATA_DIR,
   dbStart,
@@ -18,7 +21,7 @@ import {
   vendorOff,
 } from './index';
 
-const HELP = `rawasi make:module <resource> … | rawasi make:job <name> --module <module> … | rawasi remove:module <resource> | rawasi add <feature> | rawasi db start|stop|status
+const HELP = `rawasi (in a terminal: a menu that asks) | rawasi make:module <resource> … | rawasi make:job <name> --module <module> … | rawasi remove:module <resource> | rawasi add <feature> | rawasi db start|stop|status | rawasi doctor
 
 rawasi make:module <resource> [--fields "<name:type[?]> …"] [--singular <word>] [--label-ar <text>]
 
@@ -95,6 +98,13 @@ Puts the @rawasi packages this project uses (and those they need) in vendor/ and
 pnpm.overrides at them: installs and CI then need no registry token. --from packs them from a
 built checkout of rawasijs/rawasi; without it they come from the registry. --off goes back.
 
+rawasi doctor
+
+Checks what the project needs to run, in the order to fix it: Node and pnpm, the packages,
+apps/api/.env and its secrets, the database (answering, its migrations applied), the Prisma
+client and the apps' ports. Each problem comes with the command or edit that fixes it; the exit
+code is 1 while one remains.
+
 rawasi db start | stop | status
 
 The project's own PostgreSQL, for development (create-rawasi --db embedded): no Docker, nothing
@@ -122,6 +132,9 @@ async function main(): Promise<number> {
     },
   });
   const [command, resource] = positionals;
+  // No command in a terminal: a menu and questions instead of options to remember.
+  if (!command && !values.help && process.stdin.isTTY && process.stdout.isTTY)
+    return menu(process.cwd());
   if (command === 'add' && !values.help) {
     try {
       const { command: cmd, args } = addCommand(monorepoRoot(process.cwd()), positionals.slice(1), {
@@ -134,6 +147,38 @@ async function main(): Promise<number> {
       process.stderr.write(`${e instanceof Error ? e.message : String(e)}\n`);
       return 1;
     }
+  }
+  if (command === 'doctor') {
+    const root = monorepoRoot(process.cwd());
+    const win = process.platform === 'win32';
+    const checks = await checkProject(root, {
+      nodeVersion: process.versions.node,
+      has: (cmd) => spawnSync(cmd, ['--version'], { stdio: 'ignore', shell: win }).status === 0,
+      reachable: (host, port) =>
+        new Promise((done) => {
+          const socket = connect({ host, port });
+          const end = (ok: boolean) => {
+            socket.destroy();
+            done(ok);
+          };
+          socket.setTimeout(1000, () => end(false));
+          socket.once('connect', () => end(true));
+          socket.once('error', () => end(false));
+        }),
+      migrationsApplied: (api) => {
+        const r = spawnSync('pnpm', ['exec', 'prisma', 'migrate', 'status'], {
+          cwd: api,
+          encoding: 'utf8',
+          shell: win,
+        });
+        const out = `${r.stdout}${r.stderr}`;
+        if (/up to date/i.test(out)) return true;
+        if (/not yet been applied|No migration found in prisma/i.test(out)) return false;
+        return undefined;
+      },
+    });
+    process.stdout.write(`${formatChecks(checks)}\n`);
+    return checks.some((c) => c.status === 'fail') ? 1 : 0;
   }
   if (command === 'db') {
     const root = monorepoRoot(process.cwd());

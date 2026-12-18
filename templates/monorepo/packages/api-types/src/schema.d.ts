@@ -1888,6 +1888,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/invoicing/invoices/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An issued document as a PDF, in Arabic and English */
+        get: operations["TaxInvoices_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoicing/invoices/{id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Email an issued document, its PDF attached (to the buyer’s address by default) */
+        post: operations["TaxInvoices_send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invoicing/invoices/{id}/xml": {
         parameters: {
             query?: never;
@@ -3965,6 +3999,11 @@ export interface components {
             /** @example شركة المثال التجارية */
             name?: string;
             /**
+             * @description The invoice is emailed there once issued
+             * @example accounts@example.com
+             */
+            email?: string;
+            /**
              * @description 15 digits, 3 first and last
              * @example 300000000000003
              */
@@ -4087,6 +4126,14 @@ export interface components {
             /** @example Returned goods */
             reason: string;
             lines?: components["schemas"]["TaxInvoiceLineInputDto"][];
+        };
+        SendTaxInvoiceDto: {
+            /** @example accounts@example.com */
+            email?: string;
+        };
+        SentTaxInvoiceDto: {
+            /** @description Where it goes (in a moment, by a background job) */
+            email: string;
         };
         InvoicingSellerDto: {
             legalName: string;
@@ -8864,6 +8911,80 @@ export interface operations {
                 };
             };
             /** @description INVOICING_NOT_PENDING */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TaxInvoices_pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description INVOICING_NOT_ISSUED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description INVOICING_PDF_UNAVAILABLE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TaxInvoices_send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendTaxInvoiceDto"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentTaxInvoiceDto"];
+                };
+            };
+            /** @description INVOICING_NO_EMAIL */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description INVOICING_NOT_ISSUED */
             409: {
                 headers: {
                     [name: string]: unknown;

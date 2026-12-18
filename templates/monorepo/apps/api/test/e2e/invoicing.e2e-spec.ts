@@ -7,6 +7,7 @@ import {
   bearer,
   createTestApp,
   resetDatabase,
+  sent,
   signIn,
   // rawasi:feature organizations
   OTHER_ORGANIZATION_ID,
@@ -228,6 +229,52 @@ describe('invoicing', () => {
           .expect(409),
       ),
     ).toBe('INVOICING_NOT_CREDITABLE');
+  });
+
+  it('makes the PDF of an issued document, and emails it with the PDF attached', async () => {
+    const draft = (
+      await http()
+        .post(`${URL}/invoices`)
+        .set(bearer(owner))
+        .send({ ...DRAFT, buyer: { ...BUSINESS, email: 'Buyer@Example.com' } })
+        .expect(201)
+    ).body as Invoice;
+    expect(
+      code(await http().get(`${URL}/invoices/${draft.id}/pdf`).set(bearer(owner)).expect(409)),
+    ).toBe('INVOICING_NOT_ISSUED');
+    const issued = (
+      await http().post(`${URL}/invoices/${draft.id}/issue`).set(bearer(owner)).expect(200)
+    ).body as Invoice;
+
+    const withPdf = Boolean(process.env.PDF_CHROMIUM_PATH);
+    const pdf = await http()
+      .get(`${URL}/invoices/${issued.id}/pdf`)
+      .set(bearer(viewer))
+      .buffer(true)
+      .parse((res, done) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (c: Buffer) => chunks.push(c));
+        res.on('end', () => done(null, Buffer.concat(chunks)));
+      })
+      .expect(withPdf ? 200 : 503);
+    if (withPdf) {
+      expect(pdf.headers['content-type']).toBe('application/pdf');
+      expect((pdf.body as Buffer).subarray(0, 4).toString()).toBe('%PDF');
+    }
+
+    // Issued with the buyer's address: emailed at once; and again when asked, elsewhere.
+    await http()
+      .post(`${URL}/invoices/${issued.id}/send`)
+      .set(bearer(owner))
+      .send({ email: 'accounts@example.com' })
+      .expect(202);
+    const { emails } = await sent(app);
+    const mine = emails.filter((e) => e.subject.includes(issued.number!));
+    expect(mine.map((e) => e.to).sort()).toEqual(['accounts@example.com', 'buyer@example.com']);
+    expect(mine[0]!.attachments?.map((a) => a.filename) ?? []).toEqual(
+      withPdf ? [`${issued.number}.pdf`] : [],
+    );
+    await http().post(`${URL}/invoices/${issued.id}/send`).set(bearer(viewer)).send({}).expect(403);
   });
 
   it('lets a member read but not write or issue', async () => {

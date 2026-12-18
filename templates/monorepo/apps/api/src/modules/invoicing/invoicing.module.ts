@@ -10,7 +10,11 @@ import {
   TAX_INVOICES_SERVICE,
   INVOICING_SETTINGS_SERVICE,
 } from './interfaces/invoicing.service.interface';
+import { SendTaxInvoiceHandler } from './jobs/send-invoice.handler';
 import { ZatcaSubmitHandler } from './jobs/zatca-submit.handler';
+import { INVOICE_PDF } from './invoice-pdf';
+import { PdfRenderer } from '@rawasi/pdf';
+import { ENV, type Env } from '../../config/env';
 import { InvoicingSettingsController } from './settings.controller';
 import { InvoicingSettingsService } from './settings.service';
 import { ZATCA_UNITS, zatcaUnits } from './zatca';
@@ -27,7 +31,17 @@ import { ZATCA_UNITS, zatcaUnits } from './zatca';
       useFactory: (prisma: PrismaService, secrets: SecretBox, now: Clock) =>
         zatcaUnits(prisma, secrets, now),
     },
+    {
+      // One browser for every PDF, started on the first one; none without Chromium.
+      provide: INVOICE_PDF,
+      inject: [ENV],
+      useFactory: (env: Env) =>
+        env.PDF_CHROMIUM_PATH
+          ? new PdfRenderer({ executablePath: env.PDF_CHROMIUM_PATH, args: ['--no-sandbox'] })
+          : null,
+    },
     ZatcaSubmitHandler,
+    SendTaxInvoiceHandler,
   ],
   // Other modules issue invoices through it (a booking paid): never by writing the tables.
   exports: [TAX_INVOICES_SERVICE],

@@ -330,6 +330,15 @@ export class ResendEmail implements EmailSender {
           html: m.html,
           text: m.text,
           ...(m.replyTo ? { reply_to: m.replyTo } : {}),
+          ...(m.attachments?.length
+            ? {
+                attachments: m.attachments.map((a) => ({
+                  filename: a.filename,
+                  content: Buffer.from(a.content).toString('base64'),
+                  content_type: a.contentType,
+                })),
+              }
+            : {}),
         }),
       },
       this.http,
@@ -375,6 +384,15 @@ export class SmtpEmail implements EmailSender {
         html: m.html,
         text: m.text,
         ...(m.replyTo ? { replyTo: m.replyTo } : {}),
+        ...(m.attachments?.length
+          ? {
+              attachments: m.attachments.map((a) => ({
+                filename: a.filename,
+                content: Buffer.from(a.content),
+                contentType: a.contentType,
+              })),
+            }
+          : {}),
       });
       return { providerMessageId: info.messageId ?? null };
     } catch (e) {

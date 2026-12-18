@@ -11,6 +11,7 @@ import {
 import {
   NotifyError,
   type Channel,
+  type EmailAttachment,
   type EmailSender,
   type InAppStore,
   type PushSender,
@@ -70,6 +71,8 @@ export interface NotifyInput {
   channels?: readonly Channel[];
   /** The record it is about (`{ type: 'booking', id }`): kept with every attempt in the log. */
   subject?: { type: string; id: string };
+  /** Files sent with the email (other channels have none): a PDF invoice. */
+  attachments?: readonly EmailAttachment[];
 }
 
 /**
@@ -144,7 +147,11 @@ export class Notifier {
     if (template.email) {
       const t = template.email;
       await attempt('email', o.email?.provider, r.email, () =>
-        o.email!.send({ to: r.email!, ...renderEmail(t, vars, r.locale, o.layout) }),
+        o.email!.send({
+          to: r.email!,
+          ...renderEmail(t, vars, r.locale, o.layout),
+          ...(input.attachments?.length ? { attachments: [...input.attachments] } : {}),
+        }),
       );
     }
     if (template.sms) {

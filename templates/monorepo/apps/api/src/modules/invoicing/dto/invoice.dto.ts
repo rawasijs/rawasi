@@ -3,6 +3,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
+  IsEmail,
   IsIn,
   IsInt,
   IsNumber,
@@ -100,6 +101,15 @@ export class TaxInvoiceBuyerDto {
   @IsString()
   @MaxLength(200)
   name?: string;
+
+  @ApiPropertyOptional({
+    example: 'accounts@example.com',
+    description: 'The invoice is emailed there once issued',
+  })
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(254)
+  email?: string;
 
   @ApiPropertyOptional({ example: '300000000000003', description: '15 digits, 3 first and last' })
   @IsOptional()
@@ -237,6 +247,19 @@ export class TaxCreditNoteDto {
   @ValidateNested({ each: true })
   @Type(() => TaxInvoiceLineInputDto)
   lines?: TaxInvoiceLineInputDto[];
+}
+
+/** Where to email an issued document: the buyer's address when left out. */
+export class SendTaxInvoiceDto {
+  @ApiPropertyOptional({ example: 'accounts@example.com' })
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(254)
+  email?: string;
+}
+
+export class SentTaxInvoiceDto {
+  @ApiProperty({ description: 'Where it goes (in a moment, by a background job)' }) email: string;
 }
 
 export class ListTaxInvoicesDto extends SearchPaginationQueryDto {

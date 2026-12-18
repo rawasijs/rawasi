@@ -1,3 +1,4 @@
+import type { HtmlToPdf } from '@rawasi/invoicing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { JobQueue } from '@rawasi/nest-jobs';
 // rawasi:feature audit
@@ -12,6 +13,7 @@ import type {
   InvoiceRow,
   SellerRow,
 } from '../interfaces/invoicing.repository.interface';
+import { SEND_TAX_INVOICE } from '../jobs/send-invoice.job';
 import { ZATCA_SUBMIT } from '../jobs/zatca-submit.job';
 import type { ZatcaUnits } from '../zatca';
 
@@ -114,6 +116,7 @@ describe('TaxInvoicesService', () => {
   let memory: ReturnType<typeof memoryRepo>;
   let unit: { isLive: ReturnType<typeof vi.fn>; sign: ReturnType<typeof vi.fn> };
   let jobs: { enqueue: ReturnType<typeof vi.fn> };
+  let pdf: { render: ReturnType<typeof vi.fn> } | null;
   let service: TaxInvoicesService;
   // rawasi:feature audit
   let audit: { record: ReturnType<typeof vi.fn> };
@@ -132,6 +135,7 @@ describe('TaxInvoicesService', () => {
       ),
     };
     jobs = { enqueue: vi.fn() };
+    pdf = { render: vi.fn().mockResolvedValue(new Uint8Array([37, 80, 68, 70])) };
     // rawasi:feature audit
     audit = { record: vi.fn() };
     // rawasi:end audit
@@ -140,6 +144,7 @@ describe('TaxInvoicesService', () => {
       (() => unit) as unknown as ZatcaUnits,
       jobs as unknown as JobQueue,
       () => NOW,
+      pdf as unknown as HtmlToPdf,
       // rawasi:feature audit
       audit as unknown as IAuditTrail,
       // rawasi:end audit
@@ -247,5 +252,39 @@ describe('TaxInvoicesService', () => {
       name: 'INV-2027-000002.xml',
       xml: '<xml 1/>',
     });
+  });
+  it('makes the PDF of an issued document only, and only with Chromium', async () => {
+    const draft = await service.create('s1', DRAFT);
+    await expect(service.pdf('s1', draft.id)).rejects.toMatchObject({
+      response: { errors: [{ code: 'INVOICING_NOT_ISSUED' }] },
+    });
+    await service.issue('s1', draft.id, null);
+    expect(await service.pdf('s1', draft.id)).toMatchObject({ name: 'INV-2027-000001.pdf' });
+    const html = pdf!.render.mock.calls[0]![0] as string;
+    expect(html).toContain('INV-2027-000001');
+    expect(html).toContain('شركة رواسي');
+  });
+
+  it('emails the buyer an issued invoice: at once when it names their address, or when asked', async () => {
+    const issued = await service.issue(
+      's1',
+      (
+        await service.create('s1', {
+          ...DRAFT,
+          buyer: { name: 'أحمد', email: 'Ahmad@Example.com' },
+        })
+      ).id,
+      null,
+    );
+    expect(jobs.enqueue).toHaveBeenCalledWith(
+      SEND_TAX_INVOICE,
+      { sellerId: 's1', invoiceId: issued.id, email: 'ahmad@example.com' },
+      { dedupeKey: `${issued.id}:ahmad@example.com` },
+    );
+    const other = await service.issue('s1', (await service.create('s1', DRAFT)).id, null);
+    await expect(service.send('s1', other.id)).rejects.toMatchObject({
+      response: { errors: [{ code: 'INVOICING_NO_EMAIL', field: 'email' }] },
+    });
+    expect(await service.send('s1', other.id, 'b@example.com')).toEqual({ email: 'b@example.com' });
   });
 });

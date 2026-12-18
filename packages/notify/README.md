@@ -23,6 +23,7 @@ await notifier.notify({
   recipient,
   vars: { id: 'A-12' },
   subject: { type: 'order', id: order.id }, // kept with every attempt
+  attachments: [{ filename: 'A-12.pdf', content: pdfBytes, contentType: 'application/pdf' }], // email only
 });
 await deliveryLogRepository.forSubject('order', order.id, 10); // what was sent about it, newest first
 ```

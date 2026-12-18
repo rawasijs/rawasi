@@ -32,6 +32,417 @@
         ]
       }
     },
+    "/api/v1/attachments": {
+      "get": {
+        "operationId": "Attachments_list",
+        "parameters": [
+          {
+            "name": "entityType",
+            "required": true,
+            "in": "query",
+            "description": "The record’s resource (kebab-case)",
+            "schema": {
+              "example": "invoices",
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "5f0c2b1e-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AttachmentDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "A record’s files, newest first",
+        "tags": [
+          "attachments"
+        ],
+        "x-permissions": {
+          "all": [
+            "attachments:view"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "Attachments_upload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file",
+                  "entityType",
+                  "entityId"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "entityType": {
+                    "type": "string",
+                    "example": "invoices"
+                  },
+                  "entityId": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "FILE_TYPE_NOT_ALLOWED, or an unknown entityType"
+          },
+          "409": {
+            "description": "ATTACHMENTS_TOO_MANY"
+          },
+          "413": {
+            "description": "FILE_TOO_LARGE"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Attach a PDF or an image to a record, up to MEDIA_MAX_MB",
+        "tags": [
+          "attachments"
+        ],
+        "x-permissions": {
+          "all": [
+            "attachments:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/attachments/{id}/file": {
+      "get": {
+        "operationId": "Attachments_file",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "The file itself",
+        "tags": [
+          "attachments"
+        ],
+        "x-permissions": {
+          "all": [
+            "attachments:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/attachments/{id}": {
+      "delete": {
+        "operationId": "Attachments_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Delete a file",
+        "tags": [
+          "attachments"
+        ],
+        "x-permissions": {
+          "all": [
+            "attachments:delete"
+          ]
+        }
+      }
+    },
+    "/api/v1/audit": {
+      "get": {
+        "operationId": "Audit_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "entityType",
+            "required": false,
+            "in": "query",
+            "description": "The kind of record (its resource)",
+            "schema": {
+              "example": "roles",
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityId",
+            "required": false,
+            "in": "query",
+            "description": "One record’s history",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actorId",
+            "required": false,
+            "in": "query",
+            "description": "What one person did",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "created",
+                "updated",
+                "deleted",
+                "restored",
+                "viewed",
+                "exported",
+                "signed_in",
+                "signed_out",
+                "custom"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AuditEntryDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "The activity log, newest first: by record, person or action",
+        "tags": [
+          "audit"
+        ],
+        "x-permissions": {
+          "all": [
+            "audit:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/audit/entity-types": {
+      "get": {
+        "operationId": "Audit_entityTypes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "The kinds of records in the log, for its filter",
+        "tags": [
+          "audit"
+        ],
+        "x-permissions": {
+          "all": [
+            "audit:view"
+          ]
+        }
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "operationId": "Auth_login",
@@ -8063,6 +8474,212 @@
       }
     },
     "schemas": {
+      "AttachmentUploaderDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "AttachmentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entityType": {
+            "type": "string",
+            "example": "invoices"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string",
+            "example": "invoice-1043.pdf"
+          },
+          "contentType": {
+            "type": "string",
+            "example": "application/pdf"
+          },
+          "size": {
+            "type": "number",
+            "description": "Bytes"
+          },
+          "uploadedBy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AttachmentUploaderDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "entityType",
+          "entityId",
+          "fileName",
+          "contentType",
+          "size",
+          "uploadedBy",
+          "createdAt"
+        ]
+      },
+      "AuditChangeDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "example": "name"
+          },
+          "from": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "object",
+                "additionalProperties": true
+              }
+            ],
+            "description": "Before (`[redacted]` for a secret)"
+          },
+          "to": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "object",
+                "additionalProperties": true
+              }
+            ],
+            "description": "After (`[redacted]` for a secret)"
+          }
+        },
+        "required": [
+          "field"
+        ]
+      },
+      "AuditEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entityType": {
+            "type": "string",
+            "example": "roles"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "created",
+              "updated",
+              "deleted",
+              "restored",
+              "viewed",
+              "exported",
+              "signed_in",
+              "signed_out",
+              "custom"
+            ],
+            "example": "updated"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "changes": {
+            "description": "What an update changed",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditChangeDto"
+            }
+          },
+          "snapshot": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true,
+            "description": "The record as it was made or deleted"
+          },
+          "actorType": {
+            "type": "string",
+            "enum": [
+              "user",
+              "api-key",
+              "system"
+            ]
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "actorName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The person’s name"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "entityType",
+          "entityId",
+          "action",
+          "description",
+          "changes",
+          "snapshot",
+          "actorType",
+          "actorId",
+          "actorName",
+          "at"
+        ]
+      },
       "LoginDto": {
         "type": "object",
         "properties": {

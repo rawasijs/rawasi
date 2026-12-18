@@ -1,0 +1,25 @@
+# Caddy in front of the project: HTTPS for each domain (certificates from Let's Encrypt, renewed
+# on their own), the API under /api on the app's domain, the web app's files there too.
+{
+	email {$ACME_EMAIL}
+	{$CADDY_OPTIONS}
+}
+
+{$APP_DOMAIN} {
+	encode zstd gzip
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+	handle {
+		root * /srv/web
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# rawasi:app site
+{$SITE_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy site:3000
+}
+# rawasi:app-end site

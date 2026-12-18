@@ -55,6 +55,8 @@ pnpm db:setup                        # the database (the project's own, Docker o
 pnpm db:start / pnpm db:stop         # the project's own PostgreSQL (.data/postgres), in the background
 pnpm dev                             # the database, the API (:3000/api/v1, Swagger at /docs), web (:5173), site (:5174)
 pnpm dev:mobile                      # Expo: the phone app, on the same Wi-Fi as this computer
+pnpm doctor                          # what is missing to run (Node, packages, .env, database, ports), with each fix
+pnpm prod:init && pnpm prod:up       # production on one server with Docker (deploy/): HTTPS, migrations, seed
 pnpm db:migrate                      # after changing prisma/schema.prisma: a new migration
 pnpm api:types                       # after an API change: openapi.json → packages/api-types
 # rawasi:feature accounts

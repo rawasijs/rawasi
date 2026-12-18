@@ -3,6 +3,28 @@ title: Deployment
 description: The API's Docker image, migrations, the web app's files, and the phone app's store builds.
 ---
 
+## On one server, in three commands
+
+The project carries a production stack in `deploy/`: PostgreSQL, Redis, the API (its migrations
+and seed run before it starts, every time, both safe to repeat), the web app, the public site,
+and [Caddy](https://caddyserver.com) in front with HTTPS certificates from Let's Encrypt, renewed
+on their own. On a server with Docker (any VPS: 2 GB of memory is enough to build), in the
+project's folder:
+
+```bash
+pnpm prod:init     # asks the domains and how emails go out; deploy/.env with fresh secrets
+pnpm prod:up       # builds and starts it all; again to deploy a new version
+pnpm prod:logs     # what it is doing
+```
+
+Before `prod:up`, point the domains at the server (an A record) and open ports 80 and 443. The
+web app and the API answer on one domain (`app.example.com`, the API under `/api`), the site on
+another (`example.com`). `prod:init` prints the first administrator's password once; the rest of
+the settings are in `deploy/.env` (never committed). The database, Redis, uploads and certificates
+live in Docker volumes, kept across deploys.
+
+The sections below are the same parts one by one, for a host other than one server.
+
 ## The API
 
 A Docker image, built from the project's root:

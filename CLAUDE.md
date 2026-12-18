@@ -82,7 +82,8 @@ app), the permission catalog (organization and platform keys), password resets b
 two-step sign-in, subscriptions per organization (`modules/billing`: @rawasi/nest-subscriptions
 with the plans, `PAYMENT_DRIVER`, the daily `run-renewals` job), the CMS in `modules/cms` (pages and posts with revisions and scheduled
 publishing, categories, media on disk or S3, menus, settings, redirects, contact messages, and the
-public `/site` routes), health, OpenAPI, Docker, unit and e2e tests), `apps/web` (React + Vite:
+public `/site` routes), the activity log in `modules/audit` (`AUDIT` for the services, recorded by
+roles, members and every generated module; `GET /audit`), health, OpenAPI, Docker, unit and e2e tests), `apps/web` (React + Vite:
 sign-in and sign-up, my account, the organization's people, invitations, teams, roles, settings and
 subscription with a switcher between organizations, the app's staff's organizations, accounts and
 staff roles, the CMS admin under «الموقع»),

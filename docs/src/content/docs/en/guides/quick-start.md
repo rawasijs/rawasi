@@ -118,6 +118,23 @@ address on the network. The phone only needs the same Wi-Fi. For a store build, 
 `EXPO_PUBLIC_API_URL` (the API's https address) in `apps/mobile/.env`.
 :::
 
+## When something does not start
+
+```bash
+pnpm doctor
+```
+
+It checks what the project needs, in the order to fix it: Node and pnpm, the packages,
+`apps/api/.env` and its secrets, the database (answering, its migrations applied), the Prisma
+client and the apps' ports. Each problem comes with the command that fixes it:
+
+```text
+✓ Node           24.1.0
+✓ apps/api/.env  its secrets are set
+✗ Database       nothing answers at 127.0.0.1:54329 (embedded)
+                 → pnpm db:start
+```
+
 ## Check everything
 
 ```bash

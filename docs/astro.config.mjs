@@ -28,7 +28,11 @@ export default defineConfig({
         {
           label: 'ابدأ',
           translations: { en: 'Start' },
-          items: [{ slug: 'guides/quick-start' }, { slug: 'guides/structure' }],
+          items: [
+            { slug: 'guides/quick-start' },
+            { slug: 'guides/first-feature' },
+            { slug: 'guides/structure' },
+          ],
         },
         {
           label: 'ابنِ',
@@ -37,6 +41,8 @@ export default defineConfig({
             { slug: 'guides/organizations' },
             { slug: 'guides/generators' },
             { slug: 'guides/cms' },
+            { slug: 'guides/activity-log' },
+            { slug: 'guides/attachments' },
             { slug: 'guides/contract' },
             { slug: 'guides/zatca' },
             { slug: 'guides/payments' },
@@ -51,7 +57,7 @@ export default defineConfig({
         {
           label: 'المرجع',
           translations: { en: 'Reference' },
-          items: [{ slug: 'reference/packages' }],
+          items: [{ slug: 'reference/commands' }, { slug: 'reference/packages' }],
         },
       ],
     }),

@@ -40,6 +40,9 @@ const LINKS: NavLink[] = [
   // rawasi:feature organizations
   { to: '/organization', key: 'organization', icon: 'building', permission: 'organization:view' },
   // rawasi:end organizations
+  // rawasi:feature audit
+  { to: '/audit', key: 'audit', icon: 'history', permission: 'audit:view' },
+  // rawasi:end audit
   // rawasi:links — `pnpm rawasi make:page` adds each page's link above this line
 ];
 

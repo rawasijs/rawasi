@@ -5,6 +5,29 @@ The `rawasi` command in a project made by
 feature from its table to its phone screen, in the same shape as the starter's own `members`,
 `roles` and `teams`, and everything it writes compiles and passes its own tests.
 
+## Without remembering an option
+
+```bash
+pnpm rawasi
+```
+
+In a terminal, `rawasi` alone asks: a module, screens for a module, a background job, or taking a
+module out. For a module it asks its name, its Arabic name, then each field (its name, its type
+from a list with what each means, its Arabic label, whether it may be empty; a ref's module, an
+enum's values), shows the same as a command, writes it, and offers to apply its migration, update
+the apps' types and write its screens in one go. The options below do the same in scripts.
+
+## When something does not start
+
+```bash
+pnpm rawasi doctor    # pnpm doctor in a project made by create-rawasi
+```
+
+Checks Node and pnpm, the packages, `apps/api/.env` and its secrets, the database (answering, its
+migrations applied, started the way the project runs it), the Prisma client and the apps' ports,
+and prints each problem with the command or edit that fixes it. The exit code is 1 while one
+remains.
+
 ## A module
 
 ```bash

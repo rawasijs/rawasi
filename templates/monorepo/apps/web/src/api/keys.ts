@@ -36,5 +36,11 @@ export const keys = {
     redirects: ['cms', 'redirects'] as const,
   },
   // rawasi:end cms
+  // rawasi:feature audit
+  audit: ['audit'] as const,
+  // rawasi:end audit
+  // rawasi:feature attachments
+  attachments: ['attachments'] as const,
+  // rawasi:end attachments
   // rawasi:keys — `pnpm rawasi make:page` adds each page's key above this line
 };

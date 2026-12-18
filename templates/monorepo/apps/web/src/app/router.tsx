@@ -35,6 +35,9 @@ const pages: RouteObject[] = [
     lazy: page(() => import('@/features/organization/OrganizationPage'), 'OrganizationPage'),
   },
   // rawasi:end organizations
+  // rawasi:feature audit
+  { path: 'audit', lazy: page(() => import('@/features/audit/AuditPage'), 'AuditPage') },
+  // rawasi:end audit
   // rawasi:feature accounts
   { path: 'account', lazy: page(() => import('@/features/account/AccountPage'), 'AccountPage') },
   // For the people who run the app.

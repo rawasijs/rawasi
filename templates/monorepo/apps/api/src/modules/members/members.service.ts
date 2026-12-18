@@ -12,6 +12,9 @@ import { AppError, ERROR_CODES } from '../../common/error-codes';
 import { actorIn } from '../../common/organization';
 import { ORGANIZATION_KEYS } from '../../common/permissions';
 import { PrismaService } from '../../database/prisma.service';
+// rawasi:feature audit
+import { AUDIT, type IAuditTrail } from '../audit/interfaces/audit-trail.interface';
+// rawasi:end audit
 import type { ChangeMemberRoleDto, FilterMemberDto, MemberResponseDto } from './dto/member.dto';
 import {
   MEMBERS_REPOSITORY,
@@ -31,6 +34,9 @@ export class MembersService implements IMembersService {
   constructor(
     @Inject(MEMBERS_REPOSITORY) private readonly members: IMembersRepository,
     private readonly prisma: PrismaService,
+    // rawasi:feature audit
+    @Inject(AUDIT) private readonly audit: IAuditTrail,
+    // rawasi:end audit
   ) {}
 
   async list(organizationId: string, q: ListQuery<FilterMemberDto>) {
@@ -89,6 +95,20 @@ export class MembersService implements IMembersService {
           organization.permissions,
         );
       await this.members.setRole(organization.id, id, role.id, tx);
+      // rawasi:feature audit
+      await this.audit.record(
+        {
+          entityType: 'members',
+          entityId: id,
+          action: 'updated',
+          description: `${member.name}: ${member.role.name} → ${role.name}`,
+          before: { role: member.role.name },
+          after: { role: role.name },
+          scopeId: organization.id,
+        },
+        tx,
+      );
+      // rawasi:end audit
     });
     return this.get(organization.id, id);
   }
@@ -104,6 +124,19 @@ export class MembersService implements IMembersService {
         owners: await this.members.countOwners(organization.id, tx),
       });
       await this.members.delete(organization.id, id, tx);
+      // rawasi:feature audit
+      await this.audit.record(
+        {
+          entityType: 'members',
+          entityId: id,
+          action: 'deleted',
+          description: member.name,
+          before: { name: member.name, email: member.email, role: member.role.name },
+          scopeId: organization.id,
+        },
+        tx,
+      );
+      // rawasi:end audit
     });
   }
 }

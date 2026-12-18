@@ -50,6 +50,9 @@ model Organization {
   members     Membership[]
   teams       Team[]
   invitations Invitation[]
+  // rawasi:feature attachments
+  attachments Attachment[]
+  // rawasi:end attachments
 
   @@map("organizations")
 }
@@ -152,20 +155,23 @@ model User {
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  refreshTokens   RefreshToken[]
-  sessions        Session[]
-  recoveryCodes   RecoveryCode[]
+  refreshTokens       RefreshToken[]
+  sessions            Session[]
+  recoveryCodes       RecoveryCode[]
   // rawasi:end accounts
   // rawasi:feature organizations
-  memberships     Membership[]
-  invitationsSent Invitation[]
+  memberships         Membership[]
+  invitationsSent     Invitation[]
   // rawasi:end organizations
   // rawasi:feature cms
-  cmsPagesEdited  CmsPage[]      @relation("CmsPageEditor")
-  cmsPostsWritten CmsPost[]      @relation("CmsPostAuthor")
-  cmsPostsEdited  CmsPost[]      @relation("CmsPostEditor")
-  cmsRevisions    CmsRevision[]  @relation("CmsRevisionAuthor")
+  cmsPagesEdited      CmsPage[]      @relation("CmsPageEditor")
+  cmsPostsWritten     CmsPost[]      @relation("CmsPostAuthor")
+  cmsPostsEdited      CmsPost[]      @relation("CmsPostEditor")
+  cmsRevisions        CmsRevision[]  @relation("CmsRevisionAuthor")
   // rawasi:end cms
+  // rawasi:feature attachments
+  attachmentsUploaded Attachment[]
+  // rawasi:end attachments
   // rawasi:feature accounts
 
   @@index([roleId])
@@ -619,3 +625,64 @@ model CmsRedirect {
 }
 
 // rawasi:end cms
+
+// rawasi:feature audit
+/// The activity log (@rawasi/audit): who changed what, when, from which request. Written by the
+/// services (`AUDIT`), never changed or deleted by the app.
+model AuditLog {
+  id          String   @id @db.Uuid
+  /// Lowercase, the module's resource (`invoices`, `roles`).
+  entityType  String   @map("entity_type")
+  entityId    String   @map("entity_id")
+  /// created, updated, deleted, …
+  action      String
+  description String?
+  /// The fields an update changed: `[{ field, from, to }]`, secrets redacted.
+  changes     Json     @default("[]")
+  /// The record as it was made or deleted, secrets redacted.
+  snapshot    Json?
+  actorType   String   @map("actor_type")
+  actorId     String   @map("actor_id")
+  onBehalfOf  String?  @map("on_behalf_of")
+  /// The organization it happened in (none: the app's own records).
+  scopeId     String?  @map("scope_id")
+  requestId   String?  @map("request_id")
+  ip          String?
+  metadata    Json?
+  at          DateTime @db.Timestamptz(3)
+
+  @@index([scopeId, at])
+  @@index([entityType, entityId, at])
+  @@index([actorId, at])
+  @@map("audit_logs")
+}
+
+// rawasi:end audit
+
+// rawasi:feature attachments
+/// Files attached to any record (an invoice's PDF, a unit's photos): by the record's resource and
+/// id. The bytes are in storage (`STORAGE_DRIVER`), under `storageKey`.
+model Attachment {
+  id             String       @id @default(uuid()) @db.Uuid
+  // rawasi:feature organizations
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  // rawasi:end organizations
+  /// The record's resource (`invoices`) and id.
+  entityType     String       @map("entity_type")
+  entityId       String       @map("entity_id")
+  /// As it was uploaded; shown and offered when downloading.
+  fileName       String       @map("file_name")
+  /// Sniffed from the bytes, never taken from the client.
+  contentType    String       @map("content_type")
+  size           Int
+  storageKey     String       @unique @map("storage_key")
+  uploadedById   String?      @map("uploaded_by_id") @db.Uuid
+  uploadedBy     User?        @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([entityType, entityId, createdAt])
+  @@map("attachments")
+}
+
+// rawasi:end attachments

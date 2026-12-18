@@ -62,6 +62,9 @@ describe('MembersService', () => {
     service = new MembersService(
       repo as unknown as IMembersRepository,
       prisma as unknown as PrismaService,
+      // rawasi:feature audit
+      { record: vi.fn() },
+      // rawasi:end audit
     );
   });
 

@@ -28,6 +28,9 @@ import {
   portFree,
   prepareEnv,
   scopeOf,
+  settleApps,
+  type AppName,
+  type FeatureName,
   skipped,
 } from '../index';
 
@@ -707,7 +710,14 @@ describe('the features kept', () => {
   });
 
   it('reads all, none, or names separated by commas, in the starter’s order', () => {
-    expect(parseFeatures('all')).toEqual(['accounts', 'organizations', 'billing', 'cms']);
+    expect(parseFeatures('all')).toEqual([
+      'accounts',
+      'organizations',
+      'billing',
+      'cms',
+      'audit',
+      'attachments',
+    ]);
     expect(parseFeatures(' cms , billing,organizations,accounts ')).toEqual([
       'accounts',
       'organizations',
@@ -854,5 +864,111 @@ describe('database addresses', () => {
   it('names a local database after the project', () => {
     expect(defaultDatabaseUrl('acme')).toBe('postgresql://postgres:postgres@localhost:5432/acme');
     expect(defaultDatabaseUrl('@acme/rent-app.2')).toMatch(/\/rent_app_2$/);
+  });
+});
+
+describe('the production stack (deploy/)', () => {
+  const dirs: string[] = [];
+  afterEach(() => {
+    for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  });
+  const make = (apps?: AppName[]) => {
+    const d = mkdtempSync(join(tmpdir(), 'create-deploy-'));
+    dirs.push(d);
+    return createApp({ targetDir: join(d, 'acme'), templateDir: STARTER, version: '1.0.0', apps });
+  };
+  const read = (target: string, f: string) => readFileSync(join(target, 'deploy', f), 'utf8');
+
+  it('keeps every app’s service, domain and route, without the markers', () => {
+    const target = make();
+    const compose = read(target, 'compose.yml');
+    for (const s of ['postgres:', 'migrate:', 'seed:', 'api:', 'web:', 'site:', 'caddy:'])
+      expect(compose, s).toContain(`\n  ${s}`);
+    expect(read(target, 'Caddyfile')).toContain('{$SITE_DOMAIN} {');
+    expect(read(target, '.env.example')).toMatch(/^SITE_DOMAIN=/m);
+    for (const f of ['compose.yml', 'Caddyfile', '.env.example'])
+      expect(read(target, f), f).not.toContain('rawasi:app');
+    expect(existsSync(join(target, 'apps/web/Dockerfile'))).toBe(true);
+    expect(readPkg(join(target, 'package.json')).scripts!['prod:up']).toContain(
+      'deploy/compose.yml',
+    );
+  });
+
+  it('leaves out what an app not chosen would serve', () => {
+    const target = make(['api']);
+    const compose = read(target, 'compose.yml');
+    expect(compose).not.toContain('apps/web/Dockerfile');
+    expect(compose).not.toContain('apps/site/Dockerfile');
+    expect(compose).not.toContain('SITE_DOMAIN');
+    expect(compose).not.toMatch(/web: \{ condition/);
+    expect(read(target, 'Caddyfile')).not.toContain('SITE_DOMAIN');
+    expect(read(target, '.env.example')).not.toContain('SITE_DOMAIN');
+    expect(compose).toContain('\n  api:');
+  });
+});
+
+describe('settleApps', () => {
+  const text = ['a', '# rawasi:app site', 'b', '# rawasi:app-end site', '', '', '', 'c'].join('\n');
+
+  it('keeps a block for an app the project has, drops it otherwise, markers gone', () => {
+    expect(settleApps(text, ['api', 'site'])).toBe('a\nb\n\nc');
+    expect(settleApps(text, ['api'])).toBe('a\n\nc');
+  });
+
+  it('refuses blocks that do not close, nest or name no app', () => {
+    expect(() => settleApps('# rawasi:app site\nx', ['api'])).toThrow(/never ends/);
+    expect(() => settleApps('# rawasi:app site\n# rawasi:app web\n', ['api'])).toThrow(/inside/);
+    expect(() => settleApps('# rawasi:app desktop\n# rawasi:app-end desktop', ['api'])).toThrow(
+      /not an app/,
+    );
+    expect(() => settleApps('# rawasi:app-end site', ['api'])).toThrow(/without its start/);
+  });
+});
+
+describe('what features share', () => {
+  const dirs: string[] = [];
+  afterEach(() => {
+    for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  });
+  const make = (features: FeatureName[]) => {
+    const d = mkdtempSync(join(tmpdir(), 'create-shared-'));
+    dirs.push(d);
+    // The public site shows the CMS's content: it goes with it.
+    return createApp({
+      targetDir: join(d, 'acme'),
+      templateDir: STARTER,
+      version: '1.0.0',
+      features,
+      apps: ['api', 'web', 'mobile'],
+    });
+  };
+  const apiDeps = (target: string) =>
+    Object.keys(readPkg(join(target, 'apps/api/package.json')).dependencies ?? {});
+
+  it('keeps the storage and its packages for attachments without the CMS', () => {
+    const target = make(['accounts', 'attachments']);
+    expect(existsSync(join(target, 'apps/api/src/modules/cms'))).toBe(false);
+    expect(existsSync(join(target, 'apps/api/src/storage/storage-driver.ts'))).toBe(true);
+    expect(apiDeps(target)).toEqual(
+      expect.arrayContaining(['@rawasi/storage', '@aws-sdk/client-s3']),
+    );
+    expect(apiDeps(target)).not.toContain('@rawasi/cms');
+    // Without organizations, its table has no organization column: the migration's block went.
+    const [migration] = readdirSync(join(target, 'apps/api/prisma/migrations')).filter((m) =>
+      m.endsWith('_attachments'),
+    );
+    const sql = readFileSync(
+      join(target, 'apps/api/prisma/migrations', migration!, 'migration.sql'),
+      'utf8',
+    );
+    expect(sql).toContain('CREATE TABLE "attachments"');
+    expect(sql).not.toMatch(/organization_id|rawasi:/);
+  });
+
+  it('drops them when neither keeps them', () => {
+    const target = make(['accounts']);
+    expect(existsSync(join(target, 'apps/api/src/storage'))).toBe(false);
+    expect(apiDeps(target)).not.toContain('@rawasi/storage');
+    expect(existsSync(join(target, 'apps/web/src/components/Attachments.tsx'))).toBe(false);
   });
 });

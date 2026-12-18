@@ -8,6 +8,7 @@ export type MemberView = MemberResponseDto;
 /** A role of the organization, as the rules need it. */
 export interface MemberRole {
   id: string;
+  name: string;
   isOwner: boolean;
   permissions: string[];
 }

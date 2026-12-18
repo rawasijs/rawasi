@@ -250,6 +250,7 @@ export function createApp(options: CreateAppOptions): string {
 
   cpSync(template, target, { recursive: true, filter: (src) => !skipped(src) });
   trimApps(target, apps);
+  settleDeploy(target, apps);
   settleProject(
     target,
     features,
@@ -483,6 +484,51 @@ function trimApps(target: string, apps: readonly AppName[]) {
       kept.splice(first, last - first + 1, ...alignTable(kept.slice(first, last + 1)));
       writeFileSync(claude, kept.join('\n'));
     }
+  }
+}
+
+const APP_START = /rawasi:app ([a-z]+)\s*$/;
+const APP_END = /rawasi:app-end ([a-z]+)\s*$/;
+
+/**
+ * A file's text with its app blocks settled: the lines between `rawasi:app <app>` and
+ * `rawasi:app-end <app>` (in any comment) stay when the project has the app and go when it does
+ * not; the marker lines go either way. Blocks do not nest.
+ */
+export function settleApps(text: string, apps: readonly AppName[], file = 'the file'): string {
+  const out: string[] = [];
+  let open: { app: string; line: number } | undefined;
+  text.split('\n').forEach((line, i) => {
+    const start = APP_START.exec(line)?.[1];
+    const end = APP_END.exec(line)?.[1];
+    if (start) {
+      if (open)
+        throw new CreateAppError(`${file}:${i + 1}: rawasi:app ${start} inside ${open.app}`);
+      if (!(APP_NAMES as readonly string[]).includes(start))
+        throw new CreateAppError(`${file}:${i + 1}: ${start} is not an app`);
+      open = { app: start, line: i + 1 };
+      return;
+    }
+    if (end) {
+      if (open?.app !== end)
+        throw new CreateAppError(`${file}:${i + 1}: rawasi:app-end ${end} without its start`);
+      open = undefined;
+      return;
+    }
+    if (!open || apps.includes(open.app as AppName)) out.push(line);
+  });
+  if (open) throw new CreateAppError(`${file}:${open.line}: rawasi:app ${open.app} never ends`);
+  return out.join('\n').replace(/\n{3,}/g, '\n\n');
+}
+
+/** The production stack (deploy/) for the apps kept: their services, domains and routes. */
+function settleDeploy(target: string, apps: readonly AppName[]) {
+  const dir = join(target, 'deploy');
+  if (!existsSync(dir)) return;
+  for (const name of readdirSync(dir)) {
+    const file = join(dir, name);
+    const text = readFileSync(file, 'utf8');
+    if (text.includes('rawasi:app')) writeFileSync(file, settleApps(text, apps, `deploy/${name}`));
   }
 }
 

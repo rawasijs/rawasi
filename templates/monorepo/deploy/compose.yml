@@ -1,0 +1,132 @@
+# The whole project on one server, behind HTTPS: PostgreSQL, Redis, the API (its migrations and
+# seed run first, every time, both safe to repeat), the web app and the public site, and Caddy in
+# front with certificates from Let's Encrypt. On the server, in the project's folder:
+#   pnpm prod:init     # deploy/.env: the domains, fresh secrets, the first administrator
+#   pnpm prod:up       # builds and starts it all; run it again to deploy a new version
+# The domains must point at the server, and ports 80 and 443 be open.
+name: ${PROJECT_NAME:-app}
+
+x-api: &api
+  build: { context: .., dockerfile: apps/api/Dockerfile }
+  image: ${PROJECT_NAME:-app}-api
+  env_file: .env
+  environment: &api-env
+    NODE_ENV: production
+    DATABASE_URL: postgresql://app:${POSTGRES_PASSWORD:?run pnpm prod:init}@postgres:5432/app
+    REDIS_URL: redis://redis:6379
+    JOBS_DRIVER: bullmq
+    TRUST_PROXY_HOPS: '1'
+    APP_URL: https://${APP_DOMAIN:?run pnpm prod:init}
+    # rawasi:app site
+    SITE_URL: https://${SITE_DOMAIN:?run pnpm prod:init}
+    # rawasi:app-end site
+    MEDIA_BASE_URL: https://${APP_DOMAIN}/api/v1/site/media
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: app
+    volumes: [postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U app -d app']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes']
+    volumes: [redis:/data]
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  # The tables, before the API starts (prisma migrate deploy: only the new migrations run).
+  migrate:
+    <<: *api
+    command: ['node_modules/.bin/prisma', 'migrate', 'deploy']
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # The roles and the first administrator (ADMIN_EMAIL, ADMIN_PASSWORD); safe to run every time.
+  seed:
+    <<: *api
+    build: { context: .., dockerfile: apps/api/Dockerfile, target: build }
+    image: ${PROJECT_NAME:-app}-api-tools
+    working_dir: /repo/apps/api
+    command: ['node_modules/.bin/tsx', 'prisma/seed.ts']
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  api:
+    <<: *api
+    restart: unless-stopped
+    volumes: [storage:/app/storage]
+    depends_on:
+      seed: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/api/v1/health']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # rawasi:app web
+  # The web app's files, copied into the volume Caddy serves.
+  web:
+    build: { context: .., dockerfile: apps/web/Dockerfile }
+    image: ${PROJECT_NAME:-app}-web
+    volumes: [web:/out]
+  # rawasi:app-end web
+
+  # rawasi:app site
+  site:
+    build:
+      context: ..
+      dockerfile: apps/site/Dockerfile
+      args: { SITE_URL: 'https://${SITE_DOMAIN}' }
+    image: ${PROJECT_NAME:-app}-site
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:3000/api/v1
+      SITE_URL: https://${SITE_DOMAIN}
+    depends_on:
+      api: { condition: service_healthy }
+  # rawasi:app-end site
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ['80:80', '443:443', '443:443/udp']
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+      # rawasi:app site
+      SITE_DOMAIN: ${SITE_DOMAIN}
+      # rawasi:app-end site
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in deploy/.env}
+      CADDY_OPTIONS: ${CADDY_OPTIONS:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - web:/srv/web:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      api: { condition: service_healthy }
+      # rawasi:app web
+      web: { condition: service_completed_successfully }
+      # rawasi:app-end web
+
+volumes:
+  postgres:
+  redis:
+  storage:
+  web:
+  caddy-data:
+  caddy-config:

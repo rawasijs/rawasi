@@ -28,6 +28,8 @@ import {
   portFree,
   prepareEnv,
   scopeOf,
+  settleApps,
+  type AppName,
   skipped,
 } from '../index';
 
@@ -854,5 +856,63 @@ describe('database addresses', () => {
   it('names a local database after the project', () => {
     expect(defaultDatabaseUrl('acme')).toBe('postgresql://postgres:postgres@localhost:5432/acme');
     expect(defaultDatabaseUrl('@acme/rent-app.2')).toMatch(/\/rent_app_2$/);
+  });
+});
+
+describe('the production stack (deploy/)', () => {
+  const dirs: string[] = [];
+  afterEach(() => {
+    for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  });
+  const make = (apps?: AppName[]) => {
+    const d = mkdtempSync(join(tmpdir(), 'create-deploy-'));
+    dirs.push(d);
+    return createApp({ targetDir: join(d, 'acme'), templateDir: STARTER, version: '1.0.0', apps });
+  };
+  const read = (target: string, f: string) => readFileSync(join(target, 'deploy', f), 'utf8');
+
+  it('keeps every app’s service, domain and route, without the markers', () => {
+    const target = make();
+    const compose = read(target, 'compose.yml');
+    for (const s of ['postgres:', 'migrate:', 'seed:', 'api:', 'web:', 'site:', 'caddy:'])
+      expect(compose, s).toContain(`\n  ${s}`);
+    expect(read(target, 'Caddyfile')).toContain('{$SITE_DOMAIN} {');
+    expect(read(target, '.env.example')).toMatch(/^SITE_DOMAIN=/m);
+    for (const f of ['compose.yml', 'Caddyfile', '.env.example'])
+      expect(read(target, f), f).not.toContain('rawasi:app');
+    expect(existsSync(join(target, 'apps/web/Dockerfile'))).toBe(true);
+    expect(readPkg(join(target, 'package.json')).scripts!['prod:up']).toContain(
+      'deploy/compose.yml',
+    );
+  });
+
+  it('leaves out what an app not chosen would serve', () => {
+    const target = make(['api']);
+    const compose = read(target, 'compose.yml');
+    expect(compose).not.toContain('apps/web/Dockerfile');
+    expect(compose).not.toContain('apps/site/Dockerfile');
+    expect(compose).not.toContain('SITE_DOMAIN');
+    expect(compose).not.toMatch(/web: \{ condition/);
+    expect(read(target, 'Caddyfile')).not.toContain('SITE_DOMAIN');
+    expect(read(target, '.env.example')).not.toContain('SITE_DOMAIN');
+    expect(compose).toContain('\n  api:');
+  });
+});
+
+describe('settleApps', () => {
+  const text = ['a', '# rawasi:app site', 'b', '# rawasi:app-end site', '', '', '', 'c'].join('\n');
+
+  it('keeps a block for an app the project has, drops it otherwise, markers gone', () => {
+    expect(settleApps(text, ['api', 'site'])).toBe('a\nb\n\nc');
+    expect(settleApps(text, ['api'])).toBe('a\n\nc');
+  });
+
+  it('refuses blocks that do not close, nest or name no app', () => {
+    expect(() => settleApps('# rawasi:app site\nx', ['api'])).toThrow(/never ends/);
+    expect(() => settleApps('# rawasi:app site\n# rawasi:app web\n', ['api'])).toThrow(/inside/);
+    expect(() => settleApps('# rawasi:app desktop\n# rawasi:app-end desktop', ['api'])).toThrow(
+      /not an app/,
+    );
+    expect(() => settleApps('# rawasi:app-end site', ['api'])).toThrow(/without its start/);
   });
 });

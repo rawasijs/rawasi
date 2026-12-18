@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="node_modules/@xterm/xterm/css/xterm.css" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #ffffff;
+      }
+      #win {
+        display: inline-block;
+        margin: 18px;
+        border-radius: 12px;
+        overflow: hidden;
+        background: #0b1020;
+        box-shadow: 0 12px 40px rgba(15, 10, 60, 0.35);
+        border: 1px solid #1e2440;
+      }
+      #bar {
+        height: 34px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 14px;
+        background: #131a33;
+        font:
+          600 13px system-ui,
+          sans-serif;
+        color: #a5b4fc;
+      }
+      .dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+      }
+      #bar span.t {
+        margin-inline-start: 10px;
+      }
+      #term {
+        padding: 10px 12px 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="win">
+      <div id="bar">
+        <div class="dot" style="background: #ff5f57"></div>
+        <div class="dot" style="background: #febc2e"></div>
+        <div class="dot" style="background: #28c840"></div>
+        <span class="t">npm create rawasi@latest</span>
+      </div>
+      <div id="term"></div>
+    </div>
+    <script src="node_modules/@xterm/xterm/lib/xterm.js"></script>
+    <script>
+      const term = new Terminal({
+        cols: 92,
+        rows: 34,
+        fontSize: 15,
+        lineHeight: 1.0,
+        fontFamily: '"DejaVu Sans Mono", Menlo, Consolas, monospace',
+        cursorBlink: false,
+        theme: {
+          background: '#0B1020',
+          foreground: '#E0E7FF',
+          cursor: '#14B8A6',
+          black: '#1e1b4b',
+          blue: '#818cf8',
+          cyan: '#5eead4',
+          green: '#34d399',
+          magenta: '#c084fc',
+          red: '#f87171',
+          white: '#e0e7ff',
+          yellow: '#fbbf24',
+          brightBlack: '#64748b',
+        },
+      });
+      term.open(document.getElementById('term'));
+      globalThis.feed = (b64) =>
+        new Promise((r) =>
+          term.write(
+            Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)),
+            r,
+          ),
+        );
+    </script>
+  </body>
+</html>

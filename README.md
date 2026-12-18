@@ -30,6 +30,8 @@ write on their own.
 npm create rawasi@latest
 ```
 
+<p align="center"><img src="brand/demo.gif" alt="npm create rawasi@latest: the wizard asks the folder, the name, the apps, the features and the database, then installs" width="684"></p>
+
 It asks where the project goes, its name, which apps (API + web + phone + site, or fewer), and
 where the database runs (in Docker, or your own PostgreSQL); then it writes `apps/api/.env` with
 fresh secrets, and offers to install the packages, set up the database and start a git

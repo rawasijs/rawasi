@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/approvals",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "description": "Multi-step approvals: steps with approvers by person, role or permission and how many must agree; decide, reject, cancel and delegate with the rules checked (no self-approval, no deciding twice); pure, the project stores the request.",
   "license": "MIT",
   "type": "module",

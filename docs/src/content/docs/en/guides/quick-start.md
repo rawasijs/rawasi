@@ -65,7 +65,7 @@ npm create rawasi@latest acme -- --database-url postgresql://postgres:postgres@l
 
 `--yes` turns on `--install`, `--setup` and `--git` (`--no-setup` and the like turn one off).
 `--features` picks the features: `all` (the default), `none`, or some of them
-(`accounts,organizations,billing,cms,audit,attachments,invoicing,notifications`); `--features accounts` makes accounts only: no
+(`accounts,organizations,billing,cms,audit,attachments,invoicing,notifications,assistant`); `--features accounts` makes accounts only: no
 organizations, subscriptions or site content, and no public site, which shows that content;
 `--features accounts,cms`, accounts and the site's content; `--features none`, the structure only.
 `--db embedded` (inside the project) is the default, `--db docker` uses Docker, and

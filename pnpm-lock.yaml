@@ -1165,12 +1165,18 @@ importers:
       '@prisma/client':
         specifier: ~6.19.3
         version: 6.19.3(prisma@6.19.3(typescript@6.0.3))(typescript@6.0.3)
+      '@rawasi/ai':
+        specifier: workspace:^
+        version: link:../../../../packages/ai
       '@rawasi/audit':
         specifier: workspace:^
         version: link:../../../../packages/audit
       '@rawasi/cms':
         specifier: workspace:^
         version: link:../../../../packages/cms
+      '@rawasi/mcp':
+        specifier: workspace:^
+        version: link:../../../../packages/mcp
       '@rawasi/nest-auth':
         specifier: workspace:^
         version: link:../../../../packages/nest-auth

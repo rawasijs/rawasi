@@ -53,6 +53,9 @@ export const ar = {
     notifications: 'الإشعارات',
     notificationLog: 'الرسائل المرسلة',
     // rawasi:end notifications
+    // rawasi:feature assistant
+    assistant: 'المساعد',
+    // rawasi:end assistant
     // rawasi:nav — `pnpm rawasi make:page` adds each page's menu entry above this line
   },
   common: {
@@ -753,6 +756,12 @@ export const ar = {
     // rawasi:feature notifications
     NOTIFICATION_NOT_OPTIONAL: 'هذا الإشعار يصل دائمًا، ولا يمكن إيقافه.',
     // rawasi:end notifications
+    // rawasi:feature assistant
+    ASSISTANT_DISABLED: 'المساعد غير مفعّل في هذا التطبيق.',
+    ASSISTANT_BUDGET_EXCEEDED: 'انتهى رصيد المساعد لهذا الشهر.',
+    AI_PROVIDER_ERROR: 'لم يرد نموذج المساعد. أعد المحاولة بعد قليل.',
+    ASSISTANT_NO_PROPOSAL: 'لا يوجد تغيير بانتظار موافقتك.',
+    // rawasi:end assistant
   },
   // rawasi:feature cms
   cms: {
@@ -1320,6 +1329,29 @@ export const ar = {
     },
   },
   // rawasi:end notifications
+  // rawasi:feature assistant
+  assistant: {
+    title: 'المساعد',
+    subtitle: 'اسأله عن بياناتك بلغتك. يقرأ بصلاحياتك، ولا يغيّر شيئًا إلا بموافقتك.',
+    new: 'محادثة جديدة',
+    off: 'المساعد غير مفعّل. يفعّله فريق التشغيل بضبط AI_PROVIDER وAI_API_KEY.',
+    conversations: 'المحادثات',
+    noConversations: 'لا محادثات بعد.',
+    empty: 'اسأل مثلًا: كم فاتورة صدرت هذا الشهر؟',
+    ask: 'سؤالك',
+    placeholder: 'اكتب سؤالك أو ما تريد فعله',
+    send: 'أرسل',
+    thinking: 'يبحث…',
+    refused: 'اعتذر المساعد عن الإجابة على هذا.',
+    proposal: 'يقترح',
+    yes: 'نعم، نفّذ',
+    no: 'لا',
+    done: 'تم التنفيذ.',
+    declined: 'لم يُنفَّذ شيء.',
+    failed: 'لم يتم التنفيذ ({{status}}).',
+    roles: { user: 'أنت', assistant: 'المساعد' },
+  },
+  // rawasi:end assistant
   // rawasi:pages — `pnpm rawasi make:page` adds each page's words above this line
   mobile: {
     tabs: {

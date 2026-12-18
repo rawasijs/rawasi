@@ -15,7 +15,8 @@ export type FeatureName =
   | 'audit'
   | 'attachments'
   | 'invoicing'
-  | 'notifications';
+  | 'notifications'
+  | 'assistant';
 export const FEATURE_NAMES: readonly FeatureName[] = [
   'accounts',
   'organizations',
@@ -25,6 +26,7 @@ export const FEATURE_NAMES: readonly FeatureName[] = [
   'attachments',
   'invoicing',
   'notifications',
+  'assistant',
 ];
 
 export interface Feature {
@@ -285,6 +287,19 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
     ],
     dependencies: {},
     routes: ['/api/v1/notifications'],
+    needs: ['accounts'],
+  },
+  // The assistant: it reads through the API's routes as the person (@rawasi/mcp's tools), answers
+  // with the model in AI_PROVIDER (@rawasi/ai), and proposes changes the person confirms.
+  assistant: {
+    paths: [
+      'apps/api/src/modules/assistant',
+      'apps/api/test/e2e/assistant.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_assistant',
+      'apps/web/src/features/assistant',
+    ],
+    dependencies: { 'apps/api/package.json': ['@rawasi/ai', '@rawasi/mcp'] },
+    routes: ['/api/v1/assistant'],
     needs: ['accounts'],
   },
 };

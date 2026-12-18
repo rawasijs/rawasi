@@ -48,5 +48,8 @@ export const keys = {
   // rawasi:feature notifications
   notifications: ['notifications'] as const,
   // rawasi:end notifications
+  // rawasi:feature assistant
+  assistant: ['assistant'] as const,
+  // rawasi:end assistant
   // rawasi:keys — `pnpm rawasi make:page` adds each page's key above this line
 };

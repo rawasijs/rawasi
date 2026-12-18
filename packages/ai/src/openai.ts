@@ -65,7 +65,9 @@ export class OpenAiCompatibleModel implements AiModel {
             ? 'max_tokens'
             : choice?.finish_reason === 'stop'
               ? 'end'
-              : 'other',
+              : choice?.finish_reason === 'content_filter'
+                ? 'refusal'
+                : 'other',
       usage: {
         inputTokens: res.usage?.prompt_tokens ?? 0,
         outputTokens: res.usage?.completion_tokens ?? 0,

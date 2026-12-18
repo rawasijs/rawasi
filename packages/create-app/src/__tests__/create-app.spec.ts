@@ -719,6 +719,7 @@ describe('the features kept', () => {
       'attachments',
       'invoicing',
       'notifications',
+      'assistant',
     ]);
     expect(parseFeatures(' cms , billing,organizations,accounts ')).toEqual([
       'accounts',

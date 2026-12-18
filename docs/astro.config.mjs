@@ -45,6 +45,7 @@ export default defineConfig({
             { slug: 'guides/attachments' },
             { slug: 'guides/invoicing' },
             { slug: 'guides/notifications' },
+            { slug: 'guides/assistant' },
             { slug: 'guides/contract' },
             { slug: 'guides/zatca' },
             { slug: 'guides/payments' },

@@ -167,8 +167,13 @@ describe('callTool', () => {
   });
   it('passes only the caller headers that matter', () => {
     expect(
-      passedHeaders({ authorization: 'Bearer t', cookie: 'c', 'x-request-id': ['r1'] }),
-    ).toEqual({ authorization: 'Bearer t', 'x-request-id': 'r1' });
+      passedHeaders({
+        authorization: 'Bearer t',
+        cookie: 'c',
+        'x-request-id': ['r1'],
+        'x-organization-id': 'o1',
+      }),
+    ).toEqual({ authorization: 'Bearer t', 'x-request-id': 'r1', 'x-organization-id': 'o1' });
   });
 });
 

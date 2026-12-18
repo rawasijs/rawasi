@@ -1,7 +1,13 @@
 export type ContentBlock =
   | { type: 'text'; text: string }
   | { type: 'tool_use'; id: string; name: string; input: Record<string, unknown> }
-  | { type: 'tool_result'; toolUseId: string; content: string; isError?: boolean };
+  | { type: 'tool_result'; toolUseId: string; content: string; isError?: boolean }
+  /**
+   * A block only its provider reads (Claude's thinking, with its signature): kept as it came and
+   * sent back unchanged to that provider on the next request; other providers never see it.
+   * Store it with the conversation like any other block.
+   */
+  | { type: 'provider'; provider: string; data: Record<string, unknown> };
 
 export interface AiMessage {
   role: 'user' | 'assistant';
@@ -28,7 +34,8 @@ export interface Usage {
 
 export interface ModelResponse {
   content: ContentBlock[];
-  stopReason: 'end' | 'tool_use' | 'max_tokens' | 'other';
+  /** `refusal`: the provider declined to answer (its safety classifiers). */
+  stopReason: 'end' | 'tool_use' | 'max_tokens' | 'refusal' | 'other';
   usage: Usage;
 }
 

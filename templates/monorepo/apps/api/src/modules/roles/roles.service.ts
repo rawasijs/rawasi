@@ -12,6 +12,9 @@ import { AppError, ERROR_CODES } from '../../common/error-codes';
 import { ORGANIZATION_KEYS, PERMISSION_CATALOG } from '../../common/permissions';
 import { isUniqueViolation } from '../../database/prisma-errors';
 import { PrismaService } from '../../database/prisma.service';
+// rawasi:feature audit
+import { AUDIT, type IAuditTrail } from '../audit/interfaces/audit-trail.interface';
+// rawasi:end audit
 import type {
   CreateRoleDto,
   RolePermissionGroupDto,
@@ -35,6 +38,9 @@ export class RolesService implements IRolesService {
   constructor(
     @Inject(ROLES_REPOSITORY) private readonly roles: IRolesRepository,
     private readonly prisma: PrismaService,
+    // rawasi:feature audit
+    @Inject(AUDIT) private readonly audit: IAuditTrail,
+    // rawasi:end audit
   ) {}
 
   async list(organizationId: string, q: ListQuery<SearchPaginationQueryDto>) {
@@ -77,6 +83,18 @@ export class RolesService implements IRolesService {
           tx,
         );
         if (dto.isDefault) await this.roles.clearDefault(organization.id, role.id, tx);
+        // rawasi:feature audit
+        await this.audit.record(
+          {
+            entityType: 'roles',
+            entityId: role.id,
+            action: 'created',
+            after: { name: dto.name, description: dto.description ?? null, permissions },
+            scopeId: organization.id,
+          },
+          tx,
+        );
+        // rawasi:end audit
         return role;
       }),
     );
@@ -114,6 +132,31 @@ export class RolesService implements IRolesService {
           tx,
         );
         if (dto.isDefault) await this.roles.clearDefault(organization.id, id, tx);
+        // rawasi:feature audit
+        const before = {
+          name: role.name,
+          description: role.description,
+          permissions: role.permissions,
+          isDefault: role.isDefault,
+        };
+        await this.audit.record(
+          {
+            entityType: 'roles',
+            entityId: id,
+            action: 'updated',
+            before,
+            after: {
+              ...before,
+              ...(dto.name !== undefined ? { name: dto.name } : {}),
+              ...(dto.description !== undefined ? { description: dto.description } : {}),
+              ...(permissions ? { permissions } : {}),
+              ...(dto.isDefault ? { isDefault: true } : {}),
+            },
+            scopeId: organization.id,
+          },
+          tx,
+        );
+        // rawasi:end audit
       }),
     );
     return this.get(organization.id, id);
@@ -123,6 +166,15 @@ export class RolesService implements IRolesService {
     const role = await this.find(organizationId, id);
     checkRoleDeletable(role, role.membersCount);
     await this.roles.delete(organizationId, id);
+    // rawasi:feature audit
+    await this.audit.record({
+      entityType: 'roles',
+      entityId: id,
+      action: 'deleted',
+      before: { name: role.name, description: role.description, permissions: role.permissions },
+      scopeId: organizationId,
+    });
+    // rawasi:end audit
   }
 
   permissionCatalog(): RolePermissionGroupDto[] {

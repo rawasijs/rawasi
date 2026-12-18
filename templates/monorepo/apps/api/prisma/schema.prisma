@@ -619,3 +619,36 @@ model CmsRedirect {
 }
 
 // rawasi:end cms
+
+// rawasi:feature audit
+/// The activity log (@rawasi/audit): who changed what, when, from which request. Written by the
+/// services (`AUDIT`), never changed or deleted by the app.
+model AuditLog {
+  id          String   @id @db.Uuid
+  /// Lowercase, the module's resource (`invoices`, `roles`).
+  entityType  String   @map("entity_type")
+  entityId    String   @map("entity_id")
+  /// created, updated, deleted, …
+  action      String
+  description String?
+  /// The fields an update changed: `[{ field, from, to }]`, secrets redacted.
+  changes     Json     @default("[]")
+  /// The record as it was made or deleted, secrets redacted.
+  snapshot    Json?
+  actorType   String   @map("actor_type")
+  actorId     String   @map("actor_id")
+  onBehalfOf  String?  @map("on_behalf_of")
+  /// The organization it happened in (none: the app's own records).
+  scopeId     String?  @map("scope_id")
+  requestId   String?  @map("request_id")
+  ip          String?
+  metadata    Json?
+  at          DateTime @db.Timestamptz(3)
+
+  @@index([scopeId, at])
+  @@index([entityType, entityId, at])
+  @@index([actorId, at])
+  @@map("audit_logs")
+}
+
+// rawasi:end audit

@@ -709,7 +709,7 @@ describe('the features kept', () => {
   });
 
   it('reads all, none, or names separated by commas, in the starter’s order', () => {
-    expect(parseFeatures('all')).toEqual(['accounts', 'organizations', 'billing', 'cms']);
+    expect(parseFeatures('all')).toEqual(['accounts', 'organizations', 'billing', 'cms', 'audit']);
     expect(parseFeatures(' cms , billing,organizations,accounts ')).toEqual([
       'accounts',
       'organizations',

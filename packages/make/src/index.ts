@@ -131,6 +131,8 @@ export async function makeModule(o: MakeModuleOptions): Promise<string[]> {
   const models = parseModels(schema);
   // A project with organizations keeps each module's records per organization.
   const scoped = models.some((m) => m.name === 'Organization' && m.table === 'organizations');
+  // The activity log: each create, update and delete of the new module is recorded there.
+  const audited = existsSync(join(o.root, 'src/modules/audit/audit.module.ts'));
   if (scoped)
     for (const f of fields)
       if (f.name === 'organizationId' || f.name === 'organization')
@@ -194,7 +196,7 @@ export async function makeModule(o: MakeModuleOptions): Promise<string[]> {
       ? { [`src/modules/${n.kebab}/${n.kebab}.enums.ts`]: r.enumsFile(n, fields) }
       : {}),
     [`src/modules/${n.kebab}/${n.kebab}.controller.ts`]: r.controller(n, fields, scoped),
-    [`src/modules/${n.kebab}/${n.kebab}.service.ts`]: r.service(n, fields, refs, scoped),
+    [`src/modules/${n.kebab}/${n.kebab}.service.ts`]: r.service(n, fields, refs, scoped, audited),
     [`src/modules/${n.kebab}/${n.kebab}.repository.ts`]: r.repository(n, fields, refs, scoped),
     [`src/modules/${n.kebab}/interfaces/${n.kebab}.repository.interface.ts`]: r.repositoryInterface(
       n,
@@ -216,6 +218,7 @@ export async function makeModule(o: MakeModuleOptions): Promise<string[]> {
       fields,
       refs,
       scoped,
+      audited,
     ),
     [`test/e2e/${n.kebab}.e2e-spec.ts`]: r.e2eSpec(n, fields, refs, setup, scoped),
     [`prisma/migrations/${nextMigrationStamp(o.root, o.now)}_${n.table}/migration.sql`]:

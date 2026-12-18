@@ -117,7 +117,7 @@ export class MembersRepository implements IMembersRepository {
   ): Promise<MemberRole | null> {
     return db.organizationRole.findFirst({
       where: { id: roleId, organizationId },
-      select: { id: true, isOwner: true, permissions: true },
+      select: { id: true, name: true, isOwner: true, permissions: true },
     });
   }
 

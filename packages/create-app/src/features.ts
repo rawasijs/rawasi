@@ -7,12 +7,13 @@ import { basename, dirname, join } from 'node:path';
  * its structure: the apps, the API's pipeline (settings, database, health, jobs, emails, errors)
  * and the shared packages.
  */
-export type FeatureName = 'accounts' | 'organizations' | 'billing' | 'cms';
+export type FeatureName = 'accounts' | 'organizations' | 'billing' | 'cms' | 'audit';
 export const FEATURE_NAMES: readonly FeatureName[] = [
   'accounts',
   'organizations',
   'billing',
   'cms',
+  'audit',
 ];
 
 export interface Feature {
@@ -206,6 +207,19 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/web/package.json': ['@rawasi/cms'],
     },
     routes: ['/api/v1/cms', '/api/v1/site'],
+    needs: ['accounts'],
+  },
+  // Who changed what and when: the audit_logs table, AUDIT for the services (make:module writes
+  // it into each new module), the log's page. Its entries name the person who acted.
+  audit: {
+    paths: [
+      'apps/api/src/modules/audit',
+      'apps/api/test/e2e/audit.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_audit_logs',
+      'apps/web/src/features/audit',
+    ],
+    dependencies: { 'apps/api/package.json': ['@rawasi/audit'] },
+    routes: ['/api/v1/audit'],
     needs: ['accounts'],
   },
 };

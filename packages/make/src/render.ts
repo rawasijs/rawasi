@@ -574,13 +574,26 @@ export function responseDto(n: Names, fields: Field[]): string {
 
 // ── Service, controller, module ───────────────────────────────────────────────
 
-export function service(n: Names, fields: Field[], refs: Ref[] = [], scoped = false): string {
+/**
+ * The service. `audited`: the project has the activity log (src/modules/audit), and the service
+ * records each create, update and delete there (its resource, the record before and after).
+ */
+export function service(
+  n: Names,
+  fields: Field[],
+  refs: Ref[] = [],
+  scoped = false,
+  audited = false,
+): string {
   const sf = singularFile(n);
   const label = labelField(fields);
   const org = orgParam(scoped);
   const a = orgArg(scoped);
   const check = (r: Ref, v: string) =>
     `    if (${v} && !(await this.repo.${relationName(r.field)}Exists(${a}${v})))\n      throw this.missing('${r.field.name}', '${r.model}');`;
+  // An activity log entry: the resource, the record, what happened, in the organization.
+  const record = (id: string, action: string, rows: string) =>
+    `entityType: '${n.kebab}', entityId: ${id}, action: '${action}', ${rows}${scoped ? ', scopeId: organizationId' : ''}`;
   return lines(
     `import { ${refs.length ? 'HttpStatus, ' : ''}Inject, Injectable } from '@nestjs/common';`,
     `import type { ListQuery${label ? ', LookupQueryDto' : ''} } from '@rawasi/nest-common';`,
@@ -593,10 +606,20 @@ export function service(n: Names, fields: Field[], refs: Ref[] = [], scoped = fa
     `import type { Update${n.model}Dto } from './dto/update-${sf}.dto';`,
     `import { ${n.constant}_REPOSITORY, type I${n.pascal}Repository } from './interfaces/${n.kebab}.repository.interface';`,
     `import type { I${n.pascal}Service } from './interfaces/${n.kebab}.service.interface';`,
+    audited
+      ? "import { AUDIT, type IAuditTrail } from '../audit/interfaces/audit-trail.interface';"
+      : null,
     '',
     '@Injectable()',
     `export class ${n.pascal}Service implements I${n.pascal}Service {`,
-    `  constructor(@Inject(${n.constant}_REPOSITORY) private readonly repo: I${n.pascal}Repository) {}`,
+    audited
+      ? [
+          '  constructor(',
+          `    @Inject(${n.constant}_REPOSITORY) private readonly repo: I${n.pascal}Repository,`,
+          '    @Inject(AUDIT) private readonly audit: IAuditTrail,',
+          '  ) {}',
+        ]
+      : `  constructor(@Inject(${n.constant}_REPOSITORY) private readonly repo: I${n.pascal}Repository) {}`,
     '',
     `  async list(${org}q: ListQuery<Filter${n.model}Dto>) {`,
     `    const { rows, total } = await this.repo.findPage(${a}{`,
@@ -630,18 +653,30 @@ export function service(n: Names, fields: Field[], refs: Ref[] = [], scoped = fa
     '',
     `  async create(${org}dto: Create${n.model}Dto): Promise<${n.model}ResponseDto> {`,
     refs.map((r) => check(r, `dto.${r.field.name}`)),
-    `    return this.repo.create(${a}dto);`,
+    audited
+      ? [
+          `    const made = await this.repo.create(${a}dto);`,
+          `    await this.audit.record({ ${record('made.id', 'created', 'after: { ...made }')} });`,
+          '    return made;',
+        ]
+      : `    return this.repo.create(${a}dto);`,
     '  }',
     '',
     `  async update(${org}id: string, dto: Update${n.model}Dto): Promise<${n.model}ResponseDto> {`,
-    `    await this.get(${a}id);`,
+    audited ? `    const before = await this.get(${a}id);` : `    await this.get(${a}id);`,
     refs.map((r) => check(r, `dto.${r.field.name}`)),
-    `    return this.repo.update(${a}id, dto);`,
+    audited
+      ? [
+          `    const after = await this.repo.update(${a}id, dto);`,
+          `    await this.audit.record({ ${record('id', 'updated', 'before: { ...before }, after: { ...after }')} });`,
+          '    return after;',
+        ]
+      : `    return this.repo.update(${a}id, dto);`,
     '  }',
     '',
     '  /** Refused while other records still point at it (their foreign keys restrict). */',
     `  async remove(${org}id: string): Promise<void> {`,
-    `    await this.get(${a}id);`,
+    audited ? `    const before = await this.get(${a}id);` : `    await this.get(${a}id);`,
     '    try {',
     `      await this.repo.delete(${a}id);`,
     '    } catch (e) {',
@@ -649,6 +684,9 @@ export function service(n: Names, fields: Field[], refs: Ref[] = [], scoped = fa
     `        throw AppError.conflict(ERROR_CODES.CONFLICT, 'Other records still point at it: remove them first');`,
     '      throw e;',
     '    }',
+    audited
+      ? `    await this.audit.record({ ${record('id', 'deleted', 'before: { ...before }')} });`
+      : null,
     '  }',
     refs.length
       ? [
@@ -792,7 +830,13 @@ export function nestModule(n: Names): string {
 const sampleObject = (fields: Field[], pick: 'sample' | 'other' = 'sample') =>
   `{ ${fields.map((f) => `${f.name}: ${spec(f)[pick]}`).join(', ')} }`;
 
-export function serviceSpec(n: Names, fields: Field[], refs: Ref[] = [], scoped = false): string {
+export function serviceSpec(
+  n: Names,
+  fields: Field[],
+  refs: Ref[] = [],
+  scoped = false,
+  audited = false,
+): string {
   const firstRef = refs[0];
   // In a module kept per organization, every call names it, and the repository is asked in it.
   const o = scoped ? 'ORG, ' : '';
@@ -806,6 +850,9 @@ export function serviceSpec(n: Names, fields: Field[], refs: Ref[] = [], scoped 
     "import { Prisma } from '../../../generated/prisma';",
     `import type { I${n.pascal}Repository, ${n.model}View } from '../interfaces/${n.kebab}.repository.interface';`,
     `import { ${n.pascal}Service } from '../${n.kebab}.service';`,
+    audited
+      ? "import type { IAuditTrail } from '../../audit/interfaces/audit-trail.interface';"
+      : null,
     '',
     scoped ? "const ORG = 'org-1';" : null,
     // An enum's sample must stay its literal ('apartment'), not widen to string.
@@ -825,6 +872,7 @@ export function serviceSpec(n: Names, fields: Field[], refs: Ref[] = [], scoped 
     `describe('${n.pascal}Service', () => {`,
     `  let repo: { [K in keyof I${n.pascal}Repository]: ReturnType<typeof vi.fn> };`,
     `  let service: ${n.pascal}Service;`,
+    audited ? '  let audit: { record: ReturnType<typeof vi.fn> };' : null,
     '',
     '  beforeEach(() => {',
     '    repo = {',
@@ -838,7 +886,15 @@ export function serviceSpec(n: Names, fields: Field[], refs: Ref[] = [], scoped 
     '      delete: vi.fn(),',
     refs.map((r) => `      ${relationName(r.field)}Exists: vi.fn().mockResolvedValue(true),`),
     '    };',
-    `    service = new ${n.pascal}Service(repo as unknown as I${n.pascal}Repository);`,
+    audited ? '    audit = { record: vi.fn() };' : null,
+    audited
+      ? [
+          `    service = new ${n.pascal}Service(`,
+          `      repo as unknown as I${n.pascal}Repository,`,
+          '      audit as unknown as IAuditTrail,',
+          '    );',
+        ]
+      : `    service = new ${n.pascal}Service(repo as unknown as I${n.pascal}Repository);`,
     '  });',
     '',
     "  it('pages the list', async () => {",
@@ -888,6 +944,25 @@ export function serviceSpec(n: Names, fields: Field[], refs: Ref[] = [], scoped 
     '    );',
     `    await expect(service.remove(${o}'id-1')).rejects.toMatchObject({ status: 409 });`,
     '  });',
+    audited
+      ? [
+          '',
+          "  it('records each change in the activity log', async () => {",
+          `    await ${create('sample')};`,
+          '    expect(audit.record).toHaveBeenCalledWith(',
+          `      expect.objectContaining({ entityType: '${n.kebab}', entityId: 'id-1', action: 'created'${scoped ? ', scopeId: ORG' : ''} }),`,
+          '    );',
+          `    await service.update(${o}'id-1', {});`,
+          '    expect(audit.record).toHaveBeenLastCalledWith(',
+          "      expect.objectContaining({ entityId: 'id-1', action: 'updated' }),",
+          '    );',
+          `    await service.remove(${o}'id-1');`,
+          '    expect(audit.record).toHaveBeenLastCalledWith(',
+          "      expect.objectContaining({ entityId: 'id-1', action: 'deleted' }),",
+          '    );',
+          '  });',
+        ]
+      : null,
     firstRef
       ? [
           '',

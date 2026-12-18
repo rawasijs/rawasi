@@ -121,6 +121,10 @@ import type {
   UpdateCmsRedirect,
   UpdateCmsSettings,
   // rawasi:end cms
+  // rawasi:feature audit
+  AuditEntry,
+  AuditQuery,
+  // rawasi:end audit
   // rawasi:imports — `pnpm rawasi make:page` adds each page's types above this line
 } from '@starter/api-types';
 // rawasi:end accounts
@@ -286,6 +290,13 @@ export function createApi(http: HttpClient) {
     cms: createCmsApi(http),
     site: createSiteApi(http),
     // rawasi:end cms
+    // rawasi:feature audit
+    /** The activity log: who changed what (read only). */
+    audit: {
+      list: (query: AuditQuery = {}) => http.get<Page<AuditEntry>>('audit', { query }),
+      entityTypes: () => http.get<string[]>('audit/entity-types'),
+    },
+    // rawasi:end audit
     // rawasi:endpoints — `pnpm rawasi make:page` adds each page's routes above this line
     // rawasi:feature accounts
     /** Any module's picker (`GET /<resource>/lookup`): 15 a page, `search`, `includeIds`. */

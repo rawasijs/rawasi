@@ -31,6 +31,7 @@
     "@nestjs/swagger": "^12.1.3",
     "@nestjs/throttler": "^6.8.0",
     "@prisma/client": "~6.19.3",
+    "@rawasi/audit": "workspace:^",
     "@rawasi/cms": "workspace:^",
     "@rawasi/nest-auth": "workspace:^",
     "@rawasi/nest-common": "workspace:^",

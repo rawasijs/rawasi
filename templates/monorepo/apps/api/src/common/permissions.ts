@@ -60,6 +60,13 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     platform: ['manage'],
   },
   // rawasi:end billing
+  // rawasi:feature audit
+  {
+    resource: 'audit',
+    label: { ar: 'سجل النشاطات', en: 'Activity log' },
+    actions: ['view'],
+  },
+  // rawasi:end audit
   // The app's own features: `pnpm rawasi make:module` adds them here.
   // rawasi:catalog — `pnpm rawasi make:module` adds resources above this line
 
@@ -186,6 +193,9 @@ export const PERMISSIONS = {
     manage: 'subscriptions:manage',
   },
   // rawasi:end billing
+  // rawasi:feature audit
+  audit: { view: 'audit:view' },
+  // rawasi:end audit
   // rawasi:feature organizations
   organizations: {
     view: 'organizations:view',

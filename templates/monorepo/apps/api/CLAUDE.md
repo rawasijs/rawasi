@@ -101,6 +101,16 @@ served at `/site/media/<key>`, a file in use refused deletion), `menus`, `settin
 prefixed: a generated module never collides with them.
 
 <!-- rawasi:end cms -->
+<!-- rawasi:feature audit -->
+
+`audit` is the activity log (@rawasi/audit): `audit_logs`, written through `AUDIT`
+(`@Inject(AUDIT) audit: IAuditTrail`, global) and read at `GET /audit` (`audit:view`, each
+organization its own). **Every write a person makes is recorded**: after a create, update or
+delete, `audit.record({ entityType: '<resource>', entityId, action, before, after, scopeId })`,
+with `tx` inside a transaction. `make:module` writes it into each new module; roles and members
+record theirs. Only the changed fields are kept and secrets are redacted.
+
+<!-- rawasi:end audit -->
 
 <!-- rawasi:feature accounts -->
 

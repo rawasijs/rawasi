@@ -81,7 +81,7 @@ Example:
 
 rawasi add <feature…> [--from <rawasi checkout>] [--yes]
 
-Adds features this project was made without: accounts, organizations, billing or cms (the ones
+Adds features this project was made without: accounts, organizations, billing, cms or audit (the ones
 they need come with them), from the create-rawasi it was made with. The starter is made twice the
 way the project was, without and with them, and the difference is merged into the project's files,
 its own changes kept (git merge-file; lines both changed are marked <<<<<<<). New migrations run

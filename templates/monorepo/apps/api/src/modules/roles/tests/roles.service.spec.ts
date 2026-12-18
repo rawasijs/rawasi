@@ -5,6 +5,9 @@ import { ORGANIZATION_KEYS } from '../../../common/permissions';
 import type { PrismaService } from '../../../database/prisma.service';
 import type { IRolesRepository, RoleView } from '../interfaces/roles.repository.interface';
 import { RolesService } from '../roles.service';
+// rawasi:feature audit
+import type { IAuditTrail } from '../../audit/interfaces/audit-trail.interface';
+// rawasi:end audit
 
 const NOW = new Date(0);
 const role = (over: Partial<RoleView> = {}): RoleView => ({
@@ -36,6 +39,9 @@ describe('RolesService (an organization’s roles)', () => {
   let repo: { [K in keyof IRolesRepository]: ReturnType<typeof vi.fn> };
   let service: RolesService;
   const tx = { tx: true };
+  // rawasi:feature audit
+  let audit: { record: ReturnType<typeof vi.fn> };
+  // rawasi:end audit
 
   beforeEach(() => {
     repo = {
@@ -51,9 +57,15 @@ describe('RolesService (an organization’s roles)', () => {
       clearDefault: vi.fn(),
     };
     const prisma = { $transaction: (fn: (t: unknown) => unknown) => fn(tx) };
+    // rawasi:feature audit
+    audit = { record: vi.fn() };
+    // rawasi:end audit
     service = new RolesService(
       repo as unknown as IRolesRepository,
       prisma as unknown as PrismaService,
+      // rawasi:feature audit
+      audit as unknown as IAuditTrail,
+      // rawasi:end audit
     );
   });
 
@@ -150,6 +162,27 @@ describe('RolesService (an organization’s roles)', () => {
     await expect(service.get('o1', 'nope')).rejects.toMatchObject({ status: 404 });
   });
 
+  // rawasi:feature audit
+  it('records each change in the activity log, inside its transaction', async () => {
+    await service.create(owner, { name: 'Sales', permissions: ['members:view'] });
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({ entityType: 'roles', action: 'created', scopeId: 'o1' }),
+      tx,
+    );
+    await service.update(owner, 'r1', { name: 'Sales team' });
+    const [updated] = audit.record.mock.calls[1] as [{ before: object; after: object }];
+    expect(updated).toMatchObject({
+      action: 'updated',
+      before: { name: 'Sales' },
+      after: { name: 'Sales team' },
+    });
+    await service.remove('o1', 'r1');
+    expect(audit.record).toHaveBeenLastCalledWith(
+      expect.objectContaining({ entityId: 'r1', action: 'deleted' }),
+    );
+  });
+
+  // rawasi:end audit
   it('offers the editor the organization keys only', () => {
     const keys = service.permissionCatalog().flatMap((g) => g.keys);
     expect(keys).toEqual([...ORGANIZATION_KEYS]);

@@ -43,6 +43,9 @@ export const ar = {
     cmsRedirects: 'التحويلات',
     cmsSettings: 'إعدادات الموقع',
     // rawasi:end cms
+    // rawasi:feature audit
+    audit: 'سجل النشاطات',
+    // rawasi:end audit
     // rawasi:nav — `pnpm rawasi make:page` adds each page's menu entry above this line
   },
   common: {
@@ -1060,6 +1063,36 @@ export const ar = {
     },
   },
   // rawasi:end cms
+  // rawasi:feature audit
+  audit: {
+    title: 'سجل النشاطات',
+    subtitle: 'من غيّر ماذا ومتى. لا يُعدَّل ولا يُحذف.',
+    allActions: 'كل العمليات',
+    actionsLabel: 'العملية',
+    allTypes: 'كل السجلات',
+    typeLabel: 'نوع السجل',
+    when: 'الوقت',
+    who: 'من',
+    action: 'العملية',
+    record: 'السجل',
+    changes: 'ما تغيّر',
+    system: 'النظام',
+    empty: 'لا نشاط بعد.',
+    noMatch: 'لا نشاط يطابق.',
+    more: '+{{count}}',
+    actions: {
+      created: 'أضاف',
+      updated: 'عدّل',
+      deleted: 'حذف',
+      restored: 'استرجع',
+      viewed: 'عرض',
+      exported: 'صدّر',
+      signed_in: 'دخل',
+      signed_out: 'خرج',
+      custom: 'نشاط',
+    },
+  },
+  // rawasi:end audit
   // rawasi:pages — `pnpm rawasi make:page` adds each page's words above this line
   mobile: {
     tabs: {

@@ -180,5 +180,19 @@ export type AuditQuery = QueryOf<'/api/v1/audit'>;
 export type Attachment = Schemas['AttachmentDto'];
 export type AttachmentTarget = QueryOf<'/api/v1/attachments'>;
 // rawasi:end attachments
+// rawasi:feature invoicing
+/** Tax invoices and credit notes, the seller's legal details, and its unit with ZATCA. */
+export type TaxInvoice = Schemas['TaxInvoiceDto'];
+export type TaxInvoiceSummary = Schemas['TaxInvoiceSummaryDto'];
+export type TaxInvoiceLine = Schemas['TaxInvoiceLineDto'];
+export type SaveTaxInvoice = Schemas['SaveTaxInvoiceDto'];
+export type TaxInvoiceBuyer = Schemas['TaxInvoiceBuyerDto'];
+export type TaxCreditNote = Schemas['TaxCreditNoteDto'];
+export type TaxInvoicesQuery = QueryOf<'/api/v1/invoicing/invoices'>;
+export type InvoicingSeller = Schemas['InvoicingSellerDto'];
+export type UpdateInvoicingSeller = Schemas['UpdateInvoicingSellerDto'];
+export type ZatcaState = Schemas['ZatcaStateDto'];
+export type ConfigureZatca = Schemas['ConfigureZatcaDto'];
+// rawasi:end invoicing
 
 // rawasi:types — `pnpm rawasi make:page` adds each page's types above this line

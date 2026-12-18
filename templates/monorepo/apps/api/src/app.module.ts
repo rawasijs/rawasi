@@ -29,6 +29,9 @@ import { BillingModule } from './modules/billing/billing.module';
 // rawasi:feature cms
 import { CmsModule } from './modules/cms/cms.module';
 // rawasi:end cms
+// rawasi:feature invoicing
+import { InvoicingModule } from './modules/invoicing/invoicing.module';
+// rawasi:end invoicing
 // rawasi:feature organizations
 import { InvitationsModule } from './modules/invitations/invitations.module';
 import { MembersModule } from './modules/members/members.module';
@@ -114,6 +117,10 @@ const DEFAULT_RATE_LIMIT = { limit: 300, ttl: 60_000 };
     // The site's content (pages, posts, media, menus) and the public site's API.
     CmsModule,
     // rawasi:end cms
+    // rawasi:feature invoicing
+    // Tax invoices and credit notes, the seller's details, and its unit with ZATCA (phase 2).
+    InvoicingModule,
+    // rawasi:end invoicing
     // rawasi:modules — `pnpm rawasi make:module` adds modules above this line
   ],
   // The rate limit, first of every route's guards (with accounts, then who calls and may they).

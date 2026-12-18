@@ -8449,6 +8449,859 @@
           "site"
         ]
       }
+    },
+    "/api/v1/invoicing/invoices": {
+      "get": {
+        "operationId": "TaxInvoices_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "invoice",
+                "credit-note"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "issued"
+              ]
+            }
+          },
+          {
+            "name": "zatcaStatus",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "off",
+                "pending",
+                "cleared",
+                "reported",
+                "rejected"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TaxInvoiceSummaryDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Invoices and credit notes, newest first: by kind, status, ZATCA",
+        "tags": [
+          "invoicing"
+        ],
+        "x-permissions": {
+          "all": [
+            "invoicing-invoices:view"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "TaxInvoices_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTaxInvoiceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxInvoiceDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "A draft invoice: its totals and type worked out here",
+        "tags": [
+          "invoicing"
+        ],
+        "x-permissions": {
+          "all": [
+            "invoicing-invoices:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/invoicing/invoices/{id}": {
+      "get": {
+        "operationId": "TaxInvoices_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxInvoiceDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "An invoice or a credit note, whole",
+        "tags": [
+          "invoicing"
+        ],
+        "x-permissions": {
+          "all": [
+            "invoicing-invoices:view"
+          ]
+        }
+      },
+      "patch": {
+        "operationId": "TaxInvoices_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTaxInvoiceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxInvoiceDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INVOICING_NOT_DRAFT"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "A draft, saved again whole",
+        "tags": [
+          "invoicing"
+        ],
+        "x-permissions": {
+          "all": [
+            "invoicing-invoices:update"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "TaxInvoices_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "409": {
+            "description": "INVOICING_NOT_DRAFT"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Delete a draft (an issued invoice is kept)",
+        "tags": [
+          "invoicing"
+        ],
+        "x-permissions": {
+          "all": [
+            "invoicing-invoices:delete"
+          ]
+        }
+      }
+    },
+    "/api/v1/invoicing/invoices/{id}/issue": {
+      "post": {
+        "operationId": "TaxInvoices_issue",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxInvoiceDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INVOICING_NOT_DRAFT"
+          },
+          "422": {
+            "description": "INVOICING_SELLER_INCOMPLETE"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Issue a draft: its number and QR; signed and sent to ZATCA once the unit is live",
+        "tags": [
+          "invoicing"
+        ],
+        "x-permissions": {
+          "all": [
+            "invoicing-invoices:issue"
+          ]
+        }
+      }
+    },
+    "/api/v1/invoicing/invoices/{id}/credit-notes": {
+      "post": {
+        "operationId": "TaxInvoices_creditNote",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaxCreditNoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxInvoiceDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INVOICING_NOT_CREDITABLE, INVOICING_CREDIT_TOO_LARGE"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Issue a credit note on an issued invoice (all its lines, or some)",
+        "tags": [
+          "invoicing"
+        ],
+        "x-permissions": {
+          "all": [
+            "invoicing-invoices:issue"
+          ]
+        }
+      }
+    },
+    "/api/v1/invoicing/invoices/{id}/zatca": {
+      "post": {
+        "operationId": "TaxInvoices_resend",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxInvoiceDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INVOICING_NOT_PENDING"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Send a document still waiting for ZATCA again",
+        "tags": [
+          "invoicing"
+        ],
+        "x-permissions": {
+          "all": [
+            "invoicing-invoices:issue"
+          ]
+        }
+      }
+    },
+    "/api/v1/invoicing/invoices/{id}/xml": {
+      "get": {
+        "operationId": "TaxInvoices_xml",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "The signed XML (ZATCA’s own once cleared)",
+        "tags": [
+          "invoicing"
+        ],
+        "x-permissions": {
+          "all": [
+            "invoicing-invoices:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/invoicing/seller": {
+      "get": {
+        "operationId": "InvoicingSettings_seller",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoicingSellerDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "The seller’s legal details, and what is missing",
+        "tags": [
+          "invoicing"
+        ],
+        "x-permissions": {
+          "all": [
+            "invoicing-settings:view"
+          ]
+        }
+      },
+      "put": {
+        "operationId": "InvoicingSettings_updateSeller",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateInvoicingSellerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoicingSellerDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Change the seller’s legal details (what is sent is changed)",
+        "tags": [
+          "invoicing"
+        ],
+        "x-permissions": {
+          "all": [
+            "invoicing-settings:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/invoicing/zatca": {
+      "get": {
+        "operationId": "InvoicingSettings_zatca",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZatcaStateDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Where the seller’s unit stands with ZATCA",
+        "tags": [
+          "invoicing"
+        ],
+        "x-permissions": {
+          "all": [
+            "invoicing-settings:view"
+          ]
+        }
+      },
+      "put": {
+        "operationId": "InvoicingSettings_configure",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigureZatcaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZatcaStateDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ZATCA_TEST_FIRST"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "The environment and the unit’s details (a change disconnects)",
+        "tags": [
+          "invoicing"
+        ],
+        "x-permissions": {
+          "all": [
+            "invoicing-settings:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/invoicing/zatca/connect": {
+      "post": {
+        "operationId": "InvoicingSettings_connect",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZatcaOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZatcaStateDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ZATCA_REFUSED"
+          },
+          "422": {
+            "description": "ZATCA_SELLER_INCOMPLETE, ZATCA_UNIT_INCOMPLETE, ZATCA_COMPLIANCE_FAILED"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Connect with the OTP from the Fatoora portal",
+        "tags": [
+          "invoicing"
+        ],
+        "x-permissions": {
+          "all": [
+            "invoicing-settings:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/invoicing/zatca/renew": {
+      "post": {
+        "operationId": "InvoicingSettings_renew",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZatcaOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZatcaStateDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ZATCA_NOT_CONNECTED"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Renew the certificate before it lapses, with a new OTP",
+        "tags": [
+          "invoicing"
+        ],
+        "x-permissions": {
+          "all": [
+            "invoicing-settings:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/invoicing/zatca/test": {
+      "post": {
+        "operationId": "InvoicingSettings_test",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZatcaStateDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ZATCA_NOT_CONNECTED, ZATCA_NO_PRODUCTION_TEST"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Test the connection: six samples cleared and reported (never on production)",
+        "tags": [
+          "invoicing"
+        ],
+        "x-permissions": {
+          "all": [
+            "invoicing-settings:update"
+          ]
+        }
+      }
     }
   },
   "info": {
@@ -13801,6 +14654,917 @@
         "required": [
           "name",
           "body"
+        ]
+      },
+      "TaxInvoiceSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "invoice",
+              "credit-note"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "issued"
+            ]
+          },
+          "number": {
+            "type": "string",
+            "nullable": true
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "simplified"
+            ]
+          },
+          "buyerName": {
+            "type": "string",
+            "nullable": true
+          },
+          "grandTotal": {
+            "type": "number",
+            "description": "Halalas, VAT included"
+          },
+          "issuedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "zatcaStatus": {
+            "type": "string",
+            "enum": [
+              "off",
+              "pending",
+              "cleared",
+              "reported",
+              "rejected"
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "number",
+          "type",
+          "buyerName",
+          "grandTotal",
+          "issuedAt",
+          "zatcaStatus",
+          "createdAt"
+        ]
+      },
+      "NationalAddressDto": {
+        "type": "object",
+        "properties": {
+          "street": {
+            "type": "string",
+            "example": "King Fahd Road"
+          },
+          "buildingNumber": {
+            "type": "string",
+            "example": "1234",
+            "description": "Four digits"
+          },
+          "additionalNumber": {
+            "type": "string",
+            "example": "5678",
+            "description": "Four digits"
+          },
+          "district": {
+            "type": "string",
+            "example": "Al Olaya"
+          },
+          "city": {
+            "type": "string",
+            "example": "Riyadh"
+          },
+          "postalCode": {
+            "type": "string",
+            "example": "12345",
+            "description": "Five digits"
+          },
+          "country": {
+            "type": "string",
+            "example": "SA",
+            "description": "ISO 3166-1 alpha-2; SA when left out"
+          }
+        }
+      },
+      "BuyerIdentificationDto": {
+        "type": "object",
+        "properties": {
+          "scheme": {
+            "type": "string",
+            "enum": [
+              "NAT",
+              "IQA",
+              "TIN",
+              "CRN",
+              "PAS",
+              "MOM",
+              "MLS",
+              "SAG",
+              "GCC",
+              "OTH"
+            ],
+            "description": "NAT: a citizen’s national ID"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "scheme",
+          "id"
+        ]
+      },
+      "TaxInvoiceBuyerDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "شركة المثال التجارية"
+          },
+          "vatNumber": {
+            "type": "string",
+            "example": "300000000000003",
+            "description": "15 digits, 3 first and last"
+          },
+          "crNumber": {
+            "type": "string"
+          },
+          "address": {
+            "$ref": "#/components/schemas/NationalAddressDto"
+          },
+          "identification": {
+            "$ref": "#/components/schemas/BuyerIdentificationDto"
+          }
+        }
+      },
+      "TaxInvoiceLineDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unitPrice": {
+            "type": "number",
+            "description": "Halalas, before VAT"
+          },
+          "vatCategory": {
+            "type": "string",
+            "enum": [
+              "S",
+              "Z",
+              "E",
+              "O"
+            ]
+          },
+          "vatRate": {
+            "type": "number",
+            "description": "Per cent"
+          },
+          "net": {
+            "type": "number",
+            "description": "Halalas: quantity × price"
+          }
+        },
+        "required": [
+          "name",
+          "quantity",
+          "unitPrice",
+          "vatCategory",
+          "vatRate",
+          "net"
+        ]
+      },
+      "VatExemptionDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "VATEX-SA-30"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "VatExemptionsDto": {
+        "type": "object",
+        "properties": {
+          "Z": {
+            "$ref": "#/components/schemas/VatExemptionDto"
+          },
+          "E": {
+            "$ref": "#/components/schemas/VatExemptionDto"
+          },
+          "O": {
+            "$ref": "#/components/schemas/VatExemptionDto"
+          }
+        }
+      },
+      "TaxInvoiceRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "number"
+        ]
+      },
+      "ZatcaMessageDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "TaxInvoiceZatcaDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "off",
+              "pending",
+              "cleared",
+              "reported",
+              "rejected"
+            ]
+          },
+          "counter": {
+            "type": "number",
+            "nullable": true,
+            "description": "Its place in the unit’s chain"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZatcaMessageDto"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZatcaMessageDto"
+            }
+          },
+          "sentAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "status",
+          "counter",
+          "errors",
+          "warnings",
+          "sentAt"
+        ]
+      },
+      "TaxInvoiceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "invoice",
+              "credit-note"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "issued"
+            ]
+          },
+          "number": {
+            "type": "string",
+            "nullable": true
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "simplified"
+            ]
+          },
+          "buyer": {
+            "$ref": "#/components/schemas/TaxInvoiceBuyerDto"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxInvoiceLineDto"
+            }
+          },
+          "exemptions": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VatExemptionsDto"
+              }
+            ]
+          },
+          "paymentMeans": {
+            "type": "string",
+            "enum": [
+              "10",
+              "30",
+              "48",
+              "1"
+            ]
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "net": {
+            "type": "number",
+            "description": "Halalas, before VAT"
+          },
+          "vatTotal": {
+            "type": "number",
+            "description": "Halalas"
+          },
+          "grandTotal": {
+            "type": "number",
+            "description": "Halalas, VAT included"
+          },
+          "issuedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "corrects": {
+            "nullable": true,
+            "description": "A credit note’s invoice",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TaxInvoiceRefDto"
+              }
+            ]
+          },
+          "correctionReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "creditNotes": {
+            "description": "An invoice’s credit notes",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxInvoiceRefDto"
+            }
+          },
+          "creditable": {
+            "type": "number",
+            "description": "Halalas an invoice’s credit notes still may take back"
+          },
+          "qr": {
+            "type": "string",
+            "nullable": true,
+            "description": "The QR’s payload (base64 TLV)"
+          },
+          "zatca": {
+            "$ref": "#/components/schemas/TaxInvoiceZatcaDto"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "number",
+          "type",
+          "buyer",
+          "lines",
+          "exemptions",
+          "paymentMeans",
+          "notes",
+          "net",
+          "vatTotal",
+          "grandTotal",
+          "issuedAt",
+          "corrects",
+          "correctionReason",
+          "creditNotes",
+          "creditable",
+          "qr",
+          "zatca",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "TaxInvoiceLineInputDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "استشارة"
+          },
+          "quantity": {
+            "type": "number",
+            "example": 1,
+            "description": "Up to three decimals"
+          },
+          "unitPrice": {
+            "type": "number",
+            "example": 10000,
+            "description": "Halalas, before VAT"
+          },
+          "vatCategory": {
+            "type": "string",
+            "enum": [
+              "S",
+              "Z",
+              "E",
+              "O"
+            ],
+            "description": "S standard (15%, the default), Z zero rated, E exempt, O out of scope"
+          }
+        },
+        "required": [
+          "name",
+          "quantity",
+          "unitPrice"
+        ]
+      },
+      "SaveTaxInvoiceDto": {
+        "type": "object",
+        "properties": {
+          "buyer": {
+            "$ref": "#/components/schemas/TaxInvoiceBuyerDto"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxInvoiceLineInputDto"
+            }
+          },
+          "exemptions": {
+            "$ref": "#/components/schemas/VatExemptionsDto"
+          },
+          "paymentMeans": {
+            "type": "string",
+            "enum": [
+              "10",
+              "30",
+              "48",
+              "1"
+            ],
+            "description": "10 cash (default), 30 transfer, 48 card"
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "buyer",
+          "lines"
+        ]
+      },
+      "TaxCreditNoteDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "example": "Returned goods"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxInvoiceLineInputDto"
+            }
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "InvoicingSellerDto": {
+        "type": "object",
+        "properties": {
+          "legalName": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string",
+            "nullable": true
+          },
+          "vatNumber": {
+            "type": "string"
+          },
+          "crNumber": {
+            "type": "string"
+          },
+          "street": {
+            "type": "string"
+          },
+          "buildingNumber": {
+            "type": "string"
+          },
+          "additionalNumber": {
+            "type": "string"
+          },
+          "district": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "postalCode": {
+            "type": "string"
+          },
+          "gaps": {
+            "description": "What is missing before an invoice is issued: legalName, vatNumber, commercialRegistration, address",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "legalName",
+          "nameEn",
+          "vatNumber",
+          "crNumber",
+          "street",
+          "buildingNumber",
+          "additionalNumber",
+          "district",
+          "city",
+          "postalCode",
+          "gaps"
+        ]
+      },
+      "UpdateInvoicingSellerDto": {
+        "type": "object",
+        "properties": {
+          "legalName": {
+            "type": "string",
+            "example": "شركة رواسي للتقنية"
+          },
+          "nameEn": {
+            "type": "string",
+            "example": "Rawasi Tech Co."
+          },
+          "vatNumber": {
+            "type": "string",
+            "example": "300000000000003"
+          },
+          "crNumber": {
+            "type": "string",
+            "example": "1010010000"
+          },
+          "street": {
+            "type": "string"
+          },
+          "buildingNumber": {
+            "type": "string"
+          },
+          "additionalNumber": {
+            "type": "string"
+          },
+          "district": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "postalCode": {
+            "type": "string"
+          }
+        }
+      },
+      "ZatcaUnitDetailsShownDto": {
+        "type": "object",
+        "properties": {
+          "organizationUnit": {
+            "type": "string"
+          },
+          "commonName": {
+            "type": "string"
+          },
+          "serial": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "industry": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "organizationUnit",
+          "commonName",
+          "serial",
+          "location",
+          "industry"
+        ]
+      },
+      "ZatcaCheckMessageDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "code",
+          "message"
+        ]
+      },
+      "ZatcaSampleResultDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "example": "standard-invoice"
+          },
+          "status": {
+            "type": "string"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZatcaCheckMessageDto"
+            }
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZatcaCheckMessageDto"
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "status",
+          "passed",
+          "warnings",
+          "errors"
+        ]
+      },
+      "ZatcaRunDto": {
+        "type": "object",
+        "properties": {
+          "environment": {
+            "type": "string",
+            "enum": [
+              "sandbox",
+              "simulation",
+              "production"
+            ]
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "current": {
+            "type": "boolean",
+            "description": "Still counts: on this code and these legal details"
+          },
+          "at": {
+            "type": "string",
+            "nullable": true
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZatcaSampleResultDto"
+            }
+          }
+        },
+        "required": [
+          "environment",
+          "passed",
+          "current",
+          "at",
+          "results"
+        ]
+      },
+      "ZatcaLastConnectDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZatcaSampleResultDto"
+            }
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "passed",
+          "results"
+        ]
+      },
+      "ZatcaStateDto": {
+        "type": "object",
+        "properties": {
+          "environment": {
+            "type": "string",
+            "enum": [
+              "sandbox",
+              "simulation",
+              "production"
+            ]
+          },
+          "unit": {
+            "$ref": "#/components/schemas/ZatcaUnitDetailsShownDto"
+          },
+          "connected": {
+            "type": "boolean"
+          },
+          "connectedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "certificateNotAfter": {
+            "type": "string",
+            "nullable": true
+          },
+          "certificateDaysLeft": {
+            "type": "number",
+            "nullable": true,
+            "description": "Warn from 30, then renew"
+          },
+          "live": {
+            "type": "boolean",
+            "description": "Connected on production: issued invoices are signed and sent"
+          },
+          "sellerGaps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZatcaRunDto"
+            }
+          },
+          "allowedEnvironments": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "sandbox",
+                "simulation",
+                "production"
+              ]
+            }
+          },
+          "lastConnect": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ZatcaLastConnectDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "environment",
+          "unit",
+          "connected",
+          "connectedAt",
+          "certificateNotAfter",
+          "certificateDaysLeft",
+          "live",
+          "sellerGaps",
+          "runs",
+          "allowedEnvironments",
+          "lastConnect"
+        ]
+      },
+      "ZatcaUnitDetailsDto": {
+        "type": "object",
+        "properties": {
+          "organizationUnit": {
+            "type": "string",
+            "description": "The branch, or in a VAT group the member’s TIN"
+          },
+          "commonName": {
+            "type": "string",
+            "description": "This unit’s name, unique to the taxpayer"
+          },
+          "serial": {
+            "type": "string",
+            "description": "The device’s serial"
+          },
+          "location": {
+            "type": "string",
+            "description": "Where the unit sits: the branch’s short address"
+          },
+          "industry": {
+            "type": "string",
+            "example": "Retail"
+          }
+        }
+      },
+      "ConfigureZatcaDto": {
+        "type": "object",
+        "properties": {
+          "environment": {
+            "type": "string",
+            "enum": [
+              "sandbox",
+              "simulation",
+              "production"
+            ]
+          },
+          "unit": {
+            "$ref": "#/components/schemas/ZatcaUnitDetailsDto"
+          }
+        }
+      },
+      "ZatcaOtpDto": {
+        "type": "object",
+        "properties": {
+          "otp": {
+            "type": "string",
+            "example": "123345",
+            "description": "From the Fatoora portal"
+          }
+        },
+        "required": [
+          "otp"
         ]
       }
     }

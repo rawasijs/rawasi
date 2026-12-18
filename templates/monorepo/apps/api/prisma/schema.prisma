@@ -686,3 +686,97 @@ model Attachment {
 }
 
 // rawasi:end attachments
+// rawasi:feature invoicing
+/// The seller every tax invoice names: the organization's legal details (`seller_id` is the
+/// organization's id, or `default` in an app without organizations).
+model InvoicingSeller {
+  id               String   @id
+  legalName        String   @default("") @map("legal_name")
+  nameEn           String?  @map("name_en")
+  vatNumber        String   @default("") @map("vat_number")
+  crNumber         String   @default("") @map("cr_number")
+  street           String   @default("")
+  buildingNumber   String   @default("") @map("building_number")
+  additionalNumber String   @default("") @map("additional_number")
+  district         String   @default("")
+  city             String   @default("")
+  postalCode       String   @default("") @map("postal_code")
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("invoicing_sellers")
+}
+
+/// The numbers a seller has given, per series (`INV`, `CRN`) and year: taken in the transaction
+/// that issues, so a rollback gives the number back and the series has no gaps.
+model InvoicingCounter {
+  sellerId String @map("seller_id")
+  name     String
+  period   String
+  value    Int
+
+  @@id([sellerId, name, period])
+  @@map("invoicing_counters")
+}
+
+/// A tax invoice or a credit note. A draft changes; an issued one never does (a correction is a
+/// credit note). Kept with the seller's id, not tied to the organization's row: tax documents
+/// outlive the account.
+model InvoicingInvoice {
+  id               String             @id @default(uuid()) @db.Uuid
+  sellerId         String             @map("seller_id")
+  /// `invoice` or `credit-note`.
+  kind             String
+  /// `draft` or `issued`.
+  status           String
+  /// Given at issue: INV-2027-000001.
+  number           String?
+  /// `standard` (a business with a VAT number and a full address: cleared) or `simplified`.
+  type             String
+  buyer            Json
+  lines            Json
+  /// Why each untaxed VAT category carries none: `{ "E": { "code": "VATEX-SA-30" } }`.
+  exemptions       Json?
+  notes            String?
+  /// UNTDID 4461: 10 cash, 30 transfer, 48 card.
+  paymentMeans     String             @default("10") @map("payment_means")
+  /// Halalas.
+  net              Int                @default(0)
+  vatTotal         Int                @default(0) @map("vat_total")
+  grandTotal       Int                @default(0) @map("grand_total")
+  issuedAt         DateTime?          @map("issued_at") @db.Timestamptz(3)
+  issuedById       String?            @map("issued_by_id")
+  /// A credit note's invoice, and why.
+  correctsId       String?            @map("corrects_id") @db.Uuid
+  corrects         InvoicingInvoice?  @relation("InvoicingCorrections", fields: [correctsId], references: [id], onDelete: Restrict)
+  corrections      InvoicingInvoice[] @relation("InvoicingCorrections")
+  correctionReason String?            @map("correction_reason")
+  /// The QR's payload (base64 TLV): ZATCA's nine tags once signed, the five of phase 1 before.
+  qr               String?
+  /// ZATCA (phase 2): the document's uuid, its place in the unit's chain, its hash and signed XML.
+  zatcaUuid        String?            @map("zatca_uuid") @db.Uuid
+  zatcaCounter     Int?               @map("zatca_counter")
+  zatcaHash        String?            @map("zatca_hash")
+  zatcaXml         String?            @map("zatca_xml")
+  /// `off` (not signed: the unit is not live), `pending`, `cleared`, `reported` or `rejected`.
+  zatcaStatus      String             @default("off") @map("zatca_status")
+  zatcaErrors      Json?              @map("zatca_errors")
+  zatcaSentAt      DateTime?          @map("zatca_sent_at") @db.Timestamptz(3)
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([sellerId, number])
+  @@unique([sellerId, zatcaCounter])
+  @@index([sellerId, createdAt])
+  @@map("invoicing_invoices")
+}
+
+/// @rawasi/zatca's unit store: one solution unit (EGS) per seller, its key and secrets sealed.
+model ZatcaUnitRow {
+  id        String   @id
+  record    Json
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("zatca_units")
+}
+
+// rawasi:end invoicing

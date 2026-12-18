@@ -121,6 +121,25 @@ in every generated form.
 
 <!-- rawasi:end attachments -->
 
+<!-- rawasi:feature invoicing -->
+
+`invoicing` is Saudi tax invoices and credit notes (`/invoicing/invoices`), the seller's legal
+details (`/invoicing/seller`) and its unit with ZATCA (`/invoicing/zatca`, @rawasi/zatca). A draft
+changes freely; `issue` gives it the next number of the year (`INV-2027-000001`, `CRN-…` for a
+credit note, gapless: inside the seller's lock), fixes its totals (ZATCA's rules: 15% on the
+standard-rated lines' sum) and its QR. Once the unit is connected on **production**, the document
+is also signed in that transaction (its place in the chain, hash and XML kept) and the
+`zatca-submit` job clears or reports it after the commit (a cleared one keeps ZATCA's XML and QR).
+An issued document never changes: a credit note corrects it, never past its total. The seller is
+the organization the request acts in (`SellerId`), or `default` without organizations; tax
+documents are kept with that id, not tied to the organization's row. The unit is configured,
+connected with the OTP from the Fatoora portal, tested on the sandbox then simulation, and renewed
+from the web's «بيانات البائع وزاتكا»; its key and secrets are sealed with `ENCRYPTION_KEYS`.
+`ZATCA_SANDBOX=1 pnpm test:e2e` runs `invoicing-zatca.e2e-spec.ts` against ZATCA's developer
+portal: run it before releasing a change to how invoices are built.
+
+<!-- rawasi:end invoicing -->
+
 <!-- rawasi:feature accounts -->
 
 `platform/users` and `platform/staff-roles` are reference modules (with organizations, `members`,

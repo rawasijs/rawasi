@@ -48,6 +48,35 @@ Claude Code skills, written for the features your project has:
 - `rawasi-invoicing`: invoices and ZATCA (with invoicing).
 - `rawasi-notification`: telling a person something (with notifications).
 
+## The project's MCP server
+
+`pnpm rawasi mcp` is an MCP server on stdio that the AI tool asks about your project while it
+works on it. All its tools only read:
+
+- `project_info`: the features, the apps, the Rawasi packages' versions, and the settings' names
+  with whether each is set. Never their values.
+- `list_routes` and `route_details`: the API's routes from `apps/api/openapi.json`, with their
+  permissions, inputs and answers.
+- `database_schema`: the models, tables and fields from `schema.prisma`.
+- `database_query`: one SQL statement on the development database (`DATABASE_URL` in
+  `apps/api/.env`), in a read-only transaction. PostgreSQL itself refuses any write, with a limit
+  of five seconds and 100 rows.
+- `permissions` and `error_codes`: the permission keys the routes need, and the error codes with
+  what each means.
+- `package_docs`: the installed Rawasi packages' docs and guidelines at their versions, with a
+  search.
+
+`ai:install` registers it with each tool that reads MCP settings from the project:
+
+| Tool               | File               |
+| ------------------ | ------------------ |
+| Claude Code        | `.mcp.json`        |
+| Cursor             | `.cursor/mcp.json` |
+| Copilot in VS Code | `.vscode/mcp.json` |
+
+The other servers already in those files stay as they are. Codex and Gemini CLI take their MCP
+servers from the user's settings: add the command `pnpm exec rawasi mcp` there yourself.
+
 ## The guidelines follow the versions
 
 Every `@rawasi` package ships a short `ai/guidelines.md`: how it is meant to be used, and what to

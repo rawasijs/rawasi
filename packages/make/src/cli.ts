@@ -1,9 +1,10 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { addCommand } from './add';
 import { FIELD_TYPES } from './fields';
+import { serveDevMcp } from './dev-mcp-server';
 import { menu } from './menu';
 import { checkProject, formatChecks } from './doctor';
 import { connect } from 'node:net';
@@ -117,6 +118,14 @@ ours is a marked block in CLAUDE.md and AGENTS.md, and files that say they are o
 ai:update writes it again for the tools chosen, after upgrading the @rawasi packages or editing a
 CLAUDE.md; --check changes nothing and fails while something is out of date (CI).
 
+rawasi mcp
+
+An MCP server on stdio for the AI coding tools working on this project, read only: the project's
+features and package versions, the API's routes (apps/api/openapi.json), the database's models and
+read-only queries on the development database (PostgreSQL refuses writes), the permission keys,
+the error codes, and the @rawasi packages' docs at the installed versions. ai:install registers it
+for the tools chosen (.mcp.json, .cursor/mcp.json, .vscode/mcp.json).
+
 rawasi vendor [--from <platform checkout>] | rawasi vendor --off
 
 Puts the @rawasi packages this project uses (and those they need) in vendor/ and points
@@ -138,6 +147,16 @@ installed on the computer. Its binaries come with the embedded-postgres package,
 start runs it in the background (creating it the first time) and returns once it takes
 connections, on 127.0.0.1 only; it runs until stop or a restart of the computer. pnpm dev starts
 it first.`;
+
+/** This package's version (beside the running dist/cli.js). */
+function ownVersion(): string {
+  try {
+    const file = join(dirname(realpathSync(process.argv[1]!)), '..', 'package.json');
+    return (JSON.parse(readFileSync(file, 'utf8')) as { version?: string }).version ?? '0.0.0';
+  } catch {
+    return '0.0.0';
+  }
+}
 
 async function main(): Promise<number> {
   const { values, positionals } = parseArgs({
@@ -174,6 +193,11 @@ async function main(): Promise<number> {
       process.stderr.write(`${e instanceof Error ? e.message : String(e)}\n`);
       return 1;
     }
+  }
+  if (command === 'mcp' && !values.help) {
+    // stdout is the protocol's: nothing else may be written there.
+    await serveDevMcp(monorepoRoot(process.cwd()), ownVersion());
+    return new Promise<number>(() => undefined);
   }
   if ((command === 'ai:install' || command === 'ai:update') && !values.help) {
     try {

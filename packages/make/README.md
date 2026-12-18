@@ -115,6 +115,15 @@ pnpm rawasi ai:install                       # asks which tools; --agents claude
 pnpm rawasi ai:update                        # after an upgrade; --check in CI
 ```
 
+`rawasi mcp` is the project's own MCP server on stdio (`ai:install` registers it in `.mcp.json`,
+`.cursor/mcp.json` and `.vscode/mcp.json`), read only. Its tools:
+
+- `project_info`: the features, the apps, the packages' versions, the settings' names.
+- `list_routes` and `route_details`: the API's routes.
+- `database_schema`, and `database_query` (read-only SQL on the development database).
+- `permissions` and `error_codes`.
+- `package_docs`: the installed @rawasi packages' docs at their versions.
+
 ## The project's own database
 
 A project made with `create-rawasi --db embedded` (the default) runs PostgreSQL for development

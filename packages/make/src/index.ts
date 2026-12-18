@@ -333,9 +333,20 @@ export {
   projectFeatures,
   savedAgents,
   withBlock,
+  withMcpServer,
   withoutBlock,
   type AiAgent,
   type AiInstallOptions,
   type AiInstallResult,
   type InstalledPackage,
 } from './ai';
+export {
+  DEV_MCP_INSTRUCTIONS,
+  devTools,
+  prismaReadOnly,
+  QUERY_ROW_LIMIT,
+  type DevTool,
+  type DevToolsOptions,
+  type ReadOnlyQuery,
+} from './dev-mcp';
+export { devMcpServer, serveDevMcp } from './dev-mcp-server';

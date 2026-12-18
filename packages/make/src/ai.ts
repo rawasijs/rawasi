@@ -27,6 +27,22 @@ export const AI_SKILLS: Readonly<Record<string, readonly string[]>> = {
   'rawasi-notification': ['notifications'],
 };
 
+/** How each tool starts `rawasi mcp`, the project's own MCP server. */
+const MCP_COMMAND = { command: 'pnpm', args: ['exec', 'rawasi', 'mcp'] };
+/** The MCP settings each tool reads in the project, and where the server goes in them. */
+const MCP_FILES: Partial<Record<AiAgent, { path: string; key: string; entry: object }>> = {
+  claude: { path: '.mcp.json', key: 'mcpServers', entry: MCP_COMMAND },
+  cursor: { path: '.cursor/mcp.json', key: 'mcpServers', entry: MCP_COMMAND },
+  copilot: { path: '.vscode/mcp.json', key: 'servers', entry: { type: 'stdio', ...MCP_COMMAND } },
+};
+
+/** `text` (a JSON settings file, or nothing) with the `rawasi` server set under `key`. */
+export function withMcpServer(text: string | null, key: string, entry: object): string {
+  const settings = (text?.trim() ? JSON.parse(text) : {}) as Record<string, unknown>;
+  const servers = (settings[key] ?? {}) as Record<string, unknown>;
+  return `${JSON.stringify({ ...settings, [key]: { ...servers, rawasi: entry } }, null, 2)}\n`;
+}
+
 const START = '<!-- rawasi:ai — written by `pnpm rawasi ai:update`: edit outside this block -->';
 const END = '<!-- rawasi:ai:end -->';
 const OWNED = 'Written by `pnpm rawasi ai:update`';
@@ -236,8 +252,29 @@ export function aiInstall(options: AiInstallOptions): AiInstallResult {
       );
   }
 
+  // The project's MCP server, registered with each tool that reads a project's MCP settings.
+  const settings = new Map<string, string>();
+  for (const agent of agents) {
+    const mcp = MCP_FILES[agent];
+    if (!mcp) continue;
+    const file = join(root, mcp.path);
+    settings.set(
+      mcp.path,
+      withMcpServer(existsSync(file) ? readFileSync(file, 'utf8') : null, mcp.key, mcp.entry),
+    );
+  }
+
   const changed: string[] = [];
   const skipped: string[] = [];
+  for (const [path, after] of settings) {
+    const file = join(root, path);
+    if (existsSync(file) && readFileSync(file, 'utf8') === after) continue;
+    changed.push(path);
+    if (!options.check) {
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, after);
+    }
+  }
   for (const [path, { content, block }] of files) {
     const file = join(root, path);
     const before = existsSync(file) ? readFileSync(file, 'utf8') : null;

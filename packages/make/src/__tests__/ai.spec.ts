@@ -123,6 +123,20 @@ describe('ai:install', () => {
     expect(read(root, '.cursor/rules/rawasi.mdc')).toContain('Rules changed.');
   });
 
+  it('registers rawasi mcp with each tool that reads a project’s MCP settings, keeping the rest', () => {
+    put(root, '.mcp.json', JSON.stringify({ mcpServers: { other: { command: 'x' } } }));
+    install({ agents: ['claude', 'cursor', 'copilot'] });
+    const command = { command: 'pnpm', args: ['exec', 'rawasi', 'mcp'] };
+    expect(JSON.parse(read(root, '.mcp.json'))).toEqual({
+      mcpServers: { other: { command: 'x' }, rawasi: command },
+    });
+    expect(JSON.parse(read(root, '.cursor/mcp.json'))).toEqual({ mcpServers: { rawasi: command } });
+    expect(JSON.parse(read(root, '.vscode/mcp.json'))).toEqual({
+      servers: { rawasi: { type: 'stdio', ...command } },
+    });
+    expect(install({ agents: ['claude', 'cursor', 'copilot'], check: true }).changed).toEqual([]);
+  });
+
   it('refuses a tool it does not know, and a folder that is no project', () => {
     expect(parseAgents('cursor, claude')).toEqual(['claude', 'cursor']);
     expect(() => parseAgents('claude,vim')).toThrow(/vim/);

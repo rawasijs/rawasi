@@ -99,10 +99,11 @@ export const addOrganization = (prisma: PrismaClient, name: string) =>
  * rawasi:end accounts
  */
 export async function resetDatabase(prisma: PrismaClient) {
-  // Every table the migrations made, so a new module's table starts empty too.
+  // Every table the migrations made, so a new module's table starts empty too (in the schema
+  // DATABASE_URL names: public unless `?schema=`).
   const tables = await prisma.$queryRaw<{ name: string }[]>`
     SELECT tablename AS name FROM pg_tables
-    WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
+    WHERE schemaname = current_schema() AND tablename <> '_prisma_migrations'`;
   if (tables.length > 0)
     await prisma.$executeRawUnsafe(
       `TRUNCATE ${tables.map((t) => `"${t.name}"`).join(', ')} CASCADE`,

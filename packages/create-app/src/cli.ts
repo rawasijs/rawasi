@@ -1,4 +1,11 @@
 import { spawn, spawnSync } from 'node:child_process';
+import {
+  AI_AGENT_NAMES,
+  AI_AGENTS,
+  DEFAULT_AI_AGENTS,
+  parseAgents,
+  type AiAgent,
+} from '@rawasi/make';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,6 +60,9 @@ in a terminal and it asks.
                notifications: the bell, preferences and the log of messages sent; assistant: the
                AI assistant).
                Every other one needs accounts, billing needs organizations
+  --ai         the AI coding tools to write the rules and skills for, once installed: some of
+               ${AI_AGENT_NAMES.join(',')} (default ${DEFAULT_AI_AGENTS.join(',')}), or none; later:
+               pnpm rawasi ai:install
   --name       the root package's name (default: the folder's); its scope names the project's own
                packages: acme → @acme/api, @acme/web, @acme/mobile, @acme/shared…
   --title      the name the apps show (default: «التطبيق»)
@@ -305,6 +315,8 @@ const LEVEL_FEATURES: Record<Exclude<Level, 'pick'>, FeatureName[]> = {
 
 interface Answers {
   dir: string;
+  /** The AI coding tools to write the project's rules for (`rawasi ai:install`). */
+  ai: AiAgent[];
   title?: string;
   apps: AppName[];
   features: FeatureName[];
@@ -331,6 +343,7 @@ async function ask(given: {
   install?: boolean;
   setup?: boolean;
   git?: boolean;
+  ai?: AiAgent[];
   pnpm: boolean;
   gitFound: boolean;
   dockerFound: boolean;
@@ -501,6 +514,22 @@ async function ask(given: {
     }
   }
 
+  // What AI coding tools read: written once the packages (and their guidelines) are installed.
+  let ai = given.ai;
+  if (ai === undefined) {
+    ai = install
+      ? answer(
+          await p.multiselect({
+            message:
+              'Which AI coding tools do you use? (their rules and skills are written for them)',
+            options: AI_AGENT_NAMES.map((a) => ({ value: a, label: a, hint: AI_AGENTS[a] })),
+            initialValues: [...DEFAULT_AI_AGENTS],
+            required: false,
+          }),
+        )
+      : [];
+  }
+
   let git = given.git;
   if (git === undefined) {
     if (given.gitFound) {
@@ -508,7 +537,7 @@ async function ask(given: {
       git = v;
     } else git = false;
   }
-  return { dir, title, apps, features, database, databaseUrl, install, setup, git };
+  return { dir, title, apps, features, database, databaseUrl, install, setup, git, ai };
 }
 
 /** pnpm is missing: offer to install it (npm install -g); returns whether it is there now. */
@@ -613,6 +642,7 @@ async function main(): Promise<number> {
       vendor: { type: 'string' },
       apps: { type: 'string' },
       features: { type: 'string' },
+      ai: { type: 'string' },
       env: { type: 'boolean' },
       db: { type: 'string' },
       'database-url': { type: 'string' },
@@ -652,6 +682,8 @@ async function main(): Promise<number> {
     const gitFound = has('git');
     const apps = values.apps === undefined ? undefined : parseApps(values.apps);
     const features = values.features === undefined ? undefined : parseFeatures(values.features);
+    const ai =
+      values.ai === undefined ? undefined : values.ai === 'none' ? [] : parseAgents(values.ai);
     const urlArg = values['database-url'];
     if (urlArg !== undefined && !isDatabaseUrl(urlArg))
       throw new CreateAppError(`--database-url: "${urlArg}" is not a postgresql:// address`);
@@ -679,6 +711,7 @@ async function main(): Promise<number> {
         install: values.install,
         setup: values.setup,
         git: values.git,
+        ai,
         pnpm,
         gitFound,
         dockerFound,
@@ -699,6 +732,7 @@ async function main(): Promise<number> {
         install: flagDefault(values.install) && pnpm,
         setup: flagDefault(values.setup) && flagDefault(values.install) && pnpm,
         git: flagDefault(values.git) && gitFound,
+        ai: ai ?? [...DEFAULT_AI_AGENTS],
       };
       if (flagDefault(values.install) && !pnpm)
         p.log.warn('pnpm is not installed, so the packages wait: npm install -g pnpm');
@@ -754,6 +788,24 @@ async function main(): Promise<number> {
         p.log.message(tail(r.output));
       }
       installed = r.ok;
+    }
+
+    // What AI coding tools read, from the packages just installed, before Prettier lays it out.
+    if (a.ai.length > 0) {
+      if (installed) {
+        const r = await run(
+          'pnpm',
+          ['exec', 'rawasi', 'ai:install', '--agents', a.ai.join(',')],
+          target,
+        );
+        if (r.ok) p.log.success(`Rules and skills written for ${a.ai.join(', ')}`);
+        else {
+          p.log.warn(
+            'The AI tools’ rules were not written: run pnpm rawasi ai:install in the project',
+          );
+          p.log.message(tail(r.output));
+        }
+      } else p.log.info('Once installed: pnpm rawasi ai:install (the rules for your AI tools)');
     }
 
     // The starter's lines were laid out for `@starter`: a longer or shorter name moves some past

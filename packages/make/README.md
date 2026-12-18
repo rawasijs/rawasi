@@ -94,13 +94,25 @@ pnpm rawasi remove:module invoices
 
 ## A feature added later
 
-A feature the project was made without (`accounts`, `organizations`, `billing`, `cms`), with the
+A feature the project was made without (`accounts`, `organizations`, `billing`, `cms`, `audit`,
+`attachments`, `invoicing`, `notifications`, `assistant`), with the
 ones it needs, merged into its files by the create-rawasi it was made with (its root
 `package.json`'s `"rawasi"`), its own changes kept:
 
 ```bash
 pnpm rawasi add accounts
 pnpm rawasi add cms --from ../rawasi   # create-rawasi from a built checkout, not the registry
+```
+
+## The AI coding tools' rules
+
+What Claude Code, Cursor, Copilot, Codex and others read in the project, each in its own format:
+the project's CLAUDE.md files, the guidelines of the @rawasi packages installed (at their
+versions) and Claude Code skills for the features it has. What the project wrote is never touched.
+
+```bash
+pnpm rawasi ai:install                       # asks which tools; --agents claude,agents,cursor,copilot
+pnpm rawasi ai:update                        # after an upgrade; --check in CI
 ```
 
 ## The project's own database

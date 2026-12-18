@@ -321,3 +321,21 @@ function withList(schema: string, model: string, line: string): string {
 }
 
 const pascal = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+export {
+  AI_AGENT_NAMES,
+  AI_AGENTS,
+  AI_SKILLS,
+  aiInstall,
+  DEFAULT_AI_AGENTS,
+  guidelinesOf,
+  installedPackages,
+  parseAgents,
+  projectFeatures,
+  savedAgents,
+  withBlock,
+  withoutBlock,
+  type AiAgent,
+  type AiInstallOptions,
+  type AiInstallResult,
+  type InstalledPackage,
+} from './ai';

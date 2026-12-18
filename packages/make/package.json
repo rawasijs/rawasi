@@ -24,7 +24,8 @@
     "rawasi": "./dist/cli.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "ai"
   ],
   "publishConfig": {
     "access": "public"

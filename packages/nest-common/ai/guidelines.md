@@ -1,0 +1,17 @@
+The NestJS pipeline every API shares.
+
+- `setupApp(app, { prefix, corsOrigins, trustProxyHops })` in the one place main.ts and the e2e
+  tests share: request ids, security headers, strict validation with field errors, the error
+  filter. Never configure these per module.
+- **Errors only through `AppError`** (`appErrorFor<ErrorCode>()` types it to the project's codes):
+  `AppError.of(status, code, message, { field, meta })`, `.notFound`, `.conflict`, `.forbidden`.
+  `AllExceptionsFilter` builds the one body: `{ statusCode, error, message, errors: [{ code, field?,
+message, meta? }], timestamp, path, requestId }`. Never throw Nest's exceptions with ad-hoc bodies.
+- **List DTOs** extend `PaginationQueryDto`, `SearchPaginationQueryDto` or `LookupQueryDto`;
+  answers are documented with `@ApiPaginatedResponse(Dto)`.
+- **Validation:** `@IsSaudiMobile()` (normalizes to `+966…`), `@IsSaudiId()`, `@IsSaudiIban()`.
+- **Settings:** `createEnvValidator(Env)`: every setting declared and checked at start; features
+  read the validated `Env`, never `process.env`.
+- `buildOpenApi(app)` is the apps' contract; `IdempotencyInterceptor` for a payment-like POST;
+  `RedisThrottlerStorage` behind several instances; `currentContext()`/`currentActor()` for who and
+  which request, outside the request.

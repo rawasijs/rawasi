@@ -7,7 +7,15 @@ import { FIELD_TYPES } from './fields';
 import { menu } from './menu';
 import { checkProject, formatChecks } from './doctor';
 import { connect } from 'node:net';
+import * as p from '@clack/prompts';
 import {
+  AI_AGENT_NAMES,
+  AI_AGENTS,
+  aiInstall,
+  DEFAULT_AI_AGENTS,
+  parseAgents,
+  savedAgents,
+  type AiAgent,
   DATA_DIR,
   dbStart,
   dbStatus,
@@ -21,7 +29,7 @@ import {
   vendorOff,
 } from './index';
 
-const HELP = `rawasi (in a terminal: a menu that asks) | rawasi make:module <resource> … | rawasi make:job <name> --module <module> … | rawasi remove:module <resource> | rawasi add <feature> | rawasi db start|stop|status | rawasi doctor
+const HELP = `rawasi (in a terminal: a menu that asks) | rawasi make:module <resource> … | rawasi make:job <name> --module <module> … | rawasi remove:module <resource> | rawasi add <feature> | rawasi ai:install | rawasi ai:update | rawasi db start|stop|status | rawasi doctor
 
 rawasi make:module <resource> [--fields "<name:type[?]> …"] [--singular <word>] [--label-ar <text>]
 
@@ -92,6 +100,23 @@ checkout of rawasijs/rawasi instead of the registry.
 Example:
   pnpm rawasi add accounts
 
+rawasi ai:install [--agents <tools>] [--yes] | rawasi ai:update [--check]
+
+What AI coding tools read in this project, each in its own format: the project's CLAUDE.md files
+and the guidelines of the @rawasi packages installed, at their versions, with Claude Code skills
+for the features the project has (add a module, a job, a feature; invoices, notifications).
+In a terminal it asks which tools; --agents (or --yes: ${DEFAULT_AI_AGENTS.join(',')}) says so.
+The choice is kept in package.json ("rawasi".ai). What the project wrote itself is never touched:
+ours is a marked block in CLAUDE.md and AGENTS.md, and files that say they are ours.
+
+  --agents   some of ${AI_AGENT_NAMES.join(',')}
+             claude: CLAUDE.md and .claude/skills; agents: AGENTS.md in each part (Codex, Gemini
+             CLI, Jules, Copilot's coding agent); cursor: .cursor/rules; copilot:
+             .github/copilot-instructions.md and .github/instructions
+
+ai:update writes it again for the tools chosen, after upgrading the @rawasi packages or editing a
+CLAUDE.md; --check changes nothing and fails while something is out of date (CI).
+
 rawasi vendor [--from <platform checkout>] | rawasi vendor --off
 
 Puts the @rawasi packages this project uses (and those they need) in vendor/ and points
@@ -127,6 +152,8 @@ async function main(): Promise<number> {
       cron: { type: 'string' },
       from: { type: 'string' },
       off: { type: 'boolean' },
+      agents: { type: 'string' },
+      check: { type: 'boolean' },
       yes: { type: 'boolean', short: 'y' },
       help: { type: 'boolean', short: 'h' },
     },
@@ -143,6 +170,37 @@ async function main(): Promise<number> {
       });
       const r = spawnSync(cmd, args, { stdio: 'inherit', shell: process.platform === 'win32' });
       return r.status ?? 1;
+    } catch (e) {
+      process.stderr.write(`${e instanceof Error ? e.message : String(e)}\n`);
+      return 1;
+    }
+  }
+  if ((command === 'ai:install' || command === 'ai:update') && !values.help) {
+    try {
+      const root = monorepoRoot(process.cwd());
+      let agents: AiAgent[] | undefined = values.agents ? parseAgents(values.agents) : undefined;
+      if (command === 'ai:install' && !agents) {
+        if (values.yes || !process.stdin.isTTY) agents = [...DEFAULT_AI_AGENTS];
+        else {
+          const chosen = await p.multiselect({
+            message: 'Which AI tools do you use here?',
+            options: AI_AGENT_NAMES.map((a) => ({ value: a, label: a, hint: AI_AGENTS[a] })),
+            initialValues: savedAgents(root) ?? [...DEFAULT_AI_AGENTS],
+            required: true,
+          });
+          if (p.isCancel(chosen)) return 0;
+          agents = chosen;
+        }
+      }
+      const r = aiInstall({ root, agents, check: values.check });
+      const lines = [
+        `For: ${r.agents.join(', ')}; ${r.packages.length} @rawasi packages`,
+        ...r.changed.map((f) => `  ${values.check ? 'out of date' : 'wrote'} ${f}`),
+        ...r.skipped.map((f) => `  left alone (no longer ours) ${f}`),
+        r.changed.length ? '' : 'Up to date',
+      ];
+      process.stdout.write(`${lines.join('\n')}\n`);
+      return values.check && r.changed.length ? 1 : 0;
     } catch (e) {
       process.stderr.write(`${e instanceof Error ? e.message : String(e)}\n`);
       return 1;

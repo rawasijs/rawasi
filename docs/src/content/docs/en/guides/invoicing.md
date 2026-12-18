@@ -33,7 +33,8 @@ Under «الفواتير» in the menu:
 
 **On the phone** (under «المزيد», for `invoicing-invoices:view`): the list (all, drafts, issued),
 an invoice's page with its buyer, lines, totals and where it stands with ZATCA, and issuing a draft
-for `invoicing-invoices:issue`. Invoices are written and edited on the web.
+for `invoicing-invoices:issue`. An issued one's PDF goes to the phone's share sheet (save to
+Files, mail, WhatsApp, print), and those who may issue can email it. Invoices are written and edited on the web.
 
 ## PDF and email
 

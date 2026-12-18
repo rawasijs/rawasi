@@ -272,6 +272,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/mobile/src/components/features/invoicing',
       'apps/mobile/src/hooks/useTaxInvoicesData*',
       'apps/mobile/src/store/slices/tax-invoices.slice.ts',
+      'apps/mobile/src/services/share-file*',
       'packages/shared/src/invoicing*',
     ],
     dependencies: {
@@ -282,6 +283,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
         'puppeteer-core',
       ],
       'apps/web/package.json': ['qrcode', '@types/qrcode'],
+      'apps/mobile/package.json': ['expo-file-system', 'expo-sharing'],
     },
     routes: ['/api/v1/invoicing'],
     needs: ['accounts'],

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -12,8 +13,10 @@ import {
   Money,
   ScrollScreen,
   Section,
+  Sheet,
   Skeleton,
   Text,
+  TextField,
 } from '@/components/common';
 import { useTaxInvoiceData } from '@/hooks/useTaxInvoicesData';
 import { space } from '@/theme';
@@ -25,6 +28,12 @@ export default function InvoiceScreen() {
   const d = useTaxInvoiceData(id);
   const invoice = d.invoice;
   const number = invoice?.number ?? t('invoicing.draftNumber');
+  const [sending, setSending] = useState(false);
+  const [email, setEmail] = useState('');
+  const openSend = () => {
+    setEmail(invoice?.buyer?.email ?? '');
+    setSending(true);
+  };
 
   return (
     <ScrollScreen>
@@ -113,13 +122,59 @@ export default function InvoiceScreen() {
 
           <FormError message={d.failure} />
           {d.mayIssue ? (
-            <Button title={t('invoicing.view.issue')} onPress={d.issue} loading={d.busy} />
+            <Button
+              title={t('invoicing.view.issue')}
+              onPress={d.issue}
+              loading={d.busy === 'issue'}
+            />
+          ) : null}
+          {d.mayShare ? (
+            <Button
+              title={t('invoicing.view.pdf')}
+              icon="page"
+              onPress={() => void d.pdf()}
+              loading={d.busy === 'pdf'}
+            />
+          ) : null}
+          {d.maySend ? (
+            <Button
+              title={t('invoicing.view.send')}
+              icon="mail"
+              variant="secondary"
+              onPress={openSend}
+            />
           ) : null}
           {invoice.status === 'draft' ? (
             <Text variant="small" color="faint" center>
               {t('mobile.invoicing.editOnWeb')}
             </Text>
           ) : null}
+          <Sheet
+            visible={sending}
+            title={t('invoicing.view.sendTitle', { number })}
+            onClose={() => setSending(false)}
+          >
+            <View style={styles.card}>
+              <TextField
+                label={t('invoicing.form.email')}
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoComplete="email"
+              />
+              <Button
+                title={t('invoicing.view.sendConfirm')}
+                loading={d.busy === 'send'}
+                disabled={!email.trim()}
+                onPress={() =>
+                  void d.send(email).then((ok) => {
+                    if (ok) setSending(false);
+                  })
+                }
+              />
+            </View>
+          </Sheet>
         </>
       )}
     </ScrollScreen>

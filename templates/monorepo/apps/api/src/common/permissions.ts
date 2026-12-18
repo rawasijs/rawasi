@@ -88,6 +88,15 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     peopleOnly: ['update'],
   },
   // rawasi:end invoicing
+  // rawasi:feature assistant
+  // The assistant: it reads and proposes through the routes the person may call, as them.
+  {
+    resource: 'assistant',
+    label: { ar: 'المساعد الذكي', en: 'The assistant' },
+    actions: ['use'],
+    peopleOnly: ['use'],
+  },
+  // rawasi:end assistant
   // The app's own features: `pnpm rawasi make:module` adds them here.
   // rawasi:catalog — `pnpm rawasi make:module` adds resources above this line
 
@@ -235,6 +244,9 @@ export const PERMISSIONS = {
   // rawasi:feature notifications
   notificationLog: { view: 'notification-log:view' },
   // rawasi:end notifications
+  // rawasi:feature assistant
+  assistant: { use: 'assistant:use' },
+  // rawasi:end assistant
   // rawasi:feature invoicing
   invoicingInvoices: {
     view: 'invoicing-invoices:view',

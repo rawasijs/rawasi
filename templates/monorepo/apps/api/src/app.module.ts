@@ -14,6 +14,9 @@ import { PaymentsModule } from './payments/payments.module';
 // rawasi:end billing
 import { ENV, type Env } from './config/env';
 import { SCHEDULES } from './jobs/schedules';
+// rawasi:feature assistant
+import { AssistantModule } from './modules/assistant/assistant.module';
+// rawasi:end assistant
 // rawasi:feature attachments
 import { AttachmentsModule } from './modules/attachments/attachments.module';
 // rawasi:end attachments
@@ -128,6 +131,10 @@ const DEFAULT_RATE_LIMIT = { limit: 300, ttl: 60_000 };
     // A person's bell and the notifications they choose; the staff's log of what was sent.
     NotificationsModule,
     // rawasi:end notifications
+    // rawasi:feature assistant
+    // The assistant: it reads through the API's routes as the person, and proposes changes.
+    AssistantModule,
+    // rawasi:end assistant
     // rawasi:modules — `pnpm rawasi make:module` adds modules above this line
   ],
   // The rate limit, first of every route's guards (with accounts, then who calls and may they).

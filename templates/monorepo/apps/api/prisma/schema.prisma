@@ -176,6 +176,9 @@ model User {
   notifications       Notification[]
   notificationOptOuts NotificationOptOut[]
   // rawasi:end notifications
+  // rawasi:feature assistant
+  assistantConversations AssistantConversation[]
+  // rawasi:end assistant
   // rawasi:feature accounts
 
   @@index([roleId])
@@ -839,3 +842,48 @@ model NotificationOptOut {
 }
 
 // rawasi:end notifications
+// rawasi:feature assistant
+/// A person's conversation with the assistant, inside one organization (`scope_id`: its id, or
+/// `default` without organizations).
+model AssistantConversation {
+  id        String             @id @default(uuid()) @db.Uuid
+  userId    String             @map("user_id") @db.Uuid
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scopeId   String             @map("scope_id")
+  title     String
+  /// The change the assistant proposed, waiting for the person's Yes: the tool and its inputs.
+  proposal  Json?
+  messages  AssistantMessage[]
+  createdAt DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([userId, scopeId, updatedAt])
+  @@map("assistant_conversations")
+}
+
+/// One turn: the person's words, the model's answer and tool calls, or the tools' results
+/// (@rawasi/ai's content blocks, kept as they came).
+model AssistantMessage {
+  id             String                @id @default(uuid()) @db.Uuid
+  conversationId String                @map("conversation_id") @db.Uuid
+  conversation   AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String
+  content        Json
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([conversationId, createdAt])
+  @@map("assistant_messages")
+}
+
+/// The tokens spent per organization per month (`2027-01`), held against AI_MONTHLY_TOKENS.
+model AssistantUsage {
+  scopeId      String @map("scope_id")
+  month        String
+  inputTokens  Int    @default(0) @map("input_tokens")
+  outputTokens Int    @default(0) @map("output_tokens")
+
+  @@id([scopeId, month])
+  @@map("assistant_usage")
+}
+
+// rawasi:end assistant

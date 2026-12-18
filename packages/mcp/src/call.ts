@@ -75,6 +75,8 @@ export const PASSED_HEADERS = [
   'x-api-key',
   'accept-language',
   'x-request-id',
+  // The organization the caller acts in (@rawasi/nest-organizations): the tool acts there too.
+  'x-organization-id',
 ] as const;
 
 export function passedHeaders(

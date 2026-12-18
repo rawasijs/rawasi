@@ -266,6 +266,37 @@ export class Env {
   @IsString()
   S3_PREFIX?: string;
   // rawasi:end cms|attachments
+  // rawasi:feature assistant
+
+  /**
+   * The assistant's model: `anthropic` (Claude), `openai` (any OpenAI-compatible API: OpenAI,
+   * Gemini, DeepSeek, OpenRouter, a local Ollama with AI_BASE_URL), or `none` (the assistant is
+   * off).
+   */
+  @IsIn(['none', 'anthropic', 'openai'])
+  AI_PROVIDER: 'none' | 'anthropic' | 'openai' = 'none';
+
+  @ValidateIf((e: Env) => e.AI_PROVIDER !== 'none')
+  @IsString()
+  @MinLength(1)
+  AI_API_KEY?: string;
+
+  /** The model's id at the provider. */
+  @IsString()
+  @MinLength(1)
+  AI_MODEL = 'claude-opus-5-5';
+
+  /** The provider's address, when it is not the usual one (required for `openai`: `…/v1`). */
+  @ValidateIf((e: Env) => e.AI_PROVIDER === 'openai')
+  @IsUrl({ require_tld: false, protocols: ['http', 'https'] })
+  AI_BASE_URL?: string;
+
+  /** The most tokens (in and out) one organization spends a month; 0 for no limit. */
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  AI_MONTHLY_TOKENS = 2_000_000;
+  // rawasi:end assistant
 }
 
 /** The validated settings, injected where needed (never `process.env` in a feature file). */

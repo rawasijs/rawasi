@@ -47,7 +47,8 @@ export interface RunAssistantResult {
   newMessages: AiMessage[];
   usage: Usage;
   turns: number;
-  stopped: 'answered' | 'max_turns' | 'max_tokens';
+  /** `refused`: the model declined (its safety classifiers); `text` may be empty. */
+  stopped: 'answered' | 'max_turns' | 'max_tokens' | 'refused';
 }
 
 const PROPOSED_NOTE =
@@ -94,7 +95,12 @@ export async function runAssistant(input: RunAssistantInput): Promise<RunAssista
         newMessages,
         usage,
         turns: turn,
-        stopped: res.stopReason === 'max_tokens' ? 'max_tokens' : 'answered',
+        stopped:
+          res.stopReason === 'max_tokens'
+            ? 'max_tokens'
+            : res.stopReason === 'refusal'
+              ? 'refused'
+              : 'answered',
       };
     }
 

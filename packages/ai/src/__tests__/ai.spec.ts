@@ -219,6 +219,72 @@ describe('AnthropicModel', () => {
       usage: { inputTokens: 12, outputTokens: 7 },
     });
   });
+  it('keeps the thinking blocks whole and sends them back unchanged; another provider never sees them', async () => {
+    const thinking = { type: 'thinking', thinking: '', signature: 'sig-1' };
+    const fetchMock = vi.fn().mockImplementation(() =>
+      jsonRes({
+        content: [
+          thinking,
+          { type: 'tool_use', id: 'tu1', name: 'Orders_list', input: { page: 1 } },
+        ],
+        stop_reason: 'tool_use',
+        usage: { input_tokens: 1, output_tokens: 1 },
+      }),
+    ) as typeof fetch & ReturnType<typeof vi.fn>;
+    const model = new AnthropicModel({
+      apiKey: 'k',
+      model: 'm',
+      fetch: fetchMock,
+      baseUrl: 'https://8.8.8.8',
+      ...publicDns,
+    });
+    const first = await model.complete({ messages: [user('hi')] });
+    expect(first.content[0]).toEqual({ type: 'provider', provider: 'anthropic', data: thinking });
+    await model.complete({
+      messages: [
+        user('hi'),
+        { role: 'assistant', content: first.content },
+        {
+          role: 'assistant',
+          content: [{ type: 'provider', provider: 'openai', data: { x: 1 } }],
+        },
+      ],
+    });
+    const body = JSON.parse(
+      (fetchMock.mock.calls[1] as [string, RequestInit])[1].body as string,
+    ) as {
+      messages: { content: unknown[] }[];
+    };
+    expect(body.messages[1]!.content[0]).toEqual(thinking);
+    expect(body.messages[2]!.content).toEqual([]);
+  });
+
+  it('reads a refusal as such, and the loop stops there', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonRes({
+        content: [],
+        stop_reason: 'refusal',
+        usage: { input_tokens: 1, output_tokens: 0 },
+      }),
+    );
+    const model = new AnthropicModel({
+      apiKey: 'k',
+      model: 'm',
+      fetch: fetchMock,
+      baseUrl: 'https://8.8.8.8',
+      ...publicDns,
+    });
+    const result = await runAssistant({
+      model,
+      system: 's',
+      messages: [user('hi')],
+      tools: [],
+      isReadOnly: () => true,
+      execute: () => Promise.resolve({ text: '', isError: false }),
+    });
+    expect(result).toMatchObject({ stopped: 'refused', text: '', proposal: null });
+  });
+
   it('raises AiProviderError on a refusal', async () => {
     const model = new AnthropicModel({
       apiKey: 'k',

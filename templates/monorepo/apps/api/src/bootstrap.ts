@@ -7,6 +7,10 @@ import { documentOrganizationHeader } from '@rawasi/nest-organizations';
 import { ORGANIZATION_KEYS } from './common/permissions';
 // rawasi:end organizations
 import type { Env } from './config/env';
+// rawasi:feature assistant
+import type { OpenApiDoc } from '@rawasi/mcp';
+import { AssistantTools } from './modules/assistant/assistant-tools';
+// rawasi:end assistant
 
 export const API_PREFIX = 'api/v1';
 
@@ -19,6 +23,10 @@ export function configureApp(app: INestApplication, env: Env): void {
     corsOrigins: env.CORS_ORIGINS,
     trustProxyHops: env.TRUST_PROXY_HOPS,
   });
+  // rawasi:feature assistant
+  // The assistant's tools: every route that names its permission, from this API's document.
+  app.get(AssistantTools).load(openApiDocument(app) as unknown as OpenApiDoc);
+  // rawasi:end assistant
 }
 
 /** The API's document: what the apps' types are made from. */

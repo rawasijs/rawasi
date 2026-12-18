@@ -148,6 +148,13 @@ import type {
   NotificationsQuery,
   SetNotificationPreference,
   // rawasi:end notifications
+  // rawasi:feature assistant
+  AssistantConversation,
+  AssistantConversationSummary,
+  AssistantProposalResult,
+  AssistantReply,
+  AssistantStatus,
+  // rawasi:end assistant
   // rawasi:imports — `pnpm rawasi make:page` adds each page's types above this line
 } from '@starter/api-types';
 // rawasi:end accounts
@@ -378,6 +385,30 @@ export function createApi(http: HttpClient) {
         http.get<Page<NotificationDelivery>>('notifications/deliveries', { query }),
     },
     // rawasi:end notifications
+    // rawasi:feature assistant
+    /** The assistant: ask, read the conversation, say Yes or No to a proposed change. */
+    assistant: {
+      status: () => http.get<AssistantStatus>('assistant'),
+      conversations: (query: PageQuery = {}) =>
+        http.get<Page<AssistantConversationSummary>>('assistant/conversations', { query }),
+      conversation: (id: string) =>
+        http.get<AssistantConversation>(`assistant/conversations/${id}`),
+      /** In a new conversation, or `conversationId`'s. */
+      ask: (text: string, conversationId?: string) =>
+        conversationId
+          ? http.post<AssistantReply>(`assistant/conversations/${conversationId}/messages`, {
+              text,
+            })
+          : http.post<AssistantReply>('assistant/conversations', { text }),
+      confirm: (conversationId: string, proposalId: string) =>
+        http.post<AssistantProposalResult>(`assistant/conversations/${conversationId}/confirm`, {
+          id: proposalId,
+        }),
+      dismiss: (conversationId: string) =>
+        http.post<void>(`assistant/conversations/${conversationId}/dismiss`),
+      remove: (id: string) => http.delete<void>(`assistant/conversations/${id}`),
+    },
+    // rawasi:end assistant
     // rawasi:endpoints — `pnpm rawasi make:page` adds each page's routes above this line
     // rawasi:feature accounts
     /** Any module's picker (`GET /<resource>/lookup`): 15 a page, `search`, `includeIds`. */

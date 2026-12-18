@@ -203,5 +203,15 @@ export type SetNotificationPreference = Schemas['SetNotificationPreferenceDto'];
 export type NotificationDelivery = Schemas['NotificationDeliveryDto'];
 export type NotificationDeliveriesQuery = QueryOf<'/api/v1/notifications/deliveries'>;
 // rawasi:end notifications
+// rawasi:feature assistant
+/** The assistant: my conversations, its answers, and the changes it proposes for my Yes. */
+export type AssistantStatus = Schemas['AssistantStatusDto'];
+export type AssistantConversation = Schemas['AssistantConversationDto'];
+export type AssistantConversationSummary = Schemas['AssistantConversationSummaryDto'];
+export type AssistantMessage = Schemas['AssistantMessageDto'];
+export type AssistantReply = Schemas['AssistantReplyDto'];
+export type AssistantProposal = Schemas['AssistantProposalDto'];
+export type AssistantProposalResult = Schemas['AssistantProposalResultDto'];
+// rawasi:end assistant
 
 // rawasi:types — `pnpm rawasi make:page` adds each page's types above this line

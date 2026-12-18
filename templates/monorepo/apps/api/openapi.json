@@ -9661,6 +9661,440 @@
           ]
         }
       }
+    },
+    "/api/v1/assistant": {
+      "get": {
+        "operationId": "Assistant_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantStatusDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Whether the assistant is on, and this month’s tokens",
+        "tags": [
+          "assistant"
+        ],
+        "x-permissions": {
+          "all": [
+            "assistant:use"
+          ]
+        }
+      }
+    },
+    "/api/v1/assistant/conversations": {
+      "get": {
+        "operationId": "Assistant_conversations",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AssistantConversationSummaryDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "My conversations, the latest first",
+        "tags": [
+          "assistant"
+        ],
+        "x-permissions": {
+          "all": [
+            "assistant:use"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "Assistant_start",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantQuestionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantReplyDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "ASSISTANT_BUDGET_EXCEEDED"
+          },
+          "502": {
+            "description": "AI_PROVIDER_ERROR"
+          },
+          "503": {
+            "description": "ASSISTANT_DISABLED"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Ask in a new conversation",
+        "tags": [
+          "assistant"
+        ],
+        "x-permissions": {
+          "all": [
+            "assistant:use"
+          ]
+        }
+      }
+    },
+    "/api/v1/assistant/conversations/{id}": {
+      "get": {
+        "operationId": "Assistant_conversation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantConversationDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "A conversation: what was said, and a change waiting for a Yes",
+        "tags": [
+          "assistant"
+        ],
+        "x-permissions": {
+          "all": [
+            "assistant:use"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "Assistant_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Delete a conversation",
+        "tags": [
+          "assistant"
+        ],
+        "x-permissions": {
+          "all": [
+            "assistant:use"
+          ]
+        }
+      }
+    },
+    "/api/v1/assistant/conversations/{id}/messages": {
+      "post": {
+        "operationId": "Assistant_send",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantQuestionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantReplyDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "ASSISTANT_BUDGET_EXCEEDED"
+          },
+          "502": {
+            "description": "AI_PROVIDER_ERROR"
+          },
+          "503": {
+            "description": "ASSISTANT_DISABLED"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Ask again in a conversation (a change waiting is set aside)",
+        "tags": [
+          "assistant"
+        ],
+        "x-permissions": {
+          "all": [
+            "assistant:use"
+          ]
+        }
+      }
+    },
+    "/api/v1/assistant/conversations/{id}/confirm": {
+      "post": {
+        "operationId": "Assistant_confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmAssistantProposalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantProposalResultDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ASSISTANT_NO_PROPOSAL"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Yes: run the change the assistant proposed, as me",
+        "tags": [
+          "assistant"
+        ],
+        "x-permissions": {
+          "all": [
+            "assistant:use"
+          ]
+        }
+      }
+    },
+    "/api/v1/assistant/conversations/{id}/dismiss": {
+      "post": {
+        "operationId": "Assistant_dismiss",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "409": {
+            "description": "ASSISTANT_NO_PROPOSAL"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "No: set the proposed change aside",
+        "tags": [
+          "assistant"
+        ],
+        "x-permissions": {
+          "all": [
+            "assistant:use"
+          ]
+        }
+      }
     }
   },
   "info": {
@@ -16134,6 +16568,236 @@
           "subjectType",
           "subjectId",
           "at"
+        ]
+      },
+      "AssistantStatusDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "The assistant is on (AI_PROVIDER is set)"
+          },
+          "model": {
+            "type": "string",
+            "nullable": true,
+            "example": "claude-opus-5-5"
+          },
+          "used": {
+            "type": "number",
+            "description": "Tokens this organization spent this month"
+          },
+          "limit": {
+            "type": "number",
+            "nullable": true,
+            "description": "Its monthly limit; null for none"
+          }
+        },
+        "required": [
+          "enabled",
+          "model",
+          "used",
+          "limit"
+        ]
+      },
+      "AssistantConversationSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "updatedAt"
+        ]
+      },
+      "AssistantQuestionDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "example": "كم فاتورة لم تُدفع هذا الشهر؟"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "AssistantProposalDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tool": {
+            "type": "string",
+            "example": "Roles_create"
+          },
+          "title": {
+            "type": "string",
+            "example": "Create a role"
+          },
+          "method": {
+            "type": "string",
+            "example": "POST"
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/roles"
+          },
+          "input": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Its exact inputs"
+          }
+        },
+        "required": [
+          "id",
+          "tool",
+          "title",
+          "method",
+          "path",
+          "input"
+        ]
+      },
+      "AssistantReplyDto": {
+        "type": "object",
+        "properties": {
+          "conversationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string",
+            "description": "The answer; empty when the model declined"
+          },
+          "proposal": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantProposalDto"
+              }
+            ]
+          },
+          "refused": {
+            "type": "boolean",
+            "description": "The model declined to answer"
+          }
+        },
+        "required": [
+          "conversationId",
+          "text",
+          "proposal",
+          "refused"
+        ]
+      },
+      "AssistantMessageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "text",
+          "createdAt"
+        ]
+      },
+      "AssistantConversationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantMessageDto"
+            }
+          },
+          "proposal": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantProposalDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "updatedAt",
+          "messages",
+          "proposal"
+        ]
+      },
+      "ConfirmAssistantProposalDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The proposal’s id, as it was shown"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "AssistantProposalResultDto": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "number",
+            "description": "The route’s HTTP status"
+          },
+          "text": {
+            "type": "string",
+            "description": "The route’s answer, cut"
+          }
+        },
+        "required": [
+          "ok",
+          "status"
         ]
       }
     }

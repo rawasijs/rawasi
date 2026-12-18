@@ -95,6 +95,16 @@ export const ERROR_CODES = {
   /** A notification that always goes out on this channel: it cannot be turned off. */
   NOTIFICATION_NOT_OPTIONAL: 'NOTIFICATION_NOT_OPTIONAL',
   // rawasi:end notifications
+  // rawasi:feature assistant
+  /** The assistant is off: AI_PROVIDER is `none`. */
+  ASSISTANT_DISABLED: 'ASSISTANT_DISABLED',
+  /** The organization spent its tokens for this month (AI_MONTHLY_TOKENS). */
+  ASSISTANT_BUDGET_EXCEEDED: 'ASSISTANT_BUDGET_EXCEEDED',
+  /** The model's provider refused or did not answer: try again. */
+  AI_PROVIDER_ERROR: 'AI_PROVIDER_ERROR',
+  /** No change waits for a Yes, or another one does (`meta.pending`). */
+  ASSISTANT_NO_PROPOSAL: 'ASSISTANT_NO_PROPOSAL',
+  // rawasi:end assistant
 } as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];

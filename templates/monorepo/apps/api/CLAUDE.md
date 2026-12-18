@@ -157,6 +157,22 @@ after 180.
 
 <!-- rawasi:end notifications -->
 
+<!-- rawasi:feature assistant -->
+
+`assistant` is the AI assistant (`/assistant`, `assistant:use`, people only). Its model is
+`AI_PROVIDER` (`anthropic` or any OpenAI-compatible API, `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL`;
+`none` turns it off), behind @rawasi/ai's `AiModel` (`AI_MODEL` provider; the e2e test scripts
+one). Its tools are this API's own routes that name a permission (`AssistantTools`, loaded from
+the document in `configureApp`), shown only when the person holds their keys and called over HTTP
+to this API with the person's token and organization, so every guard, validation and activity
+log entry applies. Reads run at once; a change is never run by the model: it is kept on the
+conversation as a proposal (the tool and its exact inputs) and runs as the person only on their
+Yes (`/confirm`), or is set aside (`/dismiss`). Conversations are each person's, in the
+organization they act in; `AI_MONTHLY_TOKENS` caps an organization's month. A new route is a new
+tool once it names its permission: give it a clear `@ApiOperation` summary, the model reads it.
+
+<!-- rawasi:end assistant -->
+
 <!-- rawasi:feature accounts -->
 
 `platform/users` and `platform/staff-roles` are reference modules (with organizations, `members`,

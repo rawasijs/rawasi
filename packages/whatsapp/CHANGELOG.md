@@ -1,5 +1,11 @@
 # @rawasi/whatsapp
 
+## 0.23.0
+
+### Patch Changes
+
+- @rawasi/server@0.23.0
+
 ## 0.22.0
 
 ### Patch Changes

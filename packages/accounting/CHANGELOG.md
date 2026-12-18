@@ -1,5 +1,11 @@
 # @rawasi/accounting
 
+## 0.23.0
+
+### Patch Changes
+
+- @rawasi/shared@0.23.0
+
 ## 0.22.0
 
 ### Patch Changes

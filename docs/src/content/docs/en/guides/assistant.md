@@ -24,6 +24,13 @@ can view accounts".
 - **A monthly budget per organization:** `AI_MONTHLY_TOKENS` (two million tokens by default, 0 for
   no limit). After that the answer is `ASSISTANT_BUDGET_EXCEEDED`.
 
+## Cost
+
+Every question sends the model the tools the person may use, with their descriptions and the
+conversation so far. With Claude that stable part is cached (prompt caching), so the next turn reads
+it at a tenth of the price. The organization's monthly budget counts it at a tenth too. Nothing needs
+setting.
+
 ## Turning it on
 
 ```bash

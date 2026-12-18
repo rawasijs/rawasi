@@ -3,7 +3,7 @@ import { AiProviderError, type AiModel } from '@rawasi/ai';
 import type { ApiTool } from '@rawasi/mcp';
 import type { Principal } from '@rawasi/nest-auth';
 import type { Env } from '../../../config/env';
-import { AssistantService, systemPrompt } from '../assistant.service';
+import { AssistantService, billedInput, systemPrompt } from '../assistant.service';
 import type { AssistantTools } from '../assistant-tools';
 import type { IAssistantRepository } from '../interfaces/assistant.repository.interface';
 import type { AssistantCaller } from '../interfaces/assistant.service.interface';
@@ -168,5 +168,12 @@ describe('systemPrompt and accessOf', () => {
     expect(can('users:view')).toBe(true);
     expect(can('users:delete')).toBe(false);
     expect(accessOf({ ...person, isAdmin: true }, request).can('users:delete')).toBe(true);
+  });
+});
+
+describe('billedInput', () => {
+  it('counts what was read from the cache at a tenth', () => {
+    expect(billedInput({ inputTokens: 1_000, outputTokens: 0 })).toBe(1_000);
+    expect(billedInput({ inputTokens: 1_000, outputTokens: 0, cachedInputTokens: 900 })).toBe(190);
   });
 });

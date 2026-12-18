@@ -7,7 +7,9 @@ pnpm add @rawasi/ai
 ```
 
 ```ts
-const model = new AnthropicModel({ apiKey, model: 'claude-…' }); // or OpenAiCompatibleModel
+const model = new AnthropicModel({ apiKey, model: 'claude-opus-5-5' }); // or OpenAiCompatibleModel
+// Prompt caching is on: each turn re-reads the tools, system and conversation from Claude's cache
+// (`usage.cachedInputTokens`); `cache: false` turns it off.
 const result = await runAssistant({
   model,
   system,

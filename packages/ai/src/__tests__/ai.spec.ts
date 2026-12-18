@@ -285,6 +285,45 @@ describe('AnthropicModel', () => {
     expect(result).toMatchObject({ stopped: 'refused', text: '', proposal: null });
   });
 
+  it('caches the request’s stable start by default, and counts what was cached', async () => {
+    const fetchMock = vi.fn().mockImplementation(() =>
+      jsonRes({
+        content: [{ type: 'text', text: 'ok' }],
+        stop_reason: 'end_turn',
+        usage: {
+          input_tokens: 10,
+          output_tokens: 5,
+          cache_creation_input_tokens: 200,
+          cache_read_input_tokens: 3000,
+        },
+      }),
+    ) as typeof fetch & ReturnType<typeof vi.fn>;
+    const make = (cache?: boolean) =>
+      new AnthropicModel({
+        apiKey: 'k',
+        model: 'm',
+        fetch: fetchMock,
+        baseUrl: 'https://8.8.8.8',
+        ...publicDns,
+        ...(cache === undefined ? {} : { cache }),
+      });
+    const res = await make().complete({ messages: [user('hi')] });
+    const body = (n: number) =>
+      JSON.parse((fetchMock.mock.calls[n] as [string, RequestInit])[1].body as string) as Record<
+        string,
+        unknown
+      >;
+    expect(body(0).cache_control).toEqual({ type: 'ephemeral' });
+    expect(res.usage).toEqual({
+      inputTokens: 3210,
+      outputTokens: 5,
+      cacheWriteTokens: 200,
+      cachedInputTokens: 3000,
+    });
+    await make(false).complete({ messages: [user('hi')] });
+    expect(body(1)).not.toHaveProperty('cache_control');
+  });
+
   it('raises AiProviderError on a refusal', async () => {
     const model = new AnthropicModel({
       apiKey: 'k',
@@ -327,7 +366,11 @@ describe('OpenAiCompatibleModel', () => {
             finish_reason: 'tool_calls',
           },
         ],
-        usage: { prompt_tokens: 9, completion_tokens: 3 },
+        usage: {
+          prompt_tokens: 9,
+          completion_tokens: 3,
+          prompt_tokens_details: { cached_tokens: 4 },
+        },
       }),
     );
     const model = new OpenAiCompatibleModel({
@@ -373,7 +416,7 @@ describe('OpenAiCompatibleModel', () => {
     expect(res).toEqual({
       content: [{ type: 'tool_use', id: 'c1', name: 'Orders_list', input: { page: 2 } }],
       stopReason: 'tool_use',
-      usage: { inputTokens: 9, outputTokens: 3 },
+      usage: { inputTokens: 9, outputTokens: 3, cachedInputTokens: 4 },
     });
   });
   it('turns a network failure into AiProviderError', async () => {

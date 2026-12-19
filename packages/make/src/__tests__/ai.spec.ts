@@ -8,9 +8,11 @@ import {
   installedPackages,
   parseAgents,
   savedAgents,
+  prettyJson,
   withBlock,
   withoutBlock,
 } from '../ai';
+import { format } from 'prettier';
 
 const PACKAGES = join(__dirname, '..', '..', '..');
 const MAKE = join(PACKAGES, 'make');
@@ -135,6 +137,29 @@ describe('ai:install', () => {
       servers: { rawasi: { type: 'stdio', ...command } },
     });
     expect(install({ agents: ['claude', 'cursor', 'copilot'], check: true }).changed).toEqual([]);
+  });
+
+  it('writes the MCP settings as the project’s Prettier would, so its format check passes', async () => {
+    install({ agents: ['claude', 'cursor', 'copilot'] });
+    for (const file of ['.mcp.json', '.cursor/mcp.json', '.vscode/mcp.json']) {
+      const text = read(root, file);
+      expect(await format(text, { parser: 'json', printWidth: 100 })).toBe(text);
+    }
+  });
+
+  it('lays JSON out as Prettier does: short lists on one line, long ones one item a line', async () => {
+    const values = [
+      { a: { args: ['exec', 'rawasi', 'mcp'], empty: [], none: {}, n: [1, 2], x: null } },
+      { list: Array.from({ length: 30 }, (_, i) => `item-number-${i}`) },
+      { mixed: [{ a: 1 }, 'b'], deep: { deeper: { flags: [true, false] } } },
+      [],
+      'text',
+    ];
+    for (const value of values) {
+      const text = prettyJson(value);
+      expect(JSON.parse(text)).toEqual(value);
+      expect(await format(text, { parser: 'json', printWidth: 100 })).toBe(text);
+    }
   });
 
   it('refuses a tool it does not know, and a folder that is no project', () => {

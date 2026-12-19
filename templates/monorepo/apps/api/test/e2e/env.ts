@@ -5,9 +5,14 @@ import { existsSync } from 'node:fs';
 process.env.NODE_ENV = 'test';
 process.env.DATABASE_URL = process.env.APP_TEMPLATE_DATABASE_URL ?? process.env.DATABASE_URL;
 process.env.JOBS_DRIVER = 'inline';
+// Prisma loads apps/api/.env into this process: what the tests compare is pinned here, never the
+// project's own name (`create-rawasi --title`).
+process.env.APP_NAME = 'التطبيق';
 // rawasi:feature accounts
 process.env.JWT_SECRET = 'test-secret-that-is-long-enough-for-hs256-0001';
 process.env.ENCRYPTION_KEYS = 'test:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=';
+// The staff add the accounts; a test that signs people up opens it itself.
+process.env.SIGN_UP = 'closed';
 // rawasi:end accounts
 // Messages stay in memory (`app.get(EMAIL_SENDER).sent`): nothing leaves the test.
 process.env.EMAIL_DRIVER = 'log';

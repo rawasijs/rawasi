@@ -36,11 +36,46 @@ const MCP_FILES: Partial<Record<AiAgent, { path: string; key: string; entry: obj
   copilot: { path: '.vscode/mcp.json', key: 'servers', entry: { type: 'stdio', ...MCP_COMMAND } },
 };
 
+/** The starter's Prettier width (`.prettierrc.json`). */
+const PRINT_WIDTH = 100;
+
+const isScalar = (v: unknown) => v === null || typeof v !== 'object';
+
+/**
+ * JSON laid out as Prettier lays it out (so a project's `prettier --check` passes on what this
+ * writes): objects one key a line, a list of plain values on one line when it fits the width.
+ * Prettier packs a long list of numbers several to a line; nothing written here has one.
+ */
+export function prettyJson(value: unknown, width = PRINT_WIDTH): string {
+  const lay = (v: unknown, indent: string, lead: number): string => {
+    if (isScalar(v)) return JSON.stringify(v);
+    const inner = `${indent}  `;
+    if (Array.isArray(v)) {
+      if (v.length === 0) return '[]';
+      if (v.every(isScalar)) {
+        const flat = `[${v.map((x) => JSON.stringify(x)).join(', ')}]`;
+        // `lead`: what precedes it on its line; the comma after it counts too.
+        if (lead + flat.length + 1 <= width) return flat;
+      }
+      return `[\n${v.map((x) => `${inner}${lay(x, inner, inner.length)}`).join(',\n')}\n${indent}]`;
+    }
+    const entries = Object.entries(v as Record<string, unknown>);
+    if (entries.length === 0) return '{}';
+    return `{\n${entries
+      .map(([k, x]) => {
+        const head = `${inner}${JSON.stringify(k)}: `;
+        return `${head}${lay(x, inner, head.length)}`;
+      })
+      .join(',\n')}\n${indent}}`;
+  };
+  return `${lay(value, '', 0)}\n`;
+}
+
 /** `text` (a JSON settings file, or nothing) with the `rawasi` server set under `key`. */
 export function withMcpServer(text: string | null, key: string, entry: object): string {
   const settings = (text?.trim() ? JSON.parse(text) : {}) as Record<string, unknown>;
   const servers = (settings[key] ?? {}) as Record<string, unknown>;
-  return `${JSON.stringify({ ...settings, [key]: { ...servers, rawasi: entry } }, null, 2)}\n`;
+  return prettyJson({ ...settings, [key]: { ...servers, rawasi: entry } });
 }
 
 const START = '<!-- rawasi:ai — written by `pnpm rawasi ai:update`: edit outside this block -->';

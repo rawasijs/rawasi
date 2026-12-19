@@ -71,6 +71,7 @@ export const PUSH_SENDER = Symbol('PUSH_SENDER');
           sms,
           layout: { brandName: env.APP_NAME },
           now,
+          ...(env.SMS_MAX_SEGMENTS ? { smsMaxSegments: env.SMS_MAX_SEGMENTS } : {}),
           // rawasi:feature notifications
           // The bell, the log of every attempt (masked), and what each person turned off.
           // Each in-app notification goes to the person's phones too (Expo's push service).

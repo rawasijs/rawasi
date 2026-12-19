@@ -124,7 +124,15 @@ function Row({ delivery: d }: { delivery: NotificationDelivery }) {
       <th scope="row" dir="ltr" className="text-start">
         {d.templateKey}
       </th>
-      <td>{t(`notifications.channels.${d.channel}`)}</td>
+      <td>
+        {t(`notifications.channels.${d.channel}`)}
+        {/* What an SMS cost: an Arabic one is 70 characters a message. */}
+        {d.segments ? (
+          <span className="block text-[12px] text-faint">
+            {t('notifications.log.segments', { count: d.segments })}
+          </span>
+        ) : null}
+      </td>
       <td dir="ltr" className="text-start">
         {d.recipient}
       </td>

@@ -1346,6 +1346,11 @@ export const ar = {
       allChannels: 'كل القنوات',
       empty: 'لم يُرسل شيء بعد.',
       noMatch: 'لا رسائل تطابق.',
+      segments_one: 'رسالة واحدة',
+      segments_two: 'رسالتان',
+      segments_few: '{{count}} رسائل',
+      segments_many: '{{count}} رسالة',
+      segments_other: '{{count}} رسالة',
     },
   },
   // rawasi:end notifications

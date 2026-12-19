@@ -6,6 +6,7 @@ export * from './hijri';
 export * from './money';
 export * from './arabic';
 export * from './order';
+export * from './bidi';
 export * from './phone';
 export * from './pagination';
 export * from './errors';

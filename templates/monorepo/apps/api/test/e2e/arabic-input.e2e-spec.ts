@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
+import { compareArabic } from '@rawasi/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaClient } from '../../src/generated/prisma';
 import {
@@ -72,6 +73,32 @@ describe('Arabic search and input', () => {
       .send({ email: 'ahmad@example.com\u200f', name: 'أحمد', password: PASSWORD })
       .expect(409);
     expect((res.body as ErrorBody).errors[0]?.code).toBe('USER_EMAIL_TAKEN');
+  });
+
+  it('lists names in Arabic order, from the database (rawasi_ar)', async () => {
+    for (const [i, name] of [
+      'إبراهيم',
+      'ابراهيم',
+      'احمد',
+      'آمنة',
+      'Zaid',
+      'adam',
+      'فريق 10',
+      'فريق 9',
+    ].entries())
+      await http()
+        .post(URL)
+        .set(bearer(admin))
+        .send({ email: `order${i}@example.com`, name, password: PASSWORD })
+        .expect(201);
+    const names = (
+      (await http().get(`${URL}/lookup`).query({ limit: 100 }).set(bearer(admin)).expect(200))
+        .body as Page<{ name: string }>
+    ).data.map((u) => u.name);
+    expect(names).toEqual([...names].sort(compareArabic));
+    // The alef forms together, and 9 before 10: what a plain sort gets wrong.
+    expect(Math.abs(names.indexOf('احمد') - names.indexOf('أحمد العُتَيْبي'))).toBe(1);
+    expect(names.indexOf('فريق 9')).toBeLessThan(names.indexOf('فريق 10'));
   });
 
   it('reads Arabic digits in numbers: a page asked as ٢', async () => {

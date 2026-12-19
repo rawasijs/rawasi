@@ -100,6 +100,21 @@ latinNumeric('١٢٬٥٠٠٫٧٥'); // '12,500.75': a value made of digits, Lati
 `searchKey` and `rawasi_search_key` are built from the same character lists (no collation's idea of
 a letter), so they agree on any database.
 
+Arabic order, counts and cuts, the same in Node, the browser and the phone:
+
+```ts
+names.sort(compareArabic); // 9 before 10, «أحمد» beside «احمد», Arabic before Latin
+// Postgres: ARABIC_COLLATION_SQL, then `name TEXT COLLATE rawasi_ar`
+formatCount(11, {
+  one: 'يوم واحد',
+  two: 'يومان',
+  few: '{n} أيام',
+  many: '{n} يومًا',
+  other: '{n} يوم',
+}); // '11 يومًا'
+truncateText('محمّد 👨‍👩‍👧 …', 6); // never parts a letter from its tashkeel or splits an emoji
+```
+
 Also: `formatCivilDate`, `businessInstant`, `toHijri`/`formatHijri`, `normalizeArabic`,
 `allocate` (split money without losing a halala), `formatSequence` (`INV-2026-000123`),
 `distanceKm`, `paginated`, `BASE_ERROR_CODES`, `COMMON_MESSAGES` (ar/en UI words and error texts),

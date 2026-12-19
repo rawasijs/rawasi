@@ -37,15 +37,5 @@ export function assertSafeKey(key: string): void {
   if (!ok) throw new Error(`Unsafe storage key: ${JSON.stringify(key)}`);
 }
 
-/**
- * `Content-Disposition` for a download, with an ASCII fallback and the UTF-8 name (RFC 6266),
- * so Arabic file names survive and a name cannot break the header.
- */
-export function contentDisposition(
-  fileName: string,
-  type: 'attachment' | 'inline' = 'attachment',
-): string {
-  const cleaned = fileName.replace(/[\r\n"\\/]/g, '_').trim() || 'file';
-  const ascii = cleaned.replace(/[^\x20-\x7e]/g, '_');
-  return `${type}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(cleaned)}`;
-}
+// Moved to @rawasi/server (every API needs it, with or without storage); kept here too.
+export { contentDisposition } from '@rawasi/server';

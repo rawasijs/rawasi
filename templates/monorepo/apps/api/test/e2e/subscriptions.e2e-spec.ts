@@ -313,7 +313,10 @@ describe('subscriptions', () => {
     });
     const { emails } = await sent(app);
     const due = emails.find((e) => e.to === 'omar@example.com');
-    expect(due?.subject).toBe('فاتورة اشتراك Omar Co بانتظار الدفع');
+    expect(due?.subject).toBe(
+      // The organization's Latin name is isolated, so it keeps its place in the Arabic line.
+      'فاتورة اشتراك \u2068Omar Co\u2069 بانتظار الدفع',
+    );
     expect(due?.text).toContain('http://localhost:5173/subscription');
   });
 

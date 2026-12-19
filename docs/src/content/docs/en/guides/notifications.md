@@ -53,6 +53,17 @@ await this.notifier.notify({
 Send it from a background job (`make:job`), never inside the request. To make it optional, add its
 key and channels to `NOTIFICATION_CHOICES` in `modules/notifications/catalog.ts`.
 
+## Arabic in messages
+
+- **Mixed values keep their order:** a value with Latin letters or a leading sign
+  («INV-2026-000001», «+966 55 123 4567», «-250») in an Arabic message is isolated with Unicode's
+  isolates (FSI … PDI), `<bdi>` in HTML, so it keeps its order; so is an Arabic name in an English
+  message. Numbers, dates and Arabic words are left alone, and links and email addresses are never
+  isolated, so no hidden mark is taken into a link. Never add marks yourself.
+- **What an SMS costs:** an Arabic SMS goes as UCS-2: 70 characters in one message, 67 a part after
+  that (English: 160 and 153). The log of messages sent keeps, and shows, the messages each SMS cost
+  (`segments`), and `SMS_MAX_SEGMENTS` refuses a longer one (`sms_too_long`) before it goes out.
+
 ## On the phone
 
 The phone app shows the same notifications (under «المزيد», with the unread count), lets the person

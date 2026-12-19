@@ -123,5 +123,11 @@ export class NotificationDeliveryDto {
   @ApiProperty({ nullable: true, type: String, example: 'opted_out' }) reason: string | null;
   @ApiProperty({ nullable: true, type: String }) subjectType: string | null;
   @ApiProperty({ nullable: true, type: String }) subjectId: string | null;
+  @ApiProperty({
+    nullable: true,
+    type: Number,
+    description: 'For an SMS: the messages it costs (an Arabic one is 70 characters a message)',
+  })
+  segments: number | null;
   @ApiProperty({ format: 'date-time' }) at: Date;
 }

@@ -172,6 +172,16 @@ export class Env {
   @IsString()
   @MinLength(1)
   SMS_USERNAME?: string;
+
+  /**
+   * The most messages one SMS may cost: an Arabic one is 70 characters a message, 67 a part after
+   * that. A longer one is refused (`sms_too_long` in the log). Unset: no limit.
+   */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  SMS_MAX_SEGMENTS?: number;
   // rawasi:feature billing
 
   /**

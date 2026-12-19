@@ -111,6 +111,7 @@ describe('DeliveriesPage', () => {
       reason: 'invalid_number',
       subjectType: null,
       subjectId: null,
+      segments: 2,
       at: '2026-12-18T09:00:00Z',
     };
     vi.mocked(api.notifications.deliveries).mockResolvedValue(page([failed]));
@@ -118,6 +119,8 @@ describe('DeliveriesPage', () => {
     const row = (await screen.findByRole('rowheader', { name: 'auth.reset-code' })).closest('tr')!;
     expect(within(row).getByText('+9665******67')).toBeInTheDocument();
     expect(within(row).getByText('فشلت')).toBeInTheDocument();
+    // What the SMS cost: two messages.
+    expect(within(row).getByText('رسالتان')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'فشلت' }));
     await waitFor(() =>
       expect(api.notifications.deliveries).toHaveBeenLastCalledWith(

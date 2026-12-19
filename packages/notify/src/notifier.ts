@@ -1,5 +1,6 @@
-import type { Locale } from '@rawasi/shared';
-import { pickLocalized } from '@rawasi/shared';
+import type { Locale, Localized } from '@rawasi/shared';
+import { localeDirection, pickLocalized } from '@rawasi/shared';
+import { smsLength } from './sms';
 import {
   maskRecipient,
   renderEmail,
@@ -39,6 +40,8 @@ export interface DeliveryRecord {
   retriable?: boolean;
   providerMessageId?: string | null;
   at: Date;
+  /** For an SMS: the messages it costs (`smsLength`), sent or refused for being too long. */
+  segments?: number;
   /** What the notification was about (`NotifyInput.subject`), so that record's page can list it. */
   subjectType?: string;
   subjectId?: string;
@@ -58,6 +61,13 @@ export interface NotifierOptions {
   inApp?: InAppStore;
   layout: EmailLayout;
   log?: DeliveryLog;
+  /**
+   * Isolate each value put into a message when the message's direction would scramble it
+   * («INV-2026-000001» or «+966…» in Arabic): FSI … PDI in text, `<bdi>` in HTML. Default true.
+   */
+  isolateValues?: boolean;
+  /** Refuse an SMS longer than this many messages (`sms_too_long`): Arabic is 70 characters a message. */
+  smsMaxSegments?: number;
   /** Whether this person wants this notification on this channel (their preferences). Default: yes. */
   allows?: (userId: string, templateKey: string, channel: Channel) => Promise<boolean> | boolean;
   now?: () => Date;
@@ -99,9 +109,11 @@ export class Notifier {
       provider: string | undefined,
       to: string | null | undefined,
       send: () => Promise<{ providerMessageId?: string | null }>,
+      extra: Partial<DeliveryRecord> = {},
     ) => {
       if (!wanted(channel)) return;
       const base = {
+        ...extra,
         channel,
         templateKey: template.key,
         recipient: to ? maskRecipient(to) : '-',
@@ -144,20 +156,39 @@ export class Notifier {
     };
 
     const o = this.options;
+    const dir = o.isolateValues === false ? undefined : localeDirection(r.locale);
+    const text = (t: Localized) => renderText(pickLocalized(t, r.locale), vars, false, dir);
     if (template.email) {
       const t = template.email;
       await attempt('email', o.email?.provider, r.email, () =>
         o.email!.send({
           to: r.email!,
-          ...renderEmail(t, vars, r.locale, o.layout),
+          ...renderEmail(t, vars, r.locale, o.layout, o.isolateValues !== false),
           ...(input.attachments?.length ? { attachments: [...input.attachments] } : {}),
         }),
       );
     }
-    if (template.sms) {
-      const t = template.sms;
-      await attempt('sms', o.sms?.provider, r.phone, () =>
-        o.sms!.send({ to: r.phone!, body: renderText(pickLocalized(t.body, r.locale), vars) }),
+    if (template.sms && wanted('sms')) {
+      // Rendered first, to count its messages; a missing value is still recorded as a failure.
+      let body: string | null = null;
+      let failure: unknown = null;
+      try {
+        body = text(template.sms.body);
+      } catch (e) {
+        failure = e;
+      }
+      const segments = body === null ? undefined : smsLength(body).segments;
+      await attempt(
+        'sms',
+        o.sms?.provider,
+        r.phone,
+        () => {
+          if (body === null) throw failure;
+          if (o.smsMaxSegments !== undefined && segments! > o.smsMaxSegments)
+            throw new NotifyError(o.sms!.provider, 'sms_too_long', false);
+          return o.sms!.send({ to: r.phone!, body });
+        },
+        segments === undefined ? {} : { segments },
       );
     }
     if (template.whatsapp) {
@@ -180,8 +211,8 @@ export class Notifier {
         () =>
           o.push!.send({
             tokens: r.pushTokens!,
-            title: renderText(pickLocalized(t.title, r.locale), vars),
-            body: renderText(pickLocalized(t.body, r.locale), vars),
+            title: text(t.title),
+            body: text(t.body),
           }),
       );
     }
@@ -191,8 +222,8 @@ export class Notifier {
         o.inApp!.create({
           userId: r.userId!,
           templateKey: template.key,
-          title: renderText(pickLocalized(t.title, r.locale), vars),
-          body: renderText(pickLocalized(t.body, r.locale), vars),
+          title: text(t.title),
+          body: text(t.body),
           ...(t.link ? { link: renderText(t.link, vars) } : {}),
         }),
       );

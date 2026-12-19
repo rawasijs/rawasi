@@ -79,6 +79,7 @@ export class PrismaDeliveryLog implements DeliveryLog {
         at: e.at,
         subjectType: e.subjectType ?? null,
         subjectId: e.subjectId ?? null,
+        segments: e.segments ?? null,
       },
     });
   }

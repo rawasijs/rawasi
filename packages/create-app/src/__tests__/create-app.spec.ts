@@ -8,9 +8,11 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   createApp,
@@ -170,6 +172,31 @@ describe('createApp', () => {
     expect(readFileSync(join(target, 'apps/api/.env.example'), 'utf8')).toContain(
       `APP_NAME="مؤجّر 'برو'"`,
     );
+  });
+
+  it('runs its e2e tests on fixed settings, whatever the project’s .env says', () => {
+    // Prisma loads apps/api/.env into the tests' process: a project's own name there (`--title`)
+    // or its open sign-up must not reach what the tests compare.
+    const target = createApp({
+      targetDir: join(tmp(), 'named'),
+      title: 'مؤجّر',
+      templateDir: STARTER,
+      version: '1.0.0',
+    });
+    const setup = join(target, 'apps/api/test/e2e/env.ts');
+    const run = spawnSync(
+      process.execPath,
+      [
+        '--no-warnings',
+        '--input-type=module',
+        '-e',
+        `await import(${JSON.stringify(pathToFileURL(setup).href)});` +
+          'console.log(JSON.stringify([process.env.APP_NAME, process.env.SIGN_UP]));',
+      ],
+      { env: { ...process.env, APP_NAME: 'مؤجّر', SIGN_UP: 'open' }, encoding: 'utf8' },
+    );
+    expect(run.stderr).toBe('');
+    expect(JSON.parse(run.stdout)).toEqual(['التطبيق', 'closed']);
   });
 
   it('takes a scoped name: its scope names the project’s packages', () => {

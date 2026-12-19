@@ -10,6 +10,7 @@ import {
   WhatsAppCloud,
 } from '../drivers';
 import { Notifier, type DeliveryRecord } from '../notifier';
+import { smsLength } from '../sms';
 import { maskRecipient, renderEmail, renderText, type NotificationTemplate } from '../templates';
 import { NotifyError } from '../types';
 
@@ -309,10 +310,41 @@ describe('templates', () => {
       'ar',
       { brandName: 'متجر', footer: { ar: 'الرياض' } },
     );
-    expect(e.subject).toBe('طلبك A1');
+    // A1 is Latin inside Arabic: isolated so it keeps its place.
+    expect(e.subject).toBe('طلبك \u2068A1\u2069');
     expect(e.html).toContain('dir="rtl"');
     expect(e.html).toContain('&lt;b&gt;سارة&lt;/b&gt;');
-    expect(e.text).toBe('مرحبا <b>سارة</b>\n\nشكراً\n\nالرياض');
+    expect(e.text).toBe('مرحبا \u2068<b>سارة</b>\u2069\n\nشكراً\n\nالرياض');
+  });
+  it('isolates what the sentence would scramble: <bdi> in HTML, FSI … PDI in text', () => {
+    expect(renderText('الفاتورة {{n}} صدرت', { n: 'INV-2026-000001' }, false, 'rtl')).toBe(
+      'الفاتورة \u2068INV-2026-000001\u2069 صدرت',
+    );
+    expect(renderText('اتصل على {{m}}', { m: '+966 55 123 4567' }, true, 'rtl')).toBe(
+      'اتصل على <bdi>+966 55 123 4567</bdi>',
+    );
+    expect(renderText('رمزك {{c}}', { c: 482913 }, false, 'rtl')).toBe('رمزك 482913');
+    expect(renderText('Hello {{name}}', { name: 'سارة' }, false, 'ltr')).toBe(
+      'Hello \u2068سارة\u2069',
+    );
+    const plain = renderEmail(
+      { subject: { ar: 'طلبك {{id}}' }, body: { ar: '{{id}}' } },
+      { id: 'A1' },
+      'ar',
+      { brandName: 'متجر' },
+      false,
+    );
+    expect(plain.subject).toBe('طلبك A1');
+  });
+  it('counts an SMS the way the network bills it', () => {
+    expect(smsLength('Your code is 482913')).toEqual({ encoding: 'gsm7', units: 19, segments: 1 });
+    expect(smsLength('x'.repeat(161))).toEqual({ encoding: 'gsm7', units: 161, segments: 2 });
+    expect(smsLength('€'.repeat(80)).units).toBe(160);
+    expect(smsLength('ب'.repeat(70))).toEqual({ encoding: 'ucs2', units: 70, segments: 1 });
+    expect(smsLength('ب'.repeat(71)).segments).toBe(2);
+    expect(smsLength('ب'.repeat(135)).segments).toBe(3);
+    expect(smsLength('🙂').units).toBe(2);
+    expect(smsLength('').segments).toBe(1);
   });
   it('masks addresses for logs', () => {
     expect(maskRecipient('sara@example.com')).toBe('s***@example.com');
@@ -361,6 +393,47 @@ describe('Notifier', () => {
     expect(email.sent[0]).toMatchObject({ to: 'sara@example.com', subject: 'Your order is ready' });
     expect(inApp.create).toHaveBeenCalledWith(expect.objectContaining({ link: '/orders/A1' }));
     expect(log.map((r) => r.recipient)).toContain('+9665*****567');
+  });
+  it('logs what an SMS costs, and refuses one past the limit', async () => {
+    const sms = new LogSender();
+    const log: DeliveryRecord[] = [];
+    const n = new Notifier({
+      templates: [template],
+      sms,
+      smsMaxSegments: 1,
+      layout: { brandName: 'Shop' },
+      log: { record: (r) => Promise.resolve(void log.push(r)) },
+    });
+    const ar = { ...recipient, locale: 'ar' as const };
+    await n.notify({
+      templateKey: 'order.ready',
+      recipient: ar,
+      vars: { id: '١٢' },
+      channels: ['sms'],
+    });
+    expect(log[0]).toMatchObject({ channel: 'sms', status: 'sent', segments: 1 });
+    const out = await n.notify({
+      templateKey: 'order.ready',
+      recipient: ar,
+      vars: { id: 'ب'.repeat(80) },
+      channels: ['sms'],
+    });
+    expect(out[0]).toMatchObject({ status: 'failed', reason: 'sms_too_long', segments: 2 });
+    expect(sms.sent).toHaveLength(1);
+  });
+  it('records a missing value in an SMS as a failure, not a throw', async () => {
+    const n = new Notifier({
+      templates: [template],
+      sms: new LogSender(),
+      layout: { brandName: 'Shop' },
+    });
+    const out = await n.notify({
+      templateKey: 'order.ready',
+      recipient,
+      vars: {},
+      channels: ['sms'],
+    });
+    expect(out[0]).toMatchObject({ channel: 'sms', status: 'failed', retriable: false });
   });
   it('sends attachments with the email only', async () => {
     const email = new LogSender();

@@ -848,6 +848,8 @@ model NotificationDelivery {
   /// What it was about (`billing-invoice` and its id).
   subjectType       String?  @map("subject_type")
   subjectId         String?  @map("subject_id")
+  /// For an SMS: the messages it costs (an Arabic one is 70 characters a message).
+  segments          Int?
 
   @@index([at])
   @@index([status, at])

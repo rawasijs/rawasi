@@ -1,5 +1,5 @@
-import type { Locale, Localized } from '@rawasi/shared';
-import { pickLocalized, localeDirection } from '@rawasi/shared';
+import type { Locale, Localized, TextDirection } from '@rawasi/shared';
+import { isolate, localeDirection, needsIsolation, pickLocalized } from '@rawasi/shared';
 
 /**
  * One notification in every channel it may go out on, in Arabic and English. Text uses
@@ -24,12 +24,27 @@ const escapeHtml = (s: string) =>
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c,
   );
 
-/** Fills `{{name}}`; a missing value is an error, so a message never goes out with a hole in it. */
-export function renderText(text: string, vars: TemplateVars, escape = false): string {
+/**
+ * Fills `{{name}}`; a missing value is an error, so a message never goes out with a hole in it.
+ * With `direction` (the text's: `rtl` for Arabic), a value that would come out scrambled in it
+ * («INV-2026-000001» or «+966…» in Arabic, an Arabic name in English) is isolated: FSI … PDI in
+ * text, `<bdi>` in HTML (`escape`).
+ */
+export function renderText(
+  text: string,
+  vars: TemplateVars,
+  escape = false,
+  direction?: TextDirection,
+): string {
   return text.replace(PLACEHOLDER, (_m, name: string) => {
     const v = vars[name];
     if (v === undefined || v === null) throw new Error(`Template variable missing: ${name}`);
-    return escape ? escapeHtml(String(v)) : String(v);
+    const value = String(v);
+    if (escape)
+      return direction && needsIsolation(value, direction)
+        ? `<bdi>${escapeHtml(value)}</bdi>`
+        : escapeHtml(value);
+    return direction ? isolate(value, direction) : value;
   });
 }
 
@@ -49,14 +64,16 @@ export function renderEmail(
   vars: TemplateVars,
   locale: Locale,
   layout: EmailLayout,
+  isolateValues = true,
 ): { subject: string; html: string; text: string } {
-  const subject = renderText(pickLocalized(template.subject, locale), vars);
-  const text = renderText(pickLocalized(template.body, locale), vars);
-  const htmlBody = renderText(pickLocalized(template.body, locale), vars, true)
+  const dir = localeDirection(locale);
+  const d = isolateValues ? dir : undefined;
+  const subject = renderText(pickLocalized(template.subject, locale), vars, false, d);
+  const text = renderText(pickLocalized(template.body, locale), vars, false, d);
+  const htmlBody = renderText(pickLocalized(template.body, locale), vars, true, d)
     .split(/\n{2,}/)
     .map((p) => `<p style="margin:0 0 16px">${p.replace(/\n/g, '<br>')}</p>`)
     .join('');
-  const dir = localeDirection(locale);
   const footer = layout.footer
     ? `<p style="color:#6b7280;font-size:12px;margin:24px 0 0">${escapeHtml(pickLocalized(layout.footer, locale))}</p>`
     : '';

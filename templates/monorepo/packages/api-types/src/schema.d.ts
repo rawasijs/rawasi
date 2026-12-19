@@ -4430,6 +4430,8 @@ export interface components {
             reason: string | null;
             subjectType: string | null;
             subjectId: string | null;
+            /** @description For an SMS: the messages it costs (an Arabic one is 70 characters a message) */
+            segments: number | null;
             /** Format: date-time */
             at: string;
         };

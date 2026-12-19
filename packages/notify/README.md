@@ -17,7 +17,12 @@ const notifier = new Notifier({
   layout: { brandName: 'Acme' },
   log: deliveryLogRepository,
   allows: (userId, key, channel) => preferences.allows(userId, key, channel),
+  smsMaxSegments: 3, // an Arabic SMS is 70 characters a message: refuse one costing more than 3
 });
+// In Arabic, a value with Latin letters or a sign is isolated (FSI … PDI, <bdi> in HTML), so
+// «الفاتورة INV-2026-000001 صدرت» and «+966 55 123 4567» keep their order (isolateValues: false
+// turns it off). Each SMS's log entry has `segments`: what it costs.
+smsLength('رمز التحقق 482913'); // { encoding: 'ucs2', units: 17, segments: 1 }
 await notifier.notify({
   templateKey: 'order.ready',
   recipient,

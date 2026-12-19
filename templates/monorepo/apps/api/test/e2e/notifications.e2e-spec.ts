@@ -192,4 +192,21 @@ describe('notifications', () => {
     expect(JSON.stringify(log)).not.toContain('123456');
     await http().get(`${URL}/deliveries`).set(bearer(other)).expect(403);
   });
+
+  it('logs what each SMS costs: an Arabic one is 70 characters a message', async () => {
+    await app.get(Notifier).notify({
+      templateKey: TEMPLATES.resetCode.key,
+      recipient: { phone: '+966551234567', locale: 'ar' },
+      vars: { code: '123456' },
+      channels: ['sms'],
+    });
+    const log = (
+      await http()
+        .get(`${URL}/deliveries`)
+        .query({ channel: 'sms' })
+        .set(bearer(viewer))
+        .expect(200)
+    ).body as Page<{ status: string; segments: number | null }>;
+    expect(log.data[0]).toMatchObject({ status: 'sent', segments: 1 });
+  });
 });

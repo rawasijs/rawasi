@@ -17236,6 +17236,11 @@
             "type": "string",
             "nullable": true
           },
+          "segments": {
+            "type": "number",
+            "nullable": true,
+            "description": "For an SMS: the messages it costs (an Arabic one is 70 characters a message)"
+          },
           "at": {
             "format": "date-time",
             "type": "string"
@@ -17251,6 +17256,7 @@
           "reason",
           "subjectType",
           "subjectId",
+          "segments",
           "at"
         ]
       },

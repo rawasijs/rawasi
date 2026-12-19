@@ -1,5 +1,13 @@
 # @rawasi/nest-jobs
 
+## 0.30.0
+
+### Patch Changes
+
+- Updated dependencies [85167cc]
+  - @rawasi/shared@0.30.0
+  - @rawasi/nest-common@0.30.0
+
 ## 0.29.0
 
 ### Patch Changes

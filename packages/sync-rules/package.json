@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/sync-rules",
-  "version": "0.29.0",
+  "version": "0.30.0",
   "description": "Keeps each project’s rules, skills and templates in step with a shared kit: copies with the project’s values filled in, leaves project-only files alone, and --check fails CI when a project has drifted.",
   "license": "MIT",
   "type": "module",

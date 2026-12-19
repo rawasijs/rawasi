@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/accounting",
-  "version": "0.30.0",
+  "version": "0.31.0",
   "description": "Accounting math in halalas: invoice lines with VAT (inclusive or exclusive, rounded per line), discounts and coupons, payment allocation, invoice status, refunds, aging, and double-entry journals with balances and a trial balance.",
   "license": "MIT",
   "type": "module",

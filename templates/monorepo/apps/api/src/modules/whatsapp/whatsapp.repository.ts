@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { searchKey } from '@rawasi/shared';
 import { Prisma } from '../../generated/prisma';
 import { PrismaService } from '../../database/prisma.service';
 import type {
@@ -72,8 +73,10 @@ export class WhatsAppRepository implements IWhatsAppRepository {
 
   async conversations(organizationId: string, q: { search?: string; skip: number; take: number }) {
     const like = q.search ? escapeLike(q.search.trim()) : null;
+    // The customer's number by its start; the name as rawasi_search_key keeps Arabic (أحمد = احمد).
     const where = like
-      ? Prisma.sql`WHERE l.contact LIKE ${`${like.replace(/^\+/, '')}%`} OR n.contact_name ILIKE ${`%${like}%`}`
+      ? Prisma.sql`WHERE l.contact LIKE ${`${like.replace(/^\+/, '')}%`}
+          OR rawasi_search_key(n.contact_name) LIKE ${`%${escapeLike(searchKey(q.search ?? ''))}%`}`
       : Prisma.empty;
     const base = this.inbox(organizationId, where);
     const [rows, count] = await Promise.all([

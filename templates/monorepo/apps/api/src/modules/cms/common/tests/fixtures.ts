@@ -20,6 +20,7 @@ export const testEnv = (over: Record<string, string> = {}): Env =>
 export const NOW = new Date('2026-12-16T09:00:00Z');
 
 export const mediaRow = (over: Partial<CmsMedia> = {}): CmsMedia => ({
+  searchText: null,
   id: 'm1',
   key: 'cms/2026/12/m1.png',
   name: 'logo.png',

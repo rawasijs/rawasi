@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { insertBefore, MakeError, names, parseFields, singularize } from '../index';
+import { migrationSql, prismaModel, repository } from '../render';
+import { searchExpression } from '../types';
 
 describe('names', () => {
   it('spells a resource every way the files need', () => {
@@ -129,6 +131,32 @@ describe('ref fields', () => {
     expect(() => parseFields('propertyId:ref')).toThrow(/needs its module/);
     expect(() => parseFields('name:string:users')).toThrow(/only ref and enum take a value/);
     expect(() => parseFields('property:ref:properties')).toThrow(/ending in Id/);
+  });
+});
+
+describe('Arabic search', () => {
+  const fields = parseFields(
+    'title:string code:string? ownerName:string amount:money phone:mobile',
+  );
+  it('keeps search_text from the text fields, written as Postgres prints it back', () => {
+    expect(searchExpression(fields)).toEqual({
+      sql: `rawasi_search_key("title" || ' ' || coalesce("code", '') || ' ' || "owner_name")`,
+      prisma: `rawasi_search_key(((((title || ' '::text) || COALESCE(code, ''::text)) || ' '::text) || owner_name))`,
+    });
+    expect(searchExpression(parseFields('amount:money'))).toBeNull();
+  });
+  it('puts the column in the table and the model, and searches it with searchKey', () => {
+    const n = names('deals');
+    expect(migrationSql(n, fields)).toContain(
+      `"search_text" TEXT GENERATED ALWAYS AS (rawasi_search_key("title" || ' ' || coalesce("code", '') || ' ' || "owner_name")) STORED,`,
+    );
+    expect(prismaModel(n, fields)).toMatch(
+      /searchText +String\? +@default\(dbgenerated\("rawasi_search_key/,
+    );
+    const repo = repository(n, fields);
+    expect(repo).toContain("import { mobileSearchDigits, searchKey } from '@rawasi/shared';");
+    expect(repo).toContain('{ searchText: { contains: searchKey(search) } },');
+    expect(repo).not.toContain("mode: 'insensitive'");
   });
 });
 

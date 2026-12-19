@@ -1,6 +1,7 @@
 import { ValidationPipe, type INestApplication } from '@nestjs/common';
 import helmet from 'helmet';
 import { AllExceptionsFilter, type AllExceptionsFilterOptions } from './all-exceptions.filter';
+import { CleanInputPipe } from './clean-input';
 import { requestContextMiddleware } from './request-context';
 import { requestIdMiddleware } from './request-id';
 import { validationExceptionFactory } from './validation';
@@ -16,6 +17,12 @@ export interface SetupAppOptions {
   trustProxyHops?: number;
   /** Error message translation (see AllExceptionsFilterOptions); default on. */
   translateErrors?: AllExceptionsFilterOptions['translate'];
+  /**
+   * Clean every request's text before validation (`CleanInputPipe`): direction marks and
+   * zero-width spaces from pasted text removed, values trimmed, Arabic digits in numeric values
+   * made Latin. Default false.
+   */
+  cleanInput?: boolean;
 }
 
 /**
@@ -38,6 +45,7 @@ export function setupApp(app: INestApplication, options: SetupAppOptions = {}): 
     app.enableCors({ origin: corsOrigins, credentials: true });
   }
   app.useGlobalPipes(
+    ...(options.cleanInput ? [new CleanInputPipe()] : []),
     new ValidationPipe({
       whitelist: true,
       forbidNonWhitelisted: true,

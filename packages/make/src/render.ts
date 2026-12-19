@@ -7,6 +7,7 @@ import {
   labelField,
   relationName,
   searchable,
+  searchExpression,
   spec,
   tsType,
 } from './types';
@@ -60,6 +61,7 @@ export function prismaModel(n: Names, fields: Field[], refs: Ref[] = [], scoped 
   // Aligned the way `prisma format` aligns: names, then types, then attributes.
   const width = Math.max(
     scoped ? 'organizationId'.length : 9,
+    searchExpression(fields) ? 'searchText'.length : 0,
     ...fields.map((f) => f.name.length),
     ...refs.map((r) => relationName(r.field).length),
   );
@@ -98,6 +100,10 @@ export function prismaModel(n: Names, fields: Field[], refs: Ref[] = [], scoped 
         ]
       : null,
     fields.flatMap(row),
+    // What `search` matches (Arabic spellings meeting), kept by Postgres: never written.
+    searchExpression(fields)
+      ? `  ${pad('searchText')} ${'String?'.padEnd(typeWidth)} @default(dbgenerated("${searchExpression(fields)!.prisma}")) @map("search_text")`
+      : null,
     `  ${pad('createdAt')} ${'DateTime'.padEnd(typeWidth)} @default(now()) @map("created_at") @db.Timestamptz(3)`,
     `  ${pad('updatedAt')} ${'DateTime'.padEnd(typeWidth)} @updatedAt @map("updated_at") @db.Timestamptz(3)`,
     // A model pointing at itself keeps the reverse list too.
@@ -116,6 +122,9 @@ export function migrationSql(n: Names, fields: Field[], refs: Ref[] = [], scoped
     `    "id" UUID NOT NULL,`,
     ...(scoped ? [`    "organization_id" UUID NOT NULL,`] : []),
     ...fields.map((f) => `    "${f.column}" ${spec(f).sql}${f.optional ? '' : ' NOT NULL'},`),
+    ...(searchExpression(fields)
+      ? [`    "search_text" TEXT GENERATED ALWAYS AS (${searchExpression(fields)!.sql}) STORED,`]
+      : []),
     `    "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,`,
     `    "updated_at" TIMESTAMPTZ(3) NOT NULL,`,
   ];
@@ -284,6 +293,7 @@ export const singularFile = (n: Names) =>
 export function repository(n: Names, fields: Field[], refs: Ref[] = [], scoped = false): string {
   const search = searchable(fields);
   const mobiles = search.filter((f) => f.type === 'mobile');
+  const texts = search.filter((f) => f.type === 'string');
   const filters = filterable(fields);
   const label = labelField(fields);
   const org = orgParam(scoped);
@@ -295,7 +305,9 @@ export function repository(n: Names, fields: Field[], refs: Ref[] = [], scoped =
       : `    return (await db.${r.modelCamel}.count({ where: ${r.scope === 'organization' ? '{ id, organizationId }' : '{ id }'} })) > 0;`;
   return lines(
     `import { Injectable } from '@nestjs/common';`,
-    mobiles.length ? `import { mobileSearchDigits } from '@rawasi/shared';` : null,
+    search.length
+      ? `import { ${[mobiles.length ? 'mobileSearchDigits' : null, texts.length ? 'searchKey' : null].filter(Boolean).join(', ')} } from '@rawasi/shared';`
+      : null,
     `import type { Prisma } from '../../generated/prisma';`,
     `import { PrismaService, type Db } from '../../database/prisma.service';`,
     'import type {',
@@ -347,11 +359,9 @@ export function repository(n: Names, fields: Field[], refs: Ref[] = [], scoped =
           mobiles.length ? '  const digits = mobileSearchDigits(search);' : null,
           '  return {',
           '    OR: [',
-          search.map((f) =>
-            f.type === 'mobile'
-              ? `      ...(digits ? [{ ${f.name}: { contains: digits } }] : []),`
-              : `      { ${f.name}: { contains: search, mode: 'insensitive' } },`,
-          ),
+          // The text fields through search_text (Postgres's rawasi_search_key): «احمد» finds «أحمد».
+          texts.length ? `      { searchText: { contains: searchKey(search) } },` : null,
+          mobiles.map((f) => `      ...(digits ? [{ ${f.name}: { contains: digits } }] : []),`),
           '    ],',
           '  };',
           '};',

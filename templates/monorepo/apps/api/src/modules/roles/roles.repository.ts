@@ -1,17 +1,23 @@
 import { Injectable } from '@nestjs/common';
+import { searchKey } from '@rawasi/shared';
 import type { Prisma } from '../../generated/prisma';
 import { PrismaService, type Db } from '../../database/prisma.service';
 import type { IRolesRepository, RoleData, RoleView } from './interfaces/roles.repository.interface';
 
 const withCount = { _count: { select: { members: true } } } as const;
 type RoleRow = Prisma.OrganizationRoleGetPayload<{ include: typeof withCount }>;
-const toView = ({ _count, organizationId: _organizationId, ...role }: RoleRow): RoleView => ({
+const toView = ({
+  _count,
+  organizationId: _organizationId,
+  searchText: _searchText,
+  ...role
+}: RoleRow): RoleView => ({
   ...role,
   membersCount: _count.members,
 });
 const named = (organizationId: string, search?: string): Prisma.OrganizationRoleWhereInput => ({
   organizationId,
-  ...(search ? { name: { contains: search, mode: 'insensitive' } } : {}),
+  ...(search ? { searchText: { contains: searchKey(search) } } : {}),
 });
 // The owners' role first, then by name.
 const order = [{ isOwner: 'desc' }, { name: 'asc' }, { id: 'asc' }] as const;

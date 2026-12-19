@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { searchKey } from '@rawasi/shared';
 import type { Prisma, Role } from '../../../generated/prisma';
 import { PrismaService, type Db } from '../../../database/prisma.service';
 import type {
@@ -9,7 +10,7 @@ import type {
 
 const withCount = { _count: { select: { users: true } } } as const;
 type RoleRow = Prisma.RoleGetPayload<{ include: typeof withCount }>;
-const toRole = ({ _count, ...role }: RoleRow): StaffRoleWithCount => ({
+const toRole = ({ _count, searchText: _searchText, ...role }: RoleRow): StaffRoleWithCount => ({
   ...role,
   usersCount: _count.users,
 });
@@ -20,7 +21,7 @@ export class StaffRolesRepository implements IStaffRolesRepository {
 
   async findPage(q: { search?: string; skip: number; take: number }, db: Db = this.prisma) {
     const where: Prisma.RoleWhereInput = q.search
-      ? { name: { contains: q.search, mode: 'insensitive' } }
+      ? { searchText: { contains: searchKey(q.search) } }
       : {};
     const [rows, total] = await Promise.all([
       db.role.findMany({
@@ -41,7 +42,7 @@ export class StaffRolesRepository implements IStaffRolesRepository {
   ) {
     const select = { id: true, name: true } as const;
     const where: Prisma.RoleWhereInput = q.search
-      ? { name: { contains: q.search, mode: 'insensitive' } }
+      ? { searchText: { contains: searchKey(q.search) } }
       : {};
     const [rows, total, pinned] = await Promise.all([
       db.role.findMany({

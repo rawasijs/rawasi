@@ -4,6 +4,7 @@ export * from './validation';
 export * from './request-id';
 export * from './pagination';
 export * from './setup-app';
+export * from './clean-input';
 export * from './openapi';
 export * from './env';
 export * from './redis-throttler.storage';

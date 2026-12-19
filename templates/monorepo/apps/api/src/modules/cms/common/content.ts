@@ -12,7 +12,7 @@ import {
   type MenuError,
   type MenuItem,
 } from '@rawasi/cms';
-import { normalizeArabic } from '@rawasi/shared';
+import { searchKey } from '@rawasi/shared';
 import type { Prisma } from '../../../generated/prisma';
 import { AppError, ERROR_CODES } from '../../../common/error-codes';
 import { RESERVED_PAGE_SLUGS } from './cms.constants';
@@ -132,16 +132,15 @@ export function derivedOf(
 ) {
   return {
     excerpt: summary?.trim() || excerptOf(blocks, 200),
-    searchText: normalizeArabic(
+    searchText: searchKey(
       [title, summary ?? '', ...extra, blocksToText(blocks)].filter(Boolean).join(' '),
-      { dropArticle: false },
     ),
     readingMinutes: readingMinutes(blocks),
   };
 }
 
-/** What a search box sends, matched the way `searchText` was stored. */
-export const searchKey = (search: string) => normalizeArabic(search, { dropArticle: false });
+/** What a search box sends, matched the way `searchText` was stored (@rawasi/shared's). */
+export { searchKey };
 
 /**
  * A post's tags: trimmed, inner spaces collapsed, Latin letters lower-cased, each once. The DTO

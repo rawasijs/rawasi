@@ -8,7 +8,9 @@ pnpm add @rawasi/nest-common
 
 ```ts
 // main.ts (and the e2e harness, so tests run the same pipeline)
-setupApp(app, { prefix: 'api/v1', corsOrigins: config.corsOrigins });
+// cleanInput: every request's text cleaned before validation (direction marks and zero-width spaces
+// pasted from chats removed, trimmed, «١٢٣» in a numeric value read as 123); passwords untouched
+setupApp(app, { prefix: 'api/v1', corsOrigins: config.corsOrigins, cleanInput: true });
 SwaggerModule.setup('docs', app, buildOpenApi(app, { title: 'Acme API' }));
 
 // services

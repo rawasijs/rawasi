@@ -1,8 +1,10 @@
 The NestJS pipeline every API shares.
 
-- `setupApp(app, { prefix, corsOrigins, trustProxyHops })` in the one place main.ts and the e2e
-  tests share: request ids, security headers, strict validation with field errors, the error
-  filter. Never configure these per module.
+- `setupApp(app, { prefix, corsOrigins, trustProxyHops, cleanInput: true })` in the one place
+  main.ts and the e2e tests share: request ids, security headers, strict validation with field
+  errors, the error filter. Never configure these per module. `cleanInput` cleans every string of
+  the body, query and params before validation (`cleanText`, then `latinNumeric`): a DTO never
+  needs its own trim or digit conversion; keys like `password` and `secret` are left as typed.
 - **Errors only through `AppError`** (`appErrorFor<ErrorCode>()` types it to the project's codes):
   `AppError.of(status, code, message, { field, meta })`, `.notFound`, `.conflict`, `.forbidden`.
   `AllExceptionsFilter` builds the one body: `{ statusCode, error, message, errors: [{ code, field?,

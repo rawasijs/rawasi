@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { searchKey } from '@rawasi/shared';
 import type { Prisma } from '../../../generated/prisma';
 import { PrismaService, type Db } from '../../../database/prisma.service';
 import type {
@@ -14,7 +15,7 @@ const where = (q: { search?: string; locale?: string }): Prisma.CmsCategoryWhere
   ...(q.search
     ? {
         OR: [
-          { name: { contains: q.search, mode: 'insensitive' } },
+          { searchText: { contains: searchKey(q.search) } },
           { slug: { contains: q.search.toLowerCase() } },
         ],
       }

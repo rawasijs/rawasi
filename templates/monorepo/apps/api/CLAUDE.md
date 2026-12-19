@@ -227,7 +227,7 @@ owner holds them at once, and gives them to its other roles from the roles scree
 
 <!-- rawasi:end organizations -->
 
-Types: `string` (searched), `text`, `int`, `money` (halalas), `boolean`, `date`
+Types: `string` (searched, in Arabic too: its table keeps `search_text`), `text`, `int`, `money` (halalas), `boolean`, `date`
 (`YYYY-MM-DD`), `datetime`, `uuid` (filterable), `mobile` (a Saudi mobile: `0551234567` and other
 local forms are stored as `+966551234567`, anything else is a 400, searched by its digits), `ref`
 and `enum` (below); `?` makes a field optional.
@@ -293,6 +293,16 @@ migration before `pnpm db:migrate`.
   (SCREAMING_SNAKE_CASE, added, never renamed). Clients branch on `errors[].code`.
 - **Lists:** filter DTOs extend `SearchPaginationQueryDto`; answer `paginated(rows, total, page, limit)`
   with a stable order (ending in `id`). Dropdowns use `LookupQueryDto` (15, `search`, `includeIds`).
+- **Arabic search:** never `contains … mode: 'insensitive'` on text people search. The table keeps
+  `search_text`, a column Postgres generates with `rawasi_search_key(…)` (`ALTER TABLE … ADD COLUMN
+"search_text" TEXT GENERATED ALWAYS AS (rawasi_search_key("name")) STORED`, and in the schema
+  `searchText String? @default(dbgenerated("…"))` as `prisma db pull` prints it), and the
+  repository matches `{ searchText: { contains: searchKey(search) } }` (@rawasi/shared): «احمد»
+  finds «أحمد», «سياره» finds «السيّارة». `make:module` does it for every `string` field; the
+  `search-key` e2e test checks the database's function against `searchKey`.
+- **Input:** `configureApp` cleans every request's text before validation (`cleanInput`: direction
+  marks and zero-width spaces pasted from chats removed, trimmed, Arabic digits in numeric values
+  read as Latin; `password`/`secret` keys untouched). A DTO never trims or converts digits itself.
 - **Money** in integer halalas (`@rawasi/shared`), **dates** as UTC instants, shown in Asia/Riyadh.
 - **Time** through `CLOCK`, never `new Date()` in a service.
 - **Migrations:** one per table change, never edit a committed one.

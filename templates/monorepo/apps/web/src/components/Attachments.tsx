@@ -6,6 +6,7 @@ import type { Attachment } from '@starter/api-types';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { errorMessage } from '@/lib/errors';
+import { saveFile } from '@/lib/save-file';
 import { Button, IconButton } from './Button';
 import { ConfirmDialog } from './Dialog';
 import { useToast } from './useToast';
@@ -53,13 +54,7 @@ export function Attachments({ entityType, entityId }: { entityType: string; enti
     },
   });
   const download = async (a: Attachment) => {
-    const blob = await api.attachments.file(a.id);
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = a.fileName;
-    link.click();
-    URL.revokeObjectURL(url);
+    saveFile(await api.attachments.file(a.id), a.fileName);
   };
 
   if (!can('attachments:view')) return null;

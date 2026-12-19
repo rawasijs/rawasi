@@ -744,6 +744,7 @@ describe('the features kept', () => {
       'cms',
       'audit',
       'attachments',
+      'spreadsheets',
       'invoicing',
       'notifications',
       'assistant',

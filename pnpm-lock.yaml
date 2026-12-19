@@ -986,6 +986,9 @@ importers:
       '@rawasi/shared':
         specifier: workspace:^
         version: link:../shared
+      saxes:
+        specifier: ^6.0.0
+        version: 6.0.0
     devDependencies:
       '@rawasi/tsconfig':
         specifier: workspace:*
@@ -1219,6 +1222,9 @@ importers:
       '@rawasi/shared':
         specifier: workspace:^
         version: link:../../../../packages/shared
+      '@rawasi/spreadsheets':
+        specifier: workspace:^
+        version: link:../../../../packages/spreadsheets
       '@rawasi/storage':
         specifier: workspace:^
         version: link:../../../../packages/storage
@@ -14072,9 +14078,7 @@ snapshots:
       metro-config: 0.88.2
     transitivePeerDependencies:
       - '@babel/core'
-      - bufferutil
       - supports-color
-      - utf-8-validate
 
   '@react-native/normalize-colors@0.74.89': {}
 

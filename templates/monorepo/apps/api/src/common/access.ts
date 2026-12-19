@@ -7,7 +7,7 @@ import { organizationOf } from '@rawasi/nest-organizations';
 export const DEFAULT_SCOPE = 'default';
 
 /**
- * Where a request's conversations belong, and the keys held there besides the person's own.
+ * Where what a request makes belongs, and the keys held there besides the person's own.
  * rawasi:feature organizations
  * The organization the request acts in (`x-organization-id`), and the person's keys there.
  * rawasi:end organizations

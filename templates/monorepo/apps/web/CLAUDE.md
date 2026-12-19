@@ -59,6 +59,14 @@ one organization's data in another. The organization's pages (`members`, `teams`
 
 <!-- rawasi:end organizations -->
 
+<!-- rawasi:feature spreadsheets -->
+
+**Excel and CSV:** `components/sheets`: `<ExportButton>` (the list with the filters it shows) and
+`<ImportButton resource="invoices">` (the file, its columns, the review, saving), in every generated
+page. The API does the work in the background; the dialog asks how it stands every second.
+
+<!-- rawasi:end spreadsheets -->
+
 <!-- rawasi:feature cms -->
 
 **The site's content** is `features/cms`: entries (pages and posts: list, block editor, publishing,

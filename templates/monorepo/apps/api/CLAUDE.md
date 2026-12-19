@@ -120,6 +120,23 @@ session. `entityType` is a resource of the permission catalog. The web's `<Attac
 in every generated form.
 
 <!-- rawasi:end attachments -->
+<!-- rawasi:feature spreadsheets -->
+
+`spreadsheets` takes CSV and Excel files into a module's list, and its lists go out as one
+(@rawasi/spreadsheets). A module says its columns once, in `<module>.sheet.ts`, and puts
+`sheetProvider(<MODULE>_SHEET)` in its providers (`make:module` writes both, with `exportRows` and
+`GET /<module>/export`): **a field added to a module gets its line there.** An import is a person's
+own, through `mapping → checking → ready → saving → done` (or `failed`), each move made only from
+the step before: the upload goes to `sheet_import_chunks`, the `check-sheet-import` job reads it a
+thousand rows at a time, checks each by the module's create DTO (`RowChecker`; refs found by name,
+one query a batch) and stages it in `sheet_import_rows`, and `save-sheet-import` inserts the good ones
+in one statement, all or none, with one activity log entry. Rules in a service's `create()` do not run
+on imported rows: put them in the DTO or a constraint. Importing needs `spreadsheets:import` and the
+module's `create`; exporting `spreadsheets:export` and its `view`. `MILLION_ROWS=1 pnpm test:e2e
+spreadsheets` imports a million rows and prints the time and memory: run it before releasing a change
+to how rows are read, checked or saved.
+
+<!-- rawasi:end spreadsheets -->
 
 <!-- rawasi:feature invoicing -->
 

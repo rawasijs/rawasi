@@ -4,6 +4,9 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bearer, createTestApp, pngOf, resetDatabase, signIn, type ErrorBody } from './harness';
+// rawasi:feature organizations
+import { OTHER_ORGANIZATION_ID } from './harness';
+// rawasi:end organizations
 
 type Attachment = {
   id: string;
@@ -22,18 +25,12 @@ describe('attachments', () => {
   let owner: string;
   let viewer: string;
   let other: string;
-  // rawasi:feature organizations
-  let otherOrganization: string;
-  // rawasi:end organizations
   const http = () => request(app.getHttpServer());
   const code = (res: { body: unknown }) => (res.body as ErrorBody).errors[0]!.code;
   const target = { entityType: 'roles', entityId: 'r-1' };
 
   beforeAll(async () => {
-    // rawasi:feature organizations
-    const seed = await resetDatabase(prisma);
-    otherOrganization = seed.other.id;
-    // rawasi:end organizations
+    await resetDatabase(prisma);
     app = await createTestApp();
     owner = (await signIn(app, 'admin@example.com')).accessToken;
     viewer = (await signIn(app, 'viewer@example.com')).accessToken;
@@ -125,11 +122,14 @@ describe('attachments', () => {
         .expect(201)
     ).body as Attachment;
     const theirs = (
-      await http().get(URL).query(target).set(bearer(other, otherOrganization)).expect(200)
+      await http().get(URL).query(target).set(bearer(other, OTHER_ORGANIZATION_ID)).expect(200)
     ).body as Attachment[];
     expect(theirs).toEqual([]);
-    await http().get(`${URL}/${mine.id}/file`).set(bearer(other, otherOrganization)).expect(404);
-    await http().delete(`${URL}/${mine.id}`).set(bearer(other, otherOrganization)).expect(404);
+    await http()
+      .get(`${URL}/${mine.id}/file`)
+      .set(bearer(other, OTHER_ORGANIZATION_ID))
+      .expect(404);
+    await http().delete(`${URL}/${mine.id}`).set(bearer(other, OTHER_ORGANIZATION_ID)).expect(404);
   });
   // rawasi:end organizations
 });

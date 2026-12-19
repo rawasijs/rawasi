@@ -147,6 +147,7 @@ async function moduleFlow(api: string) {
     resource,
     fields: text,
     labelAr: labelAr || undefined,
+    labelsAr: labelsText(labels),
     now: new Date(),
   });
   listWritten(written);

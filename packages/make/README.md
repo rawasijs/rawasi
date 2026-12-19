@@ -42,6 +42,11 @@ Model and migration, repository, service, controller, DTOs, permissions, module 
 picker route when the module has a name to show (`/lookup`: 15 at a time, search, the chosen ones
 first), a service spec and an e2e spec.
 
+In a project with the `spreadsheets` feature, also `<module>.sheet.ts`: the list goes out as an Excel
+or CSV file (`GET /<module>/export`, with its filters) and records come in from one, every row
+checked by the create DTO. `--labels-ar "number=رقم الفاتورة, status.draft=مسودة"` names the files'
+columns in Arabic; `make:page` uses the same names, and one given there reaches the files too.
+
 In a project with organizations, every record belongs to the organization the request acts in
 (`x-organization-id`): the table gets an `organization_id` (gone with its organization), each layer
 takes it first, and every query filters by it, so a record of another organization is never
@@ -65,7 +70,8 @@ pnpm -w rawasi make:page invoices --labels-ar "number=رقم الفاتورة, a
 
 Read from the API's own document (`apps/api/openapi.json`): the types and the client's routes; the
 form's checks in `packages/shared` (the two apps use the same ones), with a test; the Arabic words;
-in `apps/web` a page with search, a filter, paging, the form and delete, its route, menu link and
+in `apps/web` a page with search, a filter, paging, the form and delete (and, when the module has
+its sheet, export and import), its route, menu link and
 test; in `apps/mobile` the list and form screens, their hooks and store slice, a test and a link
 under «المزيد». Each field gets its control: text, numbers, money in riyals, yes/no, dates, a fixed
 list, a Saudi mobile, a picker for a ref. What a person may not do is not shown to them. Labels

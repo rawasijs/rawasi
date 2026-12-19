@@ -70,11 +70,11 @@ describe('a generated module, in a project without organizations', () => {
     for (const f of ['.prettierrc.json', '.prettierignore'])
       cpSync(join(STARTER, '../..', f), join(project, f));
     symlinkSync(join(STARTER, '../../../../node_modules'), join(project, 'node_modules'), 'dir');
-    // As create-rawasi makes it: the site's content kept, organizations (and billing) left out,
+    // As create-rawasi makes it: the site's content and the files kept, organizations (and billing) left out,
     // then laid out by Prettier.
     settleProject(
       project,
-      ['accounts', 'cms'],
+      ['accounts', 'cms', 'spreadsheets'],
       [...files(project)].filter((f) => TEXT.has(extname(f))),
     );
     run('prettier', ['--write', 'apps/api', '--log-level', 'warn']);
@@ -107,6 +107,10 @@ describe('a generated module, in a project without organizations', () => {
     const repo = readFileSync(join(root, 'src/modules/leases/leases.repository.ts'), 'utf8');
     expect(repo).toContain('db.unit.count({ where: { id } })');
     expect(repo).not.toContain('organizationId');
+    // A file's names are looked for among all of the app's records.
+    expect(
+      readFileSync(join(root, 'src/modules/leases/leases.sheet.ts'), 'utf8').match(/scope: '\w+'/g),
+    ).toEqual(["scope: 'app'", "scope: 'app'"]);
     const perms = readFileSync(join(root, 'src/common/permissions.ts'), 'utf8');
     expect(perms).toMatch(/resource: 'leases',[\s\S]*?platform: CRUD_ACTIONS,/);
   });

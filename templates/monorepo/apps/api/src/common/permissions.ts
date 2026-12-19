@@ -74,6 +74,15 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     actions: ['view', 'create', 'delete'],
   },
   // rawasi:end attachments
+  // rawasi:feature spreadsheets
+  // Lists in and out as files (modules/spreadsheets), besides each module's own keys: importing
+  // also needs its `create`, exporting its `view`.
+  {
+    resource: 'spreadsheets',
+    label: { ar: 'الاستيراد والتصدير', en: 'Import and export' },
+    actions: ['import', 'export'],
+  },
+  // rawasi:end spreadsheets
   // rawasi:feature invoicing
   // Tax invoices (modules/invoicing): issuing is its own key, since an issued invoice is final.
   {
@@ -255,6 +264,9 @@ export const PERMISSIONS = {
     delete: 'attachments:delete',
   },
   // rawasi:end attachments
+  // rawasi:feature spreadsheets
+  spreadsheets: { import: 'spreadsheets:import', export: 'spreadsheets:export' },
+  // rawasi:end spreadsheets
   // rawasi:feature notifications
   notificationLog: { view: 'notification-log:view' },
   // rawasi:end notifications

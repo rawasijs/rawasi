@@ -11,6 +11,9 @@ import { SUBSCRIPTION_ERROR_CODES } from '@rawasi/subscriptions';
 // rawasi:feature invoicing
 import { ZATCA_ERROR_CODES } from '@rawasi/zatca';
 // rawasi:end invoicing
+// rawasi:feature spreadsheets
+import { SHEET_FILE_ERROR_CODES } from '@rawasi/spreadsheets';
+// rawasi:end spreadsheets
 // rawasi:feature whatsapp
 import { WHATSAPP_ERROR_CODES } from '@rawasi/nest-whatsapp';
 // rawasi:end whatsapp
@@ -78,6 +81,17 @@ export const ERROR_CODES = {
   /** A record already keeps the most files it may (MAX_ATTACHMENTS). */
   ATTACHMENTS_TOO_MANY: 'ATTACHMENTS_TOO_MANY',
   // rawasi:end attachments
+  // rawasi:feature spreadsheets
+  // A file that cannot be imported at all, as @rawasi/spreadsheets names it (a row's problems are
+  // the import's, with their lines).
+  ...SHEET_FILE_ERROR_CODES,
+  /** Required fields no column of the file is matched to (`meta.fields`). */
+  SHEET_COLUMNS_MISSING: 'SHEET_COLUMNS_MISSING',
+  /** What the rows point at changed after they were checked, or one is there already: check again. */
+  SHEET_IMPORT_CONFLICT: 'SHEET_IMPORT_CONFLICT',
+  /** The import stopped on our side: nothing of it was saved; check it again. */
+  SHEET_IMPORT_FAILED: 'SHEET_IMPORT_FAILED',
+  // rawasi:end spreadsheets
   // rawasi:feature invoicing
   /** Issuing needs the seller's legal details first (`meta.gaps`): the invoicing settings. */
   INVOICING_SELLER_INCOMPLETE: 'INVOICING_SELLER_INCOMPLETE',

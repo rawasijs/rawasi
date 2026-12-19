@@ -9,6 +9,7 @@ import {
   parseSar,
   sarInput,
   today,
+  whole,
 } from './format';
 
 describe('money and its input', () => {
@@ -16,6 +17,10 @@ describe('money and its input', () => {
     expect(money(350_000)).toBe('3,500');
     expect(money(350_050)).toBe('3,500.50');
     expect(money(null)).toBe('—');
+  });
+
+  it('shows a count with its thousands', () => {
+    expect(whole(1_048_575)).toBe('1,048,575');
   });
 
   it('reads what a person types: Arabic digits, commas and spaces', () => {

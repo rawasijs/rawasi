@@ -1,7 +1,7 @@
 {
   "name": "@rawasi/spreadsheets",
   "version": "0.30.0",
-  "description": "Exports and imports: CSV that Excel opens in Arabic and that cannot run formulas, a strict CSV parser, row validation with line numbers for imports, and XLSX (right-to-left, money and dates formatted) through exceljs.",
+  "description": "Exports and imports: CSV that Excel opens in Arabic and that cannot run formulas, XLSX (right-to-left, money and dates formatted), both written and read row by row so a million rows fit, columns matched by their Arabic or English names, and every cell checked with its line number.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -21,7 +21,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "ai"
   ],
   "publishConfig": {
     "access": "public"
@@ -40,22 +41,15 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@rawasi/shared": "workspace:^"
-  },
-  "peerDependencies": {
-    "exceljs": ">=4.4"
+    "@rawasi/shared": "workspace:^",
+    "saxes": "^6.0.0"
   },
   "devDependencies": {
     "@rawasi/tsconfig": "workspace:*",
     "@types/node": "^24.0.0",
+    "exceljs": "^4.4.0",
     "tsup": "^9.0.0",
     "typescript": "~6.0.3",
-    "vitest": "^5.1.2",
-    "exceljs": "^4.4.0"
-  },
-  "peerDependenciesMeta": {
-    "exceljs": {
-      "optional": true
-    }
+    "vitest": "^5.1.2"
   }
 }

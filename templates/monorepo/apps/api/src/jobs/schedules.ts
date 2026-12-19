@@ -5,6 +5,9 @@ import { RUN_RENEWALS } from '../modules/billing/jobs/run-renewals.job';
 // rawasi:feature notifications
 import { PRUNE_NOTIFICATIONS } from '../modules/notifications/jobs/prune-notifications.job';
 // rawasi:end notifications
+// rawasi:feature spreadsheets
+import { PRUNE_SHEET_IMPORTS } from '../modules/spreadsheets/jobs/prune-sheet-imports.job';
+// rawasi:end spreadsheets
 // rawasi:schedule-imports — `pnpm rawasi make:job --cron` adds imports above this line
 
 /**
@@ -20,5 +23,9 @@ export const SCHEDULES: JobSchedule[] = [
   // Every night: old read notifications and old delivery log entries removed.
   { job: PRUNE_NOTIFICATIONS, cron: '40 3 * * *' },
   // rawasi:end notifications
+  // rawasi:feature spreadsheets
+  // Every night: imports left halfway, and old files of refused rows, removed.
+  { job: PRUNE_SHEET_IMPORTS, cron: '20 3 * * *' },
+  // rawasi:end spreadsheets
   // rawasi:schedules — `pnpm rawasi make:job --cron` adds schedules above this line
 ];

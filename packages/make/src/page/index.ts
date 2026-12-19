@@ -1,14 +1,15 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { parseLabels, sheetLabels, withSheetLabels } from '../labels';
 import { names } from '../names';
 import { parseModels } from '../schema';
+import { humanize } from '../render';
 import { insertBefore, MakeError, requireAccounts, writeAll } from '../write';
 import { describeResource, type OpenApi, type PageField } from './openapi';
 import {
   apiClientGroup,
   apiClientImports,
   apiTypes,
-  humanize,
   navEntry,
   sharedForm,
   sharedFormTest,
@@ -83,20 +84,6 @@ const FILES = {
   layout: 'apps/mobile/src/app/_layout.tsx',
   more: 'apps/mobile/src/app/(tabs)/more.tsx',
 } as const;
-
-/** `"a=b, c.d=e"` → a map; a label may hold spaces, never a comma. */
-export function parseLabels(text: string | undefined): Map<string, string> {
-  const out = new Map<string, string>();
-  for (const part of (text ?? '').split(',')) {
-    const at = part.indexOf('=');
-    if (at < 0) {
-      if (part.trim()) throw new MakeError(`"${part.trim()}" must look like field=label`);
-      continue;
-    }
-    out.set(part.slice(0, at).trim(), part.slice(at + 1).trim());
-  }
-  return out;
-}
 
 /** The module each id field points at, by its Prisma relation (`openedById` → `users`). */
 export function refTargets(schema: string, model: string): Map<string, string> {
@@ -185,7 +172,6 @@ export async function makePage(o: MakePageOptions): Promise<PageMade> {
 
   const permissions = existsSync(path(FILES.permissions)) ? read(FILES.permissions) : '';
   const title = o.labelAr ?? catalogTitle(permissions, p.kebab) ?? humanize(p.camel);
-  const labels = parseLabels(o.labelsAr);
   // The list's filter may be no field of the form (users' isActive): it is named all the same.
   const named: PageField[] = [
     ...spec.fields,
@@ -201,6 +187,14 @@ export async function makePage(o: MakePageOptions): Promise<PageMade> {
         ]
       : []),
   ];
+  // What its files call the fields (`make:module --labels-ar`), unless said otherwise here; and
+  // what is said here, its files call them too.
+  const sheetFile = `apps/api/src/modules/${p.kebab}/${p.kebab}.sheet.ts`;
+  const sheet = existsSync(path(sheetFile)) ? read(sheetFile) : undefined;
+  const given = parseLabels(o.labelsAr);
+  const keys = named.flatMap((f) => [f.name, ...(f.values ?? []).map((v) => `${f.name}.${v}`)]);
+  const labels = new Map([...(sheet ? sheetLabels(sheet, keys) : []), ...given]);
+  const relabelled = sheet && given.size > 0 ? withSheetLabels(sheet, given) : sheet;
   const untranslated = [
     ...named.filter((f) => !labels.has(f.name)).map((f) => `${p.camel}.fields.${f.name}`),
     ...named.flatMap((f) =>
@@ -240,6 +234,7 @@ export async function makePage(o: MakePageOptions): Promise<PageMade> {
       editable ? mobileScreens(p) : mobileScreens(p).split('\n')[0]! + '\n',
     ]),
     [FILES.more]: edit(FILES.more, [PAGE_MARKERS.links, mobileLink(spec, p)]),
+    ...(relabelled !== undefined && relabelled !== sheet ? { [sheetFile]: relabelled } : {}),
     [`${featureDir}/${p.pascal}Page.tsx`]: webPage(spec, p),
     [`${featureDir}/${p.pascal}Page.test.tsx`]: webTest(spec, p, attachments),
     [`apps/mobile/src/store/slices/${p.kebab}.slice.ts`]: mobileSlice(spec, p),

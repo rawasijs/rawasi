@@ -13,3 +13,13 @@ export const uniqueViolationFields = (e: unknown): string =>
   isUniqueViolation(e)
     ? JSON.stringify((e as Prisma.PrismaClientKnownRequestError).meta?.target ?? '')
     : '';
+
+/**
+ * A constraint refused a raw statement (`$executeRaw`): a record there already, or one pointed at
+ * that is gone. Prisma gives those Postgres's own code (class 23).
+ */
+export const isRawConstraintViolation = (e: unknown): boolean =>
+  e instanceof Prisma.PrismaClientKnownRequestError &&
+  e.code === 'P2010' &&
+  typeof e.meta?.code === 'string' &&
+  e.meta.code.startsWith('23');

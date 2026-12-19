@@ -129,6 +129,12 @@ import type {
   Attachment,
   AttachmentTarget,
   // rawasi:end attachments
+  // rawasi:feature spreadsheets
+  SheetColumnMatch,
+  SheetImport,
+  SheetImportDetail,
+  SheetImportsQuery,
+  // rawasi:end spreadsheets
   // rawasi:feature invoicing
   ConfigureZatca,
   TaxCreditNote,
@@ -171,6 +177,11 @@ import type {
  * Every route the apps call, typed by the API's own document (`@starter/api-types`). A new route
  * is added here once and both apps use it. Paths are relative to the client's base URL (`/api/v1`).
  */
+// rawasi:feature spreadsheets
+/** A whole list as a file, or one to import: a million rows take their time. */
+const FILE_TIMEOUT_MS = 15 * 60_000;
+
+// rawasi:end spreadsheets
 export function createApi(http: HttpClient) {
   return {
     /** Whether the API answers (`ready`: and its database). */
@@ -351,6 +362,34 @@ export function createApi(http: HttpClient) {
       remove: (id: string) => http.delete<void>(`attachments/${id}`),
     },
     // rawasi:end attachments
+    // rawasi:feature spreadsheets
+    /** CSV and Excel files into a module (`resource`), step by step; each answers with the import. */
+    spreadsheets: {
+      template: (resource: string) =>
+        http.get<Blob>('spreadsheets/template', { query: { resource }, responseType: 'blob' }),
+      imports: (query: SheetImportsQuery = {}) =>
+        http.get<Page<SheetImport>>('spreadsheets/imports', { query }),
+      upload: (resource: string, file: Blob, fileName: string) => {
+        const body = new FormData();
+        body.append('resource', resource);
+        body.append('file', file, fileName);
+        return http.post<SheetImportDetail>('spreadsheets/imports', body, {
+          timeoutMs: FILE_TIMEOUT_MS,
+        });
+      },
+      get: (id: string) => http.get<SheetImportDetail>(`spreadsheets/imports/${id}`),
+      check: (id: string, columns: SheetColumnMatch[]) =>
+        http.put<SheetImportDetail>(`spreadsheets/imports/${id}/columns`, { columns }),
+      confirm: (id: string) => http.post<SheetImportDetail>(`spreadsheets/imports/${id}/confirm`),
+      /** The refused rows, each with what is wrong: to fix and upload again. */
+      problems: (id: string) =>
+        http.get<Blob>(`spreadsheets/imports/${id}/problems`, {
+          responseType: 'blob',
+          timeoutMs: FILE_TIMEOUT_MS,
+        }),
+      discard: (id: string) => http.delete<void>(`spreadsheets/imports/${id}`),
+    },
+    // rawasi:end spreadsheets
     // rawasi:feature invoicing
     /** Tax invoices and credit notes; the seller's details and its unit with ZATCA. */
     invoicing: {

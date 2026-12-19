@@ -53,6 +53,9 @@ import { OrganizationsModule } from './modules/organizations/organizations.modul
 // rawasi:feature accounts
 import { PlatformModule } from './modules/platform/platform.module';
 // rawasi:end accounts
+// rawasi:feature spreadsheets
+import { SpreadsheetsModule } from './modules/spreadsheets/spreadsheets.module';
+// rawasi:end spreadsheets
 // rawasi:feature organizations
 import { RolesModule } from './modules/roles/roles.module';
 import { TeamsModule } from './modules/teams/teams.module';
@@ -88,6 +91,10 @@ const DEFAULT_RATE_LIMIT = { limit: 300, ttl: 60_000 };
     // Files attached to any record (PDFs, images), kept in STORAGE_DRIVER.
     AttachmentsModule,
     // rawasi:end attachments
+    // rawasi:feature spreadsheets
+    // CSV and Excel files in and out of the modules' lists, rows checked in the background.
+    SpreadsheetsModule,
+    // rawasi:end spreadsheets
     // rawasi:feature audit
     // The activity log: services record their changes with @Inject(AUDIT).
     AuditModule,

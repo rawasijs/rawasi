@@ -12,14 +12,17 @@ Never write a module by hand: generate it, then add its business rules.
 2. **Generate the API side** from the project root:
 
    ```bash
-   pnpm rawasi make:module invoices --fields "number:string amount:money dueDate:date? status:enum:draft|sent|paid customerId:ref:customers" --label-ar "الفواتير"
+   pnpm rawasi make:module invoices --fields "number:string amount:money dueDate:date? status:enum:draft|sent|paid customerId:ref:customers" --label-ar "الفواتير" --labels-ar "number=رقم الفاتورة, status.draft=مسودة"
    ```
 
    Types: `string text int money boolean date datetime uuid mobile`, `<name>Id:ref:<module>`,
    `<name>:enum:a|b|c`; `?` makes a field optional. Money is integer halalas.
 
 3. **Apply and type it:** `pnpm db:migrate`, then `pnpm api:types`.
-4. **Generate the screens:** `pnpm rawasi make:page invoices --labels-ar "number=رقم الفاتورة, …"`.
+4. **Generate the screens:** `pnpm rawasi make:page invoices` (the labels above are used; the rest
+   are listed to write). With the `spreadsheets` feature the list exports and imports already: a
+   field added later gets its line in `<module>.sheet.ts`, and a rule of `create()` that is not in
+   the DTO does not run on imported rows (put it in the DTO or a database constraint).
 5. **Add the rules** in the generated service (never the controller): checks that answer with an
    `AppError` and a new code in `common/error-codes.ts`, transactions through the repository, the
    activity log entry if the project has one. Keep every query filtered by the organization when

@@ -37,29 +37,32 @@ model Role {
 /// Every route that names an organization key acts in one (`x-organization-id`).
 model Organization {
   /// Kept by Postgres (rawasi_search_key): search with `contains: searchKey(q)`; never written.
-  searchText String? @default(dbgenerated("rawasi_search_key(name)")) @map("search_text")
-  id          String             @id @default(uuid()) @db.Uuid
-  name        String
+  searchText   String?            @default(dbgenerated("rawasi_search_key(name)")) @map("search_text")
+  id           String             @id @default(uuid()) @db.Uuid
+  name         String
   /// Its language: its emails and the names of its first roles.
-  locale      String             @default("ar")
+  locale       String             @default("ar")
   /// The commercial registration number (السجل التجاري), when it has one.
-  crNumber    String?            @map("cr_number")
+  crNumber     String?            @map("cr_number")
   /// The VAT registration number (15 digits), for its tax invoices.
-  vatNumber   String?            @map("vat_number")
+  vatNumber    String?            @map("vat_number")
   /// False while the people who run the app have suspended it: its members are kept out.
-  isActive    Boolean            @default(true) @map("is_active")
-  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
-  roles       OrganizationRole[]
-  members     Membership[]
-  teams       Team[]
-  invitations Invitation[]
+  isActive     Boolean            @default(true) @map("is_active")
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  roles        OrganizationRole[]
+  members      Membership[]
+  teams        Team[]
+  invitations  Invitation[]
   // rawasi:feature attachments
-  attachments Attachment[]
+  attachments  Attachment[]
   // rawasi:end attachments
+  // rawasi:feature spreadsheets
+  sheetImports SheetImport[]
+  // rawasi:end spreadsheets
   // rawasi:feature whatsapp
-  waNumber    WhatsAppNumber?
-  waMessages  WhatsAppMessage[]
+  waNumber     WhatsAppNumber?
+  waMessages   WhatsAppMessage[]
   // rawasi:end whatsapp
 
   @@map("organizations")
@@ -186,6 +189,9 @@ model User {
   // rawasi:feature attachments
   attachmentsUploaded Attachment[]
   // rawasi:end attachments
+  // rawasi:feature spreadsheets
+  sheetImports        SheetImport[]
+  // rawasi:end spreadsheets
   // rawasi:feature notifications
   notifications       Notification[]
   notificationOptOuts NotificationOptOut[]
@@ -717,6 +723,72 @@ model Attachment {
 }
 
 // rawasi:end attachments
+// rawasi:feature spreadsheets
+/// A CSV or Excel file being imported into a module (modules/spreadsheets): uploaded, its columns
+/// matched, every row checked in the background, then saved at once when its person says so.
+model SheetImport {
+  id             String       @id @default(uuid()) @db.Uuid
+  // rawasi:feature organizations
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  // rawasi:end organizations
+  /// The module it goes into (`invoices`).
+  resource       String
+  fileName       String       @map("file_name")
+  size           Int
+  /// mapping, checking, ready, saving, done, failed
+  status         String
+  /// The file's columns, and its first rows as text.
+  headers        Json
+  samples        Json
+  /// Which column each field is: `{ "number": 0 }`.
+  mapping        Json         @default("{}")
+  /// How much of the file has been checked, 0 to 100.
+  progress       Int          @default(0)
+  validRows      Int          @default(0) @map("valid_rows")
+  invalidRows    Int          @default(0) @map("invalid_rows")
+  /// Why it failed: an error code.
+  error          String?
+  createdById    String       @map("created_by_id") @db.Uuid
+  createdBy      User         @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  finishedAt     DateTime?    @map("finished_at") @db.Timestamptz(3)
+
+  chunks SheetImportChunk[]
+  rows   SheetImportRow[]
+
+  @@index([createdById, resource, createdAt])
+  @@map("sheet_imports")
+}
+
+/// The file itself, in pieces, until its rows are saved: any instance's worker can read it. An
+/// UNLOGGED table (as the rows are): passing data, quick to write, emptied by a database crash.
+model SheetImportChunk {
+  importId String      @map("import_id") @db.Uuid
+  n        Int
+  bytes    Bytes
+  import   SheetImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+
+  @@id([importId, n])
+  @@map("sheet_import_chunks")
+}
+
+/// A checked row, by its line in the file: its record (`data`), or what is wrong with it
+/// (`problems`, with its `cells` as they were). Only from here are records saved.
+model SheetImportRow {
+  importId String      @map("import_id") @db.Uuid
+  line     Int
+  data     Json?
+  problems Json?
+  cells    Json?
+  import   SheetImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+
+  @@id([importId, line])
+  @@map("sheet_import_rows")
+}
+
+// rawasi:end spreadsheets
 // rawasi:feature invoicing
 /// The seller every tax invoice names: the organization's legal details (`seller_id` is the
 /// organization's id, or `default` in an app without organizations).

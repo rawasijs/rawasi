@@ -146,6 +146,7 @@ describe.skipIf(!DB)('generated pages', () => {
       root: api,
       resource: 'tags',
       fields: 'name:string isActive:boolean ownerId:ref:users?',
+      labelsAr: 'ownerId=المسؤول',
       now: new Date('2027-03-01T08:00:02Z'),
     });
     // What `pnpm db:migrate` and `pnpm api:types` do: the client, the document, the types.
@@ -216,8 +217,32 @@ describe.skipIf(!DB)('generated pages', () => {
     );
     expect(made.invoices!.untranslated).not.toContain('invoices.fields.number');
     expect(made.tags!.untranslated).toEqual(
-      expect.arrayContaining(['tags.fields.name', 'tags.fields.isActive', 'tags.fields.ownerId']),
+      expect.arrayContaining(['tags.fields.name', 'tags.fields.isActive']),
     );
+  });
+
+  it('calls a field the same on the screens and in its files, wherever it was named', () => {
+    // Named with the module: the page takes it.
+    expect(made.tags!.untranslated).not.toContain('tags.fields.ownerId');
+    expect(readFileSync(join(project, 'packages/strings/src/ar.ts'), 'utf8')).toContain(
+      "ownerId: 'المسؤول',",
+    );
+    // Named with the page: the files take it.
+    const sheet = 'apps/api/src/modules/invoices/invoices.sheet.ts';
+    expect(made.invoices!.written).toContain(sheet);
+    expect(made.tags!.written).not.toContain('apps/api/src/modules/tags/tags.sheet.ts');
+    const invoices = readFileSync(join(project, sheet), 'utf8');
+    expect(invoices).toContain("label: { ar: 'رقم الفاتورة', en: 'Number' }");
+    expect(invoices).toContain("{ value: 'sent', label: { ar: 'مرسلة', en: 'Sent' } }");
+  });
+
+  it('gives each list its export and its import', () => {
+    const page = readFileSync(
+      join(project, 'apps/web/src/features/invoices/InvoicesPage.tsx'),
+      'utf8',
+    );
+    expect(page).toContain('<ExportButton');
+    expect(page).toMatch(/<ImportButton\s+resource="invoices"/);
   });
 
   it('reads the refs: a module of the project, and the starter’s people', () => {

@@ -42,6 +42,9 @@ export const keys = {
   // rawasi:feature attachments
   attachments: ['attachments'] as const,
   // rawasi:end attachments
+  // rawasi:feature spreadsheets
+  sheetImports: ['sheet-imports'] as const,
+  // rawasi:end spreadsheets
   // rawasi:feature invoicing
   invoicing: ['invoicing'] as const,
   // rawasi:end invoicing

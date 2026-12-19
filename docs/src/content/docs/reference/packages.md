@@ -64,8 +64,8 @@ pnpm add @rawasi/shared
   وإعادة محاولة الدفع المتعثر، وخصومات، وميزات الباقة وحدودها.
 - [`@rawasi/approvals`](https://github.com/rawasijs/rawasi/tree/main/packages/approvals): موافقات
   بعدة خطوات مع التفويض.
-- [`@rawasi/spreadsheets`](https://github.com/rawasijs/rawasi/tree/main/packages/spreadsheets): CSV
-  آمن، وفحص الاستيراد، وملفات Excel.
+- [`@rawasi/spreadsheets`](https://github.com/rawasijs/rawasi/tree/main/packages/spreadsheets): ملفات
+  CSV وExcel قراءةً وكتابةً صفاً صفاً (مليون صف)، ومطابقة الأعمدة بأسمائها، وفحص كل خلية برقم سطرها.
 
 ## الرسائل والتكاملات
 

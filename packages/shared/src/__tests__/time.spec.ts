@@ -41,6 +41,8 @@ describe('civil time in Asia/Riyadh', () => {
     expect(isCivilDate('2026-02-28')).toBe(true);
     expect(isCivilDate('2026-02-30')).toBe(false);
     expect(isCivilDate('14/12/2026')).toBe(false);
+    // No such month: an answer, not a RangeError.
+    expect(isCivilDate('2026-13-45')).toBe(false);
   });
 });
 

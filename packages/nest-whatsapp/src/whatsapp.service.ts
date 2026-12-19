@@ -35,6 +35,18 @@ export class WhatsAppService {
     return account;
   }
 
+  /** The number a send goes from: the one named, else the default. */
+  private sender(from: string | undefined): string {
+    const id = from ?? this.options.defaultPhoneNumberId;
+    if (!id)
+      throw AppError.of(
+        HttpStatus.NOT_FOUND,
+        BASE_ERROR_CODES.NOT_FOUND,
+        'No WhatsApp number to send from',
+      );
+    return id;
+  }
+
   private client(account: WhatsAppAccount): WhatsAppClient {
     return new WhatsAppClient({
       ...account,
@@ -64,14 +76,16 @@ export class WhatsAppService {
   async sendText(to: string, text: string, options: { from?: string; now?: Date } = {}) {
     const now = options.now ?? new Date();
     const contact = to.replace(/^\+/, '');
-    if (!canReplyFreely(await this.options.store.lastInboundAt(contact), now)) {
+    const account = await this.accountFor(this.sender(options.from));
+    if (
+      !canReplyFreely(await this.options.store.lastInboundAt(contact, account.phoneNumberId), now)
+    ) {
       throw AppError.of(
         HttpStatus.CONFLICT,
         WHATSAPP_ERROR_CODES.WHATSAPP_WINDOW_CLOSED,
         'More than 24 hours since the customer wrote: send a template',
       );
     }
-    const account = await this.accountFor(options.from ?? this.options.defaultPhoneNumberId);
     try {
       const { messageId } = await this.client(account).sendText(to, text);
       await this.options.store.saveOutbound({
@@ -97,7 +111,7 @@ export class WhatsAppService {
     options: { from?: string; now?: Date; preview?: string } = {},
   ) {
     const now = options.now ?? new Date();
-    const account = await this.accountFor(options.from ?? this.options.defaultPhoneNumberId);
+    const account = await this.accountFor(this.sender(options.from));
     try {
       const { messageId } = await this.client(account).sendTemplate(to, template, language, params);
       await this.options.store.saveOutbound({
@@ -121,7 +135,7 @@ export class WhatsAppService {
     options: { from?: string; now?: Date; listButton?: string } = {},
   ) {
     const now = options.now ?? new Date();
-    const account = await this.accountFor(options.from ?? this.options.defaultPhoneNumberId);
+    const account = await this.accountFor(this.sender(options.from));
     try {
       const { messageId } = await this.client(account).sendChoices(to, body, choices, {
         listButton: options.listButton,
@@ -193,11 +207,13 @@ export class WhatsAppService {
     }
   }
 
-  conversations(q: { page: number; limit: number; search?: string }) {
+  /** The inbox; with `phoneNumberId`, that business number's conversations only. */
+  conversations(q: { page: number; limit: number; search?: string; phoneNumberId?: string }) {
     return this.options.store.conversations(q);
   }
 
-  thread(contact: string, q: { page: number; limit: number }) {
+  /** One conversation, newest first; with `phoneNumberId`, with that business number only. */
+  thread(contact: string, q: { page: number; limit: number; phoneNumberId?: string }) {
     return this.options.store.thread(contact.replace(/^\+/, ''), q);
   }
 

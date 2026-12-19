@@ -52,6 +52,9 @@ const LINKS: NavLink[] = [
   // rawasi:feature assistant
   { to: '/assistant', key: 'assistant', icon: 'spark', permission: 'assistant:use' },
   // rawasi:end assistant
+  // rawasi:feature whatsapp
+  { to: '/whatsapp', key: 'whatsapp', icon: 'message', permission: 'whatsapp:view' },
+  // rawasi:end whatsapp
   // rawasi:links — `pnpm rawasi make:page` adds each page's link above this line
 ];
 

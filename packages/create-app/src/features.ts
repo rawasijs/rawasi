@@ -16,7 +16,8 @@ export type FeatureName =
   | 'attachments'
   | 'invoicing'
   | 'notifications'
-  | 'assistant';
+  | 'assistant'
+  | 'whatsapp';
 export const FEATURE_NAMES: readonly FeatureName[] = [
   'accounts',
   'organizations',
@@ -27,6 +28,7 @@ export const FEATURE_NAMES: readonly FeatureName[] = [
   'invoicing',
   'notifications',
   'assistant',
+  'whatsapp',
 ];
 
 export interface Feature {
@@ -322,6 +324,19 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
     dependencies: { 'apps/api/package.json': ['@rawasi/ai', '@rawasi/mcp'] },
     routes: ['/api/v1/assistant'],
     needs: ['accounts'],
+  },
+  // WhatsApp: each organization's own Business number (its token sealed), the conversations with
+  // its customers and the replies (@rawasi/nest-whatsapp), and Meta's signed webhook.
+  whatsapp: {
+    paths: [
+      'apps/api/src/modules/whatsapp',
+      'apps/api/test/e2e/whatsapp.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_whatsapp',
+      'apps/web/src/features/whatsapp',
+    ],
+    dependencies: { 'apps/api/package.json': ['@rawasi/nest-whatsapp', '@rawasi/whatsapp'] },
+    routes: ['/api/v1/whatsapp'],
+    needs: ['organizations'],
   },
 };
 

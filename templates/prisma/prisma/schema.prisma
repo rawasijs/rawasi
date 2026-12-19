@@ -207,6 +207,7 @@ model WhatsAppMessage {
   at            DateTime @db.Timestamptz(3)
 
   @@index([contact, at])
+  @@index([phoneNumberId, contact, at])
   @@map("whatsapp_messages")
 }
 

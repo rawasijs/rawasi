@@ -321,6 +321,27 @@ export class Env {
   @Min(0)
   AI_MONTHLY_TOKENS = 2_000_000;
   // rawasi:end assistant
+  // rawasi:feature whatsapp
+
+  /**
+   * The Meta app's secret: every WhatsApp webhook is checked against it. Unset, the webhook refuses
+   * everything (an organization can still connect its number, and nothing arrives).
+   */
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  WHATSAPP_APP_SECRET?: string;
+
+  /** The token typed in the Meta app's webhook settings (Meta's subscription check). */
+  @IsOptional()
+  @IsString()
+  @MinLength(8)
+  WHATSAPP_VERIFY_TOKEN?: string;
+
+  /** The Graph API version the numbers are called with. */
+  @Matches(/^v\d+\.\d+$/)
+  WHATSAPP_API_VERSION = 'v21.0';
+  // rawasi:end whatsapp
 }
 
 /** The validated settings, injected where needed (never `process.env` in a feature file). */

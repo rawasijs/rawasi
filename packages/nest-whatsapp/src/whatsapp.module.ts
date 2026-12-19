@@ -15,6 +15,11 @@ export interface WhatsAppRoutesOptions {
   auth?: RouteAuth;
   /** Permission keys (default `whatsapp:view`, `whatsapp:send`). */
   permissions?: Partial<WhatsAppPermissions>;
+  /**
+   * The inbox routes (`/whatsapp/conversations…`). Default true; false keeps only the webhook, for
+   * a project that serves its own inbox (one per organization, say) through `WhatsAppService`.
+   */
+  inbox?: boolean;
 }
 
 export interface WhatsAppModuleAsyncOptions extends WhatsAppRoutesOptions {
@@ -43,7 +48,11 @@ export class WhatsAppModule {
     return {
       module: WhatsAppModule,
       imports: options.imports ?? [],
-      controllers: [createWhatsAppController(options.auth ?? DEFAULT_ROUTE_AUTH, permissions)],
+      controllers: [
+        createWhatsAppController(options.auth ?? DEFAULT_ROUTE_AUTH, permissions, {
+          inbox: options.inbox ?? true,
+        }),
+      ],
       providers: [
         { provide: WHATSAPP_OPTIONS, inject: options.inject ?? [], useFactory: options.useFactory },
         WhatsAppService,

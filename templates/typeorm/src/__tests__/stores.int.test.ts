@@ -410,6 +410,43 @@ describe('whatsapp messages', () => {
     expect((await repo.conversations({ page: 1, limit: 10, search: '96655' })).total).toBe(1);
     expect((await repo.conversations({ page: 1, limit: 10, search: '%' })).total).toBe(0);
   });
+  it('keeps each business number’s conversations apart, with the customer’s name', async () => {
+    const repo = new TypeOrmWhatsAppMessages(ds);
+    const inbound = (pn: string, id: string, at: string) =>
+      parseWebhook({
+        entry: [
+          {
+            changes: [
+              {
+                value: {
+                  metadata: { phone_number_id: pn },
+                  contacts: [{ wa_id: '966500000001', profile: { name: 'سارة' } }],
+                  messages: [
+                    { from: '966500000001', id, timestamp: at, type: 'text', text: { body: id } },
+                  ],
+                },
+              },
+            ],
+          },
+        ],
+      })[0];
+    await repo.saveInbound(inbound('pn-a', 'a1', '1765700000') as never);
+    await repo.saveInbound(inbound('pn-b', 'b1', '1765700100') as never);
+    expect(await repo.lastInboundAt('966500000001', 'pn-a')).toEqual(new Date(1765700000 * 1000));
+    expect(await repo.lastInboundAt('966500000001', 'pn-c')).toBeNull();
+    expect(await repo.lastInboundAt('966500000001')).toEqual(new Date(1765700100 * 1000));
+    const a = await repo.conversations({ page: 1, limit: 10, phoneNumberId: 'pn-a' });
+    expect(a).toMatchObject({
+      total: 1,
+      data: [{ contact: '966500000001', contactName: 'سارة', lastText: 'a1', unanswered: 1 }],
+    });
+    expect(
+      (await repo.thread('966500000001', { page: 1, limit: 10, phoneNumberId: 'pn-b' })).data.map(
+        (m) => m.text,
+      ),
+    ).toEqual(['b1']);
+    expect((await repo.thread('966500000001', { page: 1, limit: 10 })).total).toBe(2);
+  });
 });
 
 describe('sequences', () => {

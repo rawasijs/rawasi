@@ -2250,6 +2250,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/whatsapp/number": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The organization’s WhatsApp number, and whether messages can arrive */
+        get: operations["WhatsApp_number"];
+        /** Connect the organization’s number (checked with Meta first) */
+        put: operations["WhatsApp_connect"];
+        post?: never;
+        /** Disconnect the number (its conversations are kept) */
+        delete: operations["WhatsApp_disconnect"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/whatsapp/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The conversations with customers, newest first (search: number or name) */
+        get: operations["WhatsApp_conversations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/whatsapp/conversations/{contact}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One conversation: the customer, and whether free text may be sent */
+        get: operations["WhatsApp_conversation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/whatsapp/conversations/{contact}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A conversation’s messages, newest first */
+        get: operations["WhatsApp_thread"];
+        put?: never;
+        /** Send a customer free text (within 24 hours of their message) or an approved template */
+        post: operations["WhatsApp_send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/whatsapp/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Meta webhook subscription check */
+        get: operations["WhatsAppWebhook_challenge"];
+        put?: never;
+        /** Meta webhook: messages and delivery statuses */
+        post: operations["WhatsAppWebhook_receive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4417,6 +4506,89 @@ export interface components {
             status: number;
             /** @description The route’s answer, cut */
             text?: string;
+        };
+        WhatsAppNumberDto: {
+            connected: boolean;
+            phoneNumberId?: string | null;
+            /** @example +966 55 123 4567 */
+            displayPhone?: string | null;
+            verifiedName?: string | null;
+            /** Format: date-time */
+            connectedAt?: string | null;
+            /** @description The app’s webhook can receive messages (WHATSAPP_APP_SECRET and WHATSAPP_VERIFY_TOKEN are set) */
+            webhookReady: boolean;
+            /**
+             * @description On the API’s address
+             * @example /api/v1/whatsapp/webhook
+             */
+            webhookPath: string;
+        };
+        ConnectWhatsAppNumberDto: {
+            /**
+             * @description The phone number ID in Meta’s app
+             * @example 106540352242922
+             */
+            phoneNumberId: string;
+            /** @description A system user’s access token with whatsapp_business_messaging */
+            accessToken: string;
+        };
+        WhatsAppConversationDto: {
+            /**
+             * @description The customer’s number, digits only
+             * @example 966551234567
+             */
+            contact: string;
+            contactName?: string | null;
+            /** Format: date-time */
+            lastMessageAt: string;
+            lastText?: string | null;
+            /** @enum {string} */
+            lastDirection: "in" | "out";
+            /** @description Messages from the customer since the organization last wrote */
+            unanswered: number;
+            /** @description Free text may be sent: the customer wrote within 24 hours. Else a template. */
+            canReply: boolean;
+        };
+        WhatsAppSenderDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        WhatsAppMessageDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            direction: "in" | "out";
+            /**
+             * @description text, image, document, template, …
+             * @example text
+             */
+            type: string;
+            text?: string | null;
+            /**
+             * @description For a message out
+             * @enum {string|null}
+             */
+            status?: "sent" | "delivered" | "read" | "failed" | null;
+            /** Format: date-time */
+            at: string;
+            sentBy?: components["schemas"]["WhatsAppSenderDto"] | null;
+        };
+        SendWhatsAppMessageDto: {
+            /** @description Free text; only within 24 hours of the customer’s last message */
+            text?: string;
+            /** @description Approved template name */
+            template?: string;
+            /**
+             * @description Template language code as approved
+             * @example ar
+             */
+            language?: string;
+            /** @description Template body parameters in order */
+            params?: string[];
+        };
+        SentWhatsAppMessageDto: {
+            messageId?: string | null;
         };
     };
     responses: never;
@@ -9669,6 +9841,249 @@ export interface operations {
             };
             /** @description ASSISTANT_NO_PROPOSAL */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WhatsApp_number: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppNumberDto"];
+                };
+            };
+        };
+    };
+    WhatsApp_connect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectWhatsAppNumberDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppNumberDto"];
+                };
+            };
+            /** @description WHATSAPP_NUMBER_TAKEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description WHATSAPP_NUMBER_REFUSED */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WhatsApp_disconnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description WHATSAPP_NOT_CONNECTED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WhatsApp_conversations: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WhatsAppConversationDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    WhatsApp_conversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contact: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppConversationDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WhatsApp_thread: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                contact: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WhatsAppMessageDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    WhatsApp_send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contact: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendWhatsAppMessageDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentWhatsAppMessageDto"];
+                };
+            };
+            /** @description WHATSAPP_NOT_CONNECTED, WHATSAPP_WINDOW_CLOSED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description WHATSAPP_SEND_FAILED */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WhatsAppWebhook_challenge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WhatsAppWebhook_receive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

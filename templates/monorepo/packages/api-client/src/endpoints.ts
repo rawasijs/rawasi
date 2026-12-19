@@ -155,6 +155,14 @@ import type {
   AssistantReply,
   AssistantStatus,
   // rawasi:end assistant
+  // rawasi:feature whatsapp
+  ConnectWhatsAppNumber,
+  SendWhatsAppMessage,
+  SentWhatsAppMessage,
+  WhatsAppConversation,
+  WhatsAppMessage,
+  WhatsAppNumber,
+  // rawasi:end whatsapp
   // rawasi:imports — `pnpm rawasi make:page` adds each page's types above this line
 } from '@starter/api-types';
 // rawasi:end accounts
@@ -418,6 +426,29 @@ export function createApi(http: HttpClient) {
       remove: (id: string) => http.delete<void>(`assistant/conversations/${id}`),
     },
     // rawasi:end assistant
+    // rawasi:feature whatsapp
+    /** The organization's WhatsApp: its number, the conversations with customers, replies. */
+    whatsapp: {
+      number: () => http.get<WhatsAppNumber>('whatsapp/number'),
+      connect: (body: ConnectWhatsAppNumber) => http.put<WhatsAppNumber>('whatsapp/number', body),
+      disconnect: () => http.delete<void>('whatsapp/number'),
+      conversations: (query: PageQuery & { search?: string } = {}) =>
+        http.get<Page<WhatsAppConversation>>('whatsapp/conversations', { query }),
+      conversation: (contact: string) =>
+        http.get<WhatsAppConversation>(`whatsapp/conversations/${encodeURIComponent(contact)}`),
+      messages: (contact: string, query: PageQuery = {}) =>
+        http.get<Page<WhatsAppMessage>>(
+          `whatsapp/conversations/${encodeURIComponent(contact)}/messages`,
+          { query },
+        ),
+      /** Free text (within the 24 hours) or an approved template. */
+      send: (contact: string, body: SendWhatsAppMessage) =>
+        http.post<SentWhatsAppMessage>(
+          `whatsapp/conversations/${encodeURIComponent(contact)}/messages`,
+          body,
+        ),
+    },
+    // rawasi:end whatsapp
     // rawasi:endpoints — `pnpm rawasi make:page` adds each page's routes above this line
     // rawasi:feature accounts
     /** Any module's picker (`GET /<resource>/lookup`): 15 a page, `search`, `includeIds`. */

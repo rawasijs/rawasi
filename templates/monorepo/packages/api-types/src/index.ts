@@ -213,5 +213,13 @@ export type AssistantReply = Schemas['AssistantReplyDto'];
 export type AssistantProposal = Schemas['AssistantProposalDto'];
 export type AssistantProposalResult = Schemas['AssistantProposalResultDto'];
 // rawasi:end assistant
+// rawasi:feature whatsapp
+export type WhatsAppNumber = Schemas['WhatsAppNumberDto'];
+export type ConnectWhatsAppNumber = Schemas['ConnectWhatsAppNumberDto'];
+export type WhatsAppConversation = Schemas['WhatsAppConversationDto'];
+export type WhatsAppMessage = Schemas['WhatsAppMessageDto'];
+export type SendWhatsAppMessage = Schemas['SendWhatsAppMessageDto'];
+export type SentWhatsAppMessage = Schemas['SentWhatsAppMessageDto'];
+// rawasi:end whatsapp
 
 // rawasi:types — `pnpm rawasi make:page` adds each page's types above this line

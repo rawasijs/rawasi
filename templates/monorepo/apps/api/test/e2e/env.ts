@@ -30,3 +30,8 @@ process.env.SITE_URL = 'http://localhost:5174';
 process.env.MEDIA_BASE_URL = 'http://localhost:3000/api/v1/site/media';
 process.env.MEDIA_MAX_MB = '1';
 // rawasi:end cms
+// rawasi:feature whatsapp
+// Meta's app as the e2e tests sign its webhooks (Meta itself is a stand-in: WHATSAPP_GRAPH).
+process.env.WHATSAPP_APP_SECRET = 'e2e-whatsapp-app-secret';
+process.env.WHATSAPP_VERIFY_TOKEN = 'e2e-verify-token';
+// rawasi:end whatsapp

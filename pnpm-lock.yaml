@@ -1198,6 +1198,9 @@ importers:
       '@rawasi/nest-subscriptions':
         specifier: workspace:^
         version: link:../../../../packages/nest-subscriptions
+      '@rawasi/nest-whatsapp':
+        specifier: workspace:^
+        version: link:../../../../packages/nest-whatsapp
       '@rawasi/notify':
         specifier: workspace:^
         version: link:../../../../packages/notify
@@ -1219,6 +1222,9 @@ importers:
       '@rawasi/subscriptions':
         specifier: workspace:^
         version: link:../../../../packages/subscriptions
+      '@rawasi/whatsapp':
+        specifier: workspace:^
+        version: link:../../../../packages/whatsapp
       '@rawasi/zatca':
         specifier: workspace:^
         version: link:../../../../packages/zatca

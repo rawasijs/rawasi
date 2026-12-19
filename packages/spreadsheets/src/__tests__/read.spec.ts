@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CsvParser } from '../csv';
 import { SheetFileError } from '../errors';
 import { readSheet, sheetHead, sheetKind, type SheetLine } from '../read';
-import { zip } from '../zip';
+import { zip, ZipFile } from '../zip';
 
 let dir: string;
 beforeAll(() => {
@@ -208,8 +208,15 @@ describe('readSheet, Excel', () => {
     expect(await code(read(file(whole)))).toBe('SHEET_EMPTY');
   });
 
-  it('stops a part that unpacks to more than any workbook has', async () => {
-    const bomb = file(await book('<worksheet/>', { 'xl/styles.xml': ' '.repeat(40_000_000) }));
-    expect(await code(read(bomb))).toBe('SHEET_TOO_LARGE');
+  it('stops a part that unpacks to more than it should, after a few pieces of it', async () => {
+    // 5 MB of spaces, a few KB on disk.
+    const zip = await ZipFile.open(file(await zipOf({ 'big.xml': ' '.repeat(5_000_000) })));
+    let read = 0;
+    const all = async () => {
+      for await (const c of zip.read(zip.entries.get('big.xml')!, 100_000)) read += c.length;
+    };
+    expect(await code(all())).toBe('SHEET_TOO_LARGE');
+    expect(read).toBeLessThanOrEqual(100_000);
+    await zip.close();
   });
 });

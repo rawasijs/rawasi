@@ -18,6 +18,7 @@ import { cellProblemText, problemOfRule } from '../problems';
 import { readSheet, type SheetCell } from '../read';
 import { templateChunks } from '../template';
 import { columnLetters, workbookChunks } from '../xlsx-write';
+import { ZipFile } from '../zip';
 
 const field = (kind: SheetFieldKind, more: Partial<SheetField> = {}): SheetField => ({
   name: kind,
@@ -305,7 +306,8 @@ describe('templateChunks', () => {
   it('has the columns, lists to pick from, and a guide on its own sheet; nothing to import', async () => {
     const path = await save('template.xlsx', templateChunks('الفواتير', FIELDS, 'ar'));
     const book = new ExcelJS.Workbook();
-    await book.xlsx.readFile(path);
+    // Not the lists: exceljs makes an object of each of their million cells. Read below.
+    await book.xlsx.readFile(path, { ignoreNodes: ['dataValidations'] });
     expect(book.worksheets.map((s) => [s.name, s.state])).toEqual([
       ['الفواتير', 'visible'],
       ['الشرح', 'visible'],
@@ -313,10 +315,14 @@ describe('templateChunks', () => {
     ]);
     const sheet = book.worksheets[0]!;
     expect(sheet.getRow(1).getCell(1).value).toBe('رقم الفاتورة *');
-    expect(sheet.getCell('H2').dataValidation).toMatchObject({
-      type: 'list',
-      formulae: ["'القوائم'!$B$2:$B$3"],
-    });
+    const zip = await ZipFile.open(path);
+    let xml = '';
+    for await (const c of zip.read(zip.entries.get('xl/worksheets/sheet1.xml')!, 1_000_000))
+      xml += c.toString();
+    await zip.close();
+    expect(xml).toContain(
+      `type="list" allowBlank="1" showErrorMessage="1" sqref="H2:H1048576"><formula1>'القوائم'!$B$2:$B$3</formula1>`,
+    );
     expect(book.getWorksheet('القوائم')!.getColumn(2).values).toEqual([
       undefined,
       'الحالة',

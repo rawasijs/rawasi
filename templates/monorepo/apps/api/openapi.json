@@ -10272,6 +10272,467 @@
           ]
         }
       }
+    },
+    "/api/v1/whatsapp/number": {
+      "get": {
+        "operationId": "WhatsApp_number",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppNumberDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "The organization’s WhatsApp number, and whether messages can arrive",
+        "tags": [
+          "whatsapp"
+        ],
+        "x-permissions": {
+          "all": [
+            "whatsapp-settings:view"
+          ]
+        }
+      },
+      "put": {
+        "operationId": "WhatsApp_connect",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectWhatsAppNumberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppNumberDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WHATSAPP_NUMBER_TAKEN"
+          },
+          "422": {
+            "description": "WHATSAPP_NUMBER_REFUSED"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Connect the organization’s number (checked with Meta first)",
+        "tags": [
+          "whatsapp"
+        ],
+        "x-permissions": {
+          "all": [
+            "whatsapp-settings:update"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "WhatsApp_disconnect",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "409": {
+            "description": "WHATSAPP_NOT_CONNECTED"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Disconnect the number (its conversations are kept)",
+        "tags": [
+          "whatsapp"
+        ],
+        "x-permissions": {
+          "all": [
+            "whatsapp-settings:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/whatsapp/conversations": {
+      "get": {
+        "operationId": "WhatsApp_conversations",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/WhatsAppConversationDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "The conversations with customers, newest first (search: number or name)",
+        "tags": [
+          "whatsapp"
+        ],
+        "x-permissions": {
+          "all": [
+            "whatsapp:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/whatsapp/conversations/{contact}": {
+      "get": {
+        "operationId": "WhatsApp_conversation",
+        "parameters": [
+          {
+            "name": "contact",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppConversationDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "One conversation: the customer, and whether free text may be sent",
+        "tags": [
+          "whatsapp"
+        ],
+        "x-permissions": {
+          "all": [
+            "whatsapp:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/whatsapp/conversations/{contact}/messages": {
+      "get": {
+        "operationId": "WhatsApp_thread",
+        "parameters": [
+          {
+            "name": "contact",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/WhatsAppMessageDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "A conversation’s messages, newest first",
+        "tags": [
+          "whatsapp"
+        ],
+        "x-permissions": {
+          "all": [
+            "whatsapp:view"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "WhatsApp_send",
+        "parameters": [
+          {
+            "name": "contact",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendWhatsAppMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentWhatsAppMessageDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WHATSAPP_NOT_CONNECTED, WHATSAPP_WINDOW_CLOSED"
+          },
+          "502": {
+            "description": "WHATSAPP_SEND_FAILED"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Send a customer free text (within 24 hours of their message) or an approved template",
+        "tags": [
+          "whatsapp"
+        ],
+        "x-permissions": {
+          "all": [
+            "whatsapp:send"
+          ]
+        }
+      }
+    },
+    "/api/v1/whatsapp/webhook": {
+      "get": {
+        "operationId": "WhatsAppWebhook_challenge",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Meta webhook subscription check",
+        "tags": [
+          "whatsapp"
+        ]
+      },
+      "post": {
+        "operationId": "WhatsAppWebhook_receive",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Meta webhook: messages and delivery statuses",
+        "tags": [
+          "whatsapp"
+        ]
+      }
     }
   },
   "info": {
@@ -17022,6 +17483,214 @@
           "ok",
           "status"
         ]
+      },
+      "WhatsAppNumberDto": {
+        "type": "object",
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          },
+          "phoneNumberId": {
+            "type": "string",
+            "nullable": true
+          },
+          "displayPhone": {
+            "type": "string",
+            "nullable": true,
+            "example": "+966 55 123 4567"
+          },
+          "verifiedName": {
+            "type": "string",
+            "nullable": true
+          },
+          "connectedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "webhookReady": {
+            "type": "boolean",
+            "description": "The app’s webhook can receive messages (WHATSAPP_APP_SECRET and WHATSAPP_VERIFY_TOKEN are set)"
+          },
+          "webhookPath": {
+            "type": "string",
+            "example": "/api/v1/whatsapp/webhook",
+            "description": "On the API’s address"
+          }
+        },
+        "required": [
+          "connected",
+          "webhookReady",
+          "webhookPath"
+        ]
+      },
+      "ConnectWhatsAppNumberDto": {
+        "type": "object",
+        "properties": {
+          "phoneNumberId": {
+            "type": "string",
+            "example": "106540352242922",
+            "description": "The phone number ID in Meta’s app"
+          },
+          "accessToken": {
+            "type": "string",
+            "description": "A system user’s access token with whatsapp_business_messaging"
+          }
+        },
+        "required": [
+          "phoneNumberId",
+          "accessToken"
+        ]
+      },
+      "WhatsAppConversationDto": {
+        "type": "object",
+        "properties": {
+          "contact": {
+            "type": "string",
+            "example": "966551234567",
+            "description": "The customer’s number, digits only"
+          },
+          "contactName": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastMessageAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastText": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastDirection": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out"
+            ]
+          },
+          "unanswered": {
+            "type": "number",
+            "description": "Messages from the customer since the organization last wrote"
+          },
+          "canReply": {
+            "type": "boolean",
+            "description": "Free text may be sent: the customer wrote within 24 hours. Else a template."
+          }
+        },
+        "required": [
+          "contact",
+          "lastMessageAt",
+          "lastDirection",
+          "unanswered",
+          "canReply"
+        ]
+      },
+      "WhatsAppSenderDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "WhatsAppMessageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "example": "text",
+            "description": "text, image, document, template, …"
+          },
+          "text": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "sent",
+              "delivered",
+              "read",
+              "failed"
+            ],
+            "description": "For a message out"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "sentBy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WhatsAppSenderDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "direction",
+          "type",
+          "at"
+        ]
+      },
+      "SendWhatsAppMessageDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 4096,
+            "description": "Free text; only within 24 hours of the customer’s last message"
+          },
+          "template": {
+            "type": "string",
+            "description": "Approved template name"
+          },
+          "language": {
+            "type": "string",
+            "example": "ar",
+            "description": "Template language code as approved"
+          },
+          "params": {
+            "description": "Template body parameters in order",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SentWhatsAppMessageDto": {
+        "type": "object",
+        "properties": {
+          "messageId": {
+            "type": "string",
+            "nullable": true
+          }
+        }
       }
     }
   }

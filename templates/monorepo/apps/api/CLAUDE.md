@@ -179,6 +179,22 @@ tool once it names its permission: give it a clear `@ApiOperation` summary, the 
 
 <!-- rawasi:end assistant -->
 
+<!-- rawasi:feature whatsapp -->
+
+`whatsapp` is each organization's WhatsApp Business number (`whatsapp_numbers`: Meta's phone
+number id and a system user's token, checked with Meta on `PUT /whatsapp/number`, sealed with
+`ENCRYPTION_KEYS` for that organization only; a number belongs to one organization) and its
+conversations with customers (`whatsapp_messages`, each with its `organization_id`; who sent an
+`out` one in `sent_by_id`). @rawasi/nest-whatsapp serves Meta's signed webhook
+(`/whatsapp/webhook`, `WHATSAPP_APP_SECRET` and `WHATSAPP_VERIFY_TOKEN`; unset, it refuses
+everything) and sends from the organization's number (`from`); the inbox routes are this module's,
+filtered by the organization. Free text goes only within 24 hours of the customer's last message
+to that number (`WHATSAPP_WINDOW_CLOSED`), an approved template otherwise. Meta is reached through
+`WHATSAPP_GRAPH` (a stand-in in the e2e tests). To react to what arrives, pass `onMessage` in
+`whatsapp.module.ts` and do the work in a job.
+
+<!-- rawasi:end whatsapp -->
+
 <!-- rawasi:feature accounts -->
 
 `platform/users` and `platform/staff-roles` are reference modules (with organizations, `members`,

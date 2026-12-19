@@ -53,6 +53,10 @@ model Organization {
   // rawasi:feature attachments
   attachments Attachment[]
   // rawasi:end attachments
+  // rawasi:feature whatsapp
+  waNumber    WhatsAppNumber?
+  waMessages  WhatsAppMessage[]
+  // rawasi:end whatsapp
 
   @@map("organizations")
 }
@@ -177,6 +181,9 @@ model User {
   notificationOptOuts NotificationOptOut[]
   pushDevices         PushDevice[]
   // rawasi:end notifications
+  // rawasi:feature whatsapp
+  waMessagesSent      WhatsAppMessage[]
+  // rawasi:end whatsapp
   // rawasi:feature assistant
   assistantConversations AssistantConversation[]
   // rawasi:end assistant
@@ -902,3 +909,49 @@ model AssistantUsage {
 }
 
 // rawasi:end assistant
+// rawasi:feature whatsapp
+
+/// An organization's WhatsApp Business number (Meta's Cloud API): one each, its token sealed.
+model WhatsAppNumber {
+  organizationId String       @id @map("organization_id") @db.Uuid
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  /// Meta's id for the number: the webhook names it, so it belongs to one organization only.
+  phoneNumberId  String       @unique @map("phone_number_id")
+  /// As Meta shows it (`+966 55 123 4567`), and the business name Meta verified.
+  displayPhone   String       @map("display_phone")
+  verifiedName   String?      @map("verified_name")
+  /// The access token (a system user's), sealed with ENCRYPTION_KEYS; never sent back.
+  accessToken    String       @map("access_token")
+  connectedAt    DateTime     @map("connected_at") @db.Timestamptz(3)
+
+  @@map("whatsapp_numbers")
+}
+
+/// A WhatsApp message in or out of an organization's number (deduplicated by WhatsApp's id).
+model WhatsAppMessage {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  phoneNumberId  String       @map("phone_number_id")
+  waMessageId    String       @unique @map("wa_message_id")
+  /// `in` from the customer, `out` from the organization.
+  direction      String
+  /// The customer's WhatsApp number, international digits without `+`.
+  contact        String
+  contactName    String?      @map("contact_name")
+  type           String
+  text           String?
+  media          Json?
+  /// For `out`: sent, delivered, read or failed (only ever forward).
+  status         String?
+  error          Json?
+  /// Who in the organization sent an `out` message (none for one the app sent).
+  sentById       String?      @map("sent_by_id") @db.Uuid
+  sentBy         User?        @relation(fields: [sentById], references: [id], onDelete: SetNull)
+  at             DateTime     @db.Timestamptz(3)
+
+  @@index([organizationId, contact, at])
+  @@index([phoneNumberId, contact, at])
+  @@map("whatsapp_messages")
+}
+// rawasi:end whatsapp

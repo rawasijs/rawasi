@@ -11,6 +11,9 @@ import { SUBSCRIPTION_ERROR_CODES } from '@rawasi/subscriptions';
 // rawasi:feature invoicing
 import { ZATCA_ERROR_CODES } from '@rawasi/zatca';
 // rawasi:end invoicing
+// rawasi:feature whatsapp
+import { WHATSAPP_ERROR_CODES } from '@rawasi/nest-whatsapp';
+// rawasi:end whatsapp
 
 /** The app's error codes: added, never renamed. Clients branch on these, never on messages. */
 export const ERROR_CODES = {
@@ -111,6 +114,16 @@ export const ERROR_CODES = {
   /** No change waits for a Yes, or another one does (`meta.pending`). */
   ASSISTANT_NO_PROPOSAL: 'ASSISTANT_NO_PROPOSAL',
   // rawasi:end assistant
+  // rawasi:feature whatsapp
+  /** The organization has no WhatsApp number yet: connect one in its settings. */
+  WHATSAPP_NOT_CONNECTED: 'WHATSAPP_NOT_CONNECTED',
+  /** Meta refused the number or its token when connecting (`meta.code` is Meta's). */
+  WHATSAPP_NUMBER_REFUSED: 'WHATSAPP_NUMBER_REFUSED',
+  /** Another organization has connected this number. */
+  WHATSAPP_NUMBER_TAKEN: 'WHATSAPP_NUMBER_TAKEN',
+  // Free text after the 24 hours, and Meta refusing a message, as @rawasi/nest-whatsapp names them.
+  ...WHATSAPP_ERROR_CODES,
+  // rawasi:end whatsapp
 } as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];

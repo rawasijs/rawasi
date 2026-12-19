@@ -17,6 +17,9 @@ import { SCHEDULES } from './jobs/schedules';
 // rawasi:feature assistant
 import { AssistantModule } from './modules/assistant/assistant.module';
 // rawasi:end assistant
+// rawasi:feature whatsapp
+import { WhatsAppModule } from './modules/whatsapp/whatsapp.module';
+// rawasi:end whatsapp
 // rawasi:feature attachments
 import { AttachmentsModule } from './modules/attachments/attachments.module';
 // rawasi:end attachments
@@ -135,6 +138,10 @@ const DEFAULT_RATE_LIMIT = { limit: 300, ttl: 60_000 };
     // The assistant: it reads through the API's routes as the person, and proposes changes.
     AssistantModule,
     // rawasi:end assistant
+    // rawasi:feature whatsapp
+    // WhatsApp: each organization's number, its conversations with customers, Meta's webhook.
+    WhatsAppModule,
+    // rawasi:end whatsapp
     // rawasi:modules — `pnpm rawasi make:module` adds modules above this line
   ],
   // The rate limit, first of every route's guards (with accounts, then who calls and may they).

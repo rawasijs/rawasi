@@ -41,15 +41,22 @@ export interface WhatsAppStore {
   }): Promise<void>;
   /** False when the status does not move forward. */
   applyStatus(s: InboundStatus): Promise<boolean>;
-  lastInboundAt(contact: string): Promise<Date | null>;
+  /**
+   * When the customer last wrote, for the 24 hours. With several business numbers, to that
+   * number only (the same customer may write to two of them).
+   */
+  lastInboundAt(contact: string, phoneNumberId?: string): Promise<Date | null>;
+  /** The inbox; with `phoneNumberId`, that business number's conversations only. */
   conversations(q: {
     page: number;
     limit: number;
     search?: string;
+    phoneNumberId?: string;
   }): Promise<{ data: ConversationSummary[]; total: number }>;
+  /** One conversation; with `phoneNumberId`, the messages with that business number only. */
   thread(
     contact: string,
-    q: { page: number; limit: number },
+    q: { page: number; limit: number; phoneNumberId?: string },
   ): Promise<{ data: StoredMessage[]; total: number }>;
 }
 
@@ -68,8 +75,11 @@ export interface WhatsAppModuleOptions {
   verifyToken: string;
   /** Credentials for a business number, or null when it is not ours. */
   account: (phoneNumberId: string) => Promise<WhatsAppAccount | null> | WhatsAppAccount | null;
-  /** The number to send from when the project starts a conversation. */
-  defaultPhoneNumberId: string;
+  /**
+   * The number to send from when a send names none. Leave it out when every send names its own
+   * (`from`), as a project with a number per organization does.
+   */
+  defaultPhoneNumberId?: string;
   onMessage?: (message: InboundMessage, ctx: MessageContext) => Promise<void> | void;
   onStatus?: (status: InboundStatus) => Promise<void> | void;
   /** Mark each new inbound message as read (blue ticks). Default false. */

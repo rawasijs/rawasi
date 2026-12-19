@@ -283,11 +283,12 @@ export class TypeOrmWhatsAppMessages implements WhatsAppStore {
     return (res.affected ?? 0) === 1;
   }
 
-  async lastInboundAt(contact: string): Promise<Date | null> {
+  /** When the customer last wrote (for the 24-hour window), to `phoneNumberId` when given. */
+  async lastInboundAt(contact: string, phoneNumberId?: string): Promise<Date | null> {
     return (
       (
         await this.ds.manager.findOne(WhatsAppMessageEntity, {
-          where: { contact, direction: 'in' },
+          where: { contact, direction: 'in', ...(phoneNumberId ? { phoneNumberId } : {}) },
           order: { at: 'DESC' },
           select: ['at'],
         })
@@ -295,12 +296,13 @@ export class TypeOrmWhatsAppMessages implements WhatsAppStore {
     );
   }
 
+  /** One conversation, newest first; with `phoneNumberId`, with that business number only. */
   async thread(
     contact: string,
-    q: { page: number; limit: number },
+    q: { page: number; limit: number; phoneNumberId?: string },
   ): Promise<{ data: StoredMessage[]; total: number }> {
     const [rows, total] = await this.ds.manager.findAndCount(WhatsAppMessageEntity, {
-      where: { contact },
+      where: { contact, ...(q.phoneNumberId ? { phoneNumberId: q.phoneNumberId } : {}) },
       order: { at: 'DESC', id: 'DESC' },
       skip: (q.page - 1) * q.limit,
       take: q.limit,
@@ -308,22 +310,30 @@ export class TypeOrmWhatsAppMessages implements WhatsAppStore {
     return { data: rows.map((r) => ({ ...r, direction: r.direction as 'in' | 'out' })), total };
   }
 
-  /** The inbox: one row per contact, newest conversation first, with what is still unanswered. */
+  /**
+   * The inbox: one row per contact, newest conversation first, with what is still unanswered; with
+   * `phoneNumberId`, that business number's conversations only.
+   */
   async conversations(q: {
     page: number;
     limit: number;
     search?: string;
+    phoneNumberId?: string;
   }): Promise<{ data: ConversationSummary[]; total: number }> {
     const like = q.search ? escapeLike(q.search) : null;
     const params: unknown[] = like ? [`${like.replace(/^\+/, '')}%`, `%${like}%`] : [];
     const filter = like ? 'WHERE l.contact LIKE $1 OR n.contact_name ILIKE $2' : '';
+    if (q.phoneNumberId) params.push(q.phoneNumberId);
+    const msgs = q.phoneNumberId
+      ? `(SELECT * FROM whatsapp_messages WHERE phone_number_id = $${params.length})`
+      : 'whatsapp_messages';
     const base = `
       WITH last AS (
-        SELECT DISTINCT ON (contact) contact, at, text, direction FROM whatsapp_messages ORDER BY contact, at DESC, id DESC
-      ), n AS (SELECT contact, max(contact_name) AS contact_name FROM whatsapp_messages GROUP BY contact),
-      lo AS (SELECT contact, max(at) AS at FROM whatsapp_messages WHERE direction = 'out' GROUP BY contact)
+        SELECT DISTINCT ON (contact) contact, at, text, direction FROM ${msgs} w ORDER BY contact, at DESC, id DESC
+      ), n AS (SELECT contact, max(contact_name) AS contact_name FROM ${msgs} w GROUP BY contact),
+      lo AS (SELECT contact, max(at) AS at FROM ${msgs} w WHERE direction = 'out' GROUP BY contact)
       SELECT l.contact, n.contact_name, l.at AS last_message_at, l.text AS last_text, l.direction AS last_direction,
-        (SELECT count(*)::int FROM whatsapp_messages m WHERE m.contact = l.contact AND m.direction = 'in' AND (lo.at IS NULL OR m.at > lo.at)) AS unanswered
+        (SELECT count(*)::int FROM ${msgs} m WHERE m.contact = l.contact AND m.direction = 'in' AND (lo.at IS NULL OR m.at > lo.at)) AS unanswered
       FROM last l JOIN n USING (contact) LEFT JOIN lo USING (contact) ${filter}`;
     const limitAt = params.length + 1;
     const [rows, count] = await Promise.all([

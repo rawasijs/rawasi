@@ -4,7 +4,9 @@ import { createSession } from '@starter/api-client';
 // rawasi:end accounts
 import { LOCALE } from '@starter/shared';
 
-const BASE_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api/v1';
+/** The API's address: VITE_API_URL, or `/api/v1` on this page's own origin. */
+export const API_BASE_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api/v1';
+const BASE_URL = API_BASE_URL;
 // rawasi:feature accounts
 
 /** Where the refresh token waits between visits; the access token lives in memory only. */

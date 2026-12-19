@@ -97,6 +97,20 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     peopleOnly: ['use'],
   },
   // rawasi:end assistant
+  // rawasi:feature whatsapp
+  // WhatsApp (modules/whatsapp): reading the conversations, replying, and the number itself.
+  {
+    resource: 'whatsapp',
+    label: { ar: 'محادثات واتساب', en: 'WhatsApp conversations' },
+    actions: ['view', 'send'],
+  },
+  {
+    resource: 'whatsapp-settings',
+    label: { ar: 'رقم واتساب', en: 'WhatsApp number' },
+    actions: ['view', 'update'],
+    peopleOnly: ['update'],
+  },
+  // rawasi:end whatsapp
   // The app's own features: `pnpm rawasi make:module` adds them here.
   // rawasi:catalog — `pnpm rawasi make:module` adds resources above this line
 
@@ -247,6 +261,10 @@ export const PERMISSIONS = {
   // rawasi:feature assistant
   assistant: { use: 'assistant:use' },
   // rawasi:end assistant
+  // rawasi:feature whatsapp
+  whatsapp: { view: 'whatsapp:view', send: 'whatsapp:send' },
+  whatsappSettings: { view: 'whatsapp-settings:view', update: 'whatsapp-settings:update' },
+  // rawasi:end whatsapp
   // rawasi:feature invoicing
   invoicingInvoices: {
     view: 'invoicing-invoices:view',

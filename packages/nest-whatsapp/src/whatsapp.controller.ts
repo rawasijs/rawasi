@@ -31,15 +31,19 @@ interface RawRequest {
 
 const CONTACT = /^\+?[1-9]\d{7,14}$/;
 
-/** The module's routes, built with the project's auth decorators and permission keys. */
+/**
+ * The module's routes, built with the project's auth decorators and permission keys: the webhook,
+ * and the inbox unless `inbox` is false.
+ */
 export function createWhatsAppController(
   auth: RouteAuth,
   permissions: WhatsAppPermissions,
+  options: { inbox?: boolean } = {},
 ): Type<unknown> {
   @ApiTags('whatsapp')
   @Controller('whatsapp')
-  class WhatsAppController {
-    constructor(private readonly whatsapp: WhatsAppService) {}
+  class WhatsAppWebhookController {
+    constructor(protected readonly whatsapp: WhatsAppService) {}
 
     // Open by design: Meta calls it, and the signature is checked instead.
     @Get('webhook')
@@ -67,7 +71,12 @@ export function createWhatsAppController(
       }
       return this.whatsapp.receive(body);
     }
+  }
+  if (options.inbox === false) return WhatsAppWebhookController;
 
+  @ApiTags('whatsapp')
+  @Controller('whatsapp')
+  class WhatsAppController extends WhatsAppWebhookController {
     @Get('conversations')
     @auth.require(permissions.view)
     @ApiOperation({ summary: 'WhatsApp conversations, newest first' })

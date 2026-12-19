@@ -3,6 +3,7 @@ import { Column, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity('whatsapp_messages')
 @Index('whatsapp_messages_contact_idx', ['contact', 'at'])
+@Index('whatsapp_messages_number_idx', ['phoneNumberId', 'contact', 'at'])
 @Index('whatsapp_messages_wa_id_key', ['waMessageId'], { unique: true })
 export class WhatsAppMessageEntity {
   @PrimaryGeneratedColumn('uuid') id: string;

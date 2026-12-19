@@ -76,6 +76,16 @@ const pages: RouteObject[] = [
     lazy: page(() => import('@/features/assistant/AssistantPage'), 'AssistantPage'),
   },
   // rawasi:end assistant
+  // rawasi:feature whatsapp
+  {
+    path: 'whatsapp',
+    lazy: page(() => import('@/features/whatsapp/WhatsAppPage'), 'WhatsAppPage'),
+  },
+  {
+    path: 'whatsapp/settings',
+    lazy: page(() => import('@/features/whatsapp/WhatsAppSettingsPage'), 'WhatsAppSettingsPage'),
+  },
+  // rawasi:end whatsapp
   // rawasi:feature accounts
   { path: 'account', lazy: page(() => import('@/features/account/AccountPage'), 'AccountPage') },
   // For the people who run the app.

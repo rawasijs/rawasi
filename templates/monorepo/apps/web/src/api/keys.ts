@@ -51,5 +51,8 @@ export const keys = {
   // rawasi:feature assistant
   assistant: ['assistant'] as const,
   // rawasi:end assistant
+  // rawasi:feature whatsapp
+  whatsapp: ['whatsapp'] as const,
+  // rawasi:end whatsapp
   // rawasi:keys — `pnpm rawasi make:page` adds each page's key above this line
 };

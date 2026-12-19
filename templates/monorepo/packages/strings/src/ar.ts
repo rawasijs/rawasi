@@ -56,6 +56,9 @@ export const ar = {
     // rawasi:feature assistant
     assistant: 'المساعد',
     // rawasi:end assistant
+    // rawasi:feature whatsapp
+    whatsapp: 'واتساب',
+    // rawasi:end whatsapp
     // rawasi:nav — `pnpm rawasi make:page` adds each page's menu entry above this line
   },
   common: {
@@ -765,6 +768,13 @@ export const ar = {
     AI_PROVIDER_ERROR: 'لم يرد نموذج المساعد. أعد المحاولة بعد قليل.',
     ASSISTANT_NO_PROPOSAL: 'لا يوجد تغيير بانتظار موافقتك.',
     // rawasi:end assistant
+    // rawasi:feature whatsapp
+    WHATSAPP_NOT_CONNECTED: 'لم يُربط رقم واتساب للمنشأة بعد.',
+    WHATSAPP_NUMBER_REFUSED: 'رفضت Meta هذا الرقم أو رمز الوصول: تأكد منهما في WhatsApp Manager.',
+    WHATSAPP_NUMBER_TAKEN: 'هذا الرقم مربوط بمنشأة أخرى.',
+    WHATSAPP_WINDOW_CLOSED: 'مرت 24 ساعة على آخر رسالة من العميل: أرسل قالبًا معتمدًا.',
+    WHATSAPP_SEND_FAILED: 'لم تقبل واتساب الرسالة. أعد المحاولة، أو تأكد من القالب.',
+    // rawasi:end whatsapp
   },
   // rawasi:feature cms
   cms: {
@@ -1362,6 +1372,61 @@ export const ar = {
     roles: { user: 'أنت', assistant: 'المساعد' },
   },
   // rawasi:end assistant
+  // rawasi:feature whatsapp
+  whatsapp: {
+    title: 'واتساب',
+    subtitle: 'محادثات عملائك على رقم المنشأة، والرد عليهم.',
+    settings: 'رقم واتساب',
+    conversations: 'المحادثات',
+    search: 'ابحث برقم العميل أو اسمه',
+    empty: 'لا محادثات بعد. تظهر هنا رسائل العملاء إلى رقم المنشأة.',
+    noMatch: 'لا محادثات تطابق.',
+    notConnected: 'لم يُربط رقم واتساب للمنشأة بعد.',
+    connectFirst: 'اربط الرقم',
+    unanswered: '{{count}} بلا رد',
+    pick: 'اختر محادثة، أو ابدأ واحدة جديدة.',
+    newConversation: 'محادثة جديدة',
+    newNumber: 'رقم العميل',
+    newNumberHint: 'بالصيغة الدولية، مثل 966551234567.',
+    open: 'افتح',
+    noMessages: 'لا رسائل بعد. ابدأ المحادثة بقالب معتمد.',
+    reply: 'ردّك',
+    placeholder: 'اكتب ردّك',
+    send: 'أرسل',
+    windowClosed: 'مرت 24 ساعة على آخر رسالة من العميل، فلا يُرسل إلا قالب معتمد من Meta.',
+    template: 'اسم القالب',
+    templateHint: 'كما اعتمدته Meta، مثل order_ready.',
+    language: 'لغة القالب',
+    params: 'قيم القالب',
+    paramsHint: 'سطر لكل قيمة، بالترتيب.',
+    sendTemplate: 'أرسل القالب',
+    sentBy: 'أرسلها {{name}}',
+    customer: 'العميل',
+    statuses: { sent: 'أُرسلت', delivered: 'وصلت', read: 'قُرئت', failed: 'لم تصل' },
+    number: {
+      title: 'رقم واتساب للمنشأة',
+      hint: 'رقم واتساب للأعمال الخاص بالمنشأة، من WhatsApp Manager في Meta. ترد منه على عملائك.',
+      phoneNumberId: 'معرّف رقم الهاتف (Phone number ID)',
+      accessToken: 'رمز الوصول (System user access token)',
+      accessTokenHint: 'يُحفظ مشفّرًا ولا يُعرض مرة أخرى.',
+      connect: 'اربط الرقم',
+      replace: 'استبدل الرقم',
+      connected: 'الرقم المربوط',
+      saved: 'رُبط الرقم.',
+      disconnect: 'افصل الرقم',
+      disconnectTitle: 'فصل الرقم؟',
+      disconnectText: 'تبقى المحادثات، ولا تصل رسائل جديدة ولا يُرد منه حتى يُربط من جديد.',
+      disconnected: 'فُصل الرقم.',
+    },
+    webhook: {
+      title: 'استقبال الرسائل',
+      hint: 'في تطبيق Meta، ضع هذا العنوان في إعدادات الـ Webhook واشترك في حقل messages.',
+      url: 'عنوان الـ Webhook',
+      notReady:
+        'لا يستقبل التطبيق الرسائل بعد: يضبط فريق التشغيل WHATSAPP_APP_SECRET وWHATSAPP_VERIFY_TOKEN.',
+    },
+  },
+  // rawasi:end whatsapp
   // rawasi:pages — `pnpm rawasi make:page` adds each page's words above this line
   mobile: {
     tabs: {

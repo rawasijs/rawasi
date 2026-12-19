@@ -59,7 +59,7 @@ npm create rawasi@latest acme -- --database-url postgresql://postgres:postgres@l
 ```
 
 `--yes` يشغّل `--install` و`--setup` و`--git` (و`--no-setup` وأمثاله يطفئ واحداً منها). و`--features`
-يختار الميزات: `all` (الافتراضي) أو `none` أو بعضها (`accounts,organizations,billing,cms,audit,attachments,invoicing,notifications,assistant`)؛ مثلاً
+يختار الميزات: `all` (الافتراضي) أو `none` أو بعضها (`accounts,organizations,billing,cms,audit,attachments,invoicing,notifications,assistant,whatsapp`)؛ مثلاً
 `--features accounts` حسابات فقط: بلا منشآت ولا اشتراكات ولا محتوى موقع، وبلا الموقع العام لأنه
 يعرض ذلك المحتوى، و`--features accounts,cms` حسابات ومحتوى موقع، و`--features none` الهيكل فقط. و`--db embedded`
 (داخل المشروع) هو الافتراضي، و`--db docker` لـ Docker، و`--database-url` يعني PostgreSQL الخاص بك. و`--name` يحدد اسم الحزمة الرئيسية بدل اسم

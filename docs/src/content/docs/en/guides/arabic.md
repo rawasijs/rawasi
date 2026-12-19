@@ -63,3 +63,29 @@ Every text reaching the API, in the body, the query and the path, is cleaned bef
 
 `cleanText`, `latinNumeric` and `searchKey` are in `@rawasi/shared` for anything outside a request
 (importing a file, say).
+
+## Order
+
+A plain order (`.sort()`, and a database with its defaults) goes by code point: «10» before «9»,
+Latin before Arabic, «Zaid» before «adam», «أحمد» far from «احمد». A project sorts the way people
+read:
+
+| Plain order                                           | Arabic order                                          |
+| ----------------------------------------------------- | ----------------------------------------------------- |
+| 10, 9, Zaid, adam, آمنة, أحمد, إبراهيم, ابراهيم, احمد | 9, 10, آمنة, إبراهيم, ابراهيم, أحمد, احمد, adam, Zaid |
+
+- **In the database:** the `rawasi_ar` collation (ICU's Arabic, numbers by value) on the name
+  columns lists sort by: accounts, roles, organizations, teams, categories, page and post titles,
+  and every `string` field of a module `make:module` writes. Comparing stays exact («أحمد» ≠
+  «احمد»), so unique indexes are unchanged.
+- **In the code:** `compareArabic` from `@rawasi/shared`: `names.sort(compareArabic)`.
+
+## Other helpers
+
+- **A number with its noun** in text written on the server (an email, an SMS) without i18next:
+  `formatCount(n, { one: 'يوم واحد', two: 'يومان', few: '{n} أيام', many: '{n} يومًا', other: '{n} يوم' })`
+  gives «يوم واحد», «يومان», «3 أيام», «11 يومًا», «100 يوم».
+- **Cutting text** without breaking it: `truncateText(text, 40)` never parts a letter from its
+  tashkeel or splits an emoji, which `slice` does.
+- **An Arabic file name in a download:** `contentDisposition('فاتورة.pdf')` from `@rawasi/server`.
+  Writing `filename="…"` by hand makes Node throw `ERR_INVALID_CHAR` at the first Arabic letter.

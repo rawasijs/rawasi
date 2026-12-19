@@ -1,3 +1,4 @@
+import { ARABIC_COLLATION_SQL, SEARCH_KEY_SQL } from '@rawasi/shared';
 import type { Field } from './fields';
 import type { Names } from './names';
 import {
@@ -121,7 +122,11 @@ export function migrationSql(n: Names, fields: Field[], refs: Ref[] = [], scoped
   const cols = [
     `    "id" UUID NOT NULL,`,
     ...(scoped ? [`    "organization_id" UUID NOT NULL,`] : []),
-    ...fields.map((f) => `    "${f.column}" ${spec(f).sql}${f.optional ? '' : ' NOT NULL'},`),
+    // Text sorts as Arabic reads (rawasi_ar): «أحمد» beside «احمد», «9» before «10».
+    ...fields.map(
+      (f) =>
+        `    "${f.column}" ${spec(f).sql}${f.type === 'string' ? ' COLLATE rawasi_ar' : ''}${f.optional ? '' : ' NOT NULL'},`,
+    ),
     ...(searchExpression(fields)
       ? [`    "search_text" TEXT GENERATED ALWAYS AS (${searchExpression(fields)!.sql}) STORED,`]
       : []),
@@ -135,8 +140,12 @@ export function migrationSql(n: Names, fields: Field[], refs: Ref[] = [], scoped
     (cs) =>
       `CREATE INDEX "${n.table}_${cs.join('_')}_idx" ON "${n.table}"(${cs.map((c) => `"${c}"`).join(', ')});`,
   );
+  const texts = fields.some((f) => f.type === 'string');
   return lines(
     `-- One table: ${n.table}`,
+    // What its text columns need, made here too (both are safe to repeat), so a project started
+    // before them still migrates: the Arabic order, and the search function.
+    texts ? [ARABIC_COLLATION_SQL, SEARCH_KEY_SQL, ''] : null,
     enums(fields).map(
       (f) => `CREATE TYPE "${f.enumName}" AS ENUM (${f.values!.map((v) => `'${v}'`).join(', ')});`,
     ),

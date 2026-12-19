@@ -76,6 +76,8 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/api/prisma/migrations/20261218000007_roles_staff',
       'apps/api/prisma/migrations/20261219000008_search_key',
       'apps/api/prisma/migrations/20261219000009_users_search',
+      'apps/api/prisma/migrations/20261219000014_arabic_collation',
+      'apps/api/prisma/migrations/20261219000015_users_order',
       'apps/api/test/e2e/search-key.e2e-spec.ts',
       'apps/api/test/e2e/arabic-input.e2e-spec.ts',
       'apps/web/src/features/auth',

@@ -30,6 +30,7 @@ import {
 } from '@nestjs/swagger';
 import { CurrentPrincipal, RequirePermissions, type Principal } from '@rawasi/nest-auth';
 import { ApiPaginatedResponse } from '@rawasi/nest-common';
+import { contentDisposition } from '@rawasi/server';
 import { PERMISSIONS } from '../../common/permissions';
 import {
   TaxCreditNoteDto,
@@ -160,8 +161,7 @@ export class TaxInvoicesController {
     return new StreamableFile(file.pdf, {
       type: 'application/pdf',
       length: file.pdf.byteLength,
-      // The name is the document's number: ASCII only.
-      disposition: `attachment; filename="${file.name}"`,
+      disposition: contentDisposition(file.name),
     });
   }
 
@@ -200,8 +200,7 @@ export class TaxInvoicesController {
     return new StreamableFile(body, {
       type: 'application/xml',
       length: body.byteLength,
-      // The name is the document's number: ASCII only.
-      disposition: `attachment; filename="${file.name}"`,
+      disposition: contentDisposition(file.name),
     });
   }
 }

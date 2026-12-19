@@ -158,6 +158,15 @@ describe('Arabic search', () => {
     expect(repo).toContain('{ searchText: { contains: searchKey(search) } },');
     expect(repo).not.toContain("mode: 'insensitive'");
   });
+  it('sorts the text columns as Arabic reads, and brings what they need for an older project', () => {
+    const sql = migrationSql(names('deals'), fields);
+    expect(sql).toContain('"title" TEXT COLLATE rawasi_ar NOT NULL,');
+    expect(sql).toContain('"code" TEXT COLLATE rawasi_ar,');
+    expect(sql).toContain('CREATE COLLATION IF NOT EXISTS rawasi_ar');
+    expect(sql).toContain('CREATE OR REPLACE FUNCTION rawasi_search_key');
+    expect(sql.indexOf('CREATE COLLATION')).toBeLessThan(sql.indexOf('CREATE TABLE'));
+    expect(migrationSql(names('payments'), parseFields('amount:money'))).not.toContain('COLLATE');
+  });
 });
 
 describe('enum fields', () => {

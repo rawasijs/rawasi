@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/storage",
-  "version": "0.29.0",
+  "version": "0.30.0",
   "description": "File storage behind one port: local disk and S3 (/s3) drivers, signed URLs, and upload checks by content (size, sniffed type) with safe download names.",
   "license": "MIT",
   "type": "module",

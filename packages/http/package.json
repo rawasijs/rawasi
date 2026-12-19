@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/http",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "description": "The frontend HTTP client (web, admin, mobile): base URL, bearer token, one shared refresh on 401 then retry, Accept-Language, timeouts, and every failure as HttpError with codes and field errors.",
   "license": "MIT",
   "type": "module",

@@ -1,5 +1,17 @@
 # @rawasi/nest-subscriptions
 
+## 0.29.0
+
+### Patch Changes
+
+- Updated dependencies [ad5c23e]
+- Updated dependencies [1e4c12c]
+  - @rawasi/shared@0.29.0
+  - @rawasi/nest-common@0.29.0
+  - @rawasi/nest-auth@0.29.0
+  - @rawasi/payments@0.29.0
+  - @rawasi/subscriptions@0.29.0
+
 ## 0.28.0
 
 ### Patch Changes

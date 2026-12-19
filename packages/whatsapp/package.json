@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/whatsapp",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "description": "WhatsApp Business (Cloud API): send text, templates, media and buttons; receive webhooks (challenge, signature, every message type and delivery status normalized); download media safely; the 24-hour reply window.",
   "license": "MIT",
   "type": "module",

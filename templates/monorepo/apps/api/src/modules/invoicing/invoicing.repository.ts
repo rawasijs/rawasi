@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { searchKey } from '@rawasi/shared';
 import { PrismaService, type Db } from '../../database/prisma.service';
 import type { Prisma } from '../../generated/prisma';
 import type { ListTaxInvoicesDto } from './dto/invoice.dto';
@@ -51,14 +52,7 @@ export class InvoicingRepository implements IInvoicingRepository {
       ...(q.kind ? { kind: q.kind } : {}),
       ...(q.status ? { status: q.status } : {}),
       ...(q.zatcaStatus ? { zatcaStatus: q.zatcaStatus } : {}),
-      ...(search
-        ? {
-            OR: [
-              { number: { contains: search, mode: 'insensitive' } },
-              { buyer: { path: ['name'], string_contains: search } },
-            ],
-          }
-        : {}),
+      ...(search ? { searchText: { contains: searchKey(search) } } : {}),
     };
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.invoicingInvoice.findMany({

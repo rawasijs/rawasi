@@ -48,6 +48,7 @@ export default defineConfig({
             { slug: 'guides/notifications' },
             { slug: 'guides/assistant' },
             { slug: 'guides/whatsapp' },
+            { slug: 'guides/arabic' },
             { slug: 'guides/contract' },
             { slug: 'guides/zatca' },
             { slug: 'guides/payments' },

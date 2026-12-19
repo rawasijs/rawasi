@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { searchKey } from '@rawasi/shared';
 import type { Prisma } from '../../../generated/prisma';
 import { PrismaService } from '../../../database/prisma.service';
 import type {
@@ -15,7 +16,12 @@ const include = {
   },
 } as const satisfies Prisma.OrganizationInclude;
 type Row = Prisma.OrganizationGetPayload<{ include: typeof include }>;
-const toView = ({ _count, members, ...o }: Row): PlatformOrganizationView => ({
+const toView = ({
+  _count,
+  members,
+  searchText: _searchText,
+  ...o
+}: Row): PlatformOrganizationView => ({
   ...o,
   membersCount: _count.members,
   owners: members.map((m) => m.user),
@@ -30,7 +36,7 @@ export class PlatformOrganizationsRepository implements IPlatformOrganizationsRe
       ...(q.search
         ? {
             OR: [
-              { name: { contains: q.search, mode: 'insensitive' } },
+              { searchText: { contains: searchKey(q.search) } },
               { crNumber: { contains: q.search } },
               { vatNumber: { contains: q.search } },
             ],

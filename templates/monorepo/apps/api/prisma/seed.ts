@@ -23,7 +23,7 @@ import { ORGANIZATION_KEYS } from '../src/common/permissions';
 // rawasi:end organizations
 // rawasi:feature cms
 import { blocksToText, excerptOf, slugify, type Block } from '@rawasi/cms';
-import { normalizeArabic } from '@rawasi/shared';
+import { searchKey } from '@rawasi/shared';
 import type { Prisma } from '../src/generated/prisma';
 // rawasi:end cms
 // rawasi:feature accounts
@@ -144,9 +144,7 @@ async function seedSite(prisma: PrismaClient) {
   const derived = (title: string, summary: string, blocks: Block[]) => ({
     blocks: blocks as unknown as Prisma.InputJsonValue,
     excerpt: summary || excerptOf(blocks),
-    searchText: normalizeArabic(`${title} ${summary} ${blocksToText(blocks)}`, {
-      dropArticle: false,
-    }),
+    searchText: searchKey(`${title} ${summary} ${blocksToText(blocks)}`),
     status: 'published' as const,
     publishedAt: now,
   });

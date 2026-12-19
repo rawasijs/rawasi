@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { searchKey } from '@rawasi/shared';
 import type { Prisma } from '../../../generated/prisma';
 import { PrismaService, type Db } from '../../../database/prisma.service';
 import type { ICmsMediaRepository, MediaData } from './interfaces/media.repository.interface';
@@ -14,10 +15,7 @@ export class CmsMediaRepository implements ICmsMediaRepository {
     const where: Prisma.CmsMediaWhereInput = {
       ...(q.search
         ? {
-            OR: [
-              { name: { contains: q.search, mode: 'insensitive' } },
-              { alt: { contains: q.search, mode: 'insensitive' } },
-            ],
+            OR: [{ searchText: { contains: searchKey(q.search) } }],
           }
         : {}),
       ...(q.kind === 'image' ? { mime: { startsWith: 'image/' } } : {}),

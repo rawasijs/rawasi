@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { mobileSearchDigits } from '@rawasi/shared';
+import { mobileSearchDigits, searchKey } from '@rawasi/shared';
 import type { CmsMessage, Prisma } from '../../../generated/prisma';
 import { PrismaService, type Db } from '../../../database/prisma.service';
 import type { ICmsMessagesRepository } from './interfaces/messages.repository.interface';
@@ -17,10 +17,7 @@ export class CmsMessagesRepository implements ICmsMessagesRepository {
       ...(q.search
         ? {
             OR: [
-              { name: { contains: q.search, mode: 'insensitive' } },
-              { email: { contains: q.search, mode: 'insensitive' } },
-              { subject: { contains: q.search, mode: 'insensitive' } },
-              { body: { contains: q.search, mode: 'insensitive' } },
+              { searchText: { contains: searchKey(q.search) } },
               ...(digits ? [{ mobile: { contains: digits } }] : []),
             ],
           }

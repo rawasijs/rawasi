@@ -3,7 +3,7 @@ import type { Db } from '../../../../database/prisma.service';
 
 export const STAFF_ROLES_REPOSITORY = Symbol('STAFF_ROLES_REPOSITORY');
 
-export interface StaffRoleWithCount extends Role {
+export interface StaffRoleWithCount extends Omit<Role, 'searchText'> {
   usersCount: number;
 }
 

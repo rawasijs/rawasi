@@ -81,7 +81,26 @@ platformKeys(CATALOG); // ['subscriptions:manage']
 organizationKeys(CATALOG); // the rest: what a role inside an organization may hold
 ```
 
-Also: `formatCivilDate`, `businessInstant`, `toHijri`/`formatHijri`, `normalizeArabic` (search),
+Arabic search that finds «أحمد» for «احمد» and «السيّارة» for «سياره», the same in the database
+and in the code:
+
+```ts
+import { SEARCH_KEY_SQL, searchKey, cleanText, latinNumeric } from '@rawasi/shared';
+
+// a migration: the function, then a column Postgres keeps
+//   ${SEARCH_KEY_SQL}
+//   ALTER TABLE customers ADD COLUMN search_text text
+//     GENERATED ALWAYS AS (rawasi_search_key(name || ' ' || coalesce(email, ''))) STORED;
+db.customer.findMany({ where: { searchText: { contains: searchKey(q) } } });
+
+cleanText(' أحمد\u200f '); // 'أحمد': direction marks and zero-width spaces from pasted text gone
+latinNumeric('١٢٬٥٠٠٫٧٥'); // '12,500.75': a value made of digits, Latin; text with letters untouched
+```
+
+`searchKey` and `rawasi_search_key` are built from the same character lists (no collation's idea of
+a letter), so they agree on any database.
+
+Also: `formatCivilDate`, `businessInstant`, `toHijri`/`formatHijri`, `normalizeArabic`,
 `allocate` (split money without losing a halala), `formatSequence` (`INV-2026-000123`),
 `distanceKm`, `paginated`, `BASE_ERROR_CODES`, `COMMON_MESSAGES` (ar/en UI words and error texts),
 `validateNationalAddress` / `formatNationalAddress`, `resolvePeriod('lastMonth', now)` +

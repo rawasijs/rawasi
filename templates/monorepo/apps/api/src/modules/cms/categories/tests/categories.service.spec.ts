@@ -7,6 +7,7 @@ import type {
 } from '../interfaces/categories.repository.interface';
 
 const category = (over: Partial<CategoryRow> = {}): CategoryRow => ({
+  searchText: null,
   id: 'c1',
   locale: 'ar',
   slug: 'news',

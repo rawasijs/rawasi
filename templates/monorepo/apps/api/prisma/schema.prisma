@@ -17,6 +17,8 @@ datasource db {
 /// A role of the app's own staff, the people who run it (support, the site's editors): the keys
 /// they hold. Ordinary accounts hold none.
 model Role {
+  /// Kept by Postgres (rawasi_search_key): search with `contains: searchKey(q)`; never written.
+  searchText String? @default(dbgenerated("rawasi_search_key(name)")) @map("search_text")
   id          String   @id @default(uuid()) @db.Uuid
   name        String   @unique
   description String?
@@ -34,6 +36,8 @@ model Role {
 /// A customer of the app (a company, a clinic, a shop): its own members, roles, teams and data.
 /// Every route that names an organization key acts in one (`x-organization-id`).
 model Organization {
+  /// Kept by Postgres (rawasi_search_key): search with `contains: searchKey(q)`; never written.
+  searchText String? @default(dbgenerated("rawasi_search_key(name)")) @map("search_text")
   id          String             @id @default(uuid()) @db.Uuid
   name        String
   /// Its language: its emails and the names of its first roles.
@@ -64,6 +68,8 @@ model Organization {
 /// A role inside one organization, which its own people edit: organization keys only. The
 /// owners' role (`isOwner`) holds every one of them whatever is stored, and is never changed.
 model OrganizationRole {
+  /// Kept by Postgres (rawasi_search_key): search with `contains: searchKey(q)`; never written.
+  searchText String? @default(dbgenerated("rawasi_search_key(name)")) @map("search_text")
   id             String       @id @default(uuid()) @db.Uuid
   organizationId String       @map("organization_id") @db.Uuid
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -103,6 +109,8 @@ model Membership {
 /// A group of an organization's members (a branch, a department, a shift): for assigning work and
 /// seeing it together. Its members are memberships of the same organization.
 model Team {
+  /// Kept by Postgres (rawasi_search_key): search with `contains: searchKey(q)`; never written.
+  searchText String? @default(dbgenerated("rawasi_search_key(name)")) @map("search_text")
   id             String       @id @default(uuid()) @db.Uuid
   organizationId String       @map("organization_id") @db.Uuid
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -135,6 +143,8 @@ model TeamMember {
 // rawasi:feature accounts
 
 model User {
+  /// Kept by Postgres (rawasi_search_key): search with `contains: searchKey(q)`; never written.
+  searchText String? @default(dbgenerated("rawasi_search_key(((name || ' '::text) || email))")) @map("search_text")
   id            String    @id @default(uuid()) @db.Uuid
   /// Stored lowercase; unique.
   email         String    @unique
@@ -381,6 +391,8 @@ enum CmsStatus {
 /// A file in the media library: an image or a PDF the site shows. Only these files are served
 /// at /site/media.
 model CmsMedia {
+  /// Kept by Postgres (rawasi_search_key): search with `contains: searchKey(q)`; never written.
+  searchText String? @default(dbgenerated("rawasi_search_key(((name || ' '::text) || alt))")) @map("search_text")
   id        String   @id @default(uuid()) @db.Uuid
   /// Where the file is in storage (`cms/2026/12/<uuid>.jpg`): made by the API, never by the client.
   key       String   @unique
@@ -406,6 +418,8 @@ model CmsMedia {
 
 /// A group of posts (أخبار، مقالات) in one language.
 model CmsCategory {
+  /// Kept by Postgres (rawasi_search_key): search with `contains: searchKey(q)`; never written.
+  searchText String? @default(dbgenerated("rawasi_search_key(name)")) @map("search_text")
   id          String    @id @default(uuid()) @db.Uuid
   /// `ar` or `en`.
   locale      String    @default("ar")
@@ -609,6 +623,8 @@ model CmsSettings {
 
 /// A message sent from the site's contact form.
 model CmsMessage {
+  /// Kept by Postgres (rawasi_search_key): search with `contains: searchKey(q)`; never written.
+  searchText String? @default(dbgenerated("rawasi_search_key(((((((name || ' '::text) || COALESCE(email, ''::text)) || ' '::text) || COALESCE(subject, ''::text)) || ' '::text) || body))")) @map("search_text")
   id        String    @id @default(uuid()) @db.Uuid
   name      String
   email     String?
@@ -737,6 +753,8 @@ model InvoicingCounter {
 /// credit note). Kept with the seller's id, not tied to the organization's row: tax documents
 /// outlive the account.
 model InvoicingInvoice {
+  /// Kept by Postgres (rawasi_search_key): search with `contains: searchKey(q)`; never written.
+  searchText String? @default(dbgenerated("rawasi_search_key(((COALESCE(number, ''::text) || ' '::text) || COALESCE((buyer ->> 'name'::text), ''::text)))")) @map("search_text")
   id               String             @id @default(uuid()) @db.Uuid
   sellerId         String             @map("seller_id")
   /// `invoice` or `credit-note`.

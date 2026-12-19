@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { searchKey } from '@rawasi/shared';
 import type { Prisma } from '../../generated/prisma';
 import { PrismaService, type Db } from '../../database/prisma.service';
 import type {
@@ -42,7 +43,7 @@ const toMember = (m: MemberRow): TeamMemberView => ({
 
 const named = (organizationId: string, search?: string): Prisma.TeamWhereInput => ({
   organizationId,
-  ...(search ? { name: { contains: search, mode: 'insensitive' } } : {}),
+  ...(search ? { searchText: { contains: searchKey(search) } } : {}),
 });
 
 @Injectable()
@@ -126,12 +127,7 @@ export class TeamsRepository implements ITeamsRepository {
       ...(q.search
         ? {
             membership: {
-              user: {
-                OR: [
-                  { name: { contains: q.search, mode: 'insensitive' } },
-                  { email: { contains: q.search, mode: 'insensitive' } },
-                ],
-              },
+              user: { searchText: { contains: searchKey(q.search) } },
             },
           }
         : {}),

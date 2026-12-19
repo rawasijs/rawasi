@@ -144,6 +144,25 @@ export const tsType = (f: Field) => `${spec(f).ts}${f.optional ? ' | null' : ''}
 export const searchable = (fields: Field[]) =>
   fields.filter((f) => f.type === 'string' || f.type === 'mobile');
 
+/** The text fields `search_text` is kept from (Postgres's `rawasi_search_key`). */
+export const searchedText = (fields: Field[]) => fields.filter((f) => f.type === 'string');
+
+/**
+ * `search_text`'s expression: `sql` as a migration writes it, `prisma` as Postgres prints it back
+ * (and Prisma reads it), so the schema and the database agree.
+ */
+export function searchExpression(fields: Field[]): { sql: string; prisma: string } | null {
+  const texts = searchedText(fields);
+  if (!texts.length) return null;
+  const sql = texts
+    .map((f) => (f.optional ? `coalesce("${f.column}", '')` : `"${f.column}"`))
+    .join(` || ' ' || `);
+  const printed = texts
+    .map((f) => (f.optional ? `COALESCE(${f.column}, ''::text)` : f.column))
+    .reduce((all, next) => `((${all} || ' '::text) || ${next})`);
+  return { sql: `rawasi_search_key(${sql})`, prisma: `rawasi_search_key(${printed})` };
+}
+
 /** Fields the list filters on exactly. */
 export const filterable = (fields: Field[]) =>
   fields.filter((f) => isId(f) || f.type === 'boolean' || f.type === 'enum');

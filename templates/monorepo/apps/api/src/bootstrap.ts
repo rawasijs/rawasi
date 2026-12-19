@@ -22,6 +22,9 @@ export function configureApp(app: INestApplication, env: Env): void {
     prefix: API_PREFIX,
     corsOrigins: env.CORS_ORIGINS,
     trustProxyHops: env.TRUST_PROXY_HOPS,
+    // Every request's text cleaned before validation: direction marks and zero-width spaces
+    // pasted from chats removed, trimmed, Arabic digits in numeric values read as Latin.
+    cleanInput: true,
   });
   // rawasi:feature assistant
   // The assistant's tools: every route that names its permission, from this API's document.

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeArabic, stripDiacritics } from '../arabic';
+import {
+  cleanText,
+  latinNumeric,
+  normalizeArabic,
+  SEARCH_KEY_SQL,
+  searchKey,
+  stripDiacritics,
+} from '../arabic';
 import { normalizeDigits, toArabicIndicDigits } from '../digits';
 import {
   formatSaudiMobile,
@@ -31,6 +38,69 @@ describe('normalizeArabic', () => {
   });
   it('removes tashkeel and tatweel', () => {
     expect(stripDiacritics('فِلْتَـــر')).toBe('فلتر');
+  });
+});
+
+describe('searchKey', () => {
+  it('finds a name however it was spelled', () => {
+    const stored = searchKey('أحمد العُتَيْبي');
+    for (const typed of ['احمد', 'العتيبي', 'عتيبي', 'أحمد ال', 'احمد  العتيبى'])
+      expect(stored).toContain(searchKey(typed));
+  });
+  it('keeps the article, so a prefix typed with it still matches', () => {
+    expect(searchKey('السيّارة')).toBe('السياره');
+    expect(searchKey('السيارة الجديدة')).toContain(searchKey('السيا'));
+  });
+  it('drops the invisible marks pasted from chats, without splitting the word', () => {
+    expect(searchKey('مح\u200cمد\u200f')).toBe('محمد');
+    expect(searchKey('\ufeff\u202bسارة\u202c')).toBe('ساره');
+  });
+  it('reads presentation forms and Persian letters as plain Arabic', () => {
+    expect(searchKey('\ufefb\ufe8e')).toBe('لاا');
+    expect(searchKey('کریم')).toBe('كريم');
+  });
+  it('turns Arabic digits Latin, and punctuation into spaces', () => {
+    expect(searchKey('فاتورة رقم ٢٠٢٦/١٢، «عاجل»!')).toBe('فاتوره رقم 2026 12 عاجل');
+  });
+  it('lower-cases Latin letters, accented ones too', () => {
+    expect(searchKey('ÉCOLE Camry')).toBe('école camry');
+  });
+});
+
+describe('SEARCH_KEY_SQL', () => {
+  it('defines rawasi_search_key from the same sets, every character escaped', () => {
+    expect(SEARCH_KEY_SQL).toMatch(/^CREATE OR REPLACE FUNCTION rawasi_search_key\(input text\)/);
+    expect(SEARCH_KEY_SQL).toContain('IMMUTABLE');
+    expect(SEARCH_KEY_SQL).toContain('\\u200f');
+    expect(SEARCH_KEY_SQL).toContain("'أإآٱةىؤئیک");
+  });
+});
+
+describe('cleanText', () => {
+  it('removes direction marks and zero-width spaces, and trims', () => {
+    expect(cleanText(' أحمد\u200f ')).toBe('أحمد');
+    expect(cleanText('\ufeffسارة\u200b')).toBe('سارة');
+  });
+  it('keeps the joiners emoji and some scripts need, and line breaks', () => {
+    expect(cleanText('👨\u200d👩\u200d👧')).toBe('👨\u200d👩\u200d👧');
+    expect(cleanText('سطر\nسطر')).toBe('سطر\nسطر');
+  });
+  it('composes letters (NFC)', () => {
+    expect(cleanText('e\u0301')).toBe('é');
+  });
+});
+
+describe('latinNumeric', () => {
+  it('turns Arabic digits and marks Latin in a value made of them', () => {
+    expect(latinNumeric('١٢٬٥٠٠٫٧٥')).toBe('12,500.75');
+    expect(latinNumeric('٠٥٥١٢٣٤٥٦٧')).toBe('0551234567');
+    expect(latinNumeric('٢٠٢٦-١٢-١٩')).toBe('2026-12-19');
+    expect(latinNumeric('+٩٦٦ ٥٥ ١٢٣')).toBe('+966 55 123');
+  });
+  it('leaves text with letters, and text without digits, as it is', () => {
+    expect(latinNumeric('عمارة ٣')).toBe('عمارة ٣');
+    expect(latinNumeric('-')).toBe('-');
+    expect(latinNumeric('')).toBe('');
   });
 });
 

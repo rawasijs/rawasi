@@ -1,0 +1,86 @@
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import type { App } from 'supertest/types';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { PrismaClient } from '../../src/generated/prisma';
+import {
+  bearer,
+  createTestApp,
+  PASSWORD,
+  resetDatabase,
+  tokenFor,
+  type ErrorBody,
+} from './harness';
+
+type User = { id: string; name: string; email: string };
+type Page<T> = { data: T[]; meta: { total: number; page: number } };
+const URL = '/api/v1/platform/users';
+
+/** Arabic as people type it: search that finds every spelling, input cleaned before it is kept. */
+describe('Arabic search and input', () => {
+  const prisma = new PrismaClient();
+  let app: INestApplication<App>;
+  let admin: string;
+  const http = () => request(app.getHttpServer());
+  const names = async (search: string) =>
+    (
+      (await http().get(URL).query({ search }).set(bearer(admin)).expect(200)).body as Page<User>
+    ).data
+      .map((u) => u.name)
+      .sort();
+
+  beforeAll(async () => {
+    await resetDatabase(prisma);
+    app = await createTestApp();
+    admin = await tokenFor(app, prisma, 'admin@example.com');
+  });
+  afterAll(async () => {
+    await app.close();
+    await prisma.$disconnect();
+  });
+
+  it('keeps a name without the direction marks pasted with it', async () => {
+    const res = await http()
+      .post(URL)
+      .set(bearer(admin))
+      .send({
+        email: 'ahmad@example.com',
+        name: '\u202bأحمد العُتَيْبي\u202c\u200f ',
+        password: PASSWORD,
+      })
+      .expect(201);
+    expect((res.body as User).name).toBe('أحمد العُتَيْبي');
+    await http()
+      .post(URL)
+      .set(bearer(admin))
+      .send({ email: 'sara@example.com', name: 'سارة القحطاني', password: PASSWORD })
+      .expect(201);
+  });
+
+  it('finds a name however it is spelled', async () => {
+    for (const typed of ['احمد', 'أحمد', 'عتيبي', 'العتيبى', 'احمد العتيبي', 'أَحْمَد'])
+      expect(await names(typed), typed).toEqual(['أحمد العُتَيْبي']);
+    expect(await names('ساره')).toEqual(['سارة القحطاني']);
+    expect(await names('القحطانى')).toEqual(['سارة القحطاني']);
+    expect(await names('AHMAD@')).toEqual(['أحمد العُتَيْبي']);
+  });
+
+  it('sees an email with a mark pasted after it as the one already kept', async () => {
+    const res = await http()
+      .post(URL)
+      .set(bearer(admin))
+      .send({ email: 'ahmad@example.com\u200f', name: 'أحمد', password: PASSWORD })
+      .expect(409);
+    expect((res.body as ErrorBody).errors[0]?.code).toBe('USER_EMAIL_TAKEN');
+  });
+
+  it('reads Arabic digits in numbers: a page asked as ٢', async () => {
+    const res = await http()
+      .get(URL)
+      .query({ page: '١', limit: '٢' })
+      .set(bearer(admin))
+      .expect(200);
+    expect((res.body as Page<User>).meta.page).toBe(1);
+    expect((res.body as Page<User>).data).toHaveLength(2);
+  });
+});

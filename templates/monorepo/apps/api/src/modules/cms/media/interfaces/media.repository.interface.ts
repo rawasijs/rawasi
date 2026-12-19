@@ -3,7 +3,7 @@ import type { Db } from '../../../../database/prisma.service';
 
 export const CMS_MEDIA_REPOSITORY = Symbol('CMS_MEDIA_REPOSITORY');
 
-export type MediaData = Omit<CmsMedia, 'id' | 'createdAt' | 'updatedAt'>;
+export type MediaData = Omit<CmsMedia, 'id' | 'createdAt' | 'updatedAt' | 'searchText'>;
 
 export interface ICmsMediaRepository {
   findPage(

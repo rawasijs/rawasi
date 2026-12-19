@@ -39,7 +39,7 @@ sees none of it.
 
 | Type           | Becomes                                     |
 | -------------- | ------------------------------------------- |
-| `string`       | short text, searched                        |
+| `string`       | short text, searched (in Arabic too)        |
 | `text`         | long text                                   |
 | `int`          | a whole number                              |
 | `money`        | an amount in halalas (an integer, no float) |

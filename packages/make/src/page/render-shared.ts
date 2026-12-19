@@ -1,4 +1,4 @@
-import { lines } from '../render';
+import { humanize, lines } from '../render';
 import type { PageField, PageSpec } from './openapi';
 
 /** Every spelling a page's files use, from its resource and the API's schema names. */
@@ -23,6 +23,7 @@ export const typeNames = (p: PageNames) => ({
   create: `Create${p.model}`,
   update: `Update${p.model}`,
   query: `${p.model}Query`,
+  export: `${p.model}ExportQuery`,
 });
 
 /** A value of each kind for tests: a row the API could return, a body it would take. */
@@ -65,6 +66,7 @@ export function apiTypes(spec: PageSpec, p: PageNames): string {
     spec.schemas.create ? `export type ${t.create} = Schemas['${spec.schemas.create}'];` : null,
     spec.schemas.update ? `export type ${t.update} = Schemas['${spec.schemas.update}'];` : null,
     `export type ${t.query} = QueryOf<'${spec.path}'>;`,
+    spec.routes.export ? `export type ${t.export} = QueryOf<'${spec.path}/export'>;` : null,
   );
 }
 
@@ -78,6 +80,7 @@ export function apiClientImports(spec: PageSpec, p: PageNames): string {
     spec.routes.create ? `  ${t.create},` : null,
     spec.routes.update ? `  ${t.update},` : null,
     `  ${t.query},`,
+    spec.routes.export ? `  ${t.export},` : null,
   );
 }
 
@@ -87,6 +90,12 @@ export function apiClientGroup(spec: PageSpec, p: PageNames): string {
   return lines(
     `    ${p.camel}: {`,
     `      list: (query: ${t.query} = {}) => http.get<Page<${t.row}>>('${route}', { query }),`,
+    spec.routes.export
+      ? [
+          '      /** The whole list as an Excel or CSV file, with its filters. */',
+          `      export: (query: ${t.export} = {}) => http.get<Blob>('${route}/export', { query, responseType: 'blob', timeoutMs: FILE_TIMEOUT_MS }),`,
+        ]
+      : null,
     spec.routes.get ? `      get: (id: string) => http.get<${t.row}>(\`${route}/\${id}\`),` : null,
     spec.routes.create
       ? `      create: (body: ${t.create}) => http.post<${t.row}>('${route}', body),`
@@ -104,15 +113,6 @@ export function apiClientGroup(spec: PageSpec, p: PageNames): string {
 // ── packages/strings ──────────────────────────────────────────────────────────
 
 const quote = (s: string) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
-
-/** `dueDate` → `Due date`: the label until it is written in Arabic. */
-export const humanize = (name: string) => {
-  const words = name
-    .replace(/Id$/, '')
-    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-    .toLowerCase();
-  return words.charAt(0).toUpperCase() + words.slice(1);
-};
 
 export function navEntry(p: PageNames, title: string): string {
   return `    ${p.camel}: ${quote(title)},\n`;

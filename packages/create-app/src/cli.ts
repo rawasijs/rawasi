@@ -50,13 +50,14 @@ in a terminal and it asks.
                with any choice)
   --features   the features to keep: all (default), none (the structure only: the apps and the
                API, no accounts), or some of
-               accounts,organizations,billing,cms,audit,attachments,invoicing,notifications,
-               assistant,whatsapp (accounts: sign-in,
+               accounts,organizations,billing,cms,audit,attachments,spreadsheets,invoicing,
+               notifications,assistant,whatsapp (accounts: sign-in,
                people, staff roles and permissions; organizations: each customer an organization
                with its members, roles, invitations and teams; billing: plans and subscriptions
                paid on the gateway's page; cms: the site's pages, posts and media, which the public
                site needs: without cms, the apps by default leave it out; audit: the activity log;
-               attachments: files on any record; invoicing: tax invoices, credit notes and ZATCA;
+               attachments: files on any record; spreadsheets: lists in and out as Excel and CSV
+               files; invoicing: tax invoices, credit notes and ZATCA;
                notifications: the bell, preferences and the log of messages sent; assistant: the
                AI assistant; whatsapp: each organization's number and its conversations).
                Every other one needs accounts, billing and whatsapp need organizations
@@ -86,7 +87,7 @@ Needs Node.js 22.12 or newer, and pnpm (it offers to install pnpm when it is mis
 
 create-rawasi add <feature...> [--dir <project>]
 
-Adds features to a project made without them (accounts, organizations, billing, cms, audit, attachments, invoicing, notifications,
+Adds features to a project made without them (accounts, organizations, billing, cms, audit, attachments, spreadsheets, invoicing, notifications,
 assistant, whatsapp; the ones
 they need come with them): the starter is made twice the way the project was, and what the
 features change between the two is merged into its files, its own changes kept (git merge-file;
@@ -273,6 +274,10 @@ const FEATURE_CHOICES: Record<FeatureName, { label: string; hint: string }> = {
     label: 'Attachments',
     hint: 'PDFs and images on any record, in every generated form',
   },
+  spreadsheets: {
+    label: 'Excel and CSV',
+    hint: 'every generated list exported, and imported from a file: checked row by row, a million of them',
+  },
   invoicing: {
     label: 'Tax invoices and ZATCA',
     hint: 'invoices and credit notes, numbered, with the QR; phase 2 signing, clearing and reporting',
@@ -297,7 +302,7 @@ const LEVELS: { value: Level; label: string; hint: string }[] = [
   {
     value: 'all',
     label: 'Everything',
-    hint: 'accounts, organizations, subscriptions, the site’s content, the log, attachments, invoices, notifications, the assistant, WhatsApp',
+    hint: 'accounts, organizations, subscriptions, the site’s content, the log, attachments, Excel and CSV, invoices, notifications, the assistant, WhatsApp',
   },
   {
     value: 'accounts',

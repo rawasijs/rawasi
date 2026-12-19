@@ -63,7 +63,8 @@ pnpm -w rawasi make:page invoices        # its list and form, on the web and the
   served by a server-rendered site in Arabic and English that search engines and link previews
   read.
 - **Generators** ([`@rawasi/make`](packages/make)): a whole module (model, migration, layers,
-  permissions, unit and e2e tests), its screens in both apps, background jobs. What they write
+  permissions, unit and e2e tests), its screens in both apps, its list exported to and imported
+  from Excel and CSV, background jobs. What they write
   compiles and passes its own tests.
 - **Saudi business built in:** money in halalas with 15% VAT, ZATCA tax invoices and QR codes,
   Hijri dates, Saudi mobiles and national addresses, Saudi SMS providers, WhatsApp.
@@ -120,7 +121,8 @@ Install only what a project needs. Every package is released with the same versi
 - [`@rawasi/zatca`](packages/zatca): ZATCA e-invoicing phase 2: onboarding with the OTP, signed
   UBL invoices and notes, clearance and reporting, sandbox to production.
 - [`@rawasi/approvals`](packages/approvals): multi-step approvals with delegation.
-- [`@rawasi/spreadsheets`](packages/spreadsheets): safe CSV, import checks, Excel files.
+- [`@rawasi/spreadsheets`](packages/spreadsheets): CSV and Excel files in and out, a million rows at
+  a time, every cell checked with its line.
 
 **Messages and integrations**
 

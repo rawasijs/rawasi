@@ -32,6 +32,10 @@ It writes the Prisma model and its migration, the repository, service and contro
 the permissions (`invoices:view|create|update|delete`), the module registration, a picker route
 (`/lookup`: 15 a page, with search), a service spec and an end-to-end spec.
 
+With [Excel and CSV](../spreadsheets/) it also writes `invoices.sheet.ts`: the list goes out as a
+file, and records come in from one. `--labels-ar "number=رقم الفاتورة, status.draft=مسودة"` names the
+files' columns in Arabic, and `make:page` takes the same names.
+
 Every record belongs to the organization the request acts in (an `organization_id` column): the
 repository filters every query by it, a ref is checked inside that same organization (a person in
 `ref:users` must be one of its members), and the end-to-end spec checks that another organization

@@ -88,6 +88,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/spreadsheets/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An empty workbook with a module’s columns, to fill in */
+        get: operations["Spreadsheets_template"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spreadsheets/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My imports, the latest first */
+        get: operations["Spreadsheets_list"];
+        put?: never;
+        /** Upload a CSV or Excel file for a module, up to IMPORT_MAX_MB */
+        post: operations["Spreadsheets_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spreadsheets/imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of my imports: its columns, then its preview and problems */
+        get: operations["Spreadsheets_get"];
+        put?: never;
+        post?: never;
+        /** Give up an import: its file and rows go, records already saved stay */
+        delete: operations["Spreadsheets_discard"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spreadsheets/imports/{id}/columns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Match the file’s columns and check every row (in the background) */
+        put: operations["Spreadsheets_check"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spreadsheets/imports/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save the rows without problems, all at once (in the background) */
+        post: operations["Spreadsheets_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spreadsheets/imports/{id}/problems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The refused rows with what is wrong in each, to fix and upload again */
+        get: operations["Spreadsheets_problems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit": {
         parameters: {
             query?: never;
@@ -2363,6 +2467,101 @@ export interface components {
             uploadedBy: components["schemas"]["AttachmentUploaderDto"] | null;
             /** Format: date-time */
             createdAt: string;
+        };
+        SheetImportDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example invoices */
+            resource: string;
+            fileName: string;
+            /** @description Bytes */
+            size: number;
+            /** @enum {string} */
+            status: "mapping" | "checking" | "ready" | "saving" | "done" | "failed";
+            /** @description How much of the file is checked, 0 to 100 */
+            progress: number;
+            validRows: number;
+            invalidRows: number;
+            /** @description Why it failed: an error code */
+            error: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            finishedAt: string | null;
+        };
+        SheetFieldDto: {
+            /** @example dueDate */
+            name: string;
+            /**
+             * @description In the request’s language
+             * @example تاريخ الاستحقاق
+             */
+            label: string;
+            /** @enum {string} */
+            kind: "string" | "text" | "int" | "money" | "boolean" | "date" | "datetime" | "uuid" | "mobile" | "enum" | "ref";
+            required: boolean;
+        };
+        SheetColumnMatchDto: {
+            /** @example dueDate */
+            field: string;
+            column: number;
+        };
+        SheetPreviewRowDto: {
+            /** @description Its line in the file */
+            line: number;
+            /** @description A text a field, in `fields`’ order */
+            values: string[];
+        };
+        SheetProblemDto: {
+            /** @description The line in the file */
+            line: number;
+            /** @example dueDate */
+            field: string;
+            /** @example تاريخ الاستحقاق */
+            label: string;
+            /** @description What the cell holds */
+            value: string;
+            /** @example NOT_A_DATE */
+            code: string;
+            /** @description In the request’s language */
+            message: string;
+        };
+        SheetImportDetailDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example invoices */
+            resource: string;
+            fileName: string;
+            /** @description Bytes */
+            size: number;
+            /** @enum {string} */
+            status: "mapping" | "checking" | "ready" | "saving" | "done" | "failed";
+            /** @description How much of the file is checked, 0 to 100 */
+            progress: number;
+            validRows: number;
+            invalidRows: number;
+            /** @description Why it failed: an error code */
+            error: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            finishedAt: string | null;
+            /** @description The module’s fields */
+            fields: components["schemas"]["SheetFieldDto"][];
+            /** @description The file’s columns */
+            headers: string[];
+            /** @description The file’s first rows, as text */
+            samples: string[][];
+            /** @description Matched by name at first */
+            columns: components["schemas"]["SheetColumnMatchDto"][];
+            /** @description Once checked: the first rows as they will be saved */
+            preview: components["schemas"]["SheetPreviewRowDto"][];
+            /** @description The first problems; the file has them all */
+            problems: components["schemas"]["SheetProblemDto"][];
+        };
+        CheckSheetImportDto: {
+            /** @description A field left out stays empty */
+            columns: components["schemas"]["SheetColumnMatchDto"][];
         };
         AuditChangeDto: {
             /** @example name */
@@ -4763,6 +4962,279 @@ export interface operations {
                 content?: never;
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Spreadsheets_template: {
+        parameters: {
+            query: {
+                /** @description The module’s resource (kebab-case) */
+                resource: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Spreadsheets_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                resource?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SheetImportDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    Spreadsheets_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                    /** @example invoices */
+                    resource: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SheetImportDetailDto"];
+                };
+            };
+            /** @description SHEET_TYPE_NOT_SUPPORTED, SHEET_LOCKED, SHEET_UNREADABLE, SHEET_EMPTY or SHEET_TOO_MANY_COLUMNS */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description FILE_TOO_LARGE */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Spreadsheets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SheetImportDetailDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Spreadsheets_discard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description INVALID_TRANSITION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Spreadsheets_check: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckSheetImportDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SheetImportDetailDto"];
+                };
+            };
+            /** @description SHEET_COLUMNS_MISSING */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description INVALID_TRANSITION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Spreadsheets_confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SheetImportDetailDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description INVALID_TRANSITION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Spreadsheets_problems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description INVALID_TRANSITION */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

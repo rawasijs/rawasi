@@ -21,7 +21,7 @@ import {
   type ICmsMediaRepository,
 } from './interfaces/media.repository.interface';
 import type { ICmsMediaService, UploadedFileData } from './interfaces/media.service.interface';
-import { uploadedName } from '../../../storage/uploaded-name';
+import { uploadedName } from '../../../common/uploaded-name';
 
 export { uploadedName };
 

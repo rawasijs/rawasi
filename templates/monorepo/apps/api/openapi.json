@@ -262,6 +262,488 @@
         }
       }
     },
+    "/api/v1/spreadsheets/template": {
+      "get": {
+        "operationId": "Spreadsheets_template",
+        "parameters": [
+          {
+            "name": "resource",
+            "required": true,
+            "in": "query",
+            "description": "The module’s resource (kebab-case)",
+            "schema": {
+              "example": "invoices",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "An empty workbook with a module’s columns, to fill in",
+        "tags": [
+          "spreadsheets"
+        ],
+        "x-permissions": {
+          "all": [
+            "spreadsheets:import"
+          ]
+        }
+      }
+    },
+    "/api/v1/spreadsheets/imports": {
+      "get": {
+        "operationId": "Spreadsheets_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "resource",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "invoices",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SheetImportDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "My imports, the latest first",
+        "tags": [
+          "spreadsheets"
+        ],
+        "x-permissions": {
+          "all": [
+            "spreadsheets:import"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "Spreadsheets_start",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file",
+                  "resource"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "resource": {
+                    "type": "string",
+                    "example": "invoices"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SheetImportDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "SHEET_TYPE_NOT_SUPPORTED, SHEET_LOCKED, SHEET_UNREADABLE, SHEET_EMPTY or SHEET_TOO_MANY_COLUMNS"
+          },
+          "413": {
+            "description": "FILE_TOO_LARGE"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Upload a CSV or Excel file for a module, up to IMPORT_MAX_MB",
+        "tags": [
+          "spreadsheets"
+        ],
+        "x-permissions": {
+          "all": [
+            "spreadsheets:import"
+          ]
+        }
+      }
+    },
+    "/api/v1/spreadsheets/imports/{id}": {
+      "get": {
+        "operationId": "Spreadsheets_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SheetImportDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "One of my imports: its columns, then its preview and problems",
+        "tags": [
+          "spreadsheets"
+        ],
+        "x-permissions": {
+          "all": [
+            "spreadsheets:import"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "Spreadsheets_discard",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "INVALID_TRANSITION"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Give up an import: its file and rows go, records already saved stay",
+        "tags": [
+          "spreadsheets"
+        ],
+        "x-permissions": {
+          "all": [
+            "spreadsheets:import"
+          ]
+        }
+      }
+    },
+    "/api/v1/spreadsheets/imports/{id}/columns": {
+      "put": {
+        "operationId": "Spreadsheets_check",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckSheetImportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SheetImportDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "SHEET_COLUMNS_MISSING"
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "INVALID_TRANSITION"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Match the file’s columns and check every row (in the background)",
+        "tags": [
+          "spreadsheets"
+        ],
+        "x-permissions": {
+          "all": [
+            "spreadsheets:import"
+          ]
+        }
+      }
+    },
+    "/api/v1/spreadsheets/imports/{id}/confirm": {
+      "post": {
+        "operationId": "Spreadsheets_confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SheetImportDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "INVALID_TRANSITION"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Save the rows without problems, all at once (in the background)",
+        "tags": [
+          "spreadsheets"
+        ],
+        "x-permissions": {
+          "all": [
+            "spreadsheets:import"
+          ]
+        }
+      }
+    },
+    "/api/v1/spreadsheets/imports/{id}/problems": {
+      "get": {
+        "operationId": "Spreadsheets_problems",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "INVALID_TRANSITION"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "The refused rows with what is wrong in each, to fix and upload again",
+        "tags": [
+          "spreadsheets"
+        ],
+        "x-permissions": {
+          "all": [
+            "spreadsheets:import"
+          ]
+        }
+      }
+    },
     "/api/v1/audit": {
       "get": {
         "operationId": "Audit_list",
@@ -10823,6 +11305,321 @@
           "size",
           "uploadedBy",
           "createdAt"
+        ]
+      },
+      "SheetImportDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resource": {
+            "type": "string",
+            "example": "invoices"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "size": {
+            "type": "number",
+            "description": "Bytes"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "mapping",
+              "checking",
+              "ready",
+              "saving",
+              "done",
+              "failed"
+            ]
+          },
+          "progress": {
+            "type": "integer",
+            "description": "How much of the file is checked, 0 to 100"
+          },
+          "validRows": {
+            "type": "integer"
+          },
+          "invalidRows": {
+            "type": "integer"
+          },
+          "error": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why it failed: an error code"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "finishedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "resource",
+          "fileName",
+          "size",
+          "status",
+          "progress",
+          "validRows",
+          "invalidRows",
+          "error",
+          "createdAt",
+          "finishedAt"
+        ]
+      },
+      "SheetFieldDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "dueDate"
+          },
+          "label": {
+            "type": "string",
+            "example": "تاريخ الاستحقاق",
+            "description": "In the request’s language"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "string",
+              "text",
+              "int",
+              "money",
+              "boolean",
+              "date",
+              "datetime",
+              "uuid",
+              "mobile",
+              "enum",
+              "ref"
+            ]
+          },
+          "required": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "kind",
+          "required"
+        ]
+      },
+      "SheetColumnMatchDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "example": "dueDate"
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "field",
+          "column"
+        ]
+      },
+      "SheetPreviewRowDto": {
+        "type": "object",
+        "properties": {
+          "line": {
+            "type": "integer",
+            "description": "Its line in the file"
+          },
+          "values": {
+            "description": "A text a field, in `fields`’ order",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "line",
+          "values"
+        ]
+      },
+      "SheetProblemDto": {
+        "type": "object",
+        "properties": {
+          "line": {
+            "type": "integer",
+            "description": "The line in the file"
+          },
+          "field": {
+            "type": "string",
+            "example": "dueDate"
+          },
+          "label": {
+            "type": "string",
+            "example": "تاريخ الاستحقاق"
+          },
+          "value": {
+            "type": "string",
+            "description": "What the cell holds"
+          },
+          "code": {
+            "type": "string",
+            "example": "NOT_A_DATE"
+          },
+          "message": {
+            "type": "string",
+            "description": "In the request’s language"
+          }
+        },
+        "required": [
+          "line",
+          "field",
+          "label",
+          "value",
+          "code",
+          "message"
+        ]
+      },
+      "SheetImportDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resource": {
+            "type": "string",
+            "example": "invoices"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "size": {
+            "type": "number",
+            "description": "Bytes"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "mapping",
+              "checking",
+              "ready",
+              "saving",
+              "done",
+              "failed"
+            ]
+          },
+          "progress": {
+            "type": "integer",
+            "description": "How much of the file is checked, 0 to 100"
+          },
+          "validRows": {
+            "type": "integer"
+          },
+          "invalidRows": {
+            "type": "integer"
+          },
+          "error": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why it failed: an error code"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "finishedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "fields": {
+            "description": "The module’s fields",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SheetFieldDto"
+            }
+          },
+          "headers": {
+            "description": "The file’s columns",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "samples": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "The file’s first rows, as text"
+          },
+          "columns": {
+            "description": "Matched by name at first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SheetColumnMatchDto"
+            }
+          },
+          "preview": {
+            "description": "Once checked: the first rows as they will be saved",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SheetPreviewRowDto"
+            }
+          },
+          "problems": {
+            "description": "The first problems; the file has them all",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SheetProblemDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "resource",
+          "fileName",
+          "size",
+          "status",
+          "progress",
+          "validRows",
+          "invalidRows",
+          "error",
+          "createdAt",
+          "finishedAt",
+          "fields",
+          "headers",
+          "samples",
+          "columns",
+          "preview",
+          "problems"
+        ]
+      },
+      "CheckSheetImportDto": {
+        "type": "object",
+        "properties": {
+          "columns": {
+            "description": "A field left out stays empty",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SheetColumnMatchDto"
+            }
+          }
+        },
+        "required": [
+          "columns"
         ]
       },
       "AuditChangeDto": {

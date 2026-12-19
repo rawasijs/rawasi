@@ -1,6 +1,6 @@
-import { lines } from '../render';
+import { humanize, lines } from '../render';
 import type { PageField, PageSpec } from './openapi';
-import { humanize, sampleBody, typeNames, type PageNames } from './render-shared';
+import { sampleBody, typeNames, type PageNames } from './render-shared';
 
 /** A table cell's content for a field of `row`, as people read it. */
 function cell(f: PageField, p: PageNames): string {
@@ -55,10 +55,14 @@ export function webPage(spec: PageSpec, p: PageNames): string {
   const editable = spec.routes.update && spec.permissions.update;
   const removable = spec.routes.remove && spec.permissions.remove;
   const creatable = spec.routes.create && spec.permissions.create;
+  // The list as a file, and records from one: the module has its sheet (GET …/export).
+  const exports = spec.routes.export;
+  const imports = exports && creatable;
+  const reload = removable || imports;
   return lines(
     "import { useState } from 'react';",
     "import { useCan, useListState } from '@rawasi/react-hooks';",
-    `import { keepPreviousData, ${removable ? 'useMutation, ' : ''}useQuery${removable ? ', useQueryClient' : ''} } from '@tanstack/react-query';`,
+    `import { keepPreviousData, ${removable ? 'useMutation, ' : ''}useQuery${reload ? ', useQueryClient' : ''} } from '@tanstack/react-query';`,
     "import { useTranslation } from 'react-i18next';",
     "import { useSearchParams } from 'react-router';",
     `import type { ${t.row} } from '${p.scope}/api-types';`,
@@ -73,6 +77,8 @@ export function webPage(spec: PageSpec, p: PageNames): string {
       : null,
     "import { Card, PageHeader, TableBox, VisuallyHidden } from '@/components/Layout';",
     "import { Pagination } from '@/components/Pagination';",
+    exports ? "import { ExportButton } from '@/components/sheets/ExportButton';" : null,
+    imports ? "import { ImportButton } from '@/components/sheets/ImportButton';" : null,
     "import { EmptyState, ErrorState, Skeleton } from '@/components/States';",
     removable ? "import { useToast } from '@/components/useToast';" : null,
     spec.routes.create || spec.routes.update
@@ -91,7 +97,7 @@ export function webPage(spec: PageSpec, p: PageNames): string {
     '  const { t } = useTranslation();',
     '  const { can } = useCan();',
     removable ? '  const toast = useToast();' : null,
-    removable ? '  const client = useQueryClient();' : null,
+    reload ? '  const client = useQueryClient();' : null,
     '  const [params, setParams] = useSearchParams();',
     '  const list = useListState({',
     '    searchParams: params,',
@@ -101,9 +107,9 @@ export function webPage(spec: PageSpec, p: PageNames): string {
     filter
       ? `  const ${filter.name} = ${tabs}.find((s) => s === list.filters.${filter.name}?.[0]) ?? 'all';`
       : null,
-    '  const query = {',
-    '    page: list.page,',
-    '    limit: list.limit,',
+    exports
+      ? '  const filters = {'
+      : ['  const query = {', '    page: list.page,', '    limit: list.limit,'],
     spec.search ? '    search: list.search || undefined,' : null,
     filter
       ? filter.kind === 'enum'
@@ -111,6 +117,7 @@ export function webPage(spec: PageSpec, p: PageNames): string {
         : `    ${filter.name}: ${filter.name} === 'all' ? undefined : ${filter.name} === 'yes',`
       : null,
     '  };',
+    exports ? '  const query = { page: list.page, limit: list.limit, ...filters };' : null,
     '  const q = useQuery({',
     `    queryKey: [...keys.${p.camel}, query],`,
     `    queryFn: () => api.${p.camel}.list(query),`,
@@ -137,14 +144,37 @@ export function webPage(spec: PageSpec, p: PageNames): string {
     '    <>',
     '      <PageHeader',
     `        title={t('${p.camel}.title')}`,
-    creatable
+    creatable || exports
       ? [
           '        actions={',
-          `          can('${spec.permissions.create}') && (`,
-          '            <Button icon="plus" onClick={() => setEditing(\'new\')}>',
-          "              {t('common.add')}",
-          '            </Button>',
-          '          )',
+          exports ? '          <>' : null,
+          exports
+            ? [
+                '            <ExportButton',
+                `              name={t('${p.camel}.title')}`,
+                `              download={(format) => api.${p.camel}.export({ ...filters, format })}`,
+                '            />',
+              ]
+            : null,
+          imports
+            ? [
+                '            <ImportButton',
+                `              resource="${p.kebab}"`,
+                `              name={t('${p.camel}.title')}`,
+                `              onDone={() => void client.invalidateQueries({ queryKey: keys.${p.camel} })}`,
+                '            />',
+              ]
+            : null,
+          creatable
+            ? [
+                `          ${exports ? '{' : ''}can('${spec.permissions.create}') && (`,
+                '            <Button icon="plus" onClick={() => setEditing(\'new\')}>',
+                "              {t('common.add')}",
+                '            </Button>',
+                `          )${exports ? '}' : ''}`,
+              ]
+            : null,
+          exports ? '          </>' : null,
           '        }',
         ]
       : null,
@@ -502,6 +532,7 @@ export function webTest(spec: PageSpec, p: PageNames, attachments = false): stri
     spec.routes.create ? 'create: vi.fn()' : null,
     spec.routes.update ? 'update: vi.fn()' : null,
     spec.routes.remove ? 'remove: vi.fn()' : null,
+    spec.routes.export ? 'export: vi.fn()' : null,
   ].filter(Boolean);
   const first = spec.label;
   return lines(
@@ -552,12 +583,31 @@ export function webTest(spec: PageSpec, p: PageNames, attachments = false): stri
         ]
       : null,
     '',
+    spec.routes.export
+      ? [
+          "  it('exports the list with the search it shows, not a page of it', async () => {",
+          "    const { api } = await import('@/api/client');",
+          `    vi.mocked(api.${p.camel}.export).mockResolvedValue(new Blob(['x']));`,
+          `    renderScreen(<${p.pascal}Page />${spec.search ? ", { path: '/', at: '/?search=one' }" : ''});`,
+          "    await userEvent.click(await screen.findByRole('button', { name: 'تصدير' }));",
+          "    await userEvent.click(screen.getByRole('button', { name: 'ملف Excel' }));",
+          `    expect(api.${p.camel}.export).toHaveBeenCalledWith({ ${spec.search ? "search: 'one', " : ''}format: 'xlsx' });`,
+          '  });',
+          '',
+        ]
+      : null,
     "  it('shows only what the person may do', async () => {",
     `    renderScreen(<${p.pascal}Page />, { permissions: ['${spec.permissions.view}'] });`,
     "    await screen.findAllByRole('row');",
     "    expect(screen.queryByRole('button', { name: 'إضافة' })).not.toBeInTheDocument();",
     "    expect(screen.queryByRole('button', { name: 'تعديل' })).not.toBeInTheDocument();",
     "    expect(screen.queryByRole('button', { name: 'حذف' })).not.toBeInTheDocument();",
+    spec.routes.export
+      ? [
+          "    expect(screen.queryByRole('button', { name: 'تصدير' })).not.toBeInTheDocument();",
+          "    expect(screen.queryByRole('button', { name: 'استيراد' })).not.toBeInTheDocument();",
+        ]
+      : null,
     '  });',
     '});',
   );

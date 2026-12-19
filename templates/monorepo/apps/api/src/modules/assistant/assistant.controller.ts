@@ -40,7 +40,7 @@ import {
   type AssistantCaller,
   type IAssistantService,
 } from './interfaces/assistant.service.interface';
-import { accessOf } from './scope';
+import { accessOf } from '../../common/access';
 
 type Request = { headers: Record<string, string | string[] | undefined> };
 const P = PERMISSIONS.assistant;

@@ -7,7 +7,7 @@ import { AssistantService, billedInput, systemPrompt } from '../assistant.servic
 import type { AssistantTools } from '../assistant-tools';
 import type { IAssistantRepository } from '../interfaces/assistant.repository.interface';
 import type { AssistantCaller } from '../interfaces/assistant.service.interface';
-import { accessOf } from '../scope';
+import { accessOf } from '../../../common/access';
 
 const NOW = new Date('2027-01-31T22:00:00Z'); // 1 February in Riyadh
 const env = { APP_NAME: 'App', AI_MODEL: 'claude-opus-5-5', AI_MONTHLY_TOKENS: 1_000 } as Env;

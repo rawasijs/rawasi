@@ -5,7 +5,7 @@ import { CLOCK, type Clock } from '../../common/clock';
 import { AppError, ERROR_CODES } from '../../common/error-codes';
 import { PERMISSION_CATALOG } from '../../common/permissions';
 import { ENV, type Env } from '../../config/env';
-import { uploadedName } from '../../storage/uploaded-name';
+import { uploadedName } from '../../common/uploaded-name';
 // rawasi:feature audit
 import { AUDIT, type IAuditTrail } from '../audit/interfaces/audit-trail.interface';
 // rawasi:end audit

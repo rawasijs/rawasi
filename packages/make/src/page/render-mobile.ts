@@ -1,6 +1,6 @@
-import { lines } from '../render';
+import { humanize, lines } from '../render';
 import type { PageField, PageSpec } from './openapi';
-import { humanize, sampleBody, typeNames, type PageNames } from './render-shared';
+import { sampleBody, typeNames, type PageNames } from './render-shared';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 

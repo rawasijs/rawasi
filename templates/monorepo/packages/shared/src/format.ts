@@ -2,6 +2,7 @@ import {
   businessToday,
   formatCivilDate,
   formatDate,
+  formatInteger,
   formatMoney,
   formatRelative,
   formatSaudiMobile,
@@ -22,6 +23,9 @@ export const parseSar = (text: string) => {
 /** Halalas as a form shows them for editing: 3500 or 3500.5, no separators. */
 export const sarInput = (halalas: number | null | undefined) =>
   halalas === null || halalas === undefined ? '' : String(halalas / 100);
+
+/** A count as people read it: 1,048,575. */
+export const whole = (n: number) => formatInteger(n, LOCALE);
 
 /** A civil date (YYYY-MM-DD): 1 ديسمبر 2026, or 1 ديسمبر without the year. */
 export const civilDate = (date: string | null | undefined, withYear = true) =>

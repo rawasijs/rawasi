@@ -8,11 +8,14 @@ export function Dialog({
   open,
   title,
   onClose,
+  wide = false,
   children,
 }: {
   open: boolean;
   title: ReactNode;
   onClose: () => void;
+  /** Room for a table. */
+  wide?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -32,7 +35,7 @@ export function Dialog({
       ref={ref}
       onClose={onClose}
       aria-labelledby={titleId}
-      className="m-auto w-[calc(100%-32px)] max-w-[440px] rounded-2xl border-0 bg-surface p-[22px] text-ink shadow-xl backdrop:bg-ink/40"
+      className={`m-auto w-[calc(100%-32px)] ${wide ? 'max-w-[920px]' : 'max-w-[440px]'} rounded-2xl border-0 bg-surface p-[22px] text-ink shadow-xl backdrop:bg-ink/40`}
     >
       {open && (
         <div className="flex flex-col gap-3.5">

@@ -276,6 +276,22 @@ export class Env {
   @IsString()
   S3_PREFIX?: string;
   // rawasi:end cms|attachments
+  // rawasi:feature spreadsheets
+
+  /** The largest CSV or Excel file to import, in megabytes. */
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(1000)
+  IMPORT_MAX_MB = 200;
+
+  /** The most rows one import takes; the default is all an Excel sheet holds. */
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(5_000_000)
+  IMPORT_MAX_ROWS = 1_048_575;
+  // rawasi:end spreadsheets
   // rawasi:feature notifications
 
   /**

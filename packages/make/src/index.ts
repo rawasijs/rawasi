@@ -4,7 +4,8 @@ import { parseFields, type Field } from './fields';
 import { names, type Names } from './names';
 import { nextMigrationStamp, prismaFormat } from './project';
 import * as r from './render';
-import { fixtures, parseEnums, parseModels } from './schema';
+import { parseLabels } from './labels';
+import { fixtures, parseEnums, parseModels, type Model } from './schema';
 import { relationName } from './types';
 import { insertBefore, MakeError, requireAccounts, writeAll } from './write';
 
@@ -20,6 +21,7 @@ export {
   labelsText,
   type FieldAnswer,
 } from './ask';
+export { parseLabels } from './labels';
 export { names, singularize, type Names } from './names';
 export { insertBefore, MakeError } from './write';
 export { addCommand, type AddCommandOptions } from './add';
@@ -54,7 +56,6 @@ export {
   describeResource,
   makePage,
   PAGE_MARKERS,
-  parseLabels,
   refTargets,
   type MakePageOptions,
   type OpenApi,
@@ -81,6 +82,11 @@ export interface MakeModuleOptions {
   singular?: string;
   /** The resource's name in Arabic for the role editor (default: the English one). */
   labelAr?: string;
+  /**
+   * Its fields in Arabic, as a file's headers: `"number=رقم الفاتورة, status.draft=مسودة"`
+   * (`make:page` shows the same ones on the screens).
+   */
+  labelsAr?: string;
   /** For the migration's folder name. */
   now: Date;
 }
@@ -133,6 +139,9 @@ export async function makeModule(o: MakeModuleOptions): Promise<string[]> {
   const scoped = models.some((m) => m.name === 'Organization' && m.table === 'organizations');
   // The activity log: each create, update and delete of the new module is recorded there.
   const audited = existsSync(join(o.root, 'src/modules/audit/audit.module.ts'));
+  // CSV and Excel files: the new module's list goes out as one, and takes one in.
+  const sheets = existsSync(join(o.root, 'src/modules/spreadsheets/spreadsheets.module.ts'));
+  const labels = parseLabels(o.labelsAr);
   if (scoped)
     for (const f of fields)
       if (f.name === 'organizationId' || f.name === 'organization')
@@ -191,27 +200,47 @@ export async function makeModule(o: MakeModuleOptions): Promise<string[]> {
 
   const sf = r.singularFile(n);
   const out: Record<string, string> = {
-    [`src/modules/${n.kebab}/${n.kebab}.module.ts`]: r.nestModule(n),
+    [`src/modules/${n.kebab}/${n.kebab}.module.ts`]: r.nestModule(n, sheets),
     ...(fields.some((f) => f.type === 'enum')
       ? { [`src/modules/${n.kebab}/${n.kebab}.enums.ts`]: r.enumsFile(n, fields) }
       : {}),
-    [`src/modules/${n.kebab}/${n.kebab}.controller.ts`]: r.controller(n, fields, scoped),
-    [`src/modules/${n.kebab}/${n.kebab}.service.ts`]: r.service(n, fields, refs, scoped, audited),
-    [`src/modules/${n.kebab}/${n.kebab}.repository.ts`]: r.repository(n, fields, refs, scoped),
+    [`src/modules/${n.kebab}/${n.kebab}.controller.ts`]: r.controller(n, fields, scoped, sheets),
+    [`src/modules/${n.kebab}/${n.kebab}.service.ts`]: r.service(
+      n,
+      fields,
+      refs,
+      scoped,
+      audited,
+      sheets,
+    ),
+    [`src/modules/${n.kebab}/${n.kebab}.repository.ts`]: r.repository(
+      n,
+      fields,
+      refs,
+      scoped,
+      sheets,
+    ),
     [`src/modules/${n.kebab}/interfaces/${n.kebab}.repository.interface.ts`]: r.repositoryInterface(
       n,
       fields,
       refs,
       scoped,
+      sheets,
     ),
     [`src/modules/${n.kebab}/interfaces/${n.kebab}.service.interface.ts`]: r.serviceInterface(
       n,
       fields,
       scoped,
+      sheets,
     ),
+    ...(sheets
+      ? {
+          [`src/modules/${n.kebab}/${n.kebab}.sheet.ts`]: r.sheetFile(n, fields, refs, labels),
+        }
+      : {}),
     [`src/modules/${n.kebab}/dto/create-${sf}.dto.ts`]: r.createDto(n, fields),
     [`src/modules/${n.kebab}/dto/update-${sf}.dto.ts`]: r.updateDto(n),
-    [`src/modules/${n.kebab}/dto/filter-${sf}.dto.ts`]: r.filterDto(n, fields),
+    [`src/modules/${n.kebab}/dto/filter-${sf}.dto.ts`]: r.filterDto(n, fields, sheets),
     [`src/modules/${n.kebab}/dto/${sf}-response.dto.ts`]: r.responseDto(n, fields),
     [`src/modules/${n.kebab}/tests/${n.kebab}.service.spec.ts`]: r.serviceSpec(
       n,
@@ -219,8 +248,9 @@ export async function makeModule(o: MakeModuleOptions): Promise<string[]> {
       refs,
       scoped,
       audited,
+      sheets,
     ),
-    [`test/e2e/${n.kebab}.e2e-spec.ts`]: r.e2eSpec(n, fields, refs, setup, scoped),
+    [`test/e2e/${n.kebab}.e2e-spec.ts`]: r.e2eSpec(n, fields, refs, setup, scoped, sheets),
     [`prisma/migrations/${nextMigrationStamp(o.root, o.now)}_${n.table}/migration.sql`]:
       r.migrationSql(n, fields, refs, scoped),
   };
@@ -289,6 +319,7 @@ function resolveRefs(
       relation,
       back,
       self,
+      known: self ? knownBy(ownText(fields)) : knownBy(textFields(target!)),
       // Found among the organization's own records, or its members, or anywhere.
       scope: !scoped
         ? 'none'
@@ -306,6 +337,43 @@ function resolveRefs(
     out = withList(out, 'Organization', `  ${n.camel} ${n.model}[]`);
   }
   return { refs, schema: out };
+}
+
+interface TextField {
+  field: string;
+  column: string;
+  unique: boolean;
+}
+
+/** A model's own short texts: never an id, a secret, or a column Postgres keeps. */
+const textFields = (model: Model): TextField[] =>
+  model.fields
+    .filter(
+      (f) =>
+        f.type === 'String' &&
+        !f.list &&
+        !/@id\b|@db\.Uuid|dbgenerated/.test(f.attrs) &&
+        !/password|secret|hash|token/i.test(f.name),
+    )
+    .map((f) => ({
+      field: f.name,
+      column: /@map\("([^"]+)"\)/.exec(f.attrs)?.[1] ?? f.name,
+      unique: /@unique\b/.test(f.attrs),
+    }));
+
+/** The same, of the module being made. */
+const ownText = (fields: Field[]): TextField[] =>
+  fields
+    .filter((f) => f.type === 'string' || f.type === 'mobile')
+    .map((f) => ({ field: f.name, column: f.column, unique: false }));
+
+/** What a file calls a record: its name (else its first text), and a person's email. */
+function knownBy(texts: TextField[]): r.Ref['known'] {
+  const first = texts.find((t) => t.field === 'name') ?? texts[0];
+  const email = texts.find((t) => t.field === 'email' && t.unique && t !== first);
+  return [first, email]
+    .filter((t): t is TextField => t !== undefined)
+    .map(({ field, column }) => ({ field, column }));
 }
 
 /** The schema with `line` (a reverse list) added to the model, before its `@@` attributes. */

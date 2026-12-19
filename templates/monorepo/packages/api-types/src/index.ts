@@ -180,6 +180,15 @@ export type AuditQuery = QueryOf<'/api/v1/audit'>;
 export type Attachment = Schemas['AttachmentDto'];
 export type AttachmentTarget = QueryOf<'/api/v1/attachments'>;
 // rawasi:end attachments
+// rawasi:feature spreadsheets
+/** A CSV or Excel file being imported into a module: its columns, its preview, its problems. */
+export type SheetImport = Schemas['SheetImportDto'];
+export type SheetImportDetail = Schemas['SheetImportDetailDto'];
+export type SheetColumnMatch = Schemas['SheetColumnMatchDto'];
+export type SheetField = Schemas['SheetFieldDto'];
+export type SheetImportsQuery = QueryOf<'/api/v1/spreadsheets/imports'>;
+export type SheetFormat = 'xlsx' | 'csv';
+// rawasi:end spreadsheets
 // rawasi:feature invoicing
 /** Tax invoices and credit notes, the seller's legal details, and its unit with ZATCA. */
 export type TaxInvoice = Schemas['TaxInvoiceDto'];

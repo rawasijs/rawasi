@@ -201,9 +201,9 @@ describe('a generated module', () => {
 
   it('passes its own service spec', () => {
     const out = run('vitest', ['run', '--project', 'unit', 'src/modules/invoice-items']);
-    // The list, the picker, create, update, 404s, delete, foreign keys, a missing ref and the
-    // activity log (the starter has it: each change is recorded).
-    expect(out).toMatch(/12 passed/);
+    // The list, the picker, the export, create, update, 404s, delete, foreign keys, a missing ref
+    // and the activity log (the starter has it: each change is recorded).
+    expect(out).toMatch(/13 passed/);
   });
 
   it('keeps every record in its organization: the column, its key, its index, every query', () => {
@@ -242,6 +242,25 @@ describe('a generated module', () => {
     expect(e2e('tasks')).toContain('elsewhere = reset.users.other.id;');
     expect(e2e('categories')).toContain('// Never to one of another organization.');
     expect(e2e('invoice-items')).toContain("it('keeps each organization’s records to itself'");
+  });
+
+  it('gives each module its sheet: what its files are called and where each name is looked for', () => {
+    const sheet = (m: string) => readFileSync(join(root, `src/modules/${m}/${m}.sheet.ts`), 'utf8');
+    expect(sheet('leases')).toContain(
+      "ref: { table: 'units', by: ['label'], scope: 'organization' }",
+    );
+    expect(sheet('leases')).toContain(
+      "ref: { table: 'users', by: ['name', 'email'], scope: 'member' }",
+    );
+    expect(sheet('categories')).toContain(
+      "ref: { table: 'categories', by: ['name'], scope: 'organization' }",
+    );
+    expect(sheet('units')).toContain("enumType: 'UnitKind'");
+    const module = readFileSync(
+      join(root, 'src/modules/invoice-items/invoice-items.module.ts'),
+      'utf8',
+    );
+    expect(module).toContain('sheetProvider(INVOICE_ITEMS_SHEET)');
   });
 
   it('refuses the organization as a field, and a ref to an organization', async () => {

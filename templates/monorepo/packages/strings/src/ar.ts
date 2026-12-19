@@ -576,6 +576,10 @@ export const ar = {
         delete: 'حذف',
         publish: 'نشر',
         manage: 'إدارة الكل',
+        // rawasi:feature spreadsheets
+        import: 'استيراد',
+        export: 'تصدير',
+        // rawasi:end spreadsheets
       },
       submitNew: 'أنشئ الدور',
       created: 'أُنشئ دور {{name}}.',
@@ -737,6 +741,19 @@ export const ar = {
     // rawasi:feature attachments
     ATTACHMENTS_TOO_MANY: 'وصل هذا السجل إلى أكثر عدد من الملفات؛ احذف ملفًا قبل إضافة غيره.',
     // rawasi:end attachments
+    // rawasi:feature spreadsheets
+    SHEET_TYPE_NOT_SUPPORTED:
+      'لا نقرأ هذا النوع. احفظ الملف بصيغة Excel الحديثة (xlsx) أو CSV ثم ارفعه.',
+    SHEET_LOCKED: 'هذا الملف محمي بكلمة مرور؛ أزلها ثم ارفعه.',
+    SHEET_UNREADABLE: 'الملف تالف أو ناقص. افتحه واحفظه من جديد ثم ارفعه.',
+    SHEET_EMPTY: 'الملف فارغ: ضع أسماء الأعمدة في أول سطر، والبيانات تحتها.',
+    SHEET_TOO_MANY_ROWS: 'صفوف الملف أكثر من المسموح؛ قسّمه إلى ملفات.',
+    SHEET_TOO_MANY_COLUMNS: 'أعمدة الملف أكثر من المسموح؛ احذف ما لا تحتاجه.',
+    SHEET_TOO_LARGE: 'محتوى الملف أكبر من المسموح؛ قسّمه إلى ملفات.',
+    SHEET_COLUMNS_MISSING: 'اختر عمودًا لكل حقل مطلوب.',
+    SHEET_IMPORT_CONFLICT: 'تغيّر بعض ما تشير إليه الصفوف بعد فحصها، فلم يُحفظ شيء. افحصها من جديد.',
+    SHEET_IMPORT_FAILED: 'تعذّر إكمال الاستيراد، ولم يُحفظ شيء. أعد المحاولة.',
+    // rawasi:end spreadsheets
     // rawasi:feature invoicing
     INVOICING_SELLER_INCOMPLETE:
       'أكمل بيانات البائع (الاسم، الرقم الضريبي، السجل التجاري، العنوان الوطني) قبل إصدار الفواتير.',
@@ -1163,6 +1180,57 @@ export const ar = {
     by: '{{name}} · {{size}}',
   },
   // rawasi:end attachments
+  // rawasi:feature spreadsheets
+  sheets: {
+    export: 'تصدير',
+    exportAs: 'تصدير {{name}}',
+    xlsx: 'ملف Excel',
+    csv: 'ملف CSV',
+    exportNote: 'القائمة كلها بالبحث والفلتر الظاهر الآن.',
+    exporting: 'يجهّز الملف…',
+    import: 'استيراد',
+    importTo: 'استيراد إلى {{name}}',
+    intro: 'ارفع ملف Excel أو CSV. لا يُحفظ شيء قبل أن تراجع النتيجة وتؤكد.',
+    template: 'نزّل ملفًا جاهزًا للتعبئة',
+    choose: 'اختر ملفًا',
+    uploading: 'يرفع الملف…',
+    resume: 'لديك استيراد لم يكتمل: {{file}}',
+    resumeOpen: 'أكمله',
+    columnsHint: 'طابقنا أعمدة ملفك بالاسم. راجعها، واختر ما لم يُطابَق.',
+    field: 'الحقل',
+    column: 'العمود في ملفك',
+    sample: 'أول قيمة',
+    skip: 'بدون عمود',
+    unnamed: 'عمود {{letter}}',
+    missing: 'اختر عمودًا لكل حقل مطلوب: {{fields}}',
+    check: 'افحص الصفوف',
+    checking: 'يفحص الصفوف… {{percent}}%',
+    checkingNote: 'يمكنك إغلاق النافذة؛ يستمر الفحص، وتكمل من حيث وقفت.',
+    valid: 'جاهز للحفظ',
+    invalid: 'يحتاج إصلاح',
+    rows_zero: 'لا صفوف',
+    rows_one: 'صف واحد',
+    rows_two: 'صفان',
+    rows_few: '{{n}} صفوف',
+    rows_many: '{{n}} صفًا',
+    rows_other: '{{n}} صف',
+    preview: 'أول الصفوف كما ستُحفظ',
+    problems: 'صفوف لن تُحفظ',
+    problemsHint: 'نزّلها، أصلحها في الملف نفسه، ثم ارفعه وحده.',
+    problemsFile: 'نزّل الصفوف التي تحتاج إصلاح',
+    line: 'السطر',
+    value: 'القيمة',
+    problem: 'المشكلة',
+    back: 'غيّر الأعمدة',
+    save: 'احفظ {{rows}}',
+    nothing: 'لا يوجد صف سليم يُحفظ.',
+    saving: 'يحفظ {{rows}}…',
+    savingNote: 'تُحفظ كلها معًا، أو لا يُحفظ منها شيء.',
+    done: 'حُفظ {{rows}}.',
+    another: 'استورد ملفًا آخر',
+    discard: 'ألغِ الاستيراد',
+  },
+  // rawasi:end spreadsheets
   // rawasi:feature invoicing
   invoicing: {
     title: 'الفواتير',

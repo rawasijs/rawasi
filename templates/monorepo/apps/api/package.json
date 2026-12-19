@@ -47,6 +47,7 @@
     "@rawasi/pdf": "workspace:^",
     "@rawasi/server": "workspace:^",
     "@rawasi/shared": "workspace:^",
+    "@rawasi/spreadsheets": "workspace:^",
     "@rawasi/storage": "workspace:^",
     "@rawasi/subscriptions": "workspace:^",
     "@rawasi/whatsapp": "workspace:^",

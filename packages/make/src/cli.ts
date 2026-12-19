@@ -33,10 +33,12 @@ import {
 const HELP = `rawasi (in a terminal: a menu that asks) | rawasi make:module <resource> … | rawasi make:job <name> --module <module> … | rawasi remove:module <resource> | rawasi add <feature> | rawasi ai:install | rawasi ai:update | rawasi db start|stop|status | rawasi doctor
 
 rawasi make:module <resource> [--fields "<name:type[?]> …"] [--singular <word>] [--label-ar <text>]
+                   [--labels-ar "<field>=<label>, …"]
 
 Writes a whole feature into this project, in the shape of the users module: Prisma model and
 migration, repository, service, controller, DTOs, permissions (<resource>:view|create|update|delete),
-a service spec and an e2e spec.
+a service spec and an e2e spec. With the spreadsheets feature, also <module>.sheet.ts: the list
+exported as Excel or CSV (GET /<resource>/export) and imported from a file.
 
   <resource>   plural, kebab-case: invoices, invoice-items
   --fields     default "name:string"; types: ${FIELD_TYPES.join(', ')}; "?" makes it optional
@@ -48,6 +50,8 @@ a service spec and an e2e spec.
                +966551234567, anything else a 400, searched by its digits
   --singular   for irregular plurals (people → person)
   --label-ar   the name in Arabic for the role editor
+  --labels-ar  its fields in Arabic, the headers of its files (and make:page's labels, unless given
+               there): "number=رقم الفاتورة, status.draft=مسودة"
 
 Example:
   pnpm rawasi make:module invoices --fields "number:string amount:money dueDate:date? isPaid:boolean customerId:uuid" --label-ar "الفواتير"
@@ -90,7 +94,7 @@ Example:
 
 rawasi add <feature…> [--from <rawasi checkout>] [--yes]
 
-Adds features this project was made without: accounts, organizations, billing, cms, audit, attachments, invoicing, notifications, assistant or whatsapp (the ones
+Adds features this project was made without: accounts, organizations, billing, cms, audit, attachments, spreadsheets, invoicing, notifications, assistant or whatsapp (the ones
 they need come with them), from the create-rawasi it was made with. The starter is made twice the
 way the project was, without and with them, and the difference is merged into the project's files,
 its own changes kept (git merge-file; lines both changed are marked <<<<<<<). New migrations run
@@ -402,6 +406,7 @@ async function main(): Promise<number> {
       fields: values.fields,
       singular: values.singular,
       labelAr: values['label-ar'],
+      labelsAr: values['labels-ar'],
       now: new Date(),
     });
     // In a monorepo (the starter's apps/api), the web and phone apps type their calls from the

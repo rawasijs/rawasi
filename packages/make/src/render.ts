@@ -38,6 +38,11 @@ export interface Ref {
    * without organizations.
    */
   scope: 'organization' | 'member' | 'none';
+  /**
+   * What its record is called, for a person reading a file: its fields and their columns, the
+   * first the one shown (`name`; a person's `name`, then `email`). None: its id.
+   */
+  known: { field: string; column: string }[];
 }
 
 /** The parameter every layer of a module kept per organization takes first. */
@@ -197,6 +202,7 @@ export function repositoryInterface(
   fields: Field[],
   refs: Ref[] = [],
   scoped = false,
+  sheets = false,
 ): string {
   const org = orgParam(scoped);
   return lines(
@@ -249,6 +255,14 @@ export function repositoryInterface(
           `  ): Promise<{ rows: ${n.model}Option[]; total: number }>;`,
         ]
       : null,
+    sheets
+      ? [
+          refs.length
+            ? "  /** The whole list with those filters, newest first, for a file: a ref is its record's name. */"
+            : '  /** The whole list with those filters, newest first, for a file. */',
+          `  exportRows(${org}q: Omit<${n.model}Filter, 'skip' | 'take'>, db?: Db): AsyncIterable<Record<string, unknown>>;`,
+        ]
+      : null,
     `  findById(${org}id: string, db?: Db): Promise<${n.model}View | null>;`,
     `  create(${org}data: ${n.model}Data, db?: Db): Promise<${n.model}View>;`,
     `  update(${org}id: string, data: Partial<${n.model}Data>, db?: Db): Promise<${n.model}View>;`,
@@ -263,14 +277,19 @@ export function repositoryInterface(
   );
 }
 
-export function serviceInterface(n: Names, fields: Field[] = [], scoped = false): string {
+export function serviceInterface(
+  n: Names,
+  fields: Field[] = [],
+  scoped = false,
+  sheets = false,
+): string {
   const label = labelField(fields);
   const org = orgParam(scoped);
   return lines(
     `import type { ListQuery${label ? ', LookupQueryDto' : ''} } from '@rawasi/nest-common';`,
     `import type { Paginated } from '@rawasi/shared';`,
     `import type { Create${n.model}Dto } from '../dto/create-${singularFile(n)}.dto';`,
-    `import type { Filter${n.model}Dto } from '../dto/filter-${singularFile(n)}.dto';`,
+    `import type { ${sheets ? `Export${n.model}Dto, ` : ''}Filter${n.model}Dto } from '../dto/filter-${singularFile(n)}.dto';`,
     `import type { ${label ? `${n.model}OptionDto, ` : ''}${n.model}ResponseDto } from '../dto/${singularFile(n)}-response.dto';`,
     `import type { Update${n.model}Dto } from '../dto/update-${singularFile(n)}.dto';`,
     '',
@@ -284,6 +303,12 @@ export function serviceInterface(n: Names, fields: Field[] = [], scoped = false)
     `  list(${org}q: ListQuery<Filter${n.model}Dto>): Promise<Paginated<${n.model}ResponseDto>>;`,
     label
       ? `  lookup(${org}q: ListQuery<LookupQueryDto>): Promise<Paginated<${n.model}OptionDto>>;`
+      : null,
+    sheets
+      ? [
+          '  /** The whole list with its filters, a row at a time: what a file of it holds. */',
+          `  exportRows(${org}q: Omit<Export${n.model}Dto, 'format'>): AsyncIterable<Record<string, unknown>>;`,
+        ]
       : null,
     `  get(${org}id: string): Promise<${n.model}ResponseDto>;`,
     `  create(${org}dto: Create${n.model}Dto): Promise<${n.model}ResponseDto>;`,
@@ -299,7 +324,13 @@ export const singularFile = (n: Names) =>
 
 // ── Repository ────────────────────────────────────────────────────────────────
 
-export function repository(n: Names, fields: Field[], refs: Ref[] = [], scoped = false): string {
+export function repository(
+  n: Names,
+  fields: Field[],
+  refs: Ref[] = [],
+  scoped = false,
+  sheets = false,
+): string {
   const search = searchable(fields);
   const mobiles = search.filter((f) => f.type === 'mobile');
   const texts = search.filter((f) => f.type === 'string');
@@ -308,6 +339,14 @@ export function repository(n: Names, fields: Field[], refs: Ref[] = [], scoped =
   const org = orgParam(scoped);
   // `{ id }`, or `{ id, organizationId }`: a record of another organization is never found.
   const own = scoped ? '{ id, organizationId }' : '{ id }';
+  // The list's filters, one a line: in findPage, or (with exports) shared with them.
+  const conditions = [
+    scoped ? '      organizationId,' : null,
+    search.length ? '      ...searchWhere(q.search),' : null,
+    filters.map((f) => `      ...(q.${f.name} !== undefined ? { ${f.name}: q.${f.name} } : {}),`),
+  ];
+  const asked = search.length > 0 || filters.length > 0;
+  const named = refs.filter((r) => r.known.length);
   const exists = (r: Ref) =>
     r.scope === 'member'
       ? '    return (await db.membership.count({ where: { organizationId, userId: id } })) > 0;'
@@ -318,6 +357,7 @@ export function repository(n: Names, fields: Field[], refs: Ref[] = [], scoped =
       ? `import { ${[mobiles.length ? 'mobileSearchDigits' : null, texts.length ? 'searchKey' : null].filter(Boolean).join(', ')} } from '@rawasi/shared';`
       : null,
     `import type { Prisma } from '../../generated/prisma';`,
+    sheets ? "import { newestFirst } from '../../database/newest-first';" : null,
     `import { PrismaService, type Db } from '../../database/prisma.service';`,
     'import type {',
     `  I${n.pascal}Repository,`,
@@ -377,16 +417,23 @@ export function repository(n: Names, fields: Field[], refs: Ref[] = [], scoped =
           '',
         ]
       : null,
+    sheets
+      ? [
+          "/** The list's filters: the same for its pages and for a file of all of it. */",
+          `const listWhere = (${org}${asked ? '' : '_'}q: Omit<${n.model}Filter, 'skip' | 'take'>): Prisma.${n.model}WhereInput => ({`,
+          conditions,
+          '});',
+          '',
+        ]
+      : null,
     '@Injectable()',
     `export class ${n.pascal}Repository implements I${n.pascal}Repository {`,
     '  constructor(private readonly prisma: PrismaService) {}',
     '',
     `  async findPage(${org}q: ${n.model}Filter, db: Db = this.prisma) {`,
-    `    const where: Prisma.${n.model}WhereInput = {`,
-    scoped ? '      organizationId,' : null,
-    search.length ? '      ...searchWhere(q.search),' : null,
-    filters.map((f) => `      ...(q.${f.name} !== undefined ? { ${f.name}: q.${f.name} } : {}),`),
-    '    };',
+    sheets
+      ? `    const where = listWhere(${orgArg(scoped)}q);`
+      : [`    const where: Prisma.${n.model}WhereInput = {`, conditions, '    };'],
     '    const [rows, total] = await Promise.all([',
     `      db.${n.modelCamel}.findMany({`,
     '        where,',
@@ -432,6 +479,35 @@ export function repository(n: Names, fields: Field[], refs: Ref[] = [], scoped =
           '      rows: [...pinned, ...rows.filter((r) => !pinnedIds.has(r.id))].map(option),',
           '      total,',
           '    };',
+          '  }',
+          '',
+        ]
+      : null,
+    sheets
+      ? [
+          `  exportRows(${org}q: Omit<${n.model}Filter, 'skip' | 'take'>, db: Db = this.prisma) {`,
+          `    const where = listWhere(${orgArg(scoped)}q);`,
+          '    return newestFirst(async (after, take) => {',
+          `      const rows = await db.${n.modelCamel}.findMany({`,
+          '        where: { AND: [where, after] },',
+          "        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],",
+          '        take,',
+          named.length
+            ? `        include: { ${named.map((r) => `${relationName(r.field)}: { select: { ${r.known[0]!.field}: true } }`).join(', ')} },`
+            : null,
+          '      });',
+          named.length
+            ? [
+                '      return rows.map((r) => ({',
+                '        ...toView(r),',
+                named.map(
+                  (r) =>
+                    `        ${r.field.name}: r.${relationName(r.field)}${r.field.optional ? '?' : ''}.${r.known[0]!.field}${r.field.optional ? ' ?? null' : ''},`,
+                ),
+                '      }));',
+              ]
+            : '      return rows.map((r) => ({ ...toView(r) }));',
+          '    });',
           '  }',
           '',
         ]
@@ -517,7 +593,7 @@ export function updateDto(n: Names): string {
   );
 }
 
-export function filterDto(n: Names, fields: Field[]): string {
+export function filterDto(n: Names, fields: Field[], sheets = false): string {
   const base = searchable(fields).length ? 'SearchPaginationQueryDto' : 'PaginationQueryDto';
   const filters = filterable(fields);
   const v = new Set(['IsOptional']);
@@ -525,12 +601,15 @@ export function filterDto(n: Names, fields: Field[]): string {
   if (filters.some((f) => f.type === 'boolean')) v.add('IsBoolean');
   if (filters.some((f) => f.type === 'enum')) v.add('IsIn');
   return lines(
-    filters.length ? `import { ApiPropertyOptional } from '@nestjs/swagger';` : null,
+    filters.length || sheets
+      ? `import { ${[filters.length ? 'ApiPropertyOptional' : null, sheets ? 'IntersectionType, OmitType' : null].filter(Boolean).join(', ')} } from '@nestjs/swagger';`
+      : null,
     filters.some((f) => f.type === 'boolean')
       ? `import { Transform } from 'class-transformer';`
       : null,
     filters.length ? `import { ${[...v].sort().join(', ')} } from 'class-validator';` : null,
     `import { ${base} } from '@rawasi/nest-common';`,
+    sheets ? "import { SheetFormatDto } from '../../spreadsheets/dto/spreadsheets.dto';" : null,
     enumImport(n, fields, '../', true),
     '',
     filters.length
@@ -559,6 +638,16 @@ export function filterDto(n: Names, fields: Field[]): string {
           '}',
         ]
       : `export class Filter${n.model}Dto extends ${base} {}`,
+    sheets
+      ? [
+          '',
+          "/** A file of the whole list: the list's filters, and which kind of file. */",
+          `export class Export${n.model}Dto extends IntersectionType(`,
+          `  OmitType(Filter${n.model}Dto, ['page', 'limit', 'skip'] as const),`,
+          '  SheetFormatDto,',
+          ') {}',
+        ]
+      : null,
   );
 }
 
@@ -603,6 +692,7 @@ export function service(
   refs: Ref[] = [],
   scoped = false,
   audited = false,
+  sheets = false,
 ): string {
   const sf = singularFile(n);
   const label = labelField(fields);
@@ -620,7 +710,7 @@ export function service(
     `import { AppError, ERROR_CODES } from '../../common/error-codes';`,
     `import { isForeignKeyViolation } from '../../database/prisma-errors';`,
     `import type { Create${n.model}Dto } from './dto/create-${sf}.dto';`,
-    `import type { Filter${n.model}Dto } from './dto/filter-${sf}.dto';`,
+    `import type { ${sheets ? `Export${n.model}Dto, ` : ''}Filter${n.model}Dto } from './dto/filter-${sf}.dto';`,
     `import type { ${label ? `${n.model}OptionDto, ` : ''}${n.model}ResponseDto } from './dto/${sf}-response.dto';`,
     `import type { Update${n.model}Dto } from './dto/update-${sf}.dto';`,
     `import { ${n.constant}_REPOSITORY, type I${n.pascal}Repository } from './interfaces/${n.kebab}.repository.interface';`,
@@ -660,6 +750,17 @@ export function service(
           '      ids: q.includeIds ?? [],',
           '    });',
           `    return paginated<${n.model}OptionDto>(rows, total, q.page, q.limit);`,
+          '  }',
+          '',
+        ]
+      : null,
+    sheets
+      ? [
+          `  exportRows(${org}${searchable(fields).length || filterable(fields).length ? '' : '_'}q: Omit<Export${n.model}Dto, 'format'>) {`,
+          `    return this.repo.exportRows(${a}{`,
+          searchable(fields).length ? '      search: q.search,' : null,
+          filterable(fields).map((f) => `      ${f.name}: q.${f.name},`),
+          '    });',
           '  }',
           '',
         ]
@@ -719,7 +820,7 @@ export function service(
   );
 }
 
-export function controller(n: Names, fields: Field[] = [], scoped = false): string {
+export function controller(n: Names, fields: Field[] = [], scoped = false, sheets = false): string {
   const sf = singularFile(n);
   const t = n.title.toLowerCase();
   const label = labelField(fields);
@@ -749,15 +850,24 @@ export function controller(n: Names, fields: Field[] = [], scoped = false): stri
     '  ApiOperation,',
     '  ApiTags,',
     "} from '@nestjs/swagger';",
+    sheets ? "import { Throttle } from '@nestjs/throttler';" : null,
     "import { RequirePermissions } from '@rawasi/nest-auth';",
     `import { ApiPaginatedResponse${label ? ', LookupQueryDto' : ''} } from '@rawasi/nest-common';`,
     scoped ? "import { OrganizationId } from '@rawasi/nest-organizations';" : null,
+    sheets ? "import type { Locale } from '@rawasi/shared';" : null,
     "import { PERMISSIONS } from '../../common/permissions';",
+    sheets ? "import { RequestLocale } from '../../common/request-locale';" : null,
     `import { Create${n.model}Dto } from './dto/create-${sf}.dto';`,
-    `import { Filter${n.model}Dto } from './dto/filter-${sf}.dto';`,
+    `import { ${sheets ? `Export${n.model}Dto, ` : ''}Filter${n.model}Dto } from './dto/filter-${sf}.dto';`,
     `import { ${label ? `${n.model}OptionDto, ` : ''}${n.model}ResponseDto } from './dto/${sf}-response.dto';`,
     `import { Update${n.model}Dto } from './dto/update-${sf}.dto';`,
     `import { ${n.constant}_SERVICE, type I${n.pascal}Service } from './interfaces/${n.kebab}.service.interface';`,
+    sheets
+      ? [
+          "import { ApiSheetFile, EXPORT_RATE_LIMIT, sheetFile } from '../spreadsheets/sheet-file';",
+          `import { ${n.constant}_SHEET } from './${n.kebab}.sheet';`,
+        ]
+      : null,
     '',
     `@ApiTags('${n.kebab}')`,
     `@Controller('${n.kebab}')`,
@@ -780,6 +890,19 @@ export function controller(n: Names, fields: Field[] = [], scoped = false): stri
           `  @ApiPaginatedResponse(${n.model}OptionDto)`,
           `  lookup(${org}@Query() q: LookupQueryDto) {`,
           `    return this.service.lookup(${a}q);`,
+          '  }',
+          '',
+        ]
+      : null,
+    sheets
+      ? [
+          "  @Get('export')",
+          `  @RequirePermissions(PERMISSIONS.${n.camel}.view, PERMISSIONS.spreadsheets.export)`,
+          '  @Throttle(EXPORT_RATE_LIMIT)',
+          `  @ApiOperation({ summary: 'All of the ${t} as an Excel or CSV file, with the list’s filters' })`,
+          '  @ApiSheetFile()',
+          `  export(${org}@RequestLocale() locale: Locale, @Query() q: Export${n.model}Dto) {`,
+          `    return sheetFile(${n.constant}_SHEET, this.service.exportRows(${a}q), { format: q.format, locale });`,
           '  }',
           '',
         ]
@@ -823,24 +946,100 @@ export function controller(n: Names, fields: Field[] = [], scoped = false): stri
   );
 }
 
-export function nestModule(n: Names): string {
+export function nestModule(n: Names, sheets = false): string {
   return lines(
     "import { Module } from '@nestjs/common';",
+    sheets ? "import { sheetProvider } from '../spreadsheets/sheet';" : null,
     `import { ${n.constant}_REPOSITORY } from './interfaces/${n.kebab}.repository.interface';`,
     `import { ${n.constant}_SERVICE } from './interfaces/${n.kebab}.service.interface';`,
     `import { ${n.pascal}Controller } from './${n.kebab}.controller';`,
     `import { ${n.pascal}Repository } from './${n.kebab}.repository';`,
     `import { ${n.pascal}Service } from './${n.kebab}.service';`,
+    sheets ? `import { ${n.constant}_SHEET } from './${n.kebab}.sheet';` : null,
     '',
     '@Module({',
     `  controllers: [${n.pascal}Controller],`,
     '  providers: [',
     `    { provide: ${n.constant}_REPOSITORY, useClass: ${n.pascal}Repository },`,
     `    { provide: ${n.constant}_SERVICE, useClass: ${n.pascal}Service },`,
+    sheets
+      ? [
+          '    // Its records as CSV and Excel files: imports, exports and the template.',
+          `    sheetProvider(${n.constant}_SHEET),`,
+        ]
+      : null,
     '  ],',
     `  exports: [${n.constant}_SERVICE],`,
     '})',
     `export class ${n.pascal}Module {}`,
+  );
+}
+
+// ── Its records as files ──────────────────────────────────────────────────────
+
+const quoted = (s: string) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+
+/** `dueDate` → `Due date`, `on_hold` → `On hold`: a label until it is written in Arabic. */
+export const humanize = (name: string) => {
+  const words = name
+    .replace(/Id$/, '')
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/_/g, ' ')
+    .toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+/**
+ * `<module>.sheet.ts`: the module's columns in CSV and Excel files. `labels` are the Arabic ones
+ * (`number`, `status.draft`); those not given are in English until written.
+ */
+export function sheetFile(
+  n: Names,
+  fields: Field[],
+  refs: Ref[] = [],
+  labels: ReadonlyMap<string, string> = new Map(),
+): string {
+  const label = (key: string, name: string) =>
+    `label: { ar: ${quoted(labels.get(key) ?? humanize(name))}, en: ${quoted(humanize(name))} }`;
+  return lines(
+    "import type { Sheet } from '../spreadsheets/sheet';",
+    `import { Create${n.model}Dto } from './dto/create-${singularFile(n)}.dto';`,
+    '',
+    '/**',
+    ` * ${n.title} as CSV and Excel files: their columns, in order, and what each is called. Imports`,
+    ' * (modules/spreadsheets), `GET /export` and the template to fill in follow it: a field added to',
+    ' * the module gets its line here too.',
+    ' */',
+    `export const ${n.constant}_SHEET: Sheet = {`,
+    `  resource: '${n.kebab}',`,
+    `  table: '${n.table}',`,
+    `  dto: Create${n.model}Dto,`,
+    '  columns: [',
+    fields.map((f) => {
+      const ref = refs.find((r) => r.field.name === f.name);
+      return [
+        '    {',
+        `      name: '${f.name}',`,
+        `      column: '${f.column}',`,
+        `      kind: '${f.type}',`,
+        `      ${label(f.name, f.name)},`,
+        f.optional ? null : '      required: true,',
+        f.type === 'enum'
+          ? [
+              `      enumType: '${f.enumName}',`,
+              '      values: [',
+              f.values!.map((v) => `        { value: '${v}', ${label(`${f.name}.${v}`, v)} },`),
+              '      ],',
+            ]
+          : null,
+        ref
+          ? `      ref: { table: '${ref.table}', by: [${ref.known.map((k) => `'${k.column}'`).join(', ')}], scope: '${ref.scope === 'none' ? 'app' : ref.scope}' },`
+          : null,
+        '    },',
+      ];
+    }),
+    '  ],',
+    '};',
   );
 }
 
@@ -855,6 +1054,7 @@ export function serviceSpec(
   refs: Ref[] = [],
   scoped = false,
   audited = false,
+  sheets = false,
 ): string {
   const firstRef = refs[0];
   // In a module kept per organization, every call names it, and the repository is asked in it.
@@ -899,6 +1099,7 @@ export function serviceSpec(
     labelField(fields)
       ? "      lookup: vi.fn().mockResolvedValue({ rows: [{ id: 'id-1', label: 'One' }], total: 16 }),"
       : null,
+    sheets ? "      exportRows: vi.fn().mockReturnValue('every row')," : null,
     '      findById: vi.fn().mockResolvedValue(view()),',
     '      create: vi.fn().mockResolvedValue(view()),',
     '      update: vi.fn().mockResolvedValue(view()),',
@@ -928,6 +1129,15 @@ export function serviceSpec(
           `    const page = await service.lookup(${o}{ page: 2, limit: 15, search: 'on', includeIds: ['id-1'] });`,
           `    expect(repo.lookup).toHaveBeenCalledWith(${o}{ search: 'on', skip: 15, take: 15, ids: ['id-1'] });`,
           '    expect(page.meta).toEqual({ total: 16, page: 2, limit: 15, totalPages: 2 });',
+          '  });',
+          '',
+        ]
+      : null,
+    sheets
+      ? [
+          "  it('exports the whole list, not a page of it', () => {",
+          `    expect(service.exportRows(${o}{})).toBe('every row');`,
+          `    expect(repo.exportRows).toHaveBeenCalledWith(${o}expect.not.objectContaining({ take: expect.anything() as unknown }));`,
           '  });',
           '',
         ]
@@ -1018,6 +1228,7 @@ export function e2eSpec(
   refs: Ref[] = [],
   setup: E2eSetup = { lines: [], variables: [] },
   scoped = false,
+  sheets = false,
 ): string {
   const firstRef = refs[0];
   // A reference (uuid) is a poor field to change in a test: once the project checks that it
@@ -1043,6 +1254,7 @@ export function e2eSpec(
   const theirs = 'bearer(other, OTHER_ORGANIZATION_ID)';
   return lines(
     "import type { INestApplication } from '@nestjs/common';",
+    sheets ? "import { JOB_QUEUE, type InlineJobQueue } from '@rawasi/nest-jobs';" : null,
     "import request from 'supertest';",
     "import type { App } from 'supertest/types';",
     "import { afterAll, beforeAll, describe, expect, it } from 'vitest';",
@@ -1137,6 +1349,39 @@ export function e2eSpec(
     '    await http().post(URL).set(bearer(admin)).send({ ...body, notAField: 1 }).expect(400);',
     '  });',
     '',
+    sheets
+      ? [
+          "  it('goes out as a file, and the file comes back in', async () => {",
+          '    await http().post(URL).set(bearer(admin)).send(body).expect(201);',
+          '    const file = await http().get(`${URL}/export?format=csv`).set(bearer(admin)).expect(200);',
+          "    const IMPORTS = '/api/v1/spreadsheets/imports';",
+          '    const made = (',
+          '      await http()',
+          '        .post(IMPORTS)',
+          '        .set(bearer(admin))',
+          `        .field({ resource: '${n.kebab}' })`,
+          `        .attach('file', Buffer.from(file.text), '${n.kebab}.csv')`,
+          '        .expect(201)',
+          '    ).body as { id: string; columns: { field: string; column: number }[] };',
+          `    expect(made.columns).toHaveLength(${fields.length});`,
+          '    const jobs = app.get<InlineJobQueue>(JOB_QUEUE);',
+          '    await http().put(`${IMPORTS}/${made.id}/columns`).set(bearer(admin)).send({ columns: made.columns }).expect(200);',
+          '    await jobs.drain();',
+          '    const checked = await http().get(`${IMPORTS}/${made.id}`).set(bearer(admin)).expect(200);',
+          "    expect(checked.body).toMatchObject({ status: 'ready', validRows: 1, problems: [] });",
+          '    await http().post(`${IMPORTS}/${made.id}/confirm`).set(bearer(admin)).expect(200);',
+          '    await jobs.drain();',
+          '    const page = (await http().get(URL).set(bearer(admin)).expect(200)).body as Page;',
+          '    expect(page.data).toHaveLength(2);',
+          `    expect(page.data[1]).toMatchObject(body);`,
+          `    expect(page.data[0]).toMatchObject(body);`,
+          '    // The list is not enough to take all of it away.',
+          '    await http().get(`${URL}/export`).set(bearer(viewer)).expect(403);',
+          `    await prisma.${n.modelCamel}.deleteMany();`,
+          '  });',
+          '',
+        ]
+      : null,
     "  it('creates, reads, lists, changes and deletes', async () => {",
     '    const created = (await http().post(URL).set(bearer(admin)).send(body).expect(201)).body as Row;',
     '    expect(created).toMatchObject(body);',

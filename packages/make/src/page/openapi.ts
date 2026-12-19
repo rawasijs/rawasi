@@ -75,7 +75,15 @@ export interface PageSpec {
   columns: PageField[];
   search: boolean;
   filter?: PageFilter;
-  routes: { get: boolean; create: boolean; update: boolean; remove: boolean; lookup: boolean };
+  routes: {
+    get: boolean;
+    create: boolean;
+    update: boolean;
+    remove: boolean;
+    lookup: boolean;
+    /** The list as an Excel or CSV file (`GET …/export`): the module has its sheet, so it imports too. */
+    export: boolean;
+  };
   /** The permission each route names (`x-permissions`). */
   permissions: { view: string; create?: string; update?: string; remove?: string };
   /** Fields a page cannot show (objects, lists), left out with their names. */
@@ -244,6 +252,7 @@ export function describeResource(
       update: Boolean(item.patch && update),
       remove: Boolean(item.delete),
       lookup: Boolean(lookup && option),
+      export: Boolean(doc.paths[`${path}/export`]?.get),
     },
     permissions: {
       view,

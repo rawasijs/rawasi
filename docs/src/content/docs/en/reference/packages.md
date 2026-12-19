@@ -65,8 +65,9 @@ pnpm add @rawasi/shared
   charged for the days left, failed payments tried again, discounts, features and limits.
 - [`@rawasi/approvals`](https://github.com/rawasijs/rawasi/tree/main/packages/approvals): multi-step
   approvals with delegation.
-- [`@rawasi/spreadsheets`](https://github.com/rawasijs/rawasi/tree/main/packages/spreadsheets): safe
-  CSV, import checks and Excel files.
+- [`@rawasi/spreadsheets`](https://github.com/rawasijs/rawasi/tree/main/packages/spreadsheets): CSV
+  and Excel files read and written row by row (a million of them), columns matched by name, every
+  cell checked with its line.
 
 ## Messages and integrations
 

@@ -14,6 +14,7 @@ export type FeatureName =
   | 'cms'
   | 'audit'
   | 'attachments'
+  | 'spreadsheets'
   | 'invoicing'
   | 'notifications'
   | 'assistant'
@@ -25,6 +26,7 @@ export const FEATURE_NAMES: readonly FeatureName[] = [
   'cms',
   'audit',
   'attachments',
+  'spreadsheets',
   'invoicing',
   'notifications',
   'assistant',
@@ -60,6 +62,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/api/src/common/permissions.ts',
       'apps/api/src/common/permissions.spec.ts',
       'apps/api/src/common/passwords.ts',
+      'apps/api/src/common/access.ts',
       'apps/api/test/e2e/auth.e2e-spec.ts',
       'apps/api/test/e2e/password.e2e-spec.ts',
       'apps/api/test/e2e/sessions.e2e-spec.ts',
@@ -215,6 +218,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/web/e2e/cms.spec.ts',
       // Shared with attachments: kept while either is.
       'apps/api/src/storage',
+      'apps/api/src/common/uploaded-name.ts',
       'packages/shared/src/cms.ts',
       'packages/shared/src/site.ts',
       'packages/shared/src/site.test.ts',
@@ -251,6 +255,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
     paths: [
       'apps/api/src/modules/attachments',
       'apps/api/src/storage',
+      'apps/api/src/common/uploaded-name.ts',
       'apps/api/test/e2e/attachments.e2e-spec.ts',
       'apps/api/prisma/migrations/*_attachments',
       'apps/web/src/components/Attachments.tsx',
@@ -264,6 +269,22 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       ],
     },
     routes: ['/api/v1/attachments'],
+    needs: ['accounts'],
+  },
+  // Lists in and out as CSV and Excel files: the import's tables, its jobs and routes, the web's
+  // import dialog and export button; make:module gives each new module its sheet and GET /export.
+  spreadsheets: {
+    paths: [
+      'apps/api/src/modules/spreadsheets',
+      'apps/api/src/common/request-locale.ts',
+      'apps/api/src/common/uploaded-name.ts',
+      'apps/api/src/database/newest-first.ts',
+      'apps/api/test/e2e/spreadsheets.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_sheet_imports',
+      'apps/web/src/components/sheets',
+    ],
+    dependencies: { 'apps/api/package.json': ['@rawasi/spreadsheets'] },
+    routes: ['/api/v1/spreadsheets'],
     needs: ['accounts'],
   },
   // Saudi tax invoices and credit notes: drafts, issuing (numbers without gaps, the QR), the

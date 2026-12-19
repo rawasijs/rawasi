@@ -1,4 +1,7 @@
-export type CellFormat = 'text' | 'number' | 'integer' | 'money' | 'percent' | 'date' | 'datetime';
+import { FORMULA_START } from './csv';
+import { workbookChunks, type CellFormat } from './xlsx-write';
+
+export type { CellFormat } from './xlsx-write';
 
 export interface SheetColumn<T> {
   header: string;
@@ -16,17 +19,6 @@ export interface SheetSpec<T> {
   rtl?: boolean;
 }
 
-const NUM_FMT: Partial<Record<CellFormat, string>> = {
-  number: '#,##0.##',
-  integer: '#,##0',
-  money: '#,##0.00',
-  percent: '0.0%',
-  date: 'yyyy-mm-dd',
-  datetime: 'yyyy-mm-dd hh:mm',
-};
-
-const FORMULA_START = /^[=+\-@\t\r]/;
-
 /** A sheet ready for `writeXlsx`; build it with `defineSheet` so each sheet keeps its own row type. */
 export interface Sheet {
   readonly spec: SheetSpec<unknown>;
@@ -36,37 +28,31 @@ export function defineSheet<T>(spec: SheetSpec<T>): Sheet {
   return { spec: spec as unknown as SheetSpec<unknown> };
 }
 
+function* cellsOf({ columns, rows }: SheetSpec<unknown>) {
+  for (const row of rows)
+    yield columns.map((c) => {
+      const v = c.value(row);
+      if (c.format === 'money' && typeof v === 'number') return v / 100;
+      if (typeof v === 'string' && FORMULA_START.test(v)) return `'${v}`;
+      return v;
+    });
+}
+
 /**
  * An Excel workbook: one sheet per spec, bold frozen header, column formats, right-to-left by
- * default. Text that looks like a formula stays text. Needs `exceljs` installed.
+ * default. Text that looks like a formula stays text. The whole file at once: for an export of any
+ * length, `sheetChunks`.
  */
 export async function writeXlsx(sheets: readonly Sheet[]): Promise<Uint8Array> {
-  const { default: ExcelJS } = await import('exceljs');
-  const book = new ExcelJS.Workbook();
-  for (const { spec } of sheets) {
-    const sheet = book.addWorksheet(spec.name.slice(0, 31).replace(/[\\/?*[\]:]/g, ' '), {
-      views: [{ rightToLeft: spec.rtl ?? true, state: 'frozen', ySplit: 1 }],
-    });
-    sheet.columns = spec.columns.map((c) => ({
-      header: c.header,
-      width: c.width ?? Math.max(12, c.header.length + 4),
-    }));
-    sheet.getRow(1).font = { bold: true };
-    spec.columns.forEach((c, i) => {
-      const fmt = NUM_FMT[c.format ?? 'text'];
-      if (fmt) sheet.getColumn(i + 1).numFmt = fmt;
-    });
-    for (const row of spec.rows) {
-      sheet.addRow(
-        spec.columns.map((c) => {
-          const v = c.value(row);
-          if (v === null || v === undefined) return null;
-          if (c.format === 'money' && typeof v === 'number') return v / 100;
-          if (typeof v === 'string' && FORMULA_START.test(v)) return `'${v}`;
-          return v;
-        }),
-      );
-    }
-  }
-  return new Uint8Array(await book.xlsx.writeBuffer());
+  const chunks: Uint8Array[] = [];
+  for await (const chunk of workbookChunks(
+    sheets.map(({ spec }) => ({
+      name: spec.name,
+      columns: spec.columns,
+      rows: cellsOf(spec),
+      rtl: spec.rtl,
+    })),
+  ))
+    chunks.push(chunk);
+  return new Uint8Array(Buffer.concat(chunks));
 }

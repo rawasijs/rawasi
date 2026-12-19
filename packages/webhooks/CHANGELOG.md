@@ -1,5 +1,11 @@
 # @rawasi/webhooks
 
+## 0.29.0
+
+### Patch Changes
+
+- @rawasi/server@0.29.0
+
 ## 0.28.0
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/mcp",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "description": "Every API route an MCP tool, read from the OpenAPI document: input schemas, read-only/destructive hints, permission filtering, calls made over HTTP with the caller’s own credentials, and a stateless Streamable HTTP handler.",
   "license": "MIT",
   "type": "module",

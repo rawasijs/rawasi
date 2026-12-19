@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/server",
-  "version": "0.27.0",
+  "version": "0.28.0",
   "description": "Node-only security kit: safe outgoing URLs (SSRF), AES-GCM secret box with key rotation, API-key style tokens, TOTP, and file type sniffing.",
   "license": "MIT",
   "type": "module",

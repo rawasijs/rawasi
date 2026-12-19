@@ -1,5 +1,28 @@
 # create-rawasi
 
+## 0.28.0
+
+### Minor Changes
+
+- e48c673: The starter's phone app gets the invoices (the list, an invoice's page, issuing a draft, sharing
+  an issued one's PDF and emailing it), the
+  notifications (the list with the unread count, what each person turns off, and pushes through Expo:
+  the phone's token at `POST /notifications/devices`, forgotten on signing out, a tap opening the
+  notification's screen) and the assistant (ask, then Yes or No to its proposal). The API keeps each
+  person's phones in `push_devices` and pushes every in-app notification to them (`PUSH_DRIVER`,
+  `EXPO_ACCESS_TOKEN`). A project made without one of those features loses its phone screens too.
+- 9c10c9b: A new starter feature, `whatsapp` (needs organizations): each organization connects its own
+  WhatsApp Business number (checked with Meta, its token sealed), reads its customers' conversations
+  and replies from the web app, free text within the 24 hours and an approved template after them.
+  Meta's signed webhook keeps every message with the organization whose number it reached
+  (`WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`). `create-rawasi --features …,whatsapp` and
+  `rawasi add whatsapp` know it.
+
+### Patch Changes
+
+- Updated dependencies [9c10c9b]
+  - @rawasi/make@0.28.0
+
 ## 0.27.0
 
 ### Minor Changes

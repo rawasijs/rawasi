@@ -1,5 +1,13 @@
 # @rawasi/nest-auth
 
+## 0.28.0
+
+### Patch Changes
+
+- @rawasi/nest-common@0.28.0
+  - @rawasi/server@0.28.0
+  - @rawasi/shared@0.28.0
+
 ## 0.27.0
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @rawasi/cms
 
+## 0.28.0
+
+### Patch Changes
+
+- @rawasi/shared@0.28.0
+
 ## 0.27.0
 
 ### Patch Changes

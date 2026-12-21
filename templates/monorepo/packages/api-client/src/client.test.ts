@@ -198,6 +198,50 @@ describe('createClient', () => {
     expect(s.get().status).toBe('signed-out');
   });
 
+  it('opens on the stored refresh token, spent once however often it is asked', async () => {
+    const s = createSession(memory('refresh-1'));
+    const fetch = vi.fn(() => Promise.resolve(json(200, session(2))));
+    const { resume } = createClient({
+      baseUrl: 'https://api.test/api/v1',
+      session: s,
+      locale: 'ar',
+      fetch,
+    });
+    await Promise.all([resume(), resume()]);
+    expect(s.get().status).toBe('signed-in');
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the session when it cannot be renewed just now, and ends it when refused', async () => {
+    const store = memory('refresh-1');
+    const s = createSession(store);
+    let status = 429;
+    const { resume } = createClient({
+      baseUrl: 'https://api.test/api/v1',
+      session: s,
+      locale: 'ar',
+      fetch: () => Promise.resolve(json(status, { statusCode: status, errors: [] })),
+    });
+    await expect(resume()).rejects.toMatchObject({ status: 429 });
+    expect(store.token).toBe('refresh-1');
+    expect(s.get().status).toBe('unknown');
+    status = 401;
+    await resume();
+    expect(store.token).toBeNull();
+    expect(s.get().status).toBe('signed-out');
+  });
+
+  it('is signed out when there is nothing to open on', async () => {
+    const s = createSession(memory());
+    const { resume } = createClient({
+      baseUrl: 'https://api.test/api/v1',
+      session: s,
+      locale: 'ar',
+    });
+    await resume();
+    expect(s.get().status).toBe('signed-out');
+  });
+
   it('sends list filters as the query, and the chosen ids of a picker', async () => {
     const s = createSession(memory());
     s.start(session(1));
@@ -278,6 +322,7 @@ describe('the site’s content', () => {
       const form = init?.body as FormData;
       expect(form).toBeInstanceOf(FormData);
       expect(form.get('alt')).toBe('الشعار');
+      expect(form.get('posterId')).toBe('still');
       expect((form.get('file') as Blob).size).toBe(3);
       return Promise.resolve(json(201, { id: 'm1' }));
     });
@@ -287,7 +332,9 @@ describe('the site’s content', () => {
       locale: 'ar',
       fetch,
     });
-    expect(await api.cms.media.upload(new Blob(['abc']), { alt: 'الشعار' })).toEqual({ id: 'm1' });
+    expect(
+      await api.cms.media.upload(new Blob(['abc']), { alt: 'الشعار', posterId: 'still' }),
+    ).toEqual({ id: 'm1' });
     expect(urlOf(fetch.mock.calls[0]![0])).toBe('https://api.example.com/api/v1/cms/media');
   });
 

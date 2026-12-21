@@ -28,6 +28,20 @@ packages/       what the apps share:
    a type error in both apps. `pnpm verify` refuses the project while `openapi.json` or the types
    are stale.
 
+## How the admin looks
+
+- **The project's colour:** `pnpm brand '#0f766e'` writes every colour of the apps from that one:
+  the web in its light and dark themes, the site and the phone. A colour too pale for white words is
+  darkened until they read, and the tests check the contrast.
+- **The menu** is `apps/web/src/layout/links.ts`: the app's own pages at the top (`make:page` adds
+  its pages there), the rest in groups that fold. A group with one page open to the person shows as
+  that page.
+- **The search** (`⌘K`, `Ctrl K`) reaches every page the person may open, and the quick actions
+  (`layout/actions.ts`).
+- **The home page** is cards in `features/home/HomePage.tsx`; each person orders them and hides the
+  ones they do without. Add your project's card to `BLOCKS`, what waits for a person to
+  `useAttention.ts`, and your figures to `useFigures.ts`.
+
 ## The rules
 
 - **Never copy code between the apps.** What they share goes in `packages/`; what every project

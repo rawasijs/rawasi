@@ -2,16 +2,16 @@ import { HttpError } from '@rawasi/http';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CmsPage } from '@starter/api-types';
+import type { CmsPost } from '@starter/api-types';
 import type * as Client from '@/api/client';
 import { renderScreen } from '@/test/render';
-import { CmsPageEditorPage } from '../CmsEntriesPages';
+import { CmsPostEditorPage } from '../CmsEntriesPages';
 
 vi.mock('@/api/client', async (original) => ({
   ...(await original<typeof Client>()),
   api: {
     cms: {
-      pages: {
+      posts: {
         get: vi.fn(),
         create: vi.fn(),
         update: vi.fn(),
@@ -25,10 +25,11 @@ vi.mock('@/api/client', async (original) => ({
       },
       media: { list: vi.fn(), upload: vi.fn() },
     },
+    site: { details: vi.fn().mockRejectedValue(new Error('offline')) },
   },
 }));
 
-const saved = (over: Partial<CmsPage> = {}): CmsPage => ({
+const saved = (over: Partial<CmsPost> = {}): CmsPost => ({
   id: 'p1',
   locale: 'ar',
   slug: 'من-نحن',
@@ -41,6 +42,7 @@ const saved = (over: Partial<CmsPage> = {}): CmsPage => ({
   publishedAt: null,
   seoTitle: null,
   seoDescription: null,
+  noindex: false,
   cover: null,
   translationOf: null,
   translations: [],
@@ -49,6 +51,11 @@ const saved = (over: Partial<CmsPage> = {}): CmsPage => ({
   version: 3,
   url: 'https://acme.sa/x',
   updatedBy: null,
+  author: null,
+  readingMinutes: 1,
+  category: null,
+  tags: [],
+  featured: false,
   createdAt: '2026-12-01T09:00:00Z',
   updatedAt: '2026-12-01T09:00:00Z',
   ...over,
@@ -62,34 +69,38 @@ const httpError = (status: number, code: string, field?: string) =>
     errors: [{ code, message: 'x', ...(field ? { field } : {}) }],
   });
 
-describe('the page editor', () => {
+describe('the post editor', () => {
   beforeEach(async () => {
     const { api } = await import('@/api/client');
-    for (const f of Object.values(api.cms.pages)) vi.mocked(f).mockReset();
-    vi.mocked(api.cms.pages.revisions).mockResolvedValue({
+    for (const f of Object.values(api.cms.posts)) vi.mocked(f).mockReset();
+    vi.mocked(api.cms.posts.revisions).mockResolvedValue({
       data: [],
       meta: { total: 0, page: 1, limit: 20, totalPages: 0 },
     });
   });
 
-  it('writes a new page from a title and blocks, then opens it', async () => {
+  it('writes a new post from a title and blocks, then opens it', async () => {
     const { api } = await import('@/api/client');
-    vi.mocked(api.cms.pages.create).mockResolvedValue(saved({ version: 1 }));
-    renderScreen(<CmsPageEditorPage />, { path: '/cms/pages/new' });
+    vi.mocked(api.cms.posts.create).mockResolvedValue(saved({ version: 1 }));
+    renderScreen(<CmsPostEditorPage />, { path: '/cms/posts/new' });
     await userEvent.type(screen.getByLabelText('العنوان'), 'من نحن');
     await userEvent.click(screen.getByRole('button', { name: '+ فقرة' }));
     const block = screen.getByRole('listitem', { name: 'القسم 1: فقرة' });
     await userEvent.type(within(block).getByLabelText('النص'), 'شركة سعودية');
     await userEvent.click(screen.getByRole('button', { name: 'أنشئ المسودة' }));
     await waitFor(() =>
-      expect(api.cms.pages.create).toHaveBeenCalledWith({
+      expect(api.cms.posts.create).toHaveBeenCalledWith({
         title: 'من نحن',
         summary: null,
         blocks: [{ type: 'paragraph', text: 'شركة سعودية' }],
         seoTitle: null,
         seoDescription: null,
+        noindex: false,
         coverId: null,
         translationOfId: null,
+        categoryId: null,
+        tags: [],
+        featured: false,
         locale: 'ar',
       }),
     );
@@ -98,16 +109,16 @@ describe('the page editor', () => {
 
   it('saves the version it opened, and shows a block’s error under its field', async () => {
     const { api } = await import('@/api/client');
-    vi.mocked(api.cms.pages.get).mockResolvedValue(saved());
-    vi.mocked(api.cms.pages.update).mockRejectedValue(
+    vi.mocked(api.cms.posts.get).mockResolvedValue(saved());
+    vi.mocked(api.cms.posts.update).mockRejectedValue(
       httpError(400, 'CMS_BLOCK_INVALID', 'blocks.0.text'),
     );
-    renderScreen(<CmsPageEditorPage />, { path: '/cms/pages/:id', at: '/cms/pages/p1' });
+    renderScreen(<CmsPostEditorPage />, { path: '/cms/posts/:id', at: '/cms/posts/p1' });
     const title = await screen.findByLabelText('العنوان');
     await userEvent.type(title, ' وقيمنا');
     await userEvent.click(screen.getByRole('button', { name: 'احفظ' }));
     await waitFor(() =>
-      expect(api.cms.pages.update).toHaveBeenCalledWith(
+      expect(api.cms.posts.update).toHaveBeenCalledWith(
         'p1',
         expect.objectContaining({ title: 'من نحن وقيمنا', version: 3 }),
       ),
@@ -118,11 +129,11 @@ describe('the page editor', () => {
 
   it('offers to open again what someone else saved meanwhile', async () => {
     const { api } = await import('@/api/client');
-    vi.mocked(api.cms.pages.get)
+    vi.mocked(api.cms.posts.get)
       .mockResolvedValueOnce(saved())
       .mockResolvedValueOnce(saved({ title: 'جديد', version: 4 }));
-    vi.mocked(api.cms.pages.update).mockRejectedValue(httpError(409, 'CMS_EDIT_CONFLICT'));
-    renderScreen(<CmsPageEditorPage />, { path: '/cms/pages/:id', at: '/cms/pages/p1' });
+    vi.mocked(api.cms.posts.update).mockRejectedValue(httpError(409, 'CMS_EDIT_CONFLICT'));
+    renderScreen(<CmsPostEditorPage />, { path: '/cms/posts/:id', at: '/cms/posts/p1' });
     await userEvent.type(await screen.findByLabelText('العنوان'), '!');
     await userEvent.click(screen.getByRole('button', { name: 'احفظ' }));
     expect(await screen.findByText(/عدّلها شخص آخر/)).toBeInTheDocument();
@@ -130,29 +141,29 @@ describe('the page editor', () => {
     expect(await screen.findByDisplayValue('جديد')).toBeInTheDocument();
   });
 
-  it('publishes a saved page, never one with changes not saved', async () => {
+  it('publishes a saved post, never one with changes not saved', async () => {
     const { api } = await import('@/api/client');
-    vi.mocked(api.cms.pages.get).mockResolvedValue(saved());
-    vi.mocked(api.cms.pages.publish).mockResolvedValue(
+    vi.mocked(api.cms.posts.get).mockResolvedValue(saved());
+    vi.mocked(api.cms.posts.publish).mockResolvedValue(
       saved({ status: 'published', state: 'published', publishedAt: '2026-12-16T09:00:00Z' }),
     );
-    renderScreen(<CmsPageEditorPage />, { path: '/cms/pages/:id', at: '/cms/pages/p1' });
+    renderScreen(<CmsPostEditorPage />, { path: '/cms/posts/:id', at: '/cms/posts/p1' });
     const publish = await screen.findByRole('button', { name: 'انشر الآن' });
     await userEvent.type(screen.getByLabelText('العنوان'), '!');
     expect(publish).toBeDisabled();
     await userEvent.type(screen.getByLabelText('العنوان'), '{Backspace}');
     expect(publish).toBeEnabled();
     await userEvent.click(publish);
-    await waitFor(() => expect(api.cms.pages.publish).toHaveBeenCalledWith('p1', {}));
+    await waitFor(() => expect(api.cms.posts.publish).toHaveBeenCalledWith('p1', {}));
     expect(await screen.findByText('نُشرت.')).toBeInTheDocument();
   });
 
   it('wraps the selected words in bold markers', async () => {
     const { api } = await import('@/api/client');
-    vi.mocked(api.cms.pages.get).mockResolvedValue(
+    vi.mocked(api.cms.posts.get).mockResolvedValue(
       saved({ blocks: [{ type: 'paragraph', text: 'مرحبا بكم' }] }),
     );
-    renderScreen(<CmsPageEditorPage />, { path: '/cms/pages/:id', at: '/cms/pages/p1' });
+    renderScreen(<CmsPostEditorPage />, { path: '/cms/posts/:id', at: '/cms/posts/p1' });
     const block = await screen.findByRole('listitem', { name: 'القسم 1: فقرة' });
     const text = within(block).getByLabelText<HTMLTextAreaElement>('النص');
     text.setSelectionRange(6, 9);
@@ -162,7 +173,7 @@ describe('the page editor', () => {
 
   it('moves and removes blocks', async () => {
     const { api } = await import('@/api/client');
-    vi.mocked(api.cms.pages.get).mockResolvedValue(
+    vi.mocked(api.cms.posts.get).mockResolvedValue(
       saved({
         blocks: [
           { type: 'paragraph', text: 'أولى' },
@@ -170,7 +181,7 @@ describe('the page editor', () => {
         ],
       }),
     );
-    renderScreen(<CmsPageEditorPage />, { path: '/cms/pages/:id', at: '/cms/pages/p1' });
+    renderScreen(<CmsPostEditorPage />, { path: '/cms/posts/:id', at: '/cms/posts/p1' });
     await userEvent.click(await screen.findByRole('button', { name: 'انقل القسم 2 لأعلى' }));
     expect(screen.getByRole('listitem', { name: 'القسم 1: عنوان' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'احذف القسم 1' }));

@@ -6,6 +6,7 @@ import { siteApi } from '../lib/api.server';
 import { pageHeaders } from '../lib/cache';
 import { entryLanguages, otherLocale } from '../lib/languages';
 import { missing } from '../lib/not-found.server';
+import { postsFor } from '../lib/posts.server';
 import { metaFor } from '../lib/seo';
 
 /**
@@ -21,6 +22,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     if (page.isHome) return redirect(sitePaths.home(locale), 301);
     return {
       page,
+      posts: await postsFor(page.blocks, client, locale),
       languages: entryLanguages('page', page),
       switchTo: sitePaths.home(otherLocale(locale)),
     };
@@ -43,9 +45,12 @@ export function meta({ loaderData, matches }: Route.MetaArgs) {
     description: page.seoDescription || page.summary || page.excerpt,
     image: page.cover,
     languages: loaderData.languages,
+    noindex: page.noindex,
+    kind: 'page',
+    blocks: page.blocks,
   });
 }
 
 export default function Page({ loaderData }: Route.ComponentProps) {
-  return <PageArticle page={loaderData.page} />;
+  return <PageArticle page={loaderData.page} posts={loaderData.posts} />;
 }

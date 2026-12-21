@@ -18,14 +18,14 @@ export function Problem({ kind }: { kind: 'notFound' | 'error' }) {
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Link
           to={sitePaths.home(locale)}
-          className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-brand px-5 font-semibold text-surface hover:bg-brand-hover"
+          className="inline-flex min-h-11 items-center gap-2 rounded-control bg-brand px-5 font-semibold text-surface hover:bg-brand-hover"
         >
           {words.notFound.home}
         </Link>
         {kind === 'notFound' && (
           <Link
             to={sitePaths.search(locale)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-line-strong bg-surface px-5 font-semibold text-ink-2 hover:bg-sunken"
+            className="inline-flex min-h-11 items-center gap-2 rounded-control border border-line-strong bg-surface px-5 font-semibold text-ink-2 hover:bg-sunken"
           >
             <Icon name="search" size={18} />
             {words.search.title}

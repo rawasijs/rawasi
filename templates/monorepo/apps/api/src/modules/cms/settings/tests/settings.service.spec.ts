@@ -13,6 +13,8 @@ describe('CmsSettingsService', () => {
     repo = {
       find: vi.fn().mockResolvedValue(null),
       save: vi.fn(),
+      saveLook: vi.fn(),
+      saveSeo: vi.fn(),
       mediaMime: vi.fn().mockResolvedValue('image/png'),
       pageLocale: vi.fn().mockResolvedValue('ar'),
     };

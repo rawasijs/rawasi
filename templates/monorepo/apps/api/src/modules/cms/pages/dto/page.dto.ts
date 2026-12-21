@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -73,6 +74,11 @@ export class ContentInputDto {
   @IsString()
   @MaxLength(300)
   seoDescription?: string | null;
+
+  @ApiPropertyOptional({ default: false, description: 'Kept out of search engines' })
+  @IsOptional()
+  @IsBoolean()
+  noindex?: boolean;
 
   @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true, description: 'An image' })
   @IsOptional()
@@ -152,6 +158,7 @@ export class CmsPageDto extends CmsPageSummaryDto {
   media: MediaRefDto[];
   @ApiProperty({ type: String, nullable: true }) seoTitle: string | null;
   @ApiProperty({ type: String, nullable: true }) seoDescription: string | null;
+  @ApiProperty() noindex: boolean;
   @ApiProperty({ type: MediaRefDto, nullable: true }) cover: MediaRefDto | null;
   @ApiProperty({ type: TranslationRefDto, nullable: true })
   translationOf: TranslationRefDto | null;

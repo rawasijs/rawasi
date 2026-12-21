@@ -411,12 +411,20 @@ model CmsMedia {
   /// What the image shows, for people who cannot see it (and for search engines).
   alt       String   @default("")
   sha256    String
+  /// A film's first frame: shown until it plays, and where nothing may move.
+  posterId  String?   @map("poster_id") @db.Uuid
+  poster    CmsMedia? @relation("CmsMediaPoster", fields: [posterId], references: [id], onDelete: SetNull)
+  films     CmsMedia[] @relation("CmsMediaPoster")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   pageCovers CmsPage[]     @relation("CmsPageCover")
   postCovers CmsPost[]     @relation("CmsPostCover")
   siteLogos  CmsSettings[] @relation("CmsSettingsLogo")
+  darkLogos  CmsSettings[] @relation("CmsSettingsDarkLogo")
+  siteIcons  CmsSettings[] @relation("CmsSettingsIcon")
+
+  @@index([posterId])
 
   @@index([createdAt])
   @@map("cms_media")
@@ -464,6 +472,8 @@ model CmsPage {
   publishedAt     DateTime?     @map("published_at") @db.Timestamptz(3)
   seoTitle        String?       @map("seo_title")
   seoDescription  String?       @map("seo_description")
+  /// Kept out of search engines and the sitemap.
+  noindex         Boolean       @default(false)
   /// The image link previews show.
   coverId         String?       @map("cover_id") @db.Uuid
   cover           CmsMedia?     @relation("CmsPageCover", fields: [coverId], references: [id], onDelete: SetNull)
@@ -513,6 +523,8 @@ model CmsPost {
   publishedAt     DateTime?    @map("published_at") @db.Timestamptz(3)
   seoTitle        String?      @map("seo_title")
   seoDescription  String?      @map("seo_description")
+  /// Kept out of search engines and the sitemap.
+  noindex         Boolean      @default(false)
   /// The post's picture: on its card, above it, and in link previews.
   coverId         String?      @map("cover_id") @db.Uuid
   cover           CmsMedia?    @relation("CmsPostCover", fields: [coverId], references: [id], onDelete: SetNull)
@@ -612,6 +624,16 @@ model CmsSettings {
   logo        CmsMedia? @relation("CmsSettingsLogo", fields: [logoId], references: [id], onDelete: SetNull)
   /// The page the home page shows, in Arabic (the English home shows its translation).
   homePageId  String?   @map("home_page_id") @db.Uuid
+  /// The logo for dark grounds (the admin's menu, a dark header); the logo itself when none.
+  darkLogoId  String?   @map("dark_logo_id") @db.Uuid
+  darkLogo    CmsMedia? @relation("CmsSettingsDarkLogo", fields: [darkLogoId], references: [id], onDelete: SetNull)
+  /// The little picture in the browser's tab and on a phone's home screen.
+  iconId      String?   @map("icon_id") @db.Uuid
+  icon        CmsMedia? @relation("CmsSettingsIcon", fields: [iconId], references: [id], onDelete: SetNull)
+  /// The identity: colours, fonts, corners, the header and the footer (`readLook`).
+  look        Json      @default("{}")
+  /// What search engines and analytics need to know (`readSeo`).
+  seo         Json      @default("{}")
   homePage    CmsPage?  @relation("CmsSettingsHome", fields: [homePageId], references: [id], onDelete: SetNull)
   /// Where the contact form's messages are emailed, and the address the site shows.
   email       String?
@@ -624,6 +646,8 @@ model CmsSettings {
 
   @@index([logoId])
   @@index([homePageId])
+  @@index([darkLogoId])
+  @@index([iconId])
   @@map("cms_settings")
 }
 
@@ -659,6 +683,17 @@ model CmsRedirect {
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("cms_redirects")
+}
+
+/// How often the site was visited, a row a day: counts only, nothing about who.
+model CmsVisit {
+  /// The day in Riyadh.
+  day    DateTime @id @db.Date
+  visits Int      @default(0)
+  /// Pages seen.
+  views  Int      @default(0)
+
+  @@map("cms_visits")
 }
 
 // rawasi:end cms

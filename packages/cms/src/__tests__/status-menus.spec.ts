@@ -45,7 +45,7 @@ describe('publishing', () => {
 describe('menus', () => {
   it('accepts two levels, trimmed, unknown fields dropped', () => {
     const { items, errors } = validateMenu([
-      { label: ' الرئيسية ', href: '/', icon: 'x' },
+      { label: ' الرئيسية ', href: '/', rogue: 'x' },
       {
         label: 'خدماتنا',
         href: '/services',

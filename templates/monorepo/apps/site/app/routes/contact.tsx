@@ -64,7 +64,7 @@ export function meta({ loaderData, matches }: Route.MetaArgs) {
 }
 
 const INPUT =
-  'mt-1.5 block min-h-12 w-full rounded-[10px] border border-field bg-surface px-3.5 text-base text-ink focus:border-brand aria-[invalid=true]:border-danger';
+  'mt-1.5 block min-h-12 w-full rounded-control border border-field bg-surface px-3.5 text-base text-ink focus:border-brand aria-[invalid=true]:border-danger';
 
 function Field({
   name,
@@ -146,7 +146,7 @@ function Reach({ site }: { site: Site }) {
   return (
     <aside
       aria-labelledby={id}
-      className="self-start rounded-[14px] border border-line bg-surface p-6"
+      className="self-start rounded-card border border-line bg-surface p-6"
     >
       <h2 id={id} className="font-display text-lg font-semibold text-ink">
         {words.contact.info}
@@ -195,7 +195,7 @@ export default function Contact({ loaderData, actionData, matches }: Route.Compo
         {loaderData.sent ? (
           <p
             role="status"
-            className="flex items-start gap-3 self-start rounded-[14px] border border-brand-muted bg-brand-wash p-6 text-lg text-ink"
+            className="flex items-start gap-3 self-start rounded-card border border-brand-muted bg-brand-wash p-6 text-lg text-ink"
           >
             <Icon name="check" className="mt-1 text-brand" />
             {words.contact.sent}
@@ -211,7 +211,7 @@ export default function Contact({ loaderData, actionData, matches }: Route.Compo
             {errors?.form && (
               <p
                 role="alert"
-                className="rounded-[10px] border border-danger-line bg-danger-soft p-4 text-danger"
+                className="rounded-control border border-danger-line bg-danger-soft p-4 text-danger"
               >
                 {errors.form}
               </p>
@@ -267,7 +267,7 @@ export default function Contact({ loaderData, actionData, matches }: Route.Compo
               <button
                 type="submit"
                 disabled={sending}
-                className="inline-flex min-h-12 items-center gap-2 rounded-[10px] bg-brand px-6 font-semibold text-surface hover:bg-brand-hover disabled:bg-brand-muted"
+                className="inline-flex min-h-12 items-center gap-2 rounded-control bg-brand px-6 font-semibold text-surface hover:bg-brand-hover disabled:bg-brand-muted"
               >
                 <Icon name="message" size={18} />
                 {sending ? words.contact.sending : words.contact.send}

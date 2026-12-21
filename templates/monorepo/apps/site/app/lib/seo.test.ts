@@ -1,6 +1,7 @@
 import type { MediaRef } from '@starter/api-types';
 import type { MetaDescriptor } from 'react-router';
 import { describe, expect, it } from 'vitest';
+import { seo } from '../test/site';
 import { metaFor } from './seo';
 
 const logo: MediaRef = {
@@ -11,6 +12,7 @@ const logo: MediaRef = {
   alt: 'شعار أكمي',
   width: 400,
   height: 120,
+  poster: null,
 };
 const site = { name: 'أكمي', description: 'حلول رقمية في المملكة.', logo };
 
@@ -52,7 +54,7 @@ describe('a page’s tags', () => {
     expect(content(meta, 'og:locale')).toBe('ar_SA');
     expect(content(meta, 'article:published_time')).toBe('2026-12-01T09:00:00.000Z');
     expect(content(meta, 'twitter:card')).toBe('summary_large_image');
-    expect(tag(meta, 'robots')).toBeUndefined();
+    expect(content(meta, 'robots')).toContain('max-image-preview:large');
     expect(links(meta)).toEqual([
       { tagName: 'link', rel: 'canonical', href: 'https://acme.sa/blog/%D8%A3' },
       { tagName: 'link', rel: 'alternate', href: 'https://acme.sa/blog/%D8%A3', hrefLang: 'ar' },
@@ -110,5 +112,47 @@ describe('a page’s tags', () => {
     expect(content(meta, 'robots')).toBe('noindex, nofollow');
     expect(tag(meta, 'og:image')).toBeUndefined();
     expect(content(meta, 'twitter:card')).toBe('summary');
+  });
+
+  it('follows the site’s search settings, and tells search engines what the page is', () => {
+    const meta = metaFor({
+      site: {
+        ...site,
+        seo: {
+          ...seo,
+          titlePattern: '{title} — {site}',
+          hideSite: true,
+          organizationType: 'Store',
+        },
+      },
+      siteUrl: 'https://acme.sa',
+      locale: 'ar',
+      path: '/من-نحن',
+      title: 'من نحن',
+      kind: 'page',
+    });
+    expect(meta).toContainEqual({ title: 'من نحن — أكمي' });
+    expect(content(meta, 'robots')).toBe('noindex, nofollow');
+    const said = JSON.stringify(meta.find((m) => 'script:ld+json' in m));
+    expect(said).toContain('"@type":"Store"');
+    expect(said).toContain('"@type":"BreadcrumbList"');
+    const shop = JSON.stringify(
+      metaFor({
+        site: {
+          ...site,
+          seo: {
+            ...seo,
+            organizationType: 'Restaurant',
+            business: { hours: [], geo: { lat: 24.7, lng: 46.6 }, priceRange: '$$', city: null },
+          },
+        },
+        siteUrl: 'https://acme.sa',
+        locale: 'ar',
+        path: '/',
+        title: 'أكمي',
+        kind: 'home',
+      }).find((m) => 'script:ld+json' in m),
+    );
+    expect(shop).toContain('"GeoCoordinates"');
   });
 });

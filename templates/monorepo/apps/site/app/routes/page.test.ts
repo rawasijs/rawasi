@@ -17,7 +17,13 @@ describe('a page’s address', () => {
   });
 
   it('shows any other page', async () => {
-    page.mockResolvedValue({ slug: 'about', locale: 'ar', isHome: false, alternates: [] });
+    page.mockResolvedValue({
+      slug: 'about',
+      locale: 'ar',
+      isHome: false,
+      alternates: [],
+      blocks: [],
+    });
     const data = (await load('http://site.test/about', 'about')) as { page: { slug: string } };
     expect(data.page.slug).toBe('about');
     expect(page).toHaveBeenLastCalledWith('about', { locale: 'ar' });

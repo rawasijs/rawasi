@@ -32,7 +32,7 @@ export function Panel({
       onKeyDown={(e) => {
         if (e.key === 'Escape') onClose();
       }}
-      className={`flex min-w-0 flex-[1_1_320px] flex-col gap-3.5 self-start rounded-[14px] border border-line bg-surface p-[18px] lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto ${className}`}
+      className={`flex min-w-0 flex-[1_1_320px] flex-col gap-3.5 self-start rounded-[14px] border border-line bg-surface p-[18px] lg:sticky lg:top-[84px] lg:max-h-[calc(100dvh-108px)] lg:overflow-y-auto ${className}`}
     >
       <div className="flex items-center justify-between gap-2">
         <h2 className="font-display text-lg font-semibold">{title}</h2>

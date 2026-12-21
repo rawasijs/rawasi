@@ -53,6 +53,14 @@ export class HttpError extends Error {
     return this.status === 0;
   }
 
+  /**
+   * True when the same request may work in a moment: no network, a timeout, too many requests, a
+   * server that is down. It says nothing about who is asking, so a session outlives it.
+   */
+  get isTemporary(): boolean {
+    return [0, 408, 425, 429].includes(this.status) || this.status >= 500;
+  }
+
   static fromBody(status: number, body: unknown, requestId?: string): HttpError {
     if (isApiErrorBody(body)) {
       const first = body.errors[0];

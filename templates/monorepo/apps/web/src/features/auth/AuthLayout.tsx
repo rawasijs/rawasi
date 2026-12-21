@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon } from '@/components/Icon';
+import { Brand } from '@/layout/Brand';
 
 /** The signed-out pages (sign-in, a reset, an invitation): the brand beside one narrow form. */
 export function AuthLayout({
@@ -17,20 +17,14 @@ export function AuthLayout({
   const { t } = useTranslation();
   return (
     <div className="flex min-h-screen flex-wrap">
-      <section className="flex flex-[1_1_440px] flex-col justify-between gap-8 bg-brand px-[clamp(24px,5%,64px)] py-10 text-white">
+      <section className="flex flex-[1_1_440px] flex-col justify-between gap-8 bg-nav px-[clamp(24px,5%,64px)] py-10 text-nav-ink">
         <div className="flex items-center gap-3">
-          <span
-            aria-hidden="true"
-            className="flex size-11 items-center justify-center rounded-xl bg-white/15"
-          >
-            <Icon name="logo" size={24} />
-          </span>
-          <span className="font-display text-2xl font-bold">{t('app.name')}</span>
+          <Brand large />
         </div>
         <p className="max-w-[460px] font-display text-4xl leading-[1.35] font-semibold">
           {t('auth.headline')}
         </p>
-        <p className="text-[13px] text-brand-soft">
+        <p className="text-[13px] text-nav-muted">
           {t('auth.copyright', { year: new Date().getFullYear() })}
         </p>
       </section>

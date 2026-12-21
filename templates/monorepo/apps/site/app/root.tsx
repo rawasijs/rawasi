@@ -1,6 +1,5 @@
 import { businessToday, localeDirection } from '@rawasi/shared';
 import { sitePaths, splitLocale } from '@starter/shared';
-import { colors } from '@starter/tokens';
 import type { ReactNode } from 'react';
 import {
   isRouteErrorResponse,
@@ -9,6 +8,7 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useMatches,
   useRouteLoaderData,
   type ShouldRevalidateFunctionArgs,
 } from 'react-router';
@@ -16,21 +16,21 @@ import type { Route } from './+types/root';
 import './app.css';
 import { Problem } from './components/Problem';
 import { Shell } from './components/Shell';
+import { StudioProvider } from './components/studio';
+import { useStudio } from './components/useStudio';
+import { AnalyticsTags, VerificationTags } from './components/Tags';
 import { siteApi } from './lib/api.server';
 import { CACHE } from './lib/cache';
 import { env } from './lib/env.server';
 import { stringsFor, useLocale } from './lib/i18n';
+import { fontsHref, lookCss, themeColor } from './lib/look';
 import { metaFor } from './lib/seo';
 import type { RootData } from './lib/site';
-
-const FONTS =
-  'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@500;600;700&display=swap';
+import { useVisits } from './lib/visits';
 
 export const links: Route.LinksFunction = () => [
-  { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
   { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
   { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
-  { rel: 'stylesheet', href: FONTS },
 ];
 
 /** The site's details in the page's language (its address says which), for every page. */
@@ -71,14 +71,33 @@ export function meta({ loaderData, error, location }: Route.MetaArgs) {
 export function Layout({ children }: { children: ReactNode }) {
   const locale = useLocale();
   const words = stringsFor(locale);
+  const site = useRouteLoaderData<typeof loader>('root')?.site;
+  const studio = useStudioRoute();
+  const icon = site?.look.icon;
   return (
-    <html lang={locale} dir={localeDirection(locale)}>
+    // The script below adds `js` before anything is drawn.
+    <html lang={locale} dir={localeDirection(locale)} suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content={colors.brand} />
+        <meta name="theme-color" content={themeColor(site?.look)} />
+        <script
+          dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }}
+        />
+        {icon ? (
+          <>
+            <link rel="icon" type={icon.mime} href={icon.url} />
+            <link rel="apple-touch-icon" href={icon.url} />
+          </>
+        ) : (
+          <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        )}
+        <link rel="stylesheet" href={fontsHref(site?.look)} />
+        {site && <VerificationTags codes={site.seo.verification} />}
         <Meta />
         <Links />
+        {site && <style dangerouslySetInnerHTML={{ __html: lookCss(site.look) }} />}
+        {site && !studio && <AnalyticsTags ids={site.seo.analytics} />}
         <link
           rel="alternate"
           type="application/rss+xml"
@@ -95,11 +114,41 @@ export function Layout({ children }: { children: ReactNode }) {
   );
 }
 
+/** The studio's own route data when the page on screen is the studio. */
+function useStudioRoute(): { admin: string } | null {
+  const last = useMatches().at(-1);
+  const studio = (last?.handle as { studio?: boolean } | undefined)?.studio;
+  return studio ? ((last?.loaderData as { admin: string } | undefined) ?? null) : null;
+}
+
 export default function App({ loaderData }: Route.ComponentProps) {
+  useVisits();
+  const studio = useStudioRoute();
+  if (studio)
+    return (
+      <StudioProvider admin={studio.admin}>
+        <Worn data={loaderData} />
+      </StudioProvider>
+    );
+  return <Worn data={loaderData} />;
+}
+
+/** The site in its identity; in the studio, in the one being tried on. */
+function Worn({ data }: { data: RootData }) {
+  const tried = useStudio()?.site;
+  const site = tried ? { ...data.site, ...tried } : data.site;
   return (
-    <Shell data={loaderData}>
-      <Outlet />
-    </Shell>
+    <>
+      {tried?.look && (
+        <>
+          <link rel="stylesheet" href={fontsHref(tried.look)} precedence="default" />
+          <style dangerouslySetInnerHTML={{ __html: lookCss(tried.look) }} />
+        </>
+      )}
+      <Shell data={{ ...data, site }}>
+        <Outlet />
+      </Shell>
+    </>
   );
 }
 

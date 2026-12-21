@@ -51,6 +51,17 @@ describe('LocalDiskDriver', () => {
     await expect(driver.delete('a/b.png')).resolves.toBeUndefined();
   });
 
+  it('reads a part of a file: the bytes asked for, as far as it goes', async () => {
+    await driver.put('film.mp4', PNG, { contentType: 'video/mp4' });
+    expect(await driver.getRange('film.mp4', 2, 4)).toEqual(PNG.slice(2, 5));
+    expect(await driver.getRange('film.mp4', 9, 500)).toEqual(PNG.slice(9));
+    expect(await driver.getRange('missing.mp4', 0, 4)).toBeNull();
+    const memory = new MemoryStorageDriver();
+    await memory.put('film.mp4', PNG, { contentType: 'video/mp4' });
+    expect(await memory.getRange('film.mp4', 2, 4)).toEqual(PNG.slice(2, 5));
+    expect(await memory.getRange('missing.mp4', 2, 4)).toBeNull();
+  });
+
   it('signs links that verify until they expire', async () => {
     const url = new URL(
       await driver.signedUrl('a/b.png', { expiresInSeconds: 60, downloadName: 'صورة.png' }),
@@ -130,6 +141,15 @@ describe('S3StorageDriver', () => {
       ContentType: 'image/png',
       CacheControl: 'private, max-age=0',
     });
+    send.mockRestore();
+  });
+  it('asks S3 for the part of a file wanted, not the whole of it', async () => {
+    const send = vi
+      .spyOn(client, 'send')
+      .mockResolvedValue({ Body: { transformToByteArray: () => Promise.resolve(PNG) } } as never);
+    expect(await driver.getRange('film.mp4', 100, 199)).toEqual(PNG);
+    const input = (send.mock.calls[0]?.[0] as unknown as { input: Record<string, unknown> }).input;
+    expect(input).toMatchObject({ Key: 'app1/film.mp4', Range: 'bytes=100-199' });
     send.mockRestore();
   });
   it('returns null and false for a missing object', async () => {

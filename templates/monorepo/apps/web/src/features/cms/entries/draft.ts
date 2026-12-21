@@ -14,6 +14,8 @@ export interface Draft {
   blocks: Block[];
   seoTitle: string;
   seoDescription: string;
+  /** Out of search engines. */
+  noindex: boolean;
   cover: MediaRef | null;
   translationOf: { id: string; title: string } | null;
   category: { id: string; name: string } | null;
@@ -29,6 +31,7 @@ export const EMPTY: Draft = {
   blocks: [],
   seoTitle: '',
   seoDescription: '',
+  noindex: false,
   cover: null,
   translationOf: null,
   category: null,
@@ -45,6 +48,7 @@ export function draftOf(e: Entry): Draft {
     blocks: e.blocks,
     seoTitle: e.seoTitle ?? '',
     seoDescription: e.seoDescription ?? '',
+    noindex: e.noindex,
     cover: e.cover,
     translationOf: e.translationOf
       ? { id: e.translationOf.id, title: e.translationOf.title }
@@ -64,6 +68,7 @@ export function bodyOf(kind: EntryKind, d: Draft) {
     blocks: d.blocks,
     seoTitle: d.seoTitle.trim() || null,
     seoDescription: d.seoDescription.trim() || null,
+    noindex: d.noindex,
     coverId: d.cover?.id ?? null,
     translationOfId: d.translationOf?.id ?? null,
   };

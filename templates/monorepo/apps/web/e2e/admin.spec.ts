@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openPage } from './menu';
 
 /**
  * The administrator's first day, against the real API (started beforehand on a database that
@@ -36,19 +37,39 @@ test('signs in and lands where the visit started', async () => {
   // Back where the visit started: every account, the administrator's among them.
   await expect(page.getByRole('heading', { level: 1, name: 'الحسابات' })).toBeVisible();
   await expect(page.getByRole('row').filter({ hasText: ADMIN_EMAIL })).toBeVisible();
-  await page.getByRole('link', { name: 'الرئيسية' }).click();
+  await openPage(page, 'الرئيسية');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('أهلًا');
+});
+
+test('stays signed in however often the page is loaded again', async () => {
+  // More than sign-in allows in a minute.
+  for (let i = 0; i < 12; i++) await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('أهلًا');
+});
+
+test('finds a page from the keyboard, and keeps the dark look', async () => {
+  await page.keyboard.press('ControlOrMeta+KeyK');
+  await page.getByRole('combobox', { name: 'ابحث أو انتقل' }).fill('حسابات');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: 'الحسابات' })).toBeVisible();
+  await page.getByRole('button', { name: 'المظهر' }).click();
+  await page.getByRole('radio', { name: 'ليلي' }).check();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('button', { name: 'المظهر' }).click();
+  await page.getByRole('radio', { name: 'فاتح' }).check();
+  await page.keyboard.press('Escape');
 });
 // rawasi:feature organizations
 
 test('shows the organization’s people, the administrator its owner', async () => {
-  await page.getByRole('link', { name: 'الأشخاص' }).click();
+  await openPage(page, 'الأشخاص', 'الفريق');
   await expect(page.getByRole('heading', { level: 1, name: 'الأشخاص' })).toBeVisible();
   await expect(page.getByRole('row').filter({ hasText: ADMIN_EMAIL })).toContainText('المالك');
 });
 
 test('makes a role in the organization that may see people', async () => {
-  await page.getByRole('link', { name: 'الأدوار والصلاحيات' }).click();
+  await openPage(page, 'الأدوار والصلاحيات', 'الفريق');
   await expect(page.getByRole('row').filter({ hasText: 'المالك' })).toContainText('كل الصلاحيات');
   await page.getByRole('button', { name: 'دور جديد' }).click();
   const form = page.getByRole('complementary', { name: 'دور جديد' });
@@ -62,7 +83,7 @@ test('makes a role in the organization that may see people', async () => {
 });
 
 test('invites someone into the organization with that role, then cancels it', async () => {
-  await page.getByRole('link', { name: 'الأشخاص' }).click();
+  await openPage(page, 'الأشخاص', 'الفريق');
   await page.getByRole('button', { name: 'ادعُ شخصًا' }).click();
   const form = page.getByRole('complementary', { name: 'دعوة شخص' });
   await form.getByLabel('البريد الإلكتروني').fill(invited);
@@ -79,7 +100,7 @@ test('invites someone into the organization with that role, then cancels it', as
 });
 
 test('makes a team and leads it', async () => {
-  await page.getByRole('link', { name: 'الفرق' }).click();
+  await openPage(page, 'الفرق', 'الفريق');
   await page.getByRole('button', { name: 'فريق جديد' }).click();
   const form = page.getByRole('complementary', { name: 'فريق جديد' });
   await form.getByLabel('اسم الفريق').fill(teamName);
@@ -107,7 +128,7 @@ test('makes a team and leads it', async () => {
 // rawasi:end organizations
 
 test('adds an account for the app, finds it, and stops it', async () => {
-  await page.getByRole('link', { name: 'الحسابات' }).click();
+  await openPage(page, 'الحسابات', 'إدارة التطبيق');
   await page.getByRole('button', { name: 'أضف حسابًا' }).click();
   const form = page.getByRole('complementary', { name: 'شخص جديد' });
   await form.getByLabel('الاسم').fill(person.name);
@@ -127,7 +148,7 @@ test('adds an account for the app, finds it, and stops it', async () => {
 // rawasi:feature organizations
 
 test('takes an organization on with that account as its owner, and suspends it', async () => {
-  await page.getByRole('link', { name: 'المنشآت' }).click();
+  await openPage(page, 'المنشآت', 'إدارة التطبيق');
   await page.getByRole('button', { name: 'منشأة جديدة' }).click();
   const form = page.getByRole('complementary', { name: 'منشأة جديدة' });
   await form.getByLabel('اسم المنشأة').fill(organization);
@@ -144,7 +165,7 @@ test('takes an organization on with that account as its owner, and suspends it',
 });
 
 test('deletes the role nobody holds', async () => {
-  await page.getByRole('link', { name: 'الأدوار والصلاحيات' }).click();
+  await openPage(page, 'الأدوار والصلاحيات', 'الفريق');
   await page
     .getByRole('row')
     .filter({ hasText: roleName })

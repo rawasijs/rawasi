@@ -18,14 +18,17 @@ import {
   ApiAcceptedResponse,
   ApiExtraModels,
   ApiExcludeEndpoint,
+  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiTooManyRequestsResponse,
+  ApiProperty,
 } from '@nestjs/swagger';
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { Public } from '@rawasi/nest-auth';
+import { IndexNow } from '../seo/indexnow/indexnow';
 import { ApiPaginatedResponse } from '@rawasi/nest-common';
 import { contentDisposition } from '@rawasi/storage';
 import { BLOCK_DTOS } from '../common/content.dto';
@@ -56,10 +59,20 @@ import {
   SiteRedirectQueryDto,
   SiteSearchQueryDto,
 } from './dto/site.dto';
+import { RecordSiteVisitDto } from '../visits/dto/visits.dto';
+import {
+  CMS_VISITS_SERVICE,
+  type ICmsVisitsService,
+} from '../visits/interfaces/visits.service.interface';
 import { CMS_SITE_SERVICE, type ICmsSiteService } from './interfaces/site.service.interface';
 
 /** Contact messages per address a minute (the site's server forwards them: keep it modest). */
 export const CONTACT_LIMIT = { default: { limit: 20, ttl: 60_000 } };
+
+/** The key search engines check the site's IndexNow announcements by. */
+export class IndexNowKeyDto {
+  @ApiProperty({ example: '0123456789abcdef0123456789abcdef' }) key: string;
+}
 
 /**
  * The public site's API: no sign-in (`@Public`) and no per-address limit on reading (the site's
@@ -75,6 +88,8 @@ export class CmsSiteController {
     @Inject(CMS_SITE_SERVICE) private readonly site: ICmsSiteService,
     @Inject(CMS_MESSAGES_SERVICE) private readonly messages: ICmsMessagesService,
     @Inject(CMS_REDIRECTS_SERVICE) private readonly redirects: ICmsRedirectsService,
+    @Inject(CMS_VISITS_SERVICE) private readonly visits: ICmsVisitsService,
+    private readonly indexNow: IndexNow,
   ) {}
 
   @Get()
@@ -137,6 +152,18 @@ export class CmsSiteController {
     return this.site.sitemap();
   }
 
+  @Get('indexnow')
+  @ApiOperation({
+    summary:
+      'The site’s IndexNow key, which it answers at /indexnow.txt (404 while IndexNow is off)',
+  })
+  @ApiOkResponse({ type: IndexNowKeyDto })
+  async indexNowKey(): Promise<IndexNowKeyDto> {
+    const key = await this.indexNow.key();
+    if (!key) throw new NotFoundException();
+    return { key };
+  }
+
   @Get('feed')
   @ApiOperation({ summary: 'The newest posts with their bodies as HTML, for the RSS feed' })
   @ApiOkResponse({ type: [FeedItemDto] })
@@ -176,6 +203,14 @@ export class CmsSiteController {
     return this.messages.receive(dto);
   }
 
+  @Post('visits')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'A page of the site was seen: counted for the day, nothing about who' })
+  @ApiNoContentResponse()
+  visited(@Body() dto: RecordSiteVisitDto) {
+    return this.visits.record(dto.isNew);
+  }
+
   /** A library file, by its key: images and PDFs, cached for a year (keys never change). */
   @Get('media/*key')
   @ApiExcludeEndpoint()
@@ -185,7 +220,11 @@ export class CmsSiteController {
     @Res({ passthrough: true })
     res: { setHeader(name: string, value: string): void; status(code: number): void },
   ): Promise<StreamableFile | undefined> {
-    const file = await this.site.file(Array.isArray(key) ? key.join('/') : key);
+    const range = req.headers.range;
+    const file = await this.site.file(
+      Array.isArray(key) ? key.join('/') : key,
+      Array.isArray(range) ? undefined : range,
+    );
     if (!file) throw new NotFoundException();
     const etag = `"${file.sha256}"`;
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
@@ -199,6 +238,12 @@ export class CmsSiteController {
     if (req.headers['if-none-match'] === etag) {
       res.status(HttpStatus.NOT_MODIFIED);
       return undefined;
+    }
+    // A browser plays a film a part at a time (Safari plays no other way).
+    res.setHeader('Accept-Ranges', 'bytes');
+    if (file.part) {
+      res.status(HttpStatus.PARTIAL_CONTENT);
+      res.setHeader('Content-Range', `bytes ${file.part.start}-${file.part.end}/${file.size}`);
     }
     return new StreamableFile(file.body, {
       type: file.mime,

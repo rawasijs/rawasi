@@ -76,9 +76,10 @@ export class AuthController {
     return this.auth.signUp(dto);
   }
 
+  // The API's usual limit, not sign-in's: every page load of every person behind an office's one
+  // address comes here, and a refresh token is too long to guess.
   @Post('refresh')
   @Public()
-  @Throttle(SIGN_IN_LIMIT)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'A new access token; the refresh token is spent and replaced' })
   @ApiOkResponse({ type: SessionDto })

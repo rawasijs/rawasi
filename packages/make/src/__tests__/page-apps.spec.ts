@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -35,6 +35,9 @@ describe('makePage in a project without one of the apps', () => {
     expect(made.written).toContain('packages/api-client/src/endpoints.ts');
     expect(existsSync(join(root, 'apps/mobile'))).toBe(false);
     expect(readFileSync(join(root, 'apps/web/src/app/router.tsx'), 'utf8')).toContain('invoices');
+    expect(readFileSync(join(root, 'apps/web/src/layout/links.ts'), 'utf8')).toContain(
+      "to: '/invoices'",
+    );
   });
 
   it('writes the phone screens only, when there is no web app', async () => {
@@ -43,6 +46,16 @@ describe('makePage in a project without one of the apps', () => {
     expect(made.written).toContain('apps/mobile/src/app/invoices/index.tsx');
     expect(made.written.some((f) => f.startsWith('apps/web/'))).toBe(false);
     expect(existsSync(join(root, 'apps/web'))).toBe(false);
+  });
+
+  it('links the page from Sidebar.tsx in a project made before the menu had its own file', async () => {
+    const root = project(['apps/mobile']);
+    const layout = join(root, 'apps/web/src/layout');
+    renameSync(join(layout, 'links.ts'), join(layout, 'Sidebar.tsx'));
+    const made = await makePage({ root, resource: 'invoices' });
+    expect(made.written).toContain('apps/web/src/layout/Sidebar.tsx');
+    expect(made.written).not.toContain('apps/web/src/layout/links.ts');
+    expect(readFileSync(join(layout, 'Sidebar.tsx'), 'utf8')).toContain("to: '/invoices'");
   });
 
   it('refuses a project with neither', async () => {

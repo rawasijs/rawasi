@@ -1,7 +1,10 @@
 import type { Block, BlockType } from '@starter/api-types';
 
+/** The blocks of a text: everything but a section, which is built from its definition. */
+export type PlainBlockType = Exclude<BlockType, 'section'>;
+
 /** A block of each type, empty, as the editor adds it. */
-export function newBlock(type: BlockType): Block {
+export function newBlock(type: PlainBlockType): Block {
   switch (type) {
     case 'heading':
       return { type, level: 2, text: '' };
@@ -25,7 +28,7 @@ export function newBlock(type: BlockType): Block {
 }
 
 /** The block types in the order the editor offers them. */
-export const BLOCK_CHOICES: BlockType[] = [
+export const BLOCK_CHOICES: PlainBlockType[] = [
   'paragraph',
   'heading',
   'image',

@@ -1,6 +1,9 @@
+import type { JobQueue } from '@rawasi/nest-jobs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '../../../../database/prisma.service';
 import type { ICmsContentRepository } from '../../common/content.repository';
+import { IndexNow } from '../../seo/indexnow/indexnow';
+import type { ICmsSettingsRepository } from '../../settings/interfaces/settings.repository.interface';
 import { MediaUrls } from '../../common/media-urls';
 import {
   contentRepo,
@@ -27,6 +30,8 @@ const row = (over: Partial<PageRow> = {}): PageRow => ({
 describe('CmsPagesService', () => {
   let pages: Mocked<ICmsPagesRepository>;
   let content: Mocked<ICmsContentRepository>;
+  let jobs: { enqueue: ReturnType<typeof vi.fn> };
+  let indexNow: IndexNow;
   let service: CmsPagesService;
 
   beforeEach(() => {
@@ -42,12 +47,20 @@ describe('CmsPagesService', () => {
       delete: vi.fn(),
     };
     content = contentRepo();
+    jobs = { enqueue: vi.fn().mockResolvedValue(undefined) };
+    indexNow = new IndexNow(
+      jobs as unknown as JobQueue,
+      { find: vi.fn(), saveSeo: vi.fn() } as unknown as ICmsSettingsRepository,
+      { ...testEnv(), SITE_URL: 'https://acme.sa' },
+      () => NOW,
+    );
     service = new CmsPagesService(
       pages as unknown as ICmsPagesRepository,
       entriesWith(content),
       new MediaUrls(testEnv()),
       fakePrisma<PrismaService>(),
       () => NOW,
+      indexNow,
     );
   });
 
@@ -134,6 +147,24 @@ describe('CmsPagesService', () => {
     expect(db).toBe(TX);
     expect(content.pruneRevisions).toHaveBeenCalledWith('page', 'p1', 30, TX);
     expect(content.keepOldSlug).toHaveBeenCalledWith('page', 'ar', 'old', 'p1', TX);
+  });
+
+  it('tells search engines of a page visitors see, and of nothing else', async () => {
+    pages.findById.mockResolvedValue(
+      row({ slug: 'من-نحن', status: 'published', publishedAt: new Date(0) }),
+    );
+    await service.archive('p1');
+    expect(jobs.enqueue).toHaveBeenCalledWith(expect.objectContaining({ name: 'cms-indexnow' }), {
+      urls: [`https://acme.sa/${encodeURIComponent('من-نحن')}`],
+    });
+    jobs.enqueue.mockClear();
+    pages.findById.mockResolvedValue(row({ status: 'draft', publishedAt: null }));
+    await service.unpublish('p1');
+    expect(jobs.enqueue).not.toHaveBeenCalled();
+    // A queue that is down loses the news, never the change.
+    pages.findById.mockResolvedValue(row({ status: 'published', publishedAt: new Date(0) }));
+    jobs.enqueue.mockRejectedValue(new Error('redis down'));
+    await expect(service.publish('p1', {})).resolves.toMatchObject({ id: 'p1' });
   });
 
   it('publishes now, at a time given, or keeps the date it had', async () => {

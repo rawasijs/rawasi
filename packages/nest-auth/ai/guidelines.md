@@ -9,6 +9,7 @@ Who calls a route, and may they.
 - **People-only keys** (`PEOPLE_ONLY_PERMISSIONS`) are never granted to an API key.
 - `@RequirePermissions` also writes `x-permissions` into the OpenAPI document: that is how a route
   becomes an MCP or assistant tool. A route without it is never one.
-- Refresh tokens rotate (`RefreshTokens`: a reused one ends its family); sign-in codes go through
+- Refresh tokens rotate (`RefreshTokens`: a reused one ends its family, after
+  `overlapSeconds`: a page loaded again mid-refresh sends the spent one honestly); sign-in codes go through
   `OtpChallenges` (the code reaches the sender only, never a log).
 - Tests: `routesWithoutPermission(app)` should be empty.

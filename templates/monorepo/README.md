@@ -103,7 +103,8 @@ purpose: restyle `apps/site/app/components` freely.
    The words it was not given stay in English until written; the command lists them.
 4. **Then by hand:** the pages are the feature's own from here, the generator never touches them
    again. A new route gets its function in `packages/api-client/src/endpoints.ts`; every word goes
-   in `packages/strings`, every colour in `packages/tokens`.
+   in `packages/strings`, every colour in `packages/tokens` (the
+   project's own: `pnpm brand '#0f766e'`).
 
 <!-- rawasi:end accounts -->
 

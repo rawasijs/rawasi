@@ -34,7 +34,10 @@ export class CmsSiteRepository implements ICmsSiteRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   settings(db: Db = this.prisma) {
-    return db.cmsSettings.findUnique({ where: { id: SETTINGS_ID }, include: { logo: true } });
+    return db.cmsSettings.findUnique({
+      where: { id: SETTINGS_ID },
+      include: { logo: true, darkLogo: true, icon: true },
+    });
   }
 
   menus(locale: string, db: Db = this.prisma) {
@@ -194,6 +197,8 @@ export class CmsSiteRepository implements ICmsSiteRepository {
       slug: true,
       updatedAt: true,
       translationOfId: true,
+      coverId: true,
+      mediaIds: true,
     } as const;
     const order = [{ updatedAt: 'desc' as const }, { id: 'asc' as const }];
     const [pages, posts, categories] = await Promise.all([
@@ -201,6 +206,7 @@ export class CmsSiteRepository implements ICmsSiteRepository {
       db.cmsPage.findMany({
         where: {
           ...live(now),
+          noindex: false,
           homeOf: { none: {} },
           NOT: { translationOf: { is: { homeOf: { some: {} } } } },
         },
@@ -208,7 +214,12 @@ export class CmsSiteRepository implements ICmsSiteRepository {
         orderBy: order,
         take,
       }),
-      db.cmsPost.findMany({ where: live(now), select, orderBy: order, take }),
+      db.cmsPost.findMany({
+        where: { ...live(now), noindex: false },
+        select,
+        orderBy: order,
+        take,
+      }),
       db.cmsCategory.findMany({
         where: { posts: { some: live(now) } },
         select: { locale: true, slug: true, updatedAt: true },
@@ -230,7 +241,10 @@ export class CmsSiteRepository implements ICmsSiteRepository {
 
   media(ids: readonly string[], db: Db = this.prisma) {
     if (ids.length === 0) return Promise.resolve([]);
-    return db.cmsMedia.findMany({ where: { id: { in: [...ids] } } });
+    return db.cmsMedia.findMany({
+      where: { id: { in: [...ids] } },
+      include: { poster: { select: { key: true } } },
+    });
   }
 
   mediaByKey(key: string, db: Db = this.prisma) {

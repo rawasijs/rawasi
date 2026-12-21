@@ -1,5 +1,6 @@
 import type { Locale } from '@rawasi/shared';
 import type { Site } from '@starter/api-types';
+import { ICON_PATHS, type IconName } from '@starter/tokens';
 
 /** What the root route loads for every page: the site's details in the page's language. */
 export interface RootData {
@@ -10,6 +11,10 @@ export interface RootData {
   /** This year in Riyadh, for the footer. */
   year: string;
 }
+
+/** An icon chosen in the admin, by name; a star for one this site does not draw. */
+export const iconName = (name: string): IconName =>
+  Object.hasOwn(ICON_PATHS, name) ? (name as IconName) : 'star';
 
 /** Posts on a page of the blog: two or three to a row. */
 export const POSTS_PER_PAGE = 12;

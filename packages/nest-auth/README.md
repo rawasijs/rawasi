@@ -22,7 +22,8 @@ providers: [
 ```
 
 A route that names no permission is refused (and `routesWithoutPermission(app)` finds it in a
-test). Also: `RefreshTokens` (rotation, reuse revokes the family), `OtpChallenges` (hashed,
+test). Also: `RefreshTokens` (rotation, reuse revokes the family,
+`overlapSeconds` for a browser that missed its answer), `OtpChallenges` (hashed,
 single use, limited), `ungrantablePermissions` / `effectiveKeyPermissions` for API keys.
 
 ---

@@ -15,7 +15,7 @@ export function OrganizationSwitcher() {
   if (organizations.length < 2) return null;
   return (
     <div className="flex flex-col gap-1.5 px-1.5">
-      <label htmlFor={id} className="text-[12px] font-semibold text-faint">
+      <label htmlFor={id} className="text-[13px] font-medium text-nav-muted">
         {t('organization.switcher.label')}
       </label>
       <Select

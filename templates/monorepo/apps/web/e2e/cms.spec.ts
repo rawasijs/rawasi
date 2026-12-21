@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openPage } from './menu';
 
 /**
  * The site's editor at work, against the real API (started beforehand on a database that
- * `pnpm db:seed` filled): a page written in blocks, published and read back through the public
+ * `pnpm db:seed` filled): a page built from sections, published and read back through the public
  * routes, an image uploaded, a menu changed, a visitor's message read. Names carry the run's
  * time, so a run can repeat on the same database.
  */
@@ -38,46 +39,85 @@ test.afterAll(async () => {
   await page.close();
 });
 
-test('writes a page in blocks, publishes it, and the site serves it', async () => {
-  await page.getByRole('link', { name: 'الصفحات' }).click();
+test('builds a page from sections, publishes it, and the site serves it', async () => {
+  await openPage(page, 'الصفحات', 'الموقع');
   await expect(page.getByRole('heading', { level: 1, name: 'الصفحات' })).toBeVisible();
   await page.getByRole('link', { name: 'صفحة جديدة' }).click();
+  const parts = page.getByRole('navigation', { name: 'أقسام الصفحة' });
+  const settings = page.getByRole('complementary', { name: 'الإعدادات' });
   await page.getByLabel('العنوان', { exact: true }).fill(title);
-  await page.getByLabel('العنوان في الرابط').fill(slug);
-  await page.getByRole('button', { name: '+ عنوان' }).click();
-  await page.getByRole('listitem', { name: 'القسم 1: عنوان' }).getByLabel('النص').fill('ما نقدمه');
-  await page.getByRole('button', { name: '+ فقرة' }).click();
-  await page
-    .getByRole('listitem', { name: 'القسم 2: فقرة' })
-    .getByLabel('النص')
-    .fill('استشارات **مالية** وإدارية.');
+  await settings.getByLabel('العنوان في الرابط').fill(slug);
+
+  await parts.getByRole('radio', { name: 'أضف قسمًا' }).click();
+  await page.getByRole('button', { name: 'أضف أسئلة شائعة' }).click();
+  await settings.getByLabel('السؤال').fill('متى تفتحون؟');
+  await settings.getByLabel('الجواب').fill('كل يوم من التاسعة.');
+  await parts.getByRole('radio', { name: 'أضف قسمًا' }).click();
+  await page.getByRole('button', { name: 'أضف فقرة' }).click();
+  await settings.getByLabel('النص').fill('استشارات **مالية** وإدارية.');
+  // From the keyboard: the first part under the second.
+  const handle = parts.getByRole('button', { name: /^رتّب/ }).first();
+  await handle.press('Space');
+  await expect(page.getByText(/في المكان 1/)).toBeAttached();
+  // The list is measured a moment after the row is picked up.
+  await expect(async () => {
+    await handle.press('ArrowDown');
+    await expect(page.getByText(/في المكان 2/)).toBeAttached({ timeout: 500 });
+  }).toPass();
+  await handle.press('Space');
+  await expect(parts.getByRole('listitem').first()).toContainText('فقرة');
+
   await page.getByRole('button', { name: 'أنشئ المسودة' }).click();
-  await expect(page.getByRole('status')).toContainText('أُنشئت المسودة.');
+  await expect(page.getByRole('status').filter({ hasText: 'أُنشئت المسودة.' })).toBeVisible();
   await expect(page).toHaveURL(/\/cms\/pages\/[0-9a-f-]{36}$/);
 
   // A draft is nobody's but the team's.
   expect((await page.request.get(`/api/v1/site/pages/${slug}`)).status()).toBe(404);
-  await page.getByRole('button', { name: 'انشر الآن' }).click();
-  await expect(page.getByRole('status')).toContainText('نُشرت.');
+  await page.getByRole('button', { name: 'انشر', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'نُشرت.' })).toBeVisible();
   const live = await page.request.get(`/api/v1/site/pages/${slug}`);
   expect(live.status()).toBe(200);
   expect(await live.json()).toMatchObject({
     title,
     blocks: [
-      { type: 'heading', level: 2, text: 'ما نقدمه' },
       { type: 'paragraph', text: 'استشارات **مالية** وإدارية.' },
+      { type: 'section', section: 'questions', data: { items: [{ question: 'متى تفتحون؟' }] } },
     ],
   });
 
   // A change is kept with the version before it.
   await page.getByLabel('العنوان', { exact: true }).fill(`${title} المحدّثة`);
-  await page.getByRole('button', { name: 'احفظ' }).click();
-  await expect(page.getByRole('status')).toContainText('حُفظت التغييرات.');
+  await page.getByRole('button', { name: 'احفظ في الموقع' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'حُفظت التغييرات.' })).toBeVisible();
+  await settings.getByRole('button', { name: 'إعدادات الصفحة' }).click();
+  await settings.getByRole('radio', { name: 'النشر' }).click();
   await expect(page.getByRole('region', { name: 'النسخ السابقة' })).toContainText(title);
+  await page.getByRole('button', { name: 'رجوع إلى القائمة' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'الصفحات' })).toBeVisible();
+});
+
+test('gives the site its colour, and the admin wears it', async () => {
+  await openPage(page, 'الهوية', 'الموقع');
+  const colour = page.getByLabel('لون الهوية', { exact: true });
+  const before = await colour.inputValue();
+  const next = before === '#be123c' ? '#0369a1' : '#be123c';
+  await colour.fill(next);
+  await page.getByRole('button', { name: 'احفظ الهوية' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'حُفظت الهوية' })).toBeVisible();
+  await expect(page.locator('html')).toHaveCSS('--color-brand', next);
+  const site = (await (await page.request.get('/api/v1/site')).json()) as {
+    look: { brand: string };
+  };
+  expect(site.look.brand).toBe(next);
+  await colour.fill(before);
+  await page.getByRole('button', { name: 'احفظ الهوية' }).click();
+  await expect(page.getByRole('button', { name: 'احفظ الهوية' })).toBeDisabled();
+  await page.getByRole('button', { name: 'رجوع', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('أهلًا');
 });
 
 test('uploads an image to the media library', async () => {
-  await page.getByRole('link', { name: 'الوسائط' }).click();
+  await openPage(page, 'الوسائط', 'الموقع');
   await page.getByLabel('ارفع ملفات').setInputFiles({
     name: `cover-${run}.png`,
     mimeType: 'image/png',
@@ -89,7 +129,7 @@ test('uploads an image to the media library', async () => {
 });
 
 test('adds the page to the header menu', async () => {
-  await page.getByRole('link', { name: 'القوائم' }).click();
+  await openPage(page, 'القوائم', 'الموقع');
   await page.getByRole('button', { name: 'أضف رابطًا', exact: true }).click();
   const items = page.getByRole('group', { name: /^الرابط \d+$/ });
   const last = items.last();
@@ -106,7 +146,7 @@ test('reads a message a visitor sent from the site', async () => {
     data: { name: `زائر ${run}`, mobile: '0551234567', body: 'أود حجز موعد للاستشارة.' },
   });
   expect(sent.status()).toBe(202);
-  await page.getByRole('link', { name: 'الرسائل' }).click();
+  await openPage(page, 'الرسائل', 'الموقع');
   await page.getByRole('button', { name: `افتح رسالة زائر ${run}` }).click();
   await expect(page.getByRole('complementary')).toContainText('أود حجز موعد للاستشارة.');
   await expect(page.getByRole('button', { name: 'علّمها جديدة' })).toBeVisible();

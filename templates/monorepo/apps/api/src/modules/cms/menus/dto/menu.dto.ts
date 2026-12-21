@@ -7,6 +7,7 @@ export class MenuItemDto {
   @ApiProperty({ example: 'من نحن' }) label: string;
   @ApiProperty({ example: '/من-نحن', description: 'A path on the site, or an address elsewhere' })
   href: string;
+  @ApiPropertyOptional({ description: 'One of the site’s icons, by name' }) icon?: string;
   @ApiPropertyOptional({ type: () => [MenuItemDto], description: 'One level under it at most' })
   children?: MenuItemDto[];
 }

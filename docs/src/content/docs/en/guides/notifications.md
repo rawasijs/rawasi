@@ -7,8 +7,8 @@ A project made with notifications (the `notifications` feature: on by default, o
 `pnpm rawasi add notifications`) adds three things to the messages the app sends (emails and texts).
 `Notifier` from `@rawasi/notify` writes all three:
 
-- **The bell:** in-app notifications for each person, beside the app's name in the menu, with the
-  unread count. The «الإشعارات» page lists them newest first. Opening one marks it read and goes
+- **The bell:** in-app notifications for each person, in the bar above the page, with the unread
+  count. The «الإشعارات» page lists them newest first. Opening one marks it read and goes
   where it points. A button marks them all read.
 - **What reaches me:** on the same page a person turns off the optional notifications they do not
   want, channel by channel (email, in the app). Sign-in codes and invitations always go out and

@@ -1,13 +1,13 @@
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import type { ListQuery } from '@rawasi/nest-common';
-import { imageSize } from '@rawasi/server';
+import { imageSize, sniffFileType } from '@rawasi/server';
 import { paginated } from '@rawasi/shared';
 import { storeUpload, UploadRejectedError, type StorageDriver } from '@rawasi/storage';
 import { CLOCK, type Clock } from '../../../common/clock';
 import { AppError, ERROR_CODES } from '../../../common/error-codes';
 import { ENV, type Env } from '../../../config/env';
-import type { CmsMedia } from '../../../generated/prisma';
-import { isImage, MEDIA_TYPES } from '../common/cms.constants';
+import { isFilm, isImage, MEDIA_TYPES } from '../common/cms.constants';
+import { missing } from '../common/content';
 import { MediaUrls } from '../common/media-urls';
 import { CMS_STORAGE } from '../common/storage';
 import type {
@@ -19,6 +19,7 @@ import type {
 import {
   CMS_MEDIA_REPOSITORY,
   type ICmsMediaRepository,
+  type LibraryRow,
 } from './interfaces/media.repository.interface';
 import type { ICmsMediaService, UploadedFileData } from './interfaces/media.service.interface';
 import { uploadedName } from '../../../common/uploaded-name';
@@ -26,7 +27,7 @@ import { uploadedName } from '../../../common/uploaded-name';
 export { uploadedName };
 
 /**
- * The media library: images (JPEG, PNG, WebP, GIF; never SVG) and PDFs, checked by their bytes,
+ * The media library: images (JPEG, PNG, WebP, GIF; never SVG), films and PDFs, checked by their bytes,
  * stored under a key the API makes, sized when they are images. A file the site still shows is
  * not deleted.
  */
@@ -66,8 +67,11 @@ export class CmsMediaService implements ICmsMediaService {
       throw AppError.of(HttpStatus.BAD_REQUEST, ERROR_CODES.VALIDATION_ERROR, 'Choose a file', {
         field: 'file',
       });
-    const maxBytes = this.env.MEDIA_MAX_MB * 1024 * 1024;
     const body = new Uint8Array(file.buffer);
+    const film = isFilm(sniffFileType(body)?.mime ?? '');
+    const maxBytes = (film ? this.env.FILM_MAX_MB : this.env.MEDIA_MAX_MB) * 1024 * 1024;
+    if (dto.posterId && !isImage((await this.media.findById(dto.posterId))?.mime ?? ''))
+      throw missing('posterId', 'Image');
     let stored: Awaited<ReturnType<typeof storeUpload>>;
     try {
       stored = await storeUpload(this.storage, {
@@ -92,7 +96,7 @@ export class CmsMediaService implements ICmsMediaService {
           : AppError.of(
               HttpStatus.BAD_REQUEST,
               ERROR_CODES.FILE_TYPE_NOT_ALLOWED,
-              'Upload an image (JPEG, PNG, WebP, GIF) or a PDF',
+              'Upload an image (JPEG, PNG, WebP, GIF), a film (MP4, WebM) or a PDF',
               { field: 'file', meta: e.meta },
             );
       throw e;
@@ -112,6 +116,7 @@ export class CmsMediaService implements ICmsMediaService {
         height: size?.height ?? null,
         alt: dto.alt ?? '',
         sha256: stored.sha256,
+        posterId: film ? (dto.posterId ?? null) : null,
       });
       return this.dto(row);
     } catch (e) {
@@ -133,7 +138,7 @@ export class CmsMediaService implements ICmsMediaService {
   async remove(id: string): Promise<void> {
     const media = await this.row(id);
     const usage = await this.media.usage(id);
-    if (usage.pages > 0 || usage.posts > 0 || usage.logo)
+    if (usage.pages > 0 || usage.posts > 0 || usage.logo || usage.films > 0)
       throw AppError.of(
         HttpStatus.CONFLICT,
         ERROR_CODES.CMS_MEDIA_IN_USE,
@@ -151,13 +156,13 @@ export class CmsMediaService implements ICmsMediaService {
     }
   }
 
-  private async row(id: string): Promise<CmsMedia> {
+  private async row(id: string): Promise<LibraryRow> {
     const media = await this.media.findById(id);
     if (!media) throw AppError.notFound(ERROR_CODES.NOT_FOUND, 'File not found');
     return media;
   }
 
-  private dto(m: CmsMedia): CmsMediaDto {
+  private dto(m: LibraryRow): CmsMediaDto {
     return { ...this.urls.ref(m), size: m.size, createdAt: m.createdAt, updatedAt: m.updatedAt };
   }
 }

@@ -35,7 +35,7 @@ export function Dialog({
       ref={ref}
       onClose={onClose}
       aria-labelledby={titleId}
-      className={`m-auto w-[calc(100%-32px)] ${wide ? 'max-w-[920px]' : 'max-w-[440px]'} rounded-2xl border-0 bg-surface p-[22px] text-ink shadow-xl backdrop:bg-ink/40`}
+      className={`m-auto w-[calc(100%-32px)] ${wide ? 'max-w-[920px]' : 'max-w-[440px]'} rounded-2xl border-0 bg-surface p-[22px] text-ink shadow-xl backdrop:bg-black/50`}
     >
       {open && (
         <div className="flex flex-col gap-3.5">

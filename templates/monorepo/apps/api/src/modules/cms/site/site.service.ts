@@ -1,6 +1,6 @@
 import type { ListQuery } from '@rawasi/nest-common';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { blocksToHtml, isLive, mediaIdsOf, type MenuItem } from '@rawasi/cms';
+import { blocksToHtml, isLive, liveBlocks, mediaIdsOf, type MenuItem } from '@rawasi/cms';
 import { paginated, pickLocalized, type Locale, type Localized } from '@rawasi/shared';
 import type { StorageDriver } from '@rawasi/storage';
 import { CLOCK, type Clock } from '../../../common/clock';
@@ -9,6 +9,9 @@ import { AppError, ERROR_CODES } from '../../../common/error-codes';
 import type { Prisma } from '../../../generated/prisma';
 import { FEED_POSTS, HOME_POSTS, RELATED_POSTS, SITEMAP_MAX } from '../common/cms.constants';
 import { blocksOf, searchKey } from '../common/content';
+import { SECTIONS } from '../common/sections';
+import { readLook } from '../look/look';
+import { readSeo } from '../seo/seo';
 import { MediaUrls } from '../common/media-urls';
 import { PreviewTokens } from '../common/preview-tokens';
 import { CMS_STORAGE } from '../common/storage';
@@ -24,6 +27,7 @@ import type {
   PublicPostDto,
   SearchHitDto,
   SiteDto,
+  SiteLookDto,
   SitemapEntryDto,
   SitePostsQueryDto,
   SiteSearchQueryDto,
@@ -35,6 +39,7 @@ import {
   type ICmsSiteRepository,
   type PublicPageRow,
   type PublicPostRow,
+  type SiteSettingsRow,
   type SitemapRow,
   type Translated,
 } from './interfaces/site.repository.interface';
@@ -81,6 +86,44 @@ export class CmsSiteService implements ICmsSiteService {
       whatsapp: settings?.whatsapp ?? null,
       social: (settings?.social ?? {}) as SocialLinksDto,
       menus: { header: menu('header'), footer: menu('footer') },
+      look: this.look(settings, locale),
+      seo: readSeo(settings?.seo),
+    };
+  }
+
+  private look(settings: SiteSettingsRow | null, locale: Locale): SiteLookDto {
+    const { header, footer, ...look } = readLook(settings?.look);
+    const words = (v: { ar: string; en?: string | null }) =>
+      pickLocalized({ ar: v.ar, en: v.en ?? null }, locale);
+    return {
+      ...look,
+      header: {
+        ...header,
+        button: header.button
+          ? { label: words(header.button.label), href: header.button.href }
+          : null,
+        notice: header.notice
+          ? { text: words(header.notice.text), href: header.notice.href ?? null }
+          : null,
+      },
+      footer: {
+        ...footer,
+        note: footer.note ? words(footer.note) : null,
+        rows: footer.rows.map((row) => ({
+          ...row,
+          cells: row.cells.map((cell) => ({
+            phoneHidden: cell.phoneHidden,
+            items: cell.items.map((it) => ({
+              kind: it.kind,
+              title: it.title ? words(it.title) : null,
+              text: it.text ? words(it.text) : null,
+              button: it.button ? { label: words(it.button.label), href: it.button.href } : null,
+            })),
+          })),
+        })),
+      },
+      darkLogo: this.urls.refOrNull(settings?.darkLogo),
+      icon: this.urls.refOrNull(settings?.icon),
     };
   }
 
@@ -160,6 +203,24 @@ export class CmsSiteService implements ICmsSiteService {
   /** Every live address, with its other languages (pages and posts), for the sitemap. */
   async sitemap(): Promise<SitemapEntryDto[]> {
     const { pages, posts, categories } = await this.site.sitemap(this.now(), SITEMAP_MAX);
+    const files = await this.site.media([
+      ...new Set(
+        [...pages, ...posts].flatMap((r) => [...(r.coverId ? [r.coverId] : []), ...r.mediaIds]),
+      ),
+    ]);
+    // A picture as image search sees it: an image itself, a film by its still.
+    const pictures = new Map(
+      files.flatMap((m) => {
+        const ref = this.urls.ref(m);
+        const src = ref.mime.startsWith('image/') ? ref.url : ref.poster;
+        return src ? [[m.id, src] as const] : [];
+      }),
+    );
+    const imagesOf = (r: SitemapRow) => [
+      ...new Set(
+        [...(r.coverId ? [r.coverId] : []), ...r.mediaIds].flatMap((id) => pictures.get(id) ?? []),
+      ),
+    ];
     const withAlternates = (kind: 'page' | 'post', rows: SitemapRow[]): SitemapEntryDto[] => {
       // Translations share their original's id as a group.
       const group = (r: SitemapRow) => r.translationOfId ?? r.id;
@@ -171,12 +232,18 @@ export class CmsSiteService implements ICmsSiteService {
         alternates: rows
           .filter((o) => o !== r && group(o) === group(r))
           .map((o) => ({ locale: o.locale, slug: o.slug })),
+        images: imagesOf(r),
       }));
     };
     return [
       ...withAlternates('page', pages),
       ...withAlternates('post', posts),
-      ...categories.map((c) => ({ kind: 'category' as const, ...c, alternates: [] })),
+      ...categories.map((c) => ({
+        kind: 'category' as const,
+        ...c,
+        alternates: [],
+        images: [],
+      })),
     ];
   }
 
@@ -195,7 +262,10 @@ export class CmsSiteService implements ICmsSiteService {
       excerpt: p.excerpt,
       publishedAt: p.publishedAt!,
       category: p.category?.name ?? null,
-      contentHtml: blocksToHtml(blocksOf(p.blocks), { media: (id) => media.get(id) }),
+      contentHtml: blocksToHtml(liveBlocks(blocksOf(p.blocks), this.now()), {
+        media: (id) => media.get(id),
+        sections: SECTIONS,
+      }),
     }));
   }
 
@@ -218,11 +288,18 @@ export class CmsSiteService implements ICmsSiteService {
   }
 
   /** A library file to serve, or null (unknown key, or the file is gone). */
-  async file(key: string): Promise<MediaFile | null> {
+  async file(key: string, range?: string): Promise<MediaFile | null> {
     const media = await this.site.mediaByKey(key);
     if (!media) return null;
-    const body = await this.storage.get(media.key);
-    return body ? { body, mime: media.mime, name: media.name, sha256: media.sha256 } : null;
+    const { mime, name, sha256, size } = media;
+    const part = partOf(range, size);
+    const whole = () => this.storage.get(media.key);
+    const body = !part
+      ? await whole()
+      : this.storage.getRange
+        ? await this.storage.getRange(media.key, part.start, part.end)
+        : ((await whole())?.subarray(part.start, part.end + 1) ?? null);
+    return body ? { body, mime, name, sha256, size, part } : null;
   }
 
   /** 404, or CMS_MOVED when the address belonged to an entry that is live under another. */
@@ -247,7 +324,8 @@ export class CmsSiteService implements ICmsSiteService {
   }
 
   private async publicPage(page: PublicPageRow): Promise<PublicPageDto> {
-    const blocks = blocksOf(page.blocks);
+    // A draft's preview shows it as it will be: a hidden section, or one out of its dates, is not.
+    const blocks = liveBlocks(blocksOf(page.blocks), this.now());
     const media = await this.site.media(mediaIdsOf(blocks));
     return {
       id: page.id,
@@ -261,6 +339,7 @@ export class CmsSiteService implements ICmsSiteService {
       cover: this.urls.refOrNull(page.cover),
       seoTitle: page.seoTitle,
       seoDescription: page.seoDescription,
+      noindex: page.noindex,
       publishedAt: page.status === 'published' ? page.publishedAt : null,
       updatedAt: page.updatedAt,
       alternates: this.alternates(page),
@@ -299,4 +378,13 @@ export class CmsSiteService implements ICmsSiteService {
       featured: post.featured,
     };
   }
+}
+
+/** The one part of a file a `Range` header asks for (`bytes=0-`, `bytes=-500`), or null: all of it. */
+export function partOf(range: string | undefined, size: number) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(range?.trim() ?? '');
+  if (!m || (!m[1] && !m[2])) return null;
+  const start = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2]));
+  const end = m[1] && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+  return start <= end ? { start, end } : null;
 }

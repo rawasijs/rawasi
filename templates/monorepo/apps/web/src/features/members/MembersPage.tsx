@@ -41,7 +41,20 @@ export function MembersPage() {
     queryFn: () => api.members.list(query),
     placeholderData: keepPreviousData,
   });
-  const [editing, setEditing] = useState<Member | 'invite' | null>(null);
+  const [changing, setChanging] = useState<Member | null>(null);
+  // Inviting is in the address (`?invite=1`): the home page and the search open it.
+  const editing = params.has('invite') && can('members:create') ? 'invite' : changing;
+  const setEditing = (next: Member | 'invite' | null) => {
+    setChanging(next === 'invite' ? null : next);
+    setParams(
+      (now) => {
+        if (next === 'invite') now.set('invite', '1');
+        else now.delete('invite');
+        return now;
+      },
+      { replace: true },
+    );
+  };
   const [removing, setRemoving] = useState<Member | null>(null);
   const remove = useMutation({
     mutationFn: (m: Member) => api.members.remove(m.id),

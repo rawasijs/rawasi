@@ -55,7 +55,7 @@ export class SocialLinksDto {
   @ApiPropertyOptional() @IsOptional() @Transform(blankIsNone) @IsUrl(URL_RULE) facebook?: string;
 }
 
-/** The whole of the site's details: what is left out is cleared. */
+/** The whole of the site's details: what is left out is cleared, but for the logo. */
 export class UpdateCmsSettingsDto {
   @ApiProperty({ type: LocalizedTextDto, description: 'The site’s name' })
   @ValidateNested()

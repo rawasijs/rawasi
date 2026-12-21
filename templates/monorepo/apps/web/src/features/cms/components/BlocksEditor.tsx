@@ -1,21 +1,22 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { videoEmbedUrl } from '@rawasi/cms';
-import type { Block, BlockType, MediaRef } from '@starter/api-types';
+import type { Block, MediaRef } from '@starter/api-types';
 import { Button, IconButton } from '@/components/Button';
 import { Field, Input, Select, Textarea } from '@/components/Field';
-import { fieldError } from '@/lib/errors';
 import {
   BLOCK_CHOICES,
   itemsToText,
   moveItem,
   newBlock,
+  type PlainBlockType,
   removeItem,
   replaceItem,
   textToItems,
   wrapSelection,
 } from '../editing';
 import { MediaPicker } from './MediaPicker';
+import { partError } from '../partError';
 
 interface BlocksEditorProps {
   blocks: Block[];
@@ -96,7 +97,7 @@ export function BlocksEditor({ blocks, onChange, media, onMedia, error }: Blocks
   );
 }
 
-function AddBlock({ onAdd }: { onAdd: (type: BlockType) => void }) {
+function AddBlock({ onAdd }: { onAdd: (type: PlainBlockType) => void }) {
   const { t } = useTranslation();
   return (
     <div
@@ -119,7 +120,8 @@ function AddBlock({ onAdd }: { onAdd: (type: BlockType) => void }) {
   );
 }
 
-function BlockFields({
+/** One block's fields, by its type. A section has its own form (`builder/SectionForm`). */
+export function BlockFields({
   block,
   path,
   onChange,
@@ -135,7 +137,8 @@ function BlockFields({
   error: unknown;
 }) {
   const { t } = useTranslation();
-  const err = (field: string) => fieldError(error, `${path}.${field}`);
+  const err = (field: string) => partError(error, `${path}.${field}`);
+  if (block.type === 'section') return null;
   switch (block.type) {
     case 'heading':
       return (
@@ -361,7 +364,7 @@ function BlockFields({
 /** The first error on a field under `prefix` (a list's lines: `blocks.2.items.`). */
 function firstError(error: unknown, prefix: string): string | undefined {
   for (let i = 0; i < 100; i++) {
-    const e = fieldError(error, `${prefix}${i}`);
+    const e = partError(error, `${prefix}${i}`);
     if (e) return e;
   }
   return undefined;

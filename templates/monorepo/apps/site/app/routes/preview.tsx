@@ -67,7 +67,7 @@ export default function PreviewPage({ loaderData }: Route.ComponentProps) {
         <p className="mt-3 text-lg text-muted">{words.preview.invalid}</p>
         <Link
           to={sitePaths.home(locale)}
-          className="mt-8 inline-flex min-h-11 items-center rounded-[10px] bg-brand px-5 font-semibold text-surface hover:bg-brand-hover"
+          className="mt-8 inline-flex min-h-11 items-center rounded-control bg-brand px-5 font-semibold text-surface hover:bg-brand-hover"
         >
           {words.notFound.home}
         </Link>

@@ -8,14 +8,18 @@ import { Button } from '@/components/Button';
 import { Dialog } from '@/components/Dialog';
 import { SearchBox } from '@/components/Filters';
 import { EmptyState, ErrorState, FormError, Skeleton } from '@/components/States';
+import { Thumb } from '../media/Thumb';
+import { ACCEPT, uploadFile } from '../media/upload';
 
-/** The library's images in a dialog: search, upload one, pick one. */
+/** The library in a dialog (its images, its films or both): search, upload one, pick one. */
 export function MediaPicker({
   open,
+  accept = 'image',
   onPick,
   onClose,
 }: {
   open: boolean;
+  accept?: 'image' | 'film' | 'any';
   onPick: (media: MediaRef) => void;
   onClose: () => void;
 }) {
@@ -23,7 +27,8 @@ export function MediaPicker({
   const client = useQueryClient();
   const file = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState('');
-  const query = { kind: 'image' as const, search: search || undefined, limit: 24 };
+  const kind = accept === 'any' ? ('visual' as const) : accept;
+  const query = { kind, search: search || undefined, limit: 24 };
   const q = useQuery({
     queryKey: [...keys.cms.media, query],
     queryFn: () => api.cms.media.list(query),
@@ -31,7 +36,7 @@ export function MediaPicker({
     enabled: open,
   });
   const upload = useMutation({
-    mutationFn: (f: File) => api.cms.media.upload(f, { name: f.name }),
+    mutationFn: (f: File) => uploadFile(f),
     onSuccess: (media) => {
       void client.invalidateQueries({ queryKey: keys.cms.media });
       onPick(media);
@@ -44,7 +49,12 @@ export function MediaPicker({
   };
 
   return (
-    <Dialog open={open} title={t('cms.media.picker.title')} onClose={onClose}>
+    <Dialog
+      open={open}
+      title={t(accept === 'image' ? 'cms.media.picker.title' : 'cms.media.picker.titleAny')}
+      wide
+      onClose={onClose}
+    >
       <div className="flex flex-wrap items-center gap-2.5">
         <SearchBox
           value={search}
@@ -57,12 +67,12 @@ export function MediaPicker({
           busy={upload.isPending}
           onClick={() => file.current?.click()}
         >
-          {t('cms.media.upload')}
+          {upload.isPending ? t('cms.media.uploading') : t('cms.media.upload')}
         </Button>
         <input
           ref={file}
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif"
+          accept={ACCEPT[accept]}
           className="sr-only"
           aria-label={t('cms.media.upload')}
           onChange={(e) => {
@@ -72,6 +82,7 @@ export function MediaPicker({
           }}
         />
       </div>
+      {accept !== 'image' && <p className="text-[12.5px] text-faint">{t('cms.media.filmHint')}</p>}
       <FormError error={upload.error} />
       {q.isPending ? (
         <Skeleton rows={2} />
@@ -80,7 +91,7 @@ export function MediaPicker({
       ) : q.data.data.length === 0 ? (
         <EmptyState>{t('cms.media.picker.none')}</EmptyState>
       ) : (
-        <ul className="grid max-h-[50vh] grid-cols-3 gap-2 overflow-y-auto">
+        <ul className="grid max-h-[50vh] grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-2 overflow-y-auto">
           {q.data.data.map((m) => (
             <li key={m.id}>
               <button
@@ -89,7 +100,7 @@ export function MediaPicker({
                 aria-label={t('cms.media.picker.choose', { name: m.name })}
                 className="block aspect-square w-full overflow-hidden rounded-[10px] border border-line bg-sunken hover:border-brand"
               >
-                <img src={m.url} alt="" loading="lazy" className="size-full object-cover" />
+                <Thumb media={m} />
               </button>
             </li>
           ))}

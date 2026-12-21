@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, open, readFile, rm, stat, writeFile, type FileHandle } from 'node:fs/promises';
 import { dirname, join, resolve, sep } from 'node:path';
 import { safeEqual } from '@rawasi/server';
 import {
@@ -53,6 +53,23 @@ export class LocalDiskDriver implements StorageDriver {
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null;
       throw e;
+    }
+  }
+
+  async getRange(key: string, start: number, end: number): Promise<Uint8Array | null> {
+    let file: FileHandle;
+    try {
+      file = await open(this.path(key), 'r');
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null;
+      throw e;
+    }
+    try {
+      const part = new Uint8Array(end - start + 1);
+      const { bytesRead } = await file.read(part, 0, part.length, start);
+      return part.subarray(0, bytesRead);
+    } finally {
+      await file.close();
     }
   }
 

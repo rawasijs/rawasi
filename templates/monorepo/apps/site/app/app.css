@@ -2,10 +2,134 @@
 /* The colours and fonts, shared with the web app and the phone app. */
 @import '@starter/tokens/theme.css';
 
+/* The look chosen in the admin sets these again (`lib/look.ts`). */
+@theme {
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --radius-picture: 18px;
+}
+/* Inline: each ground has an accent of its own. */
+@theme inline {
+  --color-accent: var(--accent);
+  --color-accent-fill: var(--accent-fill);
+  --color-on-accent: var(--on-accent);
+}
+
+/* With script (the root adds `js` to <html>), and where the page may pin films to the screen. */
+@custom-variant js (.js &);
+@custom-variant pinned {
+  @media (prefers-reduced-motion: no-preference) and (min-height: 480px) {
+    .js & {
+      @slot;
+    }
+  }
+}
+
+/*
+ * The grounds a section, the header or the footer stands on. Each sets the colours everything on it
+ * is drawn with, so one component reads well on all of them.
+ */
+/* In a layer: the identity's own (`lookCss`) comes over these wherever it is in the page. */
+@layer theme {
+  :root {
+    --accent-light: var(--color-brand);
+    --accent-dark: #ffffff;
+    --fill-light: var(--color-brand);
+    --on-fill-light: #ffffff;
+    --fill-dark: #ffffff;
+    --on-fill-dark: var(--color-nav);
+    --accent: var(--accent-light);
+    --accent-fill: var(--fill-light);
+    --on-accent: var(--on-fill-light);
+  }
+}
+@layer components {
+  .ground-tint {
+    background: var(--color-brand-wash);
+  }
+  .ground-dark,
+  .ground-brand {
+    --color-ink: #ffffff;
+    --color-ink-2: rgb(255 255 255 / 0.92);
+    --color-line: rgb(255 255 255 / 0.2);
+    --color-line-soft: rgb(255 255 255 / 0.14);
+    --color-line-strong: rgb(255 255 255 / 0.28);
+    color: #ffffff;
+  }
+  .ground-dark {
+    --color-surface: var(--color-nav-raised);
+    --color-sunken: var(--color-nav-raised);
+    --color-brand-soft: var(--color-nav-raised);
+    --color-brand: var(--accent-dark);
+    --color-muted: var(--color-nav-muted);
+    --color-faint: var(--color-nav-muted);
+    --accent: var(--accent-dark);
+    --accent-fill: var(--fill-dark);
+    --on-accent: var(--on-fill-dark);
+    background: var(--color-nav);
+  }
+  .ground-brand {
+    --ground: var(--color-brand);
+    --color-surface: rgb(255 255 255 / 0.12);
+    --color-sunken: rgb(255 255 255 / 0.14);
+    --color-brand-soft: rgb(255 255 255 / 0.18);
+    --color-muted: rgb(255 255 255 / 0.9);
+    --color-faint: rgb(255 255 255 / 0.88);
+    --accent: #ffffff;
+    --accent-fill: #ffffff;
+    --on-accent: var(--color-nav);
+    background: var(--color-brand);
+  }
+
+  /* The studio: the page inside the admin, being changed. */
+  .studio-part {
+    cursor: pointer;
+  }
+  .studio-part:hover::after,
+  .studio-selected::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+    box-shadow: inset 0 0 0 2px #7c8cff;
+  }
+  .studio-selected::after {
+    box-shadow: inset 0 0 0 4px #4f46e5;
+  }
+  .studio-part:not(section) {
+    position: relative;
+  }
+  .studio-words {
+    cursor: text;
+    border-radius: 4px;
+  }
+  .studio-words:hover {
+    box-shadow: 0 0 0 4px rgb(124 140 255 / 0.35);
+  }
+  .studio-words:focus {
+    outline: 2px solid #7c8cff;
+    outline-offset: 4px;
+  }
+  .studio-words:empty::before {
+    content: attr(data-hint);
+    opacity: 0.5;
+  }
+  .studio-drop {
+    position: relative;
+    z-index: 30;
+    height: 6px;
+    margin-block: -3px;
+    background: #4f46e5;
+  }
+}
+
 @layer base {
   html {
     background: var(--color-ground);
     -webkit-text-size-adjust: 100%;
+    /* A link to a section stops under the header, not behind it. */
+    scroll-padding-top: 4rem;
   }
   body {
     font-family: var(--font-sans);
@@ -105,7 +229,7 @@
   .prose img {
     width: 100%;
     height: auto;
-    border-radius: 14px;
+    border-radius: var(--radius-card);
     background: var(--color-sunken);
   }
   .prose figcaption {
@@ -118,7 +242,7 @@
     position: relative;
     aspect-ratio: 16 / 9;
     overflow: hidden;
-    border-radius: 14px;
+    border-radius: var(--radius-card);
     background: var(--color-ink);
   }
   .prose .video iframe {
@@ -138,7 +262,7 @@
     align-items: center;
     min-height: 2.75rem;
     padding-inline: 1.5rem;
-    border-radius: 10px;
+    border-radius: var(--radius-control);
     background: var(--color-brand);
     color: var(--color-surface);
     font-weight: 600;

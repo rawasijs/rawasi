@@ -9,6 +9,17 @@ import { CMS_CATEGORIES_SERVICE } from './categories/interfaces/categories.servi
 import { CMS_CONTENT_REPOSITORY, CmsContentRepository } from './common/content.repository';
 import { CmsEntries } from './common/entries';
 import { MediaUrls } from './common/media-urls';
+import { CMS_LOOK_SERVICE } from './look/interfaces/look.service.interface';
+import { CmsLookController } from './look/look.controller';
+import { CmsLookService } from './look/look.service';
+import { CmsSectionsController } from './sections/sections.controller';
+import { CMS_SEO_REPOSITORY } from './seo/interfaces/seo.repository.interface';
+import { CMS_SEO_SERVICE } from './seo/interfaces/seo.service.interface';
+import { CmsSeoController } from './seo/seo.controller';
+import { CmsSeoRepository } from './seo/seo.repository';
+import { IndexNow } from './seo/indexnow/indexnow';
+import { IndexNowHandler } from './seo/indexnow/indexnow.handler';
+import { CmsSeoService } from './seo/seo.service';
 import { PreviewTokens } from './common/preview-tokens';
 import { CMS_STORAGE, storageDriver } from './common/storage';
 import { CMS_MEDIA_REPOSITORY } from './media/interfaces/media.repository.interface';
@@ -52,6 +63,11 @@ import { CMS_SITE_SERVICE } from './site/interfaces/site.service.interface';
 import { CmsSiteController } from './site/site.controller';
 import { CmsSiteRepository } from './site/site.repository';
 import { CmsSiteService } from './site/site.service';
+import { CMS_VISITS_REPOSITORY } from './visits/interfaces/visits.repository.interface';
+import { CMS_VISITS_SERVICE } from './visits/interfaces/visits.service.interface';
+import { CmsVisitsController } from './visits/visits.controller';
+import { CmsVisitsRepository } from './visits/visits.repository';
+import { CmsVisitsService } from './visits/visits.service';
 
 /**
  * The site's content: the admin's routes under /cms (each with its permission, `publish` its
@@ -60,11 +76,15 @@ import { CmsSiteService } from './site/site.service';
  */
 @Module({
   imports: [
-    // Uploads stay in memory (checked, then stored); bigger than MEDIA_MAX_MB is a 413.
+    // Uploads stay in memory (checked, then stored); bigger than the largest (a film) is a 413.
     MulterModule.registerAsync({
       inject: [ENV],
       useFactory: (env: Env) => ({
-        limits: { fileSize: env.MEDIA_MAX_MB * 1024 * 1024, files: 1, fields: 10 },
+        limits: {
+          fileSize: Math.max(env.MEDIA_MAX_MB, env.FILM_MAX_MB) * 1024 * 1024,
+          files: 1,
+          fields: 10,
+        },
       }),
     }),
   ],
@@ -75,8 +95,12 @@ import { CmsSiteService } from './site/site.service';
     CmsMediaController,
     CmsMenusController,
     CmsSettingsController,
+    CmsLookController,
+    CmsSeoController,
+    CmsSectionsController,
     CmsRedirectsController,
     CmsMessagesController,
+    CmsVisitsController,
     CmsSiteController,
   ],
   providers: [
@@ -97,11 +121,18 @@ import { CmsSiteService } from './site/site.service';
     { provide: CMS_MENUS_SERVICE, useClass: CmsMenusService },
     { provide: CMS_SETTINGS_REPOSITORY, useClass: CmsSettingsRepository },
     { provide: CMS_SETTINGS_SERVICE, useClass: CmsSettingsService },
+    { provide: CMS_LOOK_SERVICE, useClass: CmsLookService },
+    { provide: CMS_SEO_REPOSITORY, useClass: CmsSeoRepository },
+    { provide: CMS_SEO_SERVICE, useClass: CmsSeoService },
+    IndexNow,
+    IndexNowHandler,
     { provide: CMS_REDIRECTS_REPOSITORY, useClass: CmsRedirectsRepository },
     { provide: CMS_REDIRECTS_SERVICE, useClass: CmsRedirectsService },
     { provide: CMS_MESSAGES_REPOSITORY, useClass: CmsMessagesRepository },
     { provide: CMS_MESSAGES_SERVICE, useClass: CmsMessagesService },
     MessageReceivedHandler,
+    { provide: CMS_VISITS_REPOSITORY, useClass: CmsVisitsRepository },
+    { provide: CMS_VISITS_SERVICE, useClass: CmsVisitsService },
     { provide: CMS_SITE_REPOSITORY, useClass: CmsSiteRepository },
     { provide: CMS_SITE_SERVICE, useClass: CmsSiteService },
   ],

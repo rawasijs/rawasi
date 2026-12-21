@@ -72,7 +72,8 @@ export class CmsSettingsService implements ICmsSettingsService {
       tagline: dto.tagline ?? null,
       description: dto.description ?? null,
       address: dto.address ?? null,
-      logoId: dto.logoId ?? null,
+      // Chosen with the identity (/cms/look): left as it is unless it is sent.
+      logoId: dto.logoId,
       homePageId: dto.homePageId ?? null,
       email: dto.email?.toLowerCase() ?? null,
       phone: dto.phone ?? null,

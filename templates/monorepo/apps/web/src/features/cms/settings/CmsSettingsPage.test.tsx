@@ -55,7 +55,6 @@ describe('the site’s settings', () => {
         tagline: null,
         description: null,
         address: null,
-        logoId: null,
         homePageId: 'p1',
         email: 'info@acme.sa',
         phone: null,

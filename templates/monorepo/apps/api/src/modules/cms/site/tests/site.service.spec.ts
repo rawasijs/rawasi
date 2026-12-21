@@ -131,12 +131,29 @@ describe('CmsSiteService', () => {
     expect(repo.search).not.toHaveBeenCalled();
   });
 
-  it('maps translations to each other in the sitemap', async () => {
+  it('maps translations to each other in the sitemap, with the pictures each shows', async () => {
+    const row = (id: string, locale: string, slug: string) => ({
+      id,
+      locale,
+      slug,
+      updatedAt: NOW,
+      translationOfId: null,
+      coverId: null,
+      mediaIds: [],
+    });
     repo.sitemap.mockResolvedValue({
       pages: [
-        { id: 'a', locale: 'ar', slug: 'about', updatedAt: NOW, translationOfId: null },
-        { id: 'b', locale: 'en', slug: 'about-us', updatedAt: NOW, translationOfId: 'a' },
-        { id: 'c', locale: 'ar', slug: 'alone', updatedAt: NOW, translationOfId: null },
+        {
+          id: 'a',
+          locale: 'ar',
+          slug: 'about',
+          updatedAt: NOW,
+          translationOfId: null,
+          coverId: 'm1',
+          mediaIds: ['m1', 'gone'],
+        },
+        { ...row('b', 'en', 'about-us'), translationOfId: 'a' },
+        row('c', 'ar', 'alone'),
       ],
       posts: [],
       categories: [{ locale: 'ar', slug: 'news', updatedAt: NOW }],
@@ -149,6 +166,9 @@ describe('CmsSiteService', () => {
       { locale: 'ar', slug: 'about' },
     ]);
     expect(map.find((e) => e.slug === 'alone')!.alternates).toEqual([]);
+    expect(map.find((e) => e.slug === 'about')!.images).toEqual([
+      expect.stringMatching(/^https?:\/\/.+m1/) as string,
+    ]);
     expect(map.find((e) => e.kind === 'category')).toMatchObject({ slug: 'news' });
   });
 

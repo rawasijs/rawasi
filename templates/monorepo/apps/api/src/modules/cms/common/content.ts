@@ -16,6 +16,7 @@ import { searchKey } from '@rawasi/shared';
 import type { Prisma } from '../../../generated/prisma';
 import { AppError, ERROR_CODES } from '../../../common/error-codes';
 import { RESERVED_PAGE_SLUGS } from './cms.constants';
+import { SECTIONS } from './sections';
 
 /** Pages and posts: the two kinds of entry with a body, an address and a history. */
 export type ContentKind = 'page' | 'post';
@@ -32,7 +33,8 @@ const BLOCK_MESSAGES: Record<BlockErrorCode, string> = {
   BLOCK_ITEMS_TOO_MANY: 'Too many items',
   BLOCK_LINK_INVALID: 'A link is a path on the site or an https:// address',
   BLOCK_VIDEO_INVALID: 'Only YouTube and Vimeo videos can be embedded',
-  BLOCK_MEDIA_INVALID: 'Choose an image from the media library',
+  BLOCK_MEDIA_INVALID: 'Choose a file from the media library',
+  BLOCK_DATE_INVALID: 'Not a date, or it ends before it starts',
 };
 
 const MENU_MESSAGES: Record<MenuError['code'], string> = {
@@ -46,7 +48,7 @@ const MENU_MESSAGES: Record<MenuError['code'], string> = {
 
 /** A body as stored: checked block by block, each problem a coded error with its field. */
 export function checkBlocks(input: unknown): Block[] {
-  const { blocks, errors } = validateBlocks(input ?? []);
+  const { blocks, errors } = validateBlocks(input ?? [], SECTIONS);
   if (errors.length > 0)
     throw new AppError(
       HttpStatus.BAD_REQUEST,
@@ -131,11 +133,11 @@ export function derivedOf(
   extra: readonly string[] = [],
 ) {
   return {
-    excerpt: summary?.trim() || excerptOf(blocks, 200),
+    excerpt: summary?.trim() || excerptOf(blocks, 200, SECTIONS),
     searchText: searchKey(
-      [title, summary ?? '', ...extra, blocksToText(blocks)].filter(Boolean).join(' '),
+      [title, summary ?? '', ...extra, blocksToText(blocks, SECTIONS)].filter(Boolean).join(' '),
     ),
-    readingMinutes: readingMinutes(blocks),
+    readingMinutes: readingMinutes(blocks, undefined, SECTIONS),
   };
 }
 

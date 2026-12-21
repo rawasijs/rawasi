@@ -7,7 +7,7 @@ Every project started from `create-rawasi` has a full content management system,
 
 ```
 apps/api    modules/cms: pages, posts, categories, media, menus, settings, messages, redirects
-apps/web    the admin's «الموقع» group: all of the above, with a block editor, publishing, preview, history
+apps/web    the admin's «الموقع» group: all of the above, with a drag and drop editor, the identity and SEO
 apps/site   the public site: server-rendered (React Router), Arabic at the root and English under /en
 ```
 
@@ -23,9 +23,76 @@ pnpm dev        # the API, the admin (web: «الموقع» in the menu) and the
 
 `db:seed` makes the first site once (while the site has no settings yet), then leaves it to you.
 
-## Content: blocks, never HTML
+## The page editor: drag and drop on the site itself
 
-A page's or a post's body is a list of blocks the editor fills and the site draws: a heading (three
+A page is built from full-width **sections**, shown in the middle as a visitor will see it, on a
+computer or a phone:
+
+- **Drag** a section from the library to its place on the page, or put the sections in order by
+  dragging them in the list (or from the keyboard: Space, then the arrows).
+- **Click** any section on the page for its settings, and **type over a text** where it stands.
+- Each section has its content, its look (ground, spacing) and when it shows (hidden, phones only,
+  between two dates).
+- Undo and redo, copies, ⌘S to save. Nothing is on the site before a save.
+- **A phone version:** in the phone view, what is written or chosen for a section (a tall film, a
+  shorter title, another link) shows on phones only; what is left empty stays as on a computer. The
+  look and when it shows are shared, and an entry's phone words follow it when the list is reordered.
+
+| Group     | Sections                                                                                            |
+| --------- | --------------------------------------------------------------------------------------------------- |
+| Cinematic | films that change with the scroll, a wide film with a line over it, steps beside a changing picture |
+| Content   | numbers, cards, text and picture, before and after, questions, logos, the latest posts              |
+| Action    | plans and prices, a last call to action                                                             |
+| Text      | heading, paragraph, image, list, quote, button, YouTube or Vimeo video, questions, divider          |
+
+The preview is the site itself in a frame (`/studio`): only the admin's address may open it
+(`APP_URL` in `apps/site`), and it saves nothing. When the site is not running, pages can still be
+changed and saved, without a preview.
+
+### Add a section of your own
+
+A section is a description and a component. Its form in the admin is drawn from the description.
+
+```ts
+// apps/api/src/modules/cms/common/sections.ts
+export const SECTIONS = sectionCatalog({
+  type: 'branches',
+  group: 'content',
+  fields: [
+    { name: 'title', kind: 'text', required: true },
+    { name: 'items', kind: 'items', min: 1, max: 12, fields: [{ name: 'title', kind: 'text' }] },
+  ],
+});
+```
+
+Then its component in `SECTIONS` in `apps/site/app/components/sections/index.tsx`, and its Arabic
+name in `cms.sections.types` in `packages/strings` (new fields' names in `cms.sections.fields`).
+
+## The identity, from the admin
+
+«الهوية» changes the look of the site and the admin together, tried on your own site before a save:
+
+- **The brand colour:** every other colour is worked out from it, light and dark; one too pale is
+  darkened until words read on it. An accent for titles and buttons, and a colour of the admin's own
+  if you want one.
+- **The logo:** for light grounds, for dark ones, and the browser's icon. They show on the site, in
+  the admin's menu and on the sign-in page.
+- **The header:** its ground, where the logo stands and its size, whether it stays while scrolling,
+  its button, a notice above it. Its links: where they stand (by the logo, in the middle, by the
+  buttons), the room between them and their size. What does not fit moves to «More» by itself, and
+  a long list under a link opens in columns. The links and their icons are set in «القوائم».
+- **The footer:** rows (four at most), each split as chosen (one part, two, wide then narrow and
+  more) with its ground and spacing. Each part holds items dragged between parts: the logo and line,
+  the site's links, contact, accounts, opening hours, words, a button. The contact details and the
+  hours are written in place (the same as in the site's and local business settings); an empty item
+  is flagged and not shown. On phones the parts stack, and any of them can be hidden there.
+- **The fonts and the corners.**
+
+Until a colour is chosen, it is the project's own: what `pnpm brand` writes in the code.
+
+## Posts: blocks, never HTML
+
+A post's body is a list of blocks the editor fills and the site draws: a heading (three
 sizes), a paragraph, a list (bullets or numbers), a quote, an image from the library, a video
 (YouTube or Vimeo only), a button, a divider, and questions and answers. HTML is never stored, so
 no script reaches the site through its content.
@@ -73,9 +140,33 @@ The API checks every block (`validateBlocks`), and each problem comes back as
 - **Settings** (the site's name, line, description, address) are in Arabic and English; an empty
   English one falls back to Arabic. Each language has its own menus.
 
+## Search
+
+- **In the editor:** a score for each page that changes as it is written, how Google and a WhatsApp
+  message will show it, what it lacks, and a switch that keeps it out of search engines.
+- **The search page** («الظهور في البحث»): one page or post at a time, improved as its score and previews
+  change, and the whole site's health, the weakest first, with what each lacks.
+- **Indexing:** every page search engines may show lets Google show its picture large and its words
+  whole (`max-image-preview:large`), and the sitemap lists each page's pictures (a film by its still)
+  for image search, with both languages.
+- **IndexNow:** each page published, changed or removed is announced at once to Bing and other
+  engines, in the background. Its key is made once and answered at `/indexnow.txt`. Nothing is sent
+  for a site on `localhost` or without HTTPS, and it can be turned off. Google does not take it: it
+  reads the sitemap.
+- **A local business:** for a restaurant, a store or any business people visit: opening hours, the
+  point on the map (a Google Maps link pasted), the city and the price range, told as structured data.
+- **For the whole site:** the shape of titles in results, what the business is (schema.org data, with
+  questions, articles and breadcrumbs), hidden before a launch, AI training robots asked to stay out,
+  ownership codes for Google, Bing, Meta and Pinterest, and Google Analytics, Tag Manager and the
+  Meta, TikTok and Snapchat pixels.
+
 ## Media
 
-JPEG, PNG, WebP and GIF images, and PDFs, up to `MEDIA_MAX_MB` (10 by default). The type is read
+JPEG, PNG, WebP and GIF images, and PDFs, up to `MEDIA_MAX_MB` (10 by default), and MP4 and WebM films
+up to `FILM_MAX_MB` (50). A film is uploaded with its first moment as a picture (the browser takes it),
+shown until it plays and to those who asked their device for less motion. Best for a site: 5 to 15
+seconds, no sound, under 8 MB. Each picture or film in a section has **a point that stays in view**
+however a screen crops it. The type is read
 from the file's bytes, never its name; SVG is refused (it can carry script). Image sizes are read
 on upload (phone photos' rotation included), so pages do not jump when images arrive. A file the
 site shows (in a block, as a cover or the logo) is never deleted.
@@ -95,6 +186,14 @@ robots fill makes a message be dropped. Sending is limited to 20 messages a minu
 calling the API, and the site's server sends every visitor's message, so the limit is shared:
 put a firewall or a CDN that limits per visitor in front of the site if you need one.
 
+## Visits
+
+The admin's home page shows the site's visits day by day, against the period before (for those with
+`cms-pages:view`). The browser tells the site's server of each page (`POST /visit`), so a visitor is
+counted even when a CDN answered the page. Two counts a day are kept, visits and pages: no cookie, no
+address, nothing about the visitor. Known robots are not counted. It is a quick gauge, not an
+analytics tool.
+
 ## Permissions
 
 `cms-pages` and `cms-posts` (view, create, update, delete, publish); `cms-categories`,
@@ -105,7 +204,7 @@ site's routes (`/api/v1/site`) need no sign-in and show only what is published.
 ## Change the design
 
 The public site is a simple design to start from: its components are in
-`apps/site/app/components` (header, footer, post card, the blocks), all Tailwind classes and the
+`apps/site/app/components` (header, footer, post card, the sections in `sections/`), all Tailwind classes and the
 colours of `packages/tokens`. Change them freely: the data comes from the API as it is, and the
 site's words, in both languages, are in `packages/strings/src/site.ts`.
 

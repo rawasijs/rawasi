@@ -56,6 +56,32 @@ describe('RefreshTokens', () => {
     ]);
     expect(results.filter((r) => r.ok)).toHaveLength(1);
   });
+  it('lets a browser that missed its answer ask again, for a moment only', async () => {
+    const at = (seconds: number) => new Date(now.getTime() + seconds * 1000);
+    const tokens = new RefreshTokens(new MemoryStore(), { overlapSeconds: 30 });
+    const first = await tokens.issue('u1', now);
+    const lost = await tokens.rotate(first.token, now);
+    const again = await tokens.rotate(first.token, at(30));
+    expect(again).toMatchObject({ ok: true, familyId: first.familyId });
+    expect(again.ok && lost.ok && again.token !== lost.token).toBe(true);
+    // Later, a spent token is a stolen one: everything from that sign-in stops.
+    expect(await tokens.rotate(first.token, at(31))).toEqual({ ok: false, reason: 'reused' });
+    expect(again.ok && (await tokens.rotate(again.token, at(32)))).toEqual({
+      ok: false,
+      reason: 'revoked',
+    });
+  });
+  it('gives both of two racing refreshes a token within the overlap, none after signing out', async () => {
+    const tokens = new RefreshTokens(new MemoryStore(), { overlapSeconds: 30 });
+    const first = await tokens.issue('u1', now);
+    const both = await Promise.all([
+      tokens.rotate(first.token, now),
+      tokens.rotate(first.token, now),
+    ]);
+    expect(both.every((r) => r.ok)).toBe(true);
+    await tokens.revoke(first.token, now);
+    expect(await tokens.rotate(first.token, now)).toEqual({ ok: false, reason: 'revoked' });
+  });
   it('refuses unknown and expired tokens', async () => {
     const store = new MemoryStore();
     const tokens = new RefreshTokens(store, { ttlDays: 1 });

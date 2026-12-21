@@ -20,6 +20,7 @@ const media = (over: Partial<CmsMedia> = {}): CmsMedia => ({
   alt: 'الواجهة',
   width: 1200,
   height: 630,
+  poster: null,
   size: 245_760,
   createdAt: '2026-12-01T09:00:00Z',
   updatedAt: '2026-12-01T09:00:00Z',

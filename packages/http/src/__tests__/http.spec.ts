@@ -126,6 +126,40 @@ describe('createHttpClient', () => {
     expect(onSessionExpired).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['too many requests', () => Promise.resolve(json(429, errorBody(429, 'TOO_MANY_REQUESTS')))],
+    ['a server that is down', () => Promise.resolve(new Response('<html>', { status: 502 }))],
+    ['no network', () => Promise.reject(new TypeError('Failed to fetch'))],
+  ])('keeps the session when the refresh meets %s', async (_name, answer) => {
+    const onSessionExpired = vi.fn();
+    const http = createHttpClient({
+      baseUrl: '/api',
+      fetch: (url) =>
+        (url as string).endsWith('/auth/refresh')
+          ? answer()
+          : Promise.resolve(json(401, errorBody(401, 'TOKEN_EXPIRED'))),
+      getAccessToken: () => 'old',
+      refresh: () => http.post<string>('/auth/refresh', {}, { skipAuth: true }),
+      onSessionExpired,
+    });
+    // What the screen shows is what went wrong, to try again.
+    await expect(http.get('/a')).rejects.toMatchObject({ isTemporary: true });
+    expect(onSessionExpired).not.toHaveBeenCalled();
+  });
+
+  it('ends the session when the API refuses the refresh', async () => {
+    const onSessionExpired = vi.fn();
+    const http = createHttpClient({
+      baseUrl: '/api',
+      fetch: vi.fn(() => Promise.resolve(json(401, errorBody(401, 'UNAUTHENTICATED')))),
+      getAccessToken: () => 'old',
+      refresh: () => http.post<string>('/auth/refresh', {}, { skipAuth: true }),
+      onSessionExpired,
+    });
+    await expect(http.get('/a')).rejects.toMatchObject({ status: 401, isTemporary: false });
+    expect(onSessionExpired).toHaveBeenCalledTimes(1);
+  });
+
   it('never refreshes for a skipAuth request (sign-in)', async () => {
     const refresh = vi.fn();
     const fetchMock = vi.fn().mockResolvedValue(json(401, errorBody(401, 'INVALID_CREDENTIALS')));

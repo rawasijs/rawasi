@@ -13,6 +13,7 @@ const photo: MediaRef = {
   alt: 'مبنى الشركة',
   width: 1200,
   height: 800,
+  poster: null,
 };
 
 function draw(blocks: Block[], media: MediaRef[] = [], at = '/') {

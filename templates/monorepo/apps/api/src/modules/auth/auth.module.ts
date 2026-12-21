@@ -46,7 +46,9 @@ import { TwoFactorService } from './two-factor.service';
       provide: RefreshTokens,
       inject: [AUTH_REPOSITORY, ENV],
       useFactory: (repo: IAuthRepository, env: Env) =>
-        new RefreshTokens(repo, { ttlDays: env.REFRESH_TOKEN_DAYS }),
+        // A page loaded again before its refresh was answered sends the spent token once more: for
+        // half a minute that is the same browser, not a thief.
+        new RefreshTokens(repo, { ttlDays: env.REFRESH_TOKEN_DAYS, overlapSeconds: 30 }),
     },
     {
       provide: OtpChallenges,

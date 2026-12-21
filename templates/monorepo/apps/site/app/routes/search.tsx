@@ -48,7 +48,7 @@ function Hit({ hit }: { hit: SearchHit }) {
       ? sitePaths.post(hit.locale, hit.slug)
       : sitePaths.page(hit.locale, hit.slug);
   return (
-    <li className="rounded-[14px] border border-line bg-surface p-5">
+    <li className="rounded-card border border-line bg-surface p-5">
       <p className="flex items-center gap-1.5 text-sm text-faint">
         <Icon name={hit.kind} size={16} />
         {words.search.kinds[hit.kind]}
@@ -82,11 +82,11 @@ export default function Search({ loaderData }: Route.ComponentProps) {
             placeholder={words.search.placeholder}
             maxLength={MAX_QUERY}
             enterKeyHint="search"
-            className="min-h-12 w-full flex-1 rounded-[10px] border border-field bg-surface px-4 text-base text-ink placeholder:text-faint focus:border-brand"
+            className="min-h-12 w-full flex-1 rounded-control border border-field bg-surface px-4 text-base text-ink placeholder:text-faint focus:border-brand"
           />
           <button
             type="submit"
-            className="inline-flex min-h-12 items-center gap-2 rounded-[10px] bg-brand px-5 font-semibold text-surface hover:bg-brand-hover"
+            className="inline-flex min-h-12 items-center gap-2 rounded-control bg-brand px-5 font-semibold text-surface hover:bg-brand-hover"
           >
             <Icon name="search" size={18} />
             {words.search.submit}

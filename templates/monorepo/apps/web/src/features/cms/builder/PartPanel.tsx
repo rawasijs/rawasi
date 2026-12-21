@@ -1,0 +1,165 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { SectionData } from '@rawasi/cms';
+import type { Block, MediaRef, SectionBlock, SectionDefinition } from '@starter/api-types';
+import { IconButton } from '@/components/Button';
+import { BlockFields } from '../components/BlocksEditor';
+import { Icon } from '@/components/Icon';
+import { TabsLine } from '../components/Choice';
+import { PhoneForm } from './PhoneForm';
+import { SectionForm, type Moved } from './SectionForm';
+import { LookForm, ShowForm } from './StyleForm';
+import { partIcon, useSectionWords } from './words';
+
+/** A phone's own words for a list's entries, after the computer's moved, came or went. */
+function phoneAfter(block: SectionBlock, moved: Moved | undefined): Partial<SectionBlock> {
+  const own = block.phone?.[moved?.field ?? ''];
+  if (!moved || !block.phone || !Array.isArray(own)) return {};
+  const list = moved.from.map((i) => (i >= 0 ? ((own[i] as SectionData | undefined) ?? {}) : {}));
+  while (list.length > 0 && Object.keys(list.at(-1)!).length === 0) list.pop();
+  const { [moved.field]: _old, ...rest } = block.phone;
+  return { phone: list.length > 0 ? { ...rest, [moved.field]: list } : rest };
+}
+
+const TABS = ['content', 'look', 'show'] as const;
+
+/** The chosen part: what it says, how it looks, when it shows, and what can be done with it. */
+export function PartPanel({
+  block,
+  index,
+  definition,
+  phone = false,
+  onChange,
+  onDuplicate,
+  onRemove,
+  onClose,
+  media,
+  onMedia,
+  error,
+}: {
+  block: Block;
+  index: number;
+  /** A section's description; undefined for one the API no longer knows. */
+  definition: SectionDefinition | undefined;
+  /** The phone's version is the one changed (the preview shows a phone). */
+  phone?: boolean;
+  onChange: (block: Block, about?: string) => void;
+  onDuplicate: () => void;
+  onRemove: () => void;
+  onClose: () => void;
+  media: Record<string, MediaRef>;
+  onMedia: (media: MediaRef) => void;
+  error: unknown;
+}) {
+  const { t } = useTranslation();
+  const words = useSectionWords();
+  const [tab, setTab] = useState<(typeof TABS)[number]>('content');
+  const path = `blocks.${index}`;
+  const name = words.part(block);
+  return (
+    <>
+      <div className="flex items-center gap-1">
+        <Icon name={partIcon(block)} size={20} className="shrink-0 text-brand" />
+        <h2 className="min-w-0 flex-1 truncate font-display text-[17px] font-semibold">{name}</h2>
+        {block.type === 'section' && (
+          <IconButton
+            icon={block.style.hidden ? 'hidden' : 'eye'}
+            label={t(block.style.hidden ? 'cms.builder.show' : 'cms.builder.hide')}
+            className="border-0"
+            onClick={() =>
+              onChange({ ...block, style: { ...block.style, hidden: !block.style.hidden } })
+            }
+          />
+        )}
+        <IconButton
+          icon="copy"
+          label={t('cms.builder.duplicate')}
+          className="border-0"
+          onClick={onDuplicate}
+        />
+        <IconButton
+          icon="trash"
+          tone="danger"
+          label={t('cms.builder.remove')}
+          className="border-0"
+          onClick={onRemove}
+        />
+        <IconButton
+          icon="close"
+          label={t('cms.builder.toPage')}
+          className="border-0"
+          onClick={onClose}
+        />
+      </div>
+      {block.type !== 'section' ? (
+        <BlockFields
+          block={block}
+          path={path}
+          onChange={(b) => onChange(b, path)}
+          media={media}
+          onMedia={onMedia}
+          error={error}
+        />
+      ) : (
+        <>
+          <TabsLine
+            label={name}
+            value={tab}
+            options={TABS.map((value) => ({ value, label: t(`cms.builder.tabs.${value}`) }))}
+            onChange={setTab}
+          />
+          {tab === 'content' && phone ? (
+            <>
+              <p className="flex gap-2 rounded-[10px] bg-brand-wash px-3 py-2.5 text-[13.5px] text-ink-2">
+                <Icon name="mobile" size={18} className="mt-0.5 shrink-0 text-brand" />
+                {t('cms.builder.phone.note')}
+              </p>
+              <PhoneForm
+                fields={definition?.fields ?? []}
+                base={block.data}
+                phone={block.phone ?? {}}
+                path={`${path}.phone`}
+                onChange={(next, about) => {
+                  const { phone: _old, ...rest } = block;
+                  onChange(Object.keys(next).length > 0 ? { ...rest, phone: next } : rest, about);
+                }}
+                media={media}
+                onMedia={onMedia}
+                error={error}
+              />
+            </>
+          ) : tab === 'content' ? (
+            <SectionForm
+              fields={definition?.fields ?? []}
+              data={block.data}
+              path={`${path}.data`}
+              onChange={(data, about, moved) =>
+                onChange({ ...block, data, ...phoneAfter(block, moved) }, about)
+              }
+              media={media}
+              onMedia={onMedia}
+              error={error}
+            />
+          ) : tab === 'look' ? (
+            <LookForm
+              style={block.style}
+              ownGround={definition?.ownGround ?? false}
+              path={`${path}.style`}
+              error={error}
+              onChange={(patch) => onChange({ ...block, style: { ...block.style, ...patch } })}
+            />
+          ) : (
+            <ShowForm
+              style={block.style}
+              path={`${path}.style`}
+              error={error}
+              onChange={(patch) =>
+                onChange({ ...block, style: { ...block.style, ...patch } }, `${path}.style`)
+              }
+            />
+          )}
+        </>
+      )}
+    </>
+  );
+}

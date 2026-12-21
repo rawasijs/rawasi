@@ -3,7 +3,7 @@ import { t, useStrings } from '../lib/i18n';
 import { Icon } from './Icon';
 
 const STEP =
-  'inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-line-strong bg-surface px-4 font-medium text-ink-2 hover:bg-sunken';
+  'inline-flex min-h-11 items-center gap-2 rounded-control border border-line-strong bg-surface px-4 font-medium text-ink-2 hover:bg-sunken';
 
 /**
  * The way through a paged list: the page before (`previous`), «page x of y», the page after

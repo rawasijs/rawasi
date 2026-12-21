@@ -5,10 +5,10 @@ import { Icon, type IconName } from './Icon';
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'outline';
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-brand text-white hover:bg-brand-hover disabled:bg-brand-muted',
+  primary: 'bg-brand text-on-brand hover:bg-brand-hover disabled:bg-brand-muted',
   secondary: 'bg-surface text-ink border border-line-strong hover:bg-sunken',
   outline: 'bg-surface text-brand border border-brand hover:bg-brand-wash',
-  danger: 'bg-danger text-white hover:brightness-90 disabled:bg-danger-muted',
+  danger: 'bg-danger text-on-danger hover:brightness-90 disabled:bg-danger-muted',
   ghost: 'bg-transparent text-muted hover:bg-sunken',
 };
 
@@ -77,7 +77,7 @@ export function IconButton({
 }) {
   const tones = {
     plain: 'border-line-strong bg-surface text-ink-2 hover:bg-sunken',
-    brand: 'border-brand bg-brand text-white hover:bg-brand-hover',
+    brand: 'border-brand bg-brand text-on-brand hover:bg-brand-hover',
     danger: 'border-danger-line bg-surface text-danger hover:bg-danger-soft',
   };
   return (

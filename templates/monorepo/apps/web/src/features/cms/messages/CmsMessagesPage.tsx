@@ -190,7 +190,7 @@ function MessagePanel({ message, onClose }: { message: CmsMessage; onClose: () =
         {current.email && (
           <a
             href={`mailto:${current.email}?subject=${encodeURIComponent(current.subject ?? '')}`}
-            className="inline-flex min-h-11 items-center rounded-[10px] bg-brand px-4 font-semibold text-white no-underline hover:bg-brand-hover"
+            className="inline-flex min-h-11 items-center rounded-[10px] bg-brand px-4 font-semibold text-on-brand no-underline hover:bg-brand-hover"
           >
             {t('cms.messages.reply')}
           </a>

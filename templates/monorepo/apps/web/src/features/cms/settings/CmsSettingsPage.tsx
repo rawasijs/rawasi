@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useCan } from '@rawasi/react-hooks';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import type { CmsEntryOption, CmsSettings, MediaRef } from '@starter/api-types';
+import { Link } from 'react-router';
+import type { CmsEntryOption, CmsSettings } from '@starter/api-types';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { Button } from '@/components/Button';
@@ -13,7 +14,6 @@ import { Card, CardHeader, PageHeader } from '@/components/Layout';
 import { ErrorState, FormError, Skeleton } from '@/components/States';
 import { useToast } from '@/components/useToast';
 import { fieldError } from '@/lib/errors';
-import { ImageField } from '../components/MediaPicker';
 
 const NETWORKS = [
   'x',
@@ -29,7 +29,6 @@ type Text = (typeof TEXTS)[number];
 
 interface Values {
   texts: Record<Text, { ar: string; en: string }>;
-  logo: MediaRef | null;
   homePage: { id: string; title: string } | null;
   email: string;
   phone: string;
@@ -41,7 +40,6 @@ const valuesOf = (s: CmsSettings): Values => ({
   texts: Object.fromEntries(
     TEXTS.map((k) => [k, { ar: s[k]?.ar ?? '', en: s[k]?.en ?? '' }]),
   ) as Values['texts'],
-  logo: s.logo,
   homePage: s.homePage ? { id: s.homePage.id, title: s.homePage.title } : null,
   email: s.email ?? '',
   phone: s.phone ?? '',
@@ -74,7 +72,6 @@ function SettingsForm({ settings }: { settings: CmsSettings }) {
         tagline: localized(v.texts.tagline),
         description: localized(v.texts.description),
         address: localized(v.texts.address),
-        logoId: v.logo?.id ?? null,
         homePageId: v.homePage?.id ?? null,
         email: v.email.trim() || null,
         phone: v.phone.trim() || null,
@@ -176,14 +173,11 @@ function SettingsForm({ settings }: { settings: CmsSettings }) {
           {textField('name')}
           {textField('tagline')}
           {textField('description', true)}
-          <div className="max-w-sm">
-            <ImageField
-              label={t('cms.settings.logo')}
-              value={values.logo}
-              onChange={(logo) => set({ logo })}
-              error={fieldError(save.error, 'logoId')}
-            />
-          </div>
+          <p className="text-[13px] text-muted">
+            <Link to="/cms/look" className="font-semibold text-brand">
+              {t('cms.settings.lookLink')}
+            </Link>
+          </p>
         </div>
       </Card>
       <Card className="flex flex-col gap-3.5 pb-4">

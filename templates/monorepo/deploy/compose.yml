@@ -97,6 +97,8 @@ services:
     environment:
       API_URL: http://api:3000/api/v1
       SITE_URL: https://${SITE_DOMAIN}
+      # The page builder shows the site in a frame: only this address may.
+      APP_URL: https://${APP_DOMAIN}
     depends_on:
       api: { condition: service_healthy }
   # rawasi:app-end site

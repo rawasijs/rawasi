@@ -1,0 +1,106 @@
+// rawasi:feature organizations|cms|invoicing
+import { useCan } from '@rawasi/react-hooks';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/api/client';
+import { keys } from '@/api/keys';
+// rawasi:end organizations|cms|invoicing
+// rawasi:feature accounts
+import { useTranslation } from 'react-i18next';
+import { useSession } from '@/features/auth/useSession';
+// rawasi:end accounts
+import type { IconName } from '@/components/Icon';
+
+export interface Waiting {
+  key: string;
+  icon: IconName;
+  title: string;
+  /** Where it is dealt with, and what the link there says. */
+  to: string;
+  action: string;
+}
+
+/**
+ * What waits for this person, the most pressing first; only what their permissions let them deal
+ * with. Add the project's own: one `limit: 1` list is enough to count by its `meta.total`.
+ */
+export function useAttention(): Waiting[] {
+  const waiting: Waiting[] = [];
+  // rawasi:feature accounts
+  const { t } = useTranslation();
+  const { user } = useSession();
+  // rawasi:end accounts
+  // rawasi:feature organizations|cms|invoicing
+  const { can } = useCan();
+  // rawasi:end organizations|cms|invoicing
+  // rawasi:feature billing
+  const billing = useQuery({
+    queryKey: keys.subscription,
+    queryFn: () => api.subscriptions.mine(),
+    enabled: can('subscriptions:view'),
+  });
+  if (['past_due', 'incomplete'].includes(billing.data?.subscription?.status ?? ''))
+    waiting.push({
+      key: 'payment',
+      icon: 'card',
+      title: t('home.waiting.payment'),
+      to: '/subscription',
+      action: t('home.waiting.pay'),
+    });
+  // rawasi:end billing
+  // rawasi:feature cms
+  const messages = useQuery({
+    queryKey: [...keys.cms.messages, { status: 'new', limit: 1 }],
+    queryFn: () => api.cms.messages.list({ status: 'new', limit: 1 }),
+    enabled: can('cms-messages:view'),
+  });
+  if (messages.data?.meta.total)
+    waiting.push({
+      key: 'messages',
+      icon: 'mail',
+      title: t('home.waiting.messages', { count: messages.data.meta.total }),
+      to: '/cms/messages?status=new',
+      action: t('home.waiting.read'),
+    });
+  // rawasi:end cms
+  // rawasi:feature invoicing
+  const drafts = useQuery({
+    queryKey: [...keys.invoicing, 'list', { status: 'draft', limit: 1 }],
+    queryFn: () => api.invoicing.list({ status: 'draft', limit: 1 }),
+    enabled: can('invoicing-invoices:issue'),
+  });
+  if (drafts.data?.meta.total)
+    waiting.push({
+      key: 'drafts',
+      icon: 'page',
+      title: t('home.waiting.drafts', { count: drafts.data.meta.total }),
+      to: '/invoicing?status=draft',
+      action: t('home.waiting.review'),
+    });
+  // rawasi:end invoicing
+  // rawasi:feature organizations
+  const invitations = useQuery({
+    queryKey: [...keys.invitations, { limit: 1 }],
+    queryFn: () => api.invitations.list({ limit: 1 }),
+    enabled: can('members:view'),
+  });
+  if (invitations.data?.meta.total)
+    waiting.push({
+      key: 'invitations',
+      icon: 'users',
+      title: t('home.waiting.invitations', { count: invitations.data.meta.total }),
+      to: '/members',
+      action: t('home.waiting.follow'),
+    });
+  // rawasi:end organizations
+  // rawasi:feature accounts
+  if (user && !user.twoFactor)
+    waiting.push({
+      key: 'two-factor',
+      icon: 'lock',
+      title: t('home.waiting.twoFactor'),
+      to: '/account',
+      action: t('home.waiting.enable'),
+    });
+  // rawasi:end accounts
+  return waiting;
+}

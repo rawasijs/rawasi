@@ -97,7 +97,17 @@ describe('auth', () => {
     expect(second.refreshToken).not.toBe(first.refreshToken);
     await http().get('/api/v1/auth/me').set(bearer(second.accessToken)).expect(200);
 
-    // The spent token again: stolen, so the whole family stops, including the newest token.
+    // The spent token again at once: the browser that never got the answer. It carries on.
+    await http()
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: first.refreshToken })
+      .expect(200);
+
+    // The same a minute later: stolen, so the whole family stops, including the newest token.
+    await prisma.refreshToken.updateMany({
+      where: { usedAt: { not: null } },
+      data: { usedAt: new Date(Date.now() - 60_000) },
+    });
     await http()
       .post('/api/v1/auth/refresh')
       .send({ refreshToken: first.refreshToken })
@@ -117,6 +127,14 @@ describe('auth', () => {
   it('answers errors in Arabic for an Arabic client', async () => {
     const res = await http().get('/api/v1/auth/me').set('accept-language', 'ar').expect(401);
     expect((res.body as { message: string }).message).toMatch(/[؀-ۿ]/);
+  });
+
+  it('lets a whole office reload its pages: refreshing has no sign-in limit', async () => {
+    let { refreshToken } = await signIn(app, 'viewer@example.com');
+    for (let i = 0; i < 15; i++)
+      ({ refreshToken } = (
+        await http().post('/api/v1/auth/refresh').send({ refreshToken }).expect(200)
+      ).body as { refreshToken: string });
   });
 
   // Last: it uses up this file's sign-in allowance.

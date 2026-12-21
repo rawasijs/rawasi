@@ -71,7 +71,10 @@ export class CmsContentRepository implements ICmsContentRepository {
 
   media(ids: readonly string[], db: Db = this.prisma) {
     if (ids.length === 0) return Promise.resolve([]);
-    return db.cmsMedia.findMany({ where: { id: { in: [...ids] } } });
+    return db.cmsMedia.findMany({
+      where: { id: { in: [...ids] } },
+      include: { poster: { select: { key: true } } },
+    });
   }
 
   async oldSlug(kind: ContentKind, locale: string, slug: string, db: Db = this.prisma) {

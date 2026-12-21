@@ -2,7 +2,14 @@
 import type { SiteApi } from '@starter/api-client';
 import type { FeedItem, Site, SitemapEntry } from '@starter/api-types';
 import { describe, expect, it, vi } from 'vitest';
-import { feedXml, robotsTxt, rssResponse, sitemapResponse, sitemapUrls } from './feeds.server';
+import {
+  feedXml,
+  indexNowResponse,
+  robotsTxt,
+  rssResponse,
+  sitemapResponse,
+  sitemapUrls,
+} from './feeds.server';
 
 const SITE_URL = 'https://acme.sa';
 const enc = encodeURIComponent;
@@ -14,6 +21,7 @@ const entries: SitemapEntry[] = [
     slug: 'من-نحن',
     updatedAt: '2026-12-10T09:00:00.000Z',
     alternates: [{ locale: 'en', slug: 'about' }],
+    images: ['https://media.acme.sa/office.jpg'],
   },
   {
     kind: 'page',
@@ -21,6 +29,7 @@ const entries: SitemapEntry[] = [
     slug: 'about',
     updatedAt: '2026-12-11T09:00:00.000Z',
     alternates: [{ locale: 'ar', slug: 'من-نحن' }],
+    images: [],
   },
   {
     kind: 'post',
@@ -28,6 +37,7 @@ const entries: SitemapEntry[] = [
     slug: 'أهلا-بكم',
     updatedAt: '2026-12-12T09:00:00.000Z',
     alternates: [],
+    images: [],
   },
   {
     kind: 'category',
@@ -35,6 +45,7 @@ const entries: SitemapEntry[] = [
     slug: 'الأخبار',
     updatedAt: '2026-12-09T09:00:00.000Z',
     alternates: [],
+    images: [],
   },
 ];
 
@@ -91,6 +102,7 @@ describe('the sitemap', () => {
     expect(res.headers.get('Content-Type')).toBe('application/xml; charset=utf-8');
     expect(res.headers.get('Cache-Control')).toBe('public, max-age=300');
     const xml = await res.text();
+    expect(xml).toContain('<image:loc>https://media.acme.sa/office.jpg</image:loc>');
     expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"');
     expect(xml).toContain('<loc>https://acme.sa/en/about</loc>');
     expect(xml).toContain('<xhtml:link rel="alternate" hreflang="x-default"');
@@ -130,6 +142,15 @@ describe('the RSS feed', () => {
 });
 
 describe('robots.txt', () => {
+  it('closes the whole site, or only to the robots that train AI, when asked', () => {
+    expect(robotsTxt(SITE_URL, { hideSite: true, blockAi: false })).toBe(
+      'User-agent: *\nDisallow: /\n',
+    );
+    const text = robotsTxt(SITE_URL, { hideSite: false, blockAi: true });
+    expect(text.indexOf('User-agent: GPTBot')).toBeLessThan(text.indexOf('User-agent: *'));
+    expect(text).toContain('Sitemap: https://acme.sa/sitemap.xml');
+  });
+
   it('opens everything but previews, and points at the sitemap', () => {
     expect(robotsTxt(SITE_URL)).toBe(
       [
@@ -142,5 +163,16 @@ describe('robots.txt', () => {
         '',
       ].join('\n'),
     );
+  });
+
+  describe('indexNowResponse', () => {
+    it('answers the site’s key as text', async () => {
+      const client = {
+        indexNow: vi.fn(() => Promise.resolve({ key: 'c'.repeat(32) })),
+      } as unknown as SiteApi;
+      const res = await indexNowResponse(client);
+      expect(res.headers.get('Content-Type')).toBe('text/plain; charset=utf-8');
+      expect(await res.text()).toBe('c'.repeat(32));
+    });
   });
 });

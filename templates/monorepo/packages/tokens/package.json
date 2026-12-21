@@ -6,9 +6,11 @@
   "description": "Colours, fonts, corners and icons, for the web (theme.css, <svg>) and the phone (TypeScript)",
   "exports": {
     ".": "./src/index.ts",
-    "./theme.css": "./theme.css"
+    "./theme.css": "./theme.css",
+    "./dark.css": "./dark.css"
   },
   "scripts": {
+    "brand": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/brand.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",

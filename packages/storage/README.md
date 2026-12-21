@@ -19,6 +19,12 @@ const url = await driver.signedUrl(file.key, { expiresInSeconds: 300, downloadNa
 
 `LocalDiskDriver` (with `verifySignedUrl` for the serving route) and `MemoryStorageDriver` for tests.
 
+A browser asks for a film in parts. `getRange` reads one without the rest (both ends included):
+
+```ts
+const part = await driver.getRange?.(file.key, 0, 1_048_575); // the first megabyte, or null
+```
+
 ---
 
 Part of [Rawasi](https://github.com/rawasijs/rawasi), the foundation for NestJS, React and Expo apps made for Saudi Arabia and the Arabic world. MIT license.

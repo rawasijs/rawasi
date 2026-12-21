@@ -2,6 +2,7 @@ import { isExternalHref, safeHref } from '@rawasi/cms';
 import type { Locale } from '@rawasi/shared';
 import type { Site, SocialLinks } from '@starter/api-types';
 import { sitePaths } from '@starter/shared';
+import { Fragment } from 'react';
 import { useLocation } from 'react-router';
 import { stringsFor, t } from '../lib/i18n';
 import { isCurrent, telHref, whatsappHref } from '../lib/links';
@@ -19,12 +20,33 @@ const SOCIAL: (keyof SocialLinks)[] = [
   'facebook',
 ];
 
+const GROUNDS = {
+  light: 'bg-surface border-line',
+  dark: 'ground-dark border-transparent',
+  brand: 'ground-brand border-transparent',
+} as const;
+/** How a row is split on a wide screen; on a phone its cells are one under the other. */
+const LAYOUTS: Record<Site['look']['footer']['rows'][number]['layout'], string> = {
+  '1': '',
+  '1-1': 'sm:grid-cols-2',
+  '1-1-1': 'sm:grid-cols-2 lg:grid-cols-3',
+  '1-1-1-1': 'sm:grid-cols-2 lg:grid-cols-4',
+  '1-1-1-1-1': 'sm:grid-cols-2 lg:grid-cols-5',
+  '2-1': 'sm:grid-cols-[2fr_1fr]',
+  '1-2': 'sm:grid-cols-[1fr_2fr]',
+  '2-1-1': 'sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]',
+  '1-1-2': 'sm:grid-cols-2 lg:grid-cols-[1fr_1fr_2fr]',
+};
+const SPACES = { tight: 'py-6', normal: 'py-12', wide: 'py-20' } as const;
+type Item = Site['look']['footer']['rows'][number]['cells'][number]['items'][number];
 const LINK = 'inline-flex min-h-11 items-center gap-2 text-ink-2 hover:text-brand hover:underline';
 const HEADING = 'mb-3 font-display text-sm font-semibold text-ink';
 
 /**
- * The foot of every page: the name and the line under it, the CMS's footer menu, how to reach the
- * site's people, its accounts, the RSS feed and the rights line (the year in Riyadh, `year`).
+ * The foot of every page: the rows the identity chose, each split as it said, each cell its items
+ * one under the other (the name and its line, the footer menu, how to reach the site's people, its
+ * accounts and RSS, its hours, words or a button of its own), then the rights line (the year in
+ * Riyadh, `year`), the footer menu beside it if wanted. Nothing with nothing to show takes room.
  */
 export function Footer({ site, locale, year }: { site: Site; locale: Locale; year: string }) {
   const words = stringsFor(locale);
@@ -33,17 +55,37 @@ export function Footer({ site, locale, year }: { site: Site; locale: Locale; yea
     const href = safeHref(site.social[key] ?? '');
     return href && isExternalHref(href) ? [{ key, href }] : [];
   });
-  const contact = site.email || site.phone || site.whatsapp || site.address;
-  return (
-    <footer className="mt-auto border-t border-line bg-surface">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
-        <div>
-          <p className="font-display text-lg font-bold text-ink">{site.name}</p>
-          {site.tagline && <p className="mt-2 text-muted">{site.tagline}</p>}
-        </div>
-        {site.menus.footer.length > 0 && (
-          <nav aria-label={words.footer.menu}>
-            <h2 className={HEADING}>{words.footer.menu}</h2>
+  const look = site.look.footer;
+  const logo = look.ground === 'light' ? null : site.look.darkLogo;
+  const hours = site.seo.business.hours.filter((h) => h.days.length > 0);
+
+  /** One item of the footer, by what it shows; nothing when it has nothing to show. */
+  const item = (c: Item) => {
+    switch (c.kind) {
+      case 'about':
+        return (
+          <div>
+            {c.title && <h2 className={HEADING}>{c.title}</h2>}
+            {logo ? (
+              <img
+                src={logo.url}
+                alt={site.name}
+                width={logo.width ?? undefined}
+                height={logo.height ?? undefined}
+                loading="lazy"
+                className="h-9 w-auto max-w-48 object-contain"
+              />
+            ) : (
+              <p className="font-display text-lg font-bold text-ink">{site.name}</p>
+            )}
+            {site.tagline && <p className="mt-2 text-muted">{site.tagline}</p>}
+          </div>
+        );
+      case 'links':
+        if (site.menus.footer.length === 0) return null;
+        return (
+          <nav aria-label={c.title ?? words.footer.menu}>
+            <h2 className={HEADING}>{c.title ?? words.footer.menu}</h2>
             <ul>
               {site.menus.footer.map((item, i) => (
                 <li key={i}>
@@ -58,10 +100,12 @@ export function Footer({ site, locale, year }: { site: Site; locale: Locale; yea
               ))}
             </ul>
           </nav>
-        )}
-        {contact && (
+        );
+      case 'contact':
+        if (!(site.email || site.phone || site.whatsapp || site.address)) return null;
+        return (
           <div>
-            <h2 className={HEADING}>{words.contact.info}</h2>
+            <h2 className={HEADING}>{c.title ?? words.contact.info}</h2>
             <ul>
               {site.email && (
                 <li>
@@ -100,29 +144,123 @@ export function Footer({ site, locale, year }: { site: Site; locale: Locale; yea
               )}
             </ul>
           </div>
-        )}
-        <div>
-          <h2 className={HEADING}>{words.footer.follow}</h2>
-          <ul>
-            {accounts.map((a) => (
-              <li key={a.key}>
-                <a href={a.href} target="_blank" rel="me noopener" className={LINK}>
-                  {words.social[a.key]}
-                </a>
-              </li>
-            ))}
-            <li>
-              <a href={sitePaths.rss(locale)} className={LINK}>
+        );
+      case 'social':
+        if (accounts.length === 0 && !look.rss) return null;
+        return (
+          <div>
+            <h2 className={HEADING}>{c.title ?? words.footer.follow}</h2>
+            <ul className="flex flex-wrap gap-2">
+              {accounts.map((a) => (
+                <li key={a.key}>
+                  <a
+                    href={a.href}
+                    target="_blank"
+                    rel="me noopener"
+                    title={words.social[a.key]}
+                    className="flex size-11 items-center justify-center rounded-control border border-line text-ink-2 hover:border-brand hover:text-brand"
+                  >
+                    <Icon name={a.key} />
+                    <span className="sr-only">{words.social[a.key]}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            {look.rss && (
+              <a href={sitePaths.rss(locale)} className={`${LINK} mt-2`}>
                 <Icon name="link" size={18} />
                 {words.footer.rss}
               </a>
-            </li>
-          </ul>
-        </div>
-      </div>
+            )}
+          </div>
+        );
+      case 'hours':
+        if (hours.length === 0) return null;
+        return (
+          <div>
+            <h2 className={HEADING}>{c.title ?? words.footer.hours}</h2>
+            <dl className="flex flex-col gap-2 text-ink-2">
+              {hours.map((h, i) => (
+                <div key={i}>
+                  <dt>
+                    {h.days.map((d) => words.footer.days[d]).join(locale === 'ar' ? '، ' : ', ')}
+                  </dt>
+                  <dd dir="ltr" className="num text-end text-muted rtl:text-start">
+                    {h.opens} – {h.closes}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        );
+      case 'text':
+        if (!c.title && !c.text) return null;
+        return (
+          <div>
+            {c.title && <h2 className={HEADING}>{c.title}</h2>}
+            {c.text && <p className="whitespace-pre-line text-muted">{c.text}</p>}
+          </div>
+        );
+      case 'button':
+        if (!c.button) return null;
+        return (
+          <div>
+            {c.title && <h2 className={HEADING}>{c.title}</h2>}
+            <ContentLink
+              href={c.button.href}
+              className="inline-flex min-h-11 items-center rounded-control bg-accent-fill px-5 font-semibold text-on-accent hover:opacity-90"
+            >
+              {c.button.label}
+            </ContentLink>
+          </div>
+        );
+    }
+  };
+  return (
+    <footer className={`mt-auto border-t ${GROUNDS[look.ground]}`}>
+      {look.rows.map((row, r) => {
+        const cells = row.cells.map((cell) =>
+          cell.items.flatMap((it, i) => {
+            const drawn = item(it);
+            return drawn ? [<Fragment key={i}>{drawn}</Fragment>] : [];
+          }),
+        );
+        // A row with nothing to show takes no room.
+        if (cells.every((c) => c.length === 0)) return null;
+        return (
+          <div
+            key={r}
+            className={row.ground === 'inherit' ? '' : `border-t ${GROUNDS[row.ground]}`}
+          >
+            <div
+              className={`mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 ${SPACES[row.space]} ${LAYOUTS[row.layout]}`}
+            >
+              {row.cells.map((cell, c) => (
+                <div
+                  key={c}
+                  className={`flex flex-col gap-8 ${cell.phoneHidden ? 'max-sm:hidden' : ''}`}
+                >
+                  {cells[c]}
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })}
       <div className="border-t border-line-soft">
         <p className="mx-auto max-w-6xl px-4 py-5 text-sm text-faint sm:px-6">
           {t(words.footer.rights, { year, name: site.name })}
+          {look.note && <span className="ms-3">{look.note}</span>}
+          {look.legalLinks &&
+            site.menus.footer.map((link, i) => (
+              <ContentLink
+                key={i}
+                href={link.href}
+                className="ms-4 hover:text-brand hover:underline"
+              >
+                {link.label}
+              </ContentLink>
+            ))}
         </p>
       </div>
     </footer>

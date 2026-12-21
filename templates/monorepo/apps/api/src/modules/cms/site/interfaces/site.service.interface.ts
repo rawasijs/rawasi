@@ -23,6 +23,10 @@ export interface MediaFile {
   mime: string;
   name: string;
   sha256: string;
+  /** The whole file's bytes. */
+  size: number;
+  /** The bytes of it `body` holds (both in), when a part was asked for. */
+  part: { start: number; end: number } | null;
 }
 
 export interface ICmsSiteService {
@@ -36,5 +40,5 @@ export interface ICmsSiteService {
   sitemap(): Promise<SitemapEntryDto[]>;
   feed(locale: Locale): Promise<FeedItemDto[]>;
   preview(token: string): Promise<PreviewDto>;
-  file(key: string): Promise<MediaFile | null>;
+  file(key: string, range?: string): Promise<MediaFile | null>;
 }

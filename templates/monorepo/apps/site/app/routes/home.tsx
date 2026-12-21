@@ -2,9 +2,11 @@ import { splitLocale, sitePaths } from '@starter/shared';
 import { useId } from 'react';
 import { Link } from 'react-router';
 import type { Route } from './+types/home';
+import { PageArticle } from '../components/Article';
 import { Blocks } from '../components/Blocks';
 import { Icon } from '../components/Icon';
 import { PostGrid } from '../components/PostCard';
+import { hasSections } from '../components/sections/kinds';
 import { siteApi } from '../lib/api.server';
 import { pageHeaders } from '../lib/cache';
 import { useStrings } from '../lib/i18n';
@@ -31,14 +33,26 @@ export function meta({ loaderData, matches }: Route.MetaArgs) {
     description: page?.seoDescription || page?.summary || page?.excerpt,
     image: page?.cover,
     languages: loaderData.languages,
+    noindex: page?.noindex,
+    kind: 'home',
+    blocks: page?.blocks,
   });
 }
 
 /**
- * The home page: the page set for it in the CMS (its title and summary as the hero, then its
- * blocks), or the site's name, line and description; then featured and latest posts.
+ * The home page: the page set for it in the CMS (built from sections, or its title and summary as
+ * the hero, then its blocks), or the site's name, line and description; then featured and latest posts.
  */
 export default function Home({ loaderData, matches }: Route.ComponentProps) {
+  const built = loaderData.home.page;
+  if (built && hasSections(built.blocks))
+    return (
+      <PageArticle page={built} posts={[...loaderData.home.featured, ...loaderData.home.latest]} />
+    );
+  return <PlainHome loaderData={loaderData} matches={matches} />;
+}
+
+function PlainHome({ loaderData, matches }: Pick<Route.ComponentProps, 'loaderData' | 'matches'>) {
   const words = useStrings();
   const featured = useId();
   const latest = useId();
@@ -84,7 +98,7 @@ export default function Home({ loaderData, matches }: Route.ComponentProps) {
           <p className="mt-8">
             <Link
               to={sitePaths.blog(locale)}
-              className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-brand bg-surface px-5 font-semibold text-brand hover:bg-brand-wash"
+              className="inline-flex min-h-11 items-center gap-2 rounded-control border border-brand bg-surface px-5 font-semibold text-brand hover:bg-brand-wash"
             >
               {words.home.allPosts}
               <Icon name="forward" size={18} directional />

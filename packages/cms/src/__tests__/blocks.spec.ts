@@ -53,7 +53,8 @@ describe('validateBlocks', () => {
       { type: 'divider' },
       { type: 'faq', items: [{ question: 's', answer: 'j' }] },
     ]);
-    expect(BLOCK_TYPES).toHaveLength(9);
+    // These nine, and `section` (sections.spec.ts).
+    expect(BLOCK_TYPES).toHaveLength(10);
   });
 
   it('says what is wrong, and where', () => {

@@ -1,0 +1,36 @@
+/* The web app's dark theme, written by `pnpm brand '#0f766e'`: the same names, other values. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-ground: #121417;
+  --color-surface: #1b1d22;
+  --color-sunken: #23262b;
+  --color-ink: #eef0f4;
+  --color-ink-2: #d5d7dd;
+  --color-muted: #b3b7bf;
+  --color-faint: #a4a8af;
+  --color-line: #32353c;
+  --color-line-soft: #2b2e34;
+  --color-line-strong: #41454c;
+  --color-field: #51555d;
+  --color-brand: #9dbdff;
+  --color-brand-hover: #bbd1ff;
+  --color-brand-soft: #28354f;
+  --color-brand-wash: #212a3c;
+  --color-brand-muted: #58698c;
+  --color-on-brand: #0d1528;
+  --color-nav: #090d16;
+  --color-nav-raised: #1f273a;
+  --color-nav-ink: #ffffff;
+  --color-nav-muted: #b9bec8;
+  --color-amber: #f4bf74;
+  --color-amber-ink: #f9d7a5;
+  --color-amber-soft: #402c12;
+  --color-danger: #ff9d92;
+  --color-danger-soft: #48201c;
+  --color-danger-line: #74362f;
+  --color-danger-muted: #8f5750;
+  --color-on-danger: #3a0d08;
+  --color-stone: #b3bac7;
+  --color-stone-soft: #30343c;
+}

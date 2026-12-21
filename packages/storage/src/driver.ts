@@ -16,6 +16,11 @@ export interface StorageDriver {
   put(key: string, body: Uint8Array, options: PutOptions): Promise<void>;
   /** The file's bytes, or null when it does not exist. */
   get(key: string): Promise<Uint8Array | null>;
+  /**
+   * Bytes `start` to `end` (both in) of the file, or null when it does not exist: what a browser
+   * asks for while it plays a film. Optional: without it, read the whole file and cut it.
+   */
+  getRange?(key: string, start: number, end: number): Promise<Uint8Array | null>;
   exists(key: string): Promise<boolean>;
   /** Deleting a missing key is not an error. */
   delete(key: string): Promise<void>;

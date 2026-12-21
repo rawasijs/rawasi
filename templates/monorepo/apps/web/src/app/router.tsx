@@ -8,7 +8,7 @@ import { AppShell } from '@/layout/AppShell';
 /**
  * Each page is its own chunk, fetched the first time it is opened; the router keeps the current
  * page on screen until the next one has arrived. The shell loads with the app. A new page: its
- * route here, its link in `layout/Sidebar.tsx`, its words in `@starter/strings`.
+ * route here, its link in `layout/links.ts`, its words in `@starter/strings`.
  */
 const page =
   <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
@@ -107,14 +107,6 @@ const pages: RouteObject[] = [
   // rawasi:feature cms
   // The site's content (the CMS).
   { path: 'cms/pages', lazy: page(() => import('@/features/cms/CmsEntriesPages'), 'CmsPagesPage') },
-  {
-    path: 'cms/pages/new',
-    lazy: page(() => import('@/features/cms/CmsEntriesPages'), 'CmsPageEditorPage'),
-  },
-  {
-    path: 'cms/pages/:id',
-    lazy: page(() => import('@/features/cms/CmsEntriesPages'), 'CmsPageEditorPage'),
-  },
   { path: 'cms/posts', lazy: page(() => import('@/features/cms/CmsEntriesPages'), 'CmsPostsPage') },
   {
     path: 'cms/posts/new',
@@ -137,6 +129,10 @@ const pages: RouteObject[] = [
     lazy: page(() => import('@/features/cms/menus/CmsMenusPage'), 'CmsMenusPage'),
   },
   {
+    path: 'cms/seo',
+    lazy: page(() => import('@/features/cms/seo/CmsSeoPage'), 'CmsSeoPage'),
+  },
+  {
     path: 'cms/settings',
     lazy: page(() => import('@/features/cms/settings/CmsSettingsPage'), 'CmsSettingsPage'),
   },
@@ -147,6 +143,22 @@ const pages: RouteObject[] = [
   {
     path: 'cms/redirects',
     lazy: page(() => import('@/features/cms/redirects/CmsRedirectsPage'), 'CmsRedirectsPage'),
+  },
+  // The builder and the identity take the whole screen (the menu as icons).
+  {
+    path: 'cms/pages/new',
+    handle: { focus: true },
+    lazy: page(() => import('@/features/cms/CmsEntriesPages'), 'CmsPageEditorPage'),
+  },
+  {
+    path: 'cms/pages/:id',
+    handle: { focus: true },
+    lazy: page(() => import('@/features/cms/CmsEntriesPages'), 'CmsPageEditorPage'),
+  },
+  {
+    path: 'cms/look',
+    handle: { focus: true },
+    lazy: page(() => import('@/features/cms/look/CmsLookPage'), 'CmsLookPage'),
   },
   // rawasi:end cms
   // rawasi:routes — `pnpm rawasi make:page` adds each page's route above this line

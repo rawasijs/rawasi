@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 /* The colours and fonts, shared with the phone app. */
 @import '@starter/tokens/theme.css';
+@import '@starter/tokens/dark.css';
 
 @layer base {
   html {

@@ -21,7 +21,9 @@ describe('seoTags', () => {
     expect(content('og:locale:alternate')).toBe('en_US');
     expect(content('og:image')).toBe('https://example.com/og.jpg');
     expect(content('twitter:card')).toBe('summary_large_image');
-    expect(content('robots')).toBeUndefined();
+    expect(content('robots')).toBe(
+      'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+    );
     expect(tags.links).toEqual([
       { rel: 'canonical', href: 'https://example.com/about' },
       { rel: 'alternate', hrefLang: 'ar', href: 'https://example.com/about' },
@@ -75,13 +77,16 @@ describe('feeds', () => {
         lastmod: '2026-12-01T09:00:00Z',
         alternates: [{ hreflang: 'en', href: 'https://example.com/en/about' }],
       },
-      { loc: 'https://example.com/?a=1&b=2' },
+      { loc: 'https://example.com/?a=1&b=2', images: ['https://cdn.example.com/a.jpg?w=1&h=2'] },
     ]);
     expect(xml).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"');
     expect(xml).toContain(
       '<url><loc>https://example.com/about</loc><lastmod>2026-12-01T09:00:00.000Z</lastmod><xhtml:link rel="alternate" hreflang="en" href="https://example.com/en/about"/></url>',
     );
-    expect(xml).toContain('<url><loc>https://example.com/?a=1&amp;b=2</loc></url>');
+    expect(xml).toContain('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"');
+    expect(xml).toContain(
+      '<url><loc>https://example.com/?a=1&amp;b=2</loc><image:image><image:loc>https://cdn.example.com/a.jpg?w=1&amp;h=2</image:loc></image:image></url>',
+    );
   });
 
   it('writes an RSS feed with whole posts', () => {

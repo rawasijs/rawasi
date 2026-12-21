@@ -13,6 +13,8 @@ app/
 ├── routes/         # home, blog (+ category, tag), post, page, search, contact, preview,
 │                   #   not-found (*), and the files: sitemap.xml, rss.xml, robots.txt
 ├── components/     # Shell (Header, Footer), Blocks, Article, PostCard, Pagination, …
+│   ├── sections/   # a component for each section type of the API's catalogue
+│   └── studio.tsx  # the site inside the admin's page editor (`/studio`)
 ├── lib/            # *.server.ts run only on the server: env, the API client, redirects, feeds
 └── app.css         # Tailwind, the tokens' colours and fonts, `.prose` (the content's styles)
 ```
@@ -29,7 +31,9 @@ app/
 | `/contact`                                        | `contact.tsx`                       | `POST messages` (the route's `action`)            |
 | `/preview?token=`                                 | `preview.tsx`                       | `preview`                                         |
 | `/sitemap.xml`, `/rss.xml`, `/robots.txt`         | `sitemap.ts`, `rss.ts`, `robots.ts` | `sitemap`, `feed`                                 |
+| `/studio`                                         | `studio.tsx`                        | none: the admin sends what it holds               |
 | anything else                                     | `not-found.tsx`                     | `redirect`                                        |
+| `POST /visit` (no page)                           | `visit.ts`                          | `POST visits` (`useVisits`, in the root)          |
 
 Every page also gets `GET /site` (name, logo, menus, contact) through the root's loader.
 
@@ -43,6 +47,19 @@ Every page also gets `GET /site` (name, logo, menus, contact) through the root's
 - **SEO:** every route's `meta` is `metaFor` (`@rawasi/cms`'s `seoTags`): «title | site», the
   description, canonical and hreflang links (absolute, `SITE_URL`), Open Graph and Twitter cards.
   Search, previews and the 404 page are `noindex`.
+- **The identity** (`site.look`, chosen in the admin): `lib/look.ts` writes it as the variables the
+  classes read (colours worked out from the brand's one, fonts, corners). A `ground-*` class sets the
+  colours for everything on it: use `bg-accent-fill`/`text-on-accent` for a button and `text-accent`
+  for words, never a colour by name.
+- **The footer** is rows of cells of items (`site.look.footer.rows`), drawn by `Footer`: a row's
+  `layout` is its grid on a wide screen, cells stack on phones; an item with nothing to show is left
+  out, and so is a row left empty.
+- **Sections:** a type is described in the API (`modules/cms/common/sections.ts`) and drawn by its
+  component in `components/sections`, listed in `SECTIONS`. Its texts go through `Words`/`Heading`
+  (typed over in the studio), its pictures through `Film`/`Photo` (cropped around their point). It
+  must read without script and with less motion (`pinned:` classes apply only when both allow it).
+- **The studio** listens only to `APP_URL`, saves nothing, and is never indexed
+  (`packages/shared/src/studio.ts` is what the two say to each other).
 - **Caching** (`lib/cache.ts`): pages `public, max-age=0, s-maxage=60, stale-while-revalidate=600`
   (put a CDN in front); search, contact and previews `no-store`; the XML and text files five
   minutes.
@@ -64,8 +81,8 @@ Every page also gets `GET /site` (name, logo, menus, contact) through the root's
 
 ## Restyling
 
-The look is Tailwind classes in the components and the tokens' colours (`@starter/tokens/theme.css`:
-change the brand there). The content's typography is `.prose` in `app/app.css`; the frame is
+The look is Tailwind classes in the components and the tokens' colours (`pnpm brand '#0f766e'`
+writes them). The content's typography is `.prose` in `app/app.css`; the frame is
 `Header`, `Footer` and `Shell`; lists are `PostCard` and `Pagination`; the home page's hero is in
 `routes/home.tsx`.
 
@@ -75,6 +92,7 @@ change the brand there). The content's typography is `.prose` in `app/app.css`; 
 | ---------- | ------------------------------ | ---------------------------------------------------------- |
 | `API_URL`  | `http://localhost:3000/api/v1` | The API as this server reaches it (never sent to browsers) |
 | `SITE_URL` | `http://localhost:5174`        | The site's public address: canonical links, sitemap, RSS   |
+| `APP_URL`  | `http://localhost:5173`        | The admin's address: the only one that may open `/studio`  |
 | `PORT`     | `3000`                         | `pnpm start`'s port (`pnpm dev` uses 5174)                 |
 
 The API's `SITE_URL` is the same address (its preview links open here), and its `MEDIA_BASE_URL`

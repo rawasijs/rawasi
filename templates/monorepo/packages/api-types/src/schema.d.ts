@@ -1546,10 +1546,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The media library, newest first (search, images or documents) */
+        /** The media library, newest first (search, images, films or documents) */
         get: operations["CmsMedia_list"];
         put?: never;
-        /** Upload an image (JPEG, PNG, WebP, GIF) or a PDF, up to MEDIA_MAX_MB */
+        /** Upload an image or a PDF (up to MEDIA_MAX_MB), or a film (MP4, WebM; FILM_MAX_MB) */
         post: operations["CmsMedia_upload"];
         delete?: never;
         options?: never;
@@ -1628,6 +1628,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cms/look": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The identity: logos, icon, colours, fonts, corners, header, footer */
+        get: operations["CmsLook_get"];
+        /** Save the identity (all of it); the site and the admin wear it at once */
+        put: operations["CmsLook_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/seo/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How each published page and post does in search, the weakest first */
+        get: operations["CmsSeo_health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/seo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The site’s search settings: title pattern, verification, analytics */
+        get: operations["CmsSeo_settings"];
+        /** Save the site’s search settings (all of them) */
+        put: operations["CmsSeo_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The section types a page is built from, each with its fields */
+        get: operations["CmsSections_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cms/redirects": {
         parameters: {
             query?: never;
@@ -1698,6 +1768,23 @@ export interface paths {
         head?: never;
         /** Mark a message read, or new again */
         patch: operations["CmsMessages_update"];
+        trace?: never;
+    };
+    "/api/v1/cms/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How often the site was visited, day by day, and the period before */
+        get: operations["CmsVisits_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/site": {
@@ -1836,6 +1923,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/site/indexnow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The site’s IndexNow key, which it answers at /indexnow.txt (404 while IndexNow is off) */
+        get: operations["CmsSite_indexNowKey"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/site/feed": {
         parameters: {
             query?: never;
@@ -1898,6 +2002,23 @@ export interface paths {
         put?: never;
         /** Send a message from the contact form (an email or a mobile to answer) */
         post: operations["CmsSite_message"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A page of the site was seen: counted for the day, nothing about who */
+        post: operations["CmsSite_visited"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3534,6 +3655,40 @@ export interface components {
             type: "faq";
             items: components["schemas"]["FaqItemDto"][];
         };
+        SectionStyleDto: {
+            /** @enum {string} */
+            ground: "plain" | "tint" | "dark" | "brand";
+            /** @enum {string} */
+            space: "tight" | "normal" | "wide";
+            /** @enum {string} */
+            screens: "all" | "phone" | "desktop";
+            /** @description What `#anchor` links go to */
+            anchor: string | null;
+            /** @description Kept, not shown: it may be unfinished */
+            hidden: boolean;
+            /** Format: date-time */
+            from: string | null;
+            /** Format: date-time */
+            to: string | null;
+        };
+        SectionBlockDto: {
+            /** @enum {string} */
+            type: "section";
+            /**
+             * @description One of GET /cms/sections
+             * @example scenes
+             */
+            section: string;
+            /** @description Its fields, as GET /cms/sections describes them */
+            data: {
+                [key: string]: unknown;
+            };
+            style: components["schemas"]["SectionStyleDto"];
+            /** @description What phones show instead (words, links, files): the shape of `data`, only what differs */
+            phone?: {
+                [key: string]: unknown;
+            };
+        };
         PersonRefDto: {
             /** Format: uuid */
             id: string;
@@ -3586,6 +3741,8 @@ export interface components {
             alt: string;
             width: number | null;
             height: number | null;
+            /** @description A film’s first frame */
+            poster: string | null;
         };
         TranslationRefDto: {
             /** Format: uuid */
@@ -3623,11 +3780,12 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             summary: string | null;
-            blocks: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"])[];
+            blocks: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"] | components["schemas"]["SectionBlockDto"])[];
             /** @description The images its blocks show */
             media: components["schemas"]["MediaRefDto"][];
             seoTitle: string | null;
             seoDescription: string | null;
+            noindex: boolean;
             cover: components["schemas"]["MediaRefDto"] | null;
             translationOf: components["schemas"]["TranslationRefDto"] | null;
             translations: components["schemas"]["TranslationRefDto"][];
@@ -3642,9 +3800,14 @@ export interface components {
             /** @description Its address (`من-نحن`); made from the title when left out */
             slug?: string;
             summary?: string | null;
-            blocks?: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"])[];
+            blocks?: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"] | components["schemas"]["SectionBlockDto"])[];
             seoTitle?: string | null;
             seoDescription?: string | null;
+            /**
+             * @description Kept out of search engines
+             * @default false
+             */
+            noindex?: boolean;
             /**
              * Format: uuid
              * @description An image
@@ -3667,9 +3830,14 @@ export interface components {
             /** @description Its address (`من-نحن`); made from the title when left out */
             slug?: string;
             summary?: string | null;
-            blocks?: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"])[];
+            blocks?: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"] | components["schemas"]["SectionBlockDto"])[];
             seoTitle?: string | null;
             seoDescription?: string | null;
+            /**
+             * @description Kept out of search engines
+             * @default false
+             */
+            noindex?: boolean;
             /**
              * Format: uuid
              * @description An image
@@ -3777,11 +3945,12 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             summary: string | null;
-            blocks: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"])[];
+            blocks: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"] | components["schemas"]["SectionBlockDto"])[];
             /** @description The images its blocks show */
             media: components["schemas"]["MediaRefDto"][];
             seoTitle: string | null;
             seoDescription: string | null;
+            noindex: boolean;
             readingMinutes: number;
             translationOf: components["schemas"]["TranslationRefDto"] | null;
             translations: components["schemas"]["TranslationRefDto"][];
@@ -3796,9 +3965,14 @@ export interface components {
             /** @description Its address (`من-نحن`); made from the title when left out */
             slug?: string;
             summary?: string | null;
-            blocks?: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"])[];
+            blocks?: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"] | components["schemas"]["SectionBlockDto"])[];
             seoTitle?: string | null;
             seoDescription?: string | null;
+            /**
+             * @description Kept out of search engines
+             * @default false
+             */
+            noindex?: boolean;
             /**
              * Format: uuid
              * @description An image
@@ -3831,9 +4005,14 @@ export interface components {
             /** @description Its address (`من-نحن`); made from the title when left out */
             slug?: string;
             summary?: string | null;
-            blocks?: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"])[];
+            blocks?: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"] | components["schemas"]["SectionBlockDto"])[];
             seoTitle?: string | null;
             seoDescription?: string | null;
+            /**
+             * @description Kept out of search engines
+             * @default false
+             */
+            noindex?: boolean;
             /**
              * Format: uuid
              * @description An image
@@ -3911,6 +4090,8 @@ export interface components {
             alt: string;
             width: number | null;
             height: number | null;
+            /** @description A film’s first frame */
+            poster: string | null;
             /** @description Bytes */
             size: number;
             /** Format: date-time */
@@ -3930,6 +4111,8 @@ export interface components {
              * @example /من-نحن
              */
             href: string;
+            /** @description One of the site’s icons, by name */
+            icon?: string;
             /** @description One level under it at most */
             children?: components["schemas"]["MenuItemDto"][];
         };
@@ -4019,6 +4202,284 @@ export interface components {
             whatsapp?: string | null;
             social?: components["schemas"]["SocialLinksDto"];
         };
+        LookLinkDto: {
+            label: components["schemas"]["LocalizedTextDto"];
+            /** @description A path on the site, or an address elsewhere */
+            href: string;
+        };
+        LookNoticeDto: {
+            text: components["schemas"]["LocalizedTextDto"];
+            href?: string | null;
+        };
+        LookHeaderDto: {
+            /** @enum {string} */
+            ground: "light" | "dark" | "brand";
+            /**
+             * @description Where the logo stands
+             * @enum {string}
+             */
+            layout: "start" | "center";
+            /** @enum {string} */
+            logoSize: "small" | "medium" | "large";
+            /** @description Stays at the top while the page scrolls */
+            sticky: boolean;
+            /** @description Over the page when its first section is a film */
+            overFilm: boolean;
+            /**
+             * @description The room between the menu’s links
+             * @enum {string}
+             */
+            menuSpace: "tight" | "normal" | "wide";
+            /**
+             * @description The size of the menu’s words
+             * @enum {string}
+             */
+            menuSize: "small" | "normal";
+            /**
+             * @description Where the menu stands between the logo and the buttons (the logo at the start)
+             * @enum {string}
+             */
+            menuAlign: "start" | "center" | "end";
+            /** @description Shows the search */
+            search: boolean;
+            /** @description Shows the language switch */
+            language: boolean;
+            button?: components["schemas"]["LookLinkDto"] | null;
+            /** @description A line above it */
+            notice?: components["schemas"]["LookNoticeDto"] | null;
+        };
+        FooterItemDto: {
+            /**
+             * @description about: the logo and the line; links: the footer menu; contact: the site’s email, phones and address; social: the accounts and RSS; hours: the business hours; text; button
+             * @enum {string}
+             */
+            kind: "about" | "links" | "contact" | "social" | "hours" | "text" | "button";
+            /** @description Null: its usual name */
+            title?: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description A text item’s words */
+            text?: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description A button item’s */
+            button?: components["schemas"]["LookLinkDto"] | null;
+        };
+        FooterCellDto: {
+            /** @description Six at most, one under the other */
+            items: components["schemas"]["FooterItemDto"][];
+            /** @description Not shown on phones */
+            phoneHidden: boolean;
+        };
+        FooterRowDto: {
+            /**
+             * @description How it is split; its cells follow it
+             * @enum {string}
+             */
+            layout: "1" | "1-1" | "1-1-1" | "1-1-1-1" | "1-1-1-1-1" | "2-1" | "1-2" | "2-1-1" | "1-1-2";
+            /**
+             * @description inherit: the footer’s own
+             * @enum {string}
+             */
+            ground: "inherit" | "light" | "dark" | "brand";
+            /** @enum {string} */
+            space: "tight" | "normal" | "wide";
+            /** @description One for each part of its layout */
+            cells: components["schemas"]["FooterCellDto"][];
+        };
+        LookFooterDto: {
+            /** @enum {string} */
+            ground: "light" | "dark" | "brand";
+            /** @description Shows the RSS link */
+            rss: boolean;
+            /** @description Its rows, top to bottom (four at most) */
+            rows: components["schemas"]["FooterRowDto"][];
+            /** @description The footer menu’s links beside the rights line too */
+            legalLinks: boolean;
+            /** @description A last line */
+            note?: components["schemas"]["LocalizedTextDto"] | null;
+        };
+        CmsLookDto: {
+            /** @description Null: the project’s own colour */
+            brand: string | null;
+            /** @description For what stands out on the site */
+            accent: string | null;
+            /** @description The admin’s own colour; null: the same as the site’s */
+            adminBrand: string | null;
+            /**
+             * @description Titles
+             * @enum {string}
+             */
+            displayFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
+            /** @enum {string} */
+            textFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
+            /** @enum {string} */
+            corners: "sharp" | "soft" | "round";
+            header: components["schemas"]["LookHeaderDto"];
+            footer: components["schemas"]["LookFooterDto"];
+            logo: components["schemas"]["MediaRefDto"] | null;
+            /** @description For dark grounds */
+            darkLogo: components["schemas"]["MediaRefDto"] | null;
+            /** @description The browser tab’s */
+            icon: components["schemas"]["MediaRefDto"] | null;
+        };
+        UpdateCmsLookDto: {
+            /** @description Null: the project’s own colour */
+            brand: string | null;
+            /** @description For what stands out on the site */
+            accent: string | null;
+            /** @description The admin’s own colour; null: the same as the site’s */
+            adminBrand: string | null;
+            /**
+             * @description Titles
+             * @enum {string}
+             */
+            displayFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
+            /** @enum {string} */
+            textFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
+            /** @enum {string} */
+            corners: "sharp" | "soft" | "round";
+            header: components["schemas"]["LookHeaderDto"];
+            footer: components["schemas"]["LookFooterDto"];
+            /** Format: uuid */
+            logoId?: string | null;
+            /** Format: uuid */
+            darkLogoId?: string | null;
+            /** Format: uuid */
+            iconId?: string | null;
+        };
+        SeoCheckDto: {
+            /**
+             * @description A code the admin has words for
+             * @example TITLE_SHORT
+             */
+            code: string;
+            /** @enum {string} */
+            level: "bad" | "warn" | "good";
+            count?: number;
+        };
+        SeoEntryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "page" | "post";
+            /** @enum {string} */
+            locale: "ar" | "en";
+            title: string;
+            /** @description Its path on the site */
+            path: string;
+            /** @description Out of 100 */
+            score: number;
+            /** @description What it lacks, the most pressing first */
+            problems: components["schemas"]["SeoCheckDto"][];
+        };
+        CmsSeoHealthDto: {
+            data: components["schemas"]["SeoEntryDto"][];
+            total: number;
+            /** @description Their average score */
+            score: number;
+            /** @description How many are below 80 */
+            weak: number;
+        };
+        SeoVerificationDto: {
+            /** @example a1B2c3-D4e5 */
+            google?: string | null;
+            /** @example 0123456789ABCDEF */
+            bing?: string | null;
+            /** @example abc123def456 */
+            meta?: string | null;
+            /** @example 0123456789abcdef */
+            pinterest?: string | null;
+        };
+        SeoAnalyticsDto: {
+            /** @example G-AB12CD34EF */
+            ga4?: string | null;
+            /** @example GTM-AB12CD3 */
+            gtm?: string | null;
+            /** @example 123456789012345 */
+            metaPixel?: string | null;
+            /** @example C4ABCDEF1234567890 */
+            tiktokPixel?: string | null;
+            /** @example 00000000-0000-0000-0000-000000000000 */
+            snapPixel?: string | null;
+        };
+        BusinessHoursDto: {
+            /**
+             * @example [
+             *       "Sa",
+             *       "Su",
+             *       "Mo"
+             *     ]
+             */
+            days: ("Sa" | "Su" | "Mo" | "Tu" | "We" | "Th" | "Fr")[];
+            /** @example 07:00 */
+            opens: string;
+            /**
+             * @description Before `opens`: after midnight
+             * @example 01:00
+             */
+            closes: string;
+        };
+        GeoPointDto: {
+            /** @example 24.7136 */
+            lat: number;
+            /** @example 46.6753 */
+            lng: number;
+        };
+        BusinessDetailsDto: {
+            hours: components["schemas"]["BusinessHoursDto"][];
+            geo?: components["schemas"]["GeoPointDto"] | null;
+            /** @example $$ */
+            priceRange?: string | null;
+            /** @example الرياض */
+            city?: string | null;
+        };
+        CmsSeoSettingsDto: {
+            /**
+             * @description Null: {title} | {site}
+             * @example {title} | {site}
+             */
+            titlePattern?: string | null;
+            /**
+             * @description What the site’s owner is
+             * @enum {string}
+             */
+            organizationType: "Organization" | "LocalBusiness" | "Restaurant" | "Store" | "ProfessionalService" | "MedicalBusiness" | "EducationalOrganization" | "SoftwareApplication";
+            /** @description The whole site out of search engines (before a launch) */
+            hideSite: boolean;
+            /** @description Asks the robots that train AI models to stay out */
+            blockAi: boolean;
+            /** @description Tells search engines at once of each page published or changed */
+            indexNow: boolean;
+            verification: components["schemas"]["SeoVerificationDto"];
+            analytics: components["schemas"]["SeoAnalyticsDto"];
+            business: components["schemas"]["BusinessDetailsDto"];
+        };
+        SectionFieldDto: {
+            name: string;
+            /** @enum {string} */
+            kind: "text" | "longText" | "lines" | "media" | "choice" | "toggle" | "link" | "icon" | "items";
+            required?: boolean;
+            /** @description Characters, or entries */
+            max?: number;
+            min?: number;
+            options?: string[];
+            default?: string | boolean;
+            /** @enum {string} */
+            accept?: "image" | "film" | "any";
+            /** @description Of each entry of `items` */
+            fields?: components["schemas"]["SectionFieldDto"][];
+        };
+        SectionDefinitionDto: {
+            /** @example scenes */
+            type: string;
+            /** @enum {string} */
+            group: "cinema" | "content" | "action";
+            fields: components["schemas"]["SectionFieldDto"][];
+            /** @description Its ground is its own film or picture */
+            ownGround?: boolean;
+        };
+        CmsSectionsDto: {
+            /** @description The public site’s address: its `/studio` shows a page as it changes */
+            siteUrl: string;
+            sections: components["schemas"]["SectionDefinitionDto"][];
+        };
         CmsRedirectDto: {
             /** Format: uuid */
             id: string;
@@ -4075,9 +4536,131 @@ export interface components {
             /** @description Read, or back to new */
             read: boolean;
         };
+        CmsVisitDayDto: {
+            /**
+             * @description The day in Riyadh
+             * @example 2026-12-20
+             */
+            day: string;
+            visits: number;
+            /** @description Pages seen */
+            views: number;
+        };
+        CmsVisitsDto: {
+            /** @description Every day, oldest first, quiet ones too */
+            days: components["schemas"]["CmsVisitDayDto"][];
+            /** @description Visits in these days */
+            visits: number;
+            /** @description Pages seen in these days */
+            views: number;
+            /** @description Visits in as many days before them */
+            previousVisits: number;
+        };
         SiteMenusDto: {
             header: components["schemas"]["MenuItemDto"][];
             footer: components["schemas"]["MenuItemDto"][];
+        };
+        SiteLinkDto: {
+            label: string;
+            href: string;
+        };
+        SiteNoticeDto: {
+            text: string;
+            href: string | null;
+        };
+        SiteHeaderDto: {
+            /** @enum {string} */
+            ground: "light" | "dark" | "brand";
+            /**
+             * @description Where the logo stands
+             * @enum {string}
+             */
+            layout: "start" | "center";
+            /** @enum {string} */
+            logoSize: "small" | "medium" | "large";
+            /** @description Stays at the top while the page scrolls */
+            sticky: boolean;
+            /** @description Over the page when its first section is a film */
+            overFilm: boolean;
+            /**
+             * @description The room between the menu’s links
+             * @enum {string}
+             */
+            menuSpace: "tight" | "normal" | "wide";
+            /**
+             * @description The size of the menu’s words
+             * @enum {string}
+             */
+            menuSize: "small" | "normal";
+            /**
+             * @description Where the menu stands between the logo and the buttons (the logo at the start)
+             * @enum {string}
+             */
+            menuAlign: "start" | "center" | "end";
+            /** @description Shows the search */
+            search: boolean;
+            /** @description Shows the language switch */
+            language: boolean;
+            button: components["schemas"]["SiteLinkDto"] | null;
+            notice: components["schemas"]["SiteNoticeDto"] | null;
+        };
+        SiteFooterItemDto: {
+            /** @enum {string} */
+            kind: "about" | "links" | "contact" | "social" | "hours" | "text" | "button";
+            /** @description Null: its usual name */
+            title: string | null;
+            text: string | null;
+            button: components["schemas"]["SiteLinkDto"] | null;
+        };
+        SiteFooterCellDto: {
+            items: components["schemas"]["SiteFooterItemDto"][];
+            phoneHidden: boolean;
+        };
+        SiteFooterRowDto: {
+            /**
+             * @description How it is split; its cells follow it
+             * @enum {string}
+             */
+            layout: "1" | "1-1" | "1-1-1" | "1-1-1-1" | "1-1-1-1-1" | "2-1" | "1-2" | "2-1-1" | "1-1-2";
+            /**
+             * @description inherit: the footer’s own
+             * @enum {string}
+             */
+            ground: "inherit" | "light" | "dark" | "brand";
+            /** @enum {string} */
+            space: "tight" | "normal" | "wide";
+            cells: components["schemas"]["SiteFooterCellDto"][];
+        };
+        SiteFooterDto: {
+            /** @enum {string} */
+            ground: "light" | "dark" | "brand";
+            /** @description Shows the RSS link */
+            rss: boolean;
+            /** @description The footer menu’s links beside the rights line too */
+            legalLinks: boolean;
+            note: string | null;
+            rows: components["schemas"]["SiteFooterRowDto"][];
+        };
+        SiteLookDto: {
+            /** @description Null: the project’s own colour */
+            brand: string | null;
+            /** @description For what stands out on the site */
+            accent: string | null;
+            /** @description The admin’s own colour; null: the same as the site’s */
+            adminBrand: string | null;
+            /**
+             * @description Titles
+             * @enum {string}
+             */
+            displayFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
+            /** @enum {string} */
+            textFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
+            /** @enum {string} */
+            corners: "sharp" | "soft" | "round";
+            header: components["schemas"]["SiteHeaderDto"];
+            footer: components["schemas"]["SiteFooterDto"];
+            darkLogo: components["schemas"]["MediaRefDto"] | null;
+            icon: components["schemas"]["MediaRefDto"] | null;
         };
         SiteDto: {
             /** @enum {string} */
@@ -4092,6 +4675,8 @@ export interface components {
             whatsapp: string | null;
             social: components["schemas"]["SocialLinksDto"];
             menus: components["schemas"]["SiteMenusDto"];
+            look: components["schemas"]["SiteLookDto"];
+            seo: components["schemas"]["CmsSeoSettingsDto"];
         };
         AlternateDto: {
             /** @enum {string} */
@@ -4108,12 +4693,14 @@ export interface components {
             summary: string | null;
             /** @description Its summary, or its first words */
             excerpt: string;
-            blocks: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"])[];
+            blocks: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"] | components["schemas"]["SectionBlockDto"])[];
             /** @description The images its blocks show */
             media: components["schemas"]["MediaRefDto"][];
             cover: components["schemas"]["MediaRefDto"] | null;
             seoTitle: string | null;
             seoDescription: string | null;
+            /** @description Kept out of search engines */
+            noindex: boolean;
             /**
              * Format: date-time
              * @description Null in a preview of a draft
@@ -4163,12 +4750,14 @@ export interface components {
             summary: string | null;
             /** @description Its summary, or its first words */
             excerpt: string;
-            blocks: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"])[];
+            blocks: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"] | components["schemas"]["SectionBlockDto"])[];
             /** @description The images its blocks show */
             media: components["schemas"]["MediaRefDto"][];
             cover: components["schemas"]["MediaRefDto"] | null;
             seoTitle: string | null;
             seoDescription: string | null;
+            /** @description Kept out of search engines */
+            noindex: boolean;
             /**
              * Format: date-time
              * @description Null in a preview of a draft
@@ -4218,6 +4807,12 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             alternates: components["schemas"]["AlternateDto"][];
+            /** @description The pictures it shows (a film’s still), absolute: for image search */
+            images: string[];
+        };
+        IndexNowKeyDto: {
+            /** @example 0123456789abcdef0123456789abcdef */
+            key: string;
         };
         FeedItemDto: {
             /** Format: uuid */
@@ -4260,6 +4855,10 @@ export interface components {
             locale?: "ar" | "en";
             /** @description Leave empty: a field only robots fill */
             website?: string;
+        };
+        RecordSiteVisitDto: {
+            /** @description Whether this is the first page of the visit */
+            isNew: boolean;
         };
         TaxInvoiceSummaryDto: {
             /** Format: uuid */
@@ -8561,8 +9160,8 @@ export interface operations {
                 page?: number;
                 limit?: number;
                 search?: string;
-                /** @description Images, or documents (PDF) */
-                kind?: "image" | "document";
+                /** @description Images, films, `visual` (both), or documents (PDF) */
+                kind?: "image" | "film" | "visual" | "document";
             };
             header?: never;
             path?: never;
@@ -8602,6 +9201,8 @@ export interface operations {
                     file: string;
                     alt?: string;
                     name?: string;
+                    /** Format: uuid */
+                    posterId?: string;
                 };
             };
         };
@@ -8818,6 +9419,146 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    CmsLook_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsLookDto"];
+                };
+            };
+        };
+    };
+    CmsLook_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCmsLookDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsLookDto"];
+                };
+            };
+            /** @description NOT_FOUND or FILE_TYPE_NOT_ALLOWED on a picture */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsSeo_health: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsSeoHealthDto"];
+                };
+            };
+        };
+    };
+    CmsSeo_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsSeoSettingsDto"];
+                };
+            };
+        };
+    };
+    CmsSeo_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmsSeoSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsSeoSettingsDto"];
+                };
+            };
+            /** @description VALIDATION_ERROR on a code that is not one */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsSections_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsSectionsDto"];
+                };
             };
         };
     };
@@ -9060,6 +9801,28 @@ export interface operations {
             };
         };
     };
+    CmsVisits_summary: {
+        parameters: {
+            query?: {
+                /** @description Days, today included */
+                days?: 7 | 30 | 90;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsVisitsDto"];
+                };
+            };
+        };
+    };
     CmsSite_details: {
         parameters: {
             query?: {
@@ -9268,6 +10031,25 @@ export interface operations {
             };
         };
     };
+    CmsSite_indexNowKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndexNowKeyDto"];
+                };
+            };
+        };
+    };
     CmsSite_feed: {
         parameters: {
             query?: {
@@ -9364,6 +10146,27 @@ export interface operations {
                 content?: never;
             };
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsSite_visited: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordSiteVisitDto"];
+            };
+        };
+        responses: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

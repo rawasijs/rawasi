@@ -1,11 +1,13 @@
 import { outlineOf } from '@rawasi/cms';
-import type { MediaRef, PublicPage, PublicPost } from '@starter/api-types';
+import type { MediaRef, PostCard, PublicPage, PublicPost } from '@starter/api-types';
 import { sitePaths } from '@starter/shared';
 import { useId } from 'react';
 import { Link } from 'react-router';
 import { t, useStrings } from '../lib/i18n';
 import { Blocks } from './Blocks';
 import { PostGrid, PostMeta } from './PostCard';
+import { Sections } from './sections';
+import { hasSections, opensOnFilm } from './sections/kinds';
 
 /** An entry's cover, the width of the text. */
 function Cover({ image }: { image: MediaRef }) {
@@ -17,7 +19,7 @@ function Cover({ image }: { image: MediaRef }) {
         width={image.width ?? undefined}
         height={image.height ?? undefined}
         fetchPriority="high"
-        className="w-full rounded-[14px] bg-sunken object-cover"
+        className="w-full rounded-card bg-sunken object-cover"
       />
     </figure>
   );
@@ -31,7 +33,7 @@ function Contents({ post }: { post: PublicPost }) {
   if (outline.length < 3) return null;
   const indent = { 2: '', 3: 'ps-4', 4: 'ps-8' } as const;
   return (
-    <nav aria-labelledby={id} className="mt-8 rounded-[14px] border border-line bg-sunken p-5">
+    <nav aria-labelledby={id} className="mt-8 rounded-card border border-line bg-sunken p-5">
       <h2 id={id} className="font-display text-base font-semibold text-ink">
         {words.blog.contents}
       </h2>
@@ -51,8 +53,25 @@ function Contents({ post }: { post: PublicPost }) {
   );
 }
 
-/** A page of the site: its title, the line under it, its cover and its blocks. */
-export function PageArticle({ page }: { page: PublicPage }) {
+/**
+ * A page of the site. One built from sections is theirs from edge to edge (its title is for lists
+ * and search); one of plain blocks has its title, the line under it and its cover above them.
+ */
+export function PageArticle({
+  page,
+  posts,
+}: {
+  page: Pick<PublicPage, 'title' | 'summary' | 'blocks' | 'media' | 'cover'>;
+  /** For a section that shows the latest posts. */
+  posts?: readonly PostCard[];
+}) {
+  if (hasSections(page.blocks))
+    return (
+      <article>
+        {!opensOnFilm(page.blocks) && <h1 className="sr-only">{page.title}</h1>}
+        <Sections blocks={page.blocks} media={page.media} posts={posts} />
+      </article>
+    );
   return (
     <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
       <header>

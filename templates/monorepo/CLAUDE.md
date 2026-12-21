@@ -13,7 +13,7 @@ A pnpm monorepo: the API, the web app, the public site and the phone app, and th
 | `packages/api-client` | `createApi` (one function per route); with accounts, the session and the token refresh |                         |
 | `packages/shared`     | What both apps show the same way: dates, statuses, list filters, error words           |                         |
 | `packages/strings`    | Every word the apps show, in Arabic (the site's in Arabic and English)                 |                         |
-| `packages/tokens`     | Colours, fonts, corners, icons: `theme.css` for the web, TypeScript for both           |                         |
+| `packages/tokens`     | Colours (all from one: `pnpm brand '#0f766e'`), fonts, corners, icons                  |                         |
 
 ## Rules for every app and package
 
@@ -39,11 +39,14 @@ A pnpm monorepo: the API, the web app, the public site and the phone app, and th
 ## The site's content (the CMS)
 
 `apps/api/src/modules/cms` keeps pages, posts, categories, media, menus, settings, redirects and
-contact messages; `apps/web` edits them under «الموقع»; `apps/site` shows what is published. The
-rules all three share (blocks, slugs, publishing, SEO, menus, sitemap, RSS) come from
+contact messages, the site's identity and its search settings; `apps/web` edits them under «الموقع»; `apps/site` shows what is published. The
+rules all three share (sections, blocks, slugs, publishing, SEO, menus, sitemap, RSS) come from
 `@rawasi/cms`. The site's addresses (`/<slug>`, `/blog/<slug>`, English under `/en`) are
 `sitePaths` in `packages/shared`, and the API's `sitePath` builds the same ones: change both
 together.
+
+**A section of the project's own:** describe it in `apps/api/src/modules/cms/common/sections.ts`, draw it in
+`apps/site/app/components/sections`, name it in `cms.sections` in `packages/strings`. The admin needs nothing.
 
 <!-- rawasi:end cms -->
 

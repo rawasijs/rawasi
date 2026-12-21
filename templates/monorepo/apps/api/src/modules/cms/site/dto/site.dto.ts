@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { TAG_MAX_LENGTH } from '../../common/cms.constants';
@@ -8,6 +8,15 @@ import { SUPPORTED_LOCALES, type Locale } from '@rawasi/shared';
 import { ApiBlocks, MediaRefDto, type BlockDto } from '../../common/content.dto';
 import { MenuItemDto } from '../../menus/dto/menu.dto';
 import { CategoryRefDto } from '../../posts/dto/post.dto';
+import {
+  FOOTER_ITEMS,
+  type FooterItemKind,
+  FooterRowDto,
+  LookChoicesDto,
+  LookFooterDto,
+  LookHeaderDto,
+} from '../../look/dto/look.dto';
+import { CmsSeoSettingsDto } from '../../seo/dto/seo.dto';
 import { SocialLinksDto } from '../../settings/dto/settings.dto';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
@@ -82,6 +91,45 @@ export class SiteMenusDto {
 }
 
 /** What every page of the site shows: the site's name, logo, contact, accounts and menus. */
+export class SiteLinkDto {
+  @ApiProperty() label: string;
+  @ApiProperty() href: string;
+}
+export class SiteNoticeDto {
+  @ApiProperty() text: string;
+  @ApiProperty({ type: String, nullable: true }) href: string | null;
+}
+export class SiteHeaderDto extends OmitType(LookHeaderDto, ['button', 'notice'] as const) {
+  @ApiProperty({ type: SiteLinkDto, nullable: true }) button: SiteLinkDto | null;
+  @ApiProperty({ type: SiteNoticeDto, nullable: true }) notice: SiteNoticeDto | null;
+}
+export class SiteFooterItemDto {
+  @ApiProperty({ enum: [...FOOTER_ITEMS] }) kind: FooterItemKind;
+  @ApiProperty({ type: String, nullable: true, description: 'Null: its usual name' })
+  title: string | null;
+  @ApiProperty({ type: String, nullable: true }) text: string | null;
+  @ApiProperty({ type: SiteLinkDto, nullable: true }) button: SiteLinkDto | null;
+}
+export class SiteFooterCellDto {
+  @ApiProperty({ type: [SiteFooterItemDto] }) items: SiteFooterItemDto[];
+  @ApiProperty() phoneHidden: boolean;
+}
+export class SiteFooterRowDto extends OmitType(FooterRowDto, ['cells'] as const) {
+  @ApiProperty({ type: [SiteFooterCellDto] }) cells: SiteFooterCellDto[];
+}
+export class SiteFooterDto extends OmitType(LookFooterDto, ['note', 'rows'] as const) {
+  @ApiProperty({ type: String, nullable: true }) note: string | null;
+  @ApiProperty({ type: [SiteFooterRowDto] }) rows: SiteFooterRowDto[];
+}
+
+/** The identity in one language, worn by the site (and, its logos and colour, by the admin). */
+export class SiteLookDto extends OmitType(LookChoicesDto, ['header', 'footer'] as const) {
+  @ApiProperty({ type: SiteHeaderDto }) header: SiteHeaderDto;
+  @ApiProperty({ type: SiteFooterDto }) footer: SiteFooterDto;
+  @ApiProperty({ type: MediaRefDto, nullable: true }) darkLogo: MediaRefDto | null;
+  @ApiProperty({ type: MediaRefDto, nullable: true }) icon: MediaRefDto | null;
+}
+
 export class SiteDto {
   @ApiProperty({ enum: [...SUPPORTED_LOCALES] }) locale: string;
   @ApiProperty() name: string;
@@ -94,6 +142,8 @@ export class SiteDto {
   @ApiProperty({ type: String, nullable: true }) whatsapp: string | null;
   @ApiProperty({ type: SocialLinksDto }) social: SocialLinksDto;
   @ApiProperty({ type: SiteMenusDto }) menus: SiteMenusDto;
+  @ApiProperty({ type: SiteLookDto }) look: SiteLookDto;
+  @ApiProperty({ type: CmsSeoSettingsDto }) seo: CmsSeoSettingsDto;
 }
 
 export class PostCardDto {
@@ -124,6 +174,7 @@ export class PublicPageDto {
   @ApiProperty({ type: MediaRefDto, nullable: true }) cover: MediaRefDto | null;
   @ApiProperty({ type: String, nullable: true }) seoTitle: string | null;
   @ApiProperty({ type: String, nullable: true }) seoDescription: string | null;
+  @ApiProperty({ description: 'Kept out of search engines' }) noindex: boolean;
   @ApiProperty({ type: Date, nullable: true, description: 'Null in a preview of a draft' })
   publishedAt: Date | null;
   @ApiProperty() updatedAt: Date;
@@ -176,6 +227,11 @@ export class SitemapEntryDto {
   @ApiProperty() slug: string;
   @ApiProperty() updatedAt: Date;
   @ApiProperty({ type: [AlternateDto] }) alternates: AlternateDto[];
+  @ApiProperty({
+    type: [String],
+    description: 'The pictures it shows (a film’s still), absolute: for image search',
+  })
+  images: string[];
 }
 
 export class FeedItemDto {

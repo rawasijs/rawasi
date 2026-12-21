@@ -85,7 +85,7 @@ pnpm --filter @acme/web build
 
 ```bash
 docker build -f apps/site/Dockerfile --build-arg SITE_URL=https://example.com -t acme-site .
-docker run -e API_URL=http://api:3000/api/v1 -e SITE_URL=https://example.com -p 3000:3000 acme-site
+docker run -e API_URL=http://api:3000/api/v1 -e SITE_URL=https://example.com -e APP_URL=https://app.example.com -p 3000:3000 acme-site
 ```
 
 خادم Node يعرض الصفحات من الخادم (React Router). `API_URL` عنوان الواجهة البرمجية كما يصل إليها

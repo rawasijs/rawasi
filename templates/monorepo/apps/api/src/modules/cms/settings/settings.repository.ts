@@ -1,9 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { Localized } from '@rawasi/shared';
+import { ENV, type Env } from '../../../config/env';
 import { Prisma } from '../../../generated/prisma';
 import { PrismaService, type Db } from '../../../database/prisma.service';
 import type {
   ICmsSettingsRepository,
+  LookData,
   SettingsData,
 } from './interfaces/settings.repository.interface';
 
@@ -16,12 +18,20 @@ const json = (value: Localized | null) =>
 
 @Injectable()
 export class CmsSettingsRepository implements ICmsSettingsRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(ENV) private readonly env: Env,
+  ) {}
 
   find(db: Db = this.prisma) {
     return db.cmsSettings.findUnique({
       where: { id: SETTINGS_ID },
-      include: { logo: true, homePage: { select: { id: true, title: true, slug: true } } },
+      include: {
+        logo: true,
+        darkLogo: true,
+        icon: true,
+        homePage: { select: { id: true, title: true, slug: true } },
+      },
     });
   }
 
@@ -37,6 +47,23 @@ export class CmsSettingsRepository implements ICmsSettingsRepository {
       where: { id: SETTINGS_ID },
       create: { id: SETTINGS_ID, ...row },
       update: row,
+    });
+  }
+
+  saveLook(data: LookData, db: Db = this.prisma) {
+    return this.patch(data, db);
+  }
+
+  saveSeo(seo: Prisma.InputJsonValue, db: Db = this.prisma) {
+    return this.patch({ seo }, db);
+  }
+
+  /** A part of the row; before the settings are first saved, the row is made with the app's name. */
+  private async patch(data: LookData | { seo: Prisma.InputJsonValue }, db: Db): Promise<void> {
+    await db.cmsSettings.upsert({
+      where: { id: SETTINGS_ID },
+      create: { id: SETTINGS_ID, name: { ar: this.env.APP_NAME }, ...data },
+      update: data,
     });
   }
 

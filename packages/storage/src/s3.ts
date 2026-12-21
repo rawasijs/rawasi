@@ -50,10 +50,22 @@ export class S3StorageDriver implements StorageDriver {
     );
   }
 
-  async get(key: string): Promise<Uint8Array | null> {
+  get(key: string): Promise<Uint8Array | null> {
+    return this.read(key);
+  }
+
+  getRange(key: string, start: number, end: number): Promise<Uint8Array | null> {
+    return this.read(key, `bytes=${start}-${end}`);
+  }
+
+  private async read(key: string, range?: string): Promise<Uint8Array | null> {
     try {
       const res = await this.options.client.send(
-        new GetObjectCommand({ Bucket: this.options.bucket, Key: this.key(key) }),
+        new GetObjectCommand({
+          Bucket: this.options.bucket,
+          Key: this.key(key),
+          ...(range ? { Range: range } : {}),
+        }),
       );
       return res.Body ? await res.Body.transformToByteArray() : null;
     } catch (e) {

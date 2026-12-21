@@ -1,6 +1,9 @@
 import '@/i18n';
 
 import { useEffect } from 'react';
+// rawasi:feature accounts
+import { useState } from 'react';
+// rawasi:end accounts
 import { I18nManager, Platform, StyleSheet, View } from 'react-native';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
@@ -10,7 +13,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ToastProvider } from '@/components/common';
 // rawasi:feature accounts
 import { useSession } from '@/hooks/useSession';
-import { refreshSession, session } from '@/services/api';
+import { ErrorState } from '@/components/common';
+import { resumeSession } from '@/services/api';
+import { errorMessage } from '@/utils/errors';
 // rawasi:end accounts
 // rawasi:feature notifications
 import * as Notifications from 'expo-notifications';
@@ -36,14 +41,15 @@ export default function RootLayout() {
   // rawasi:feature accounts
   const { status } = useSession();
 
-  // A fresh launch: the stored refresh token buys an access token and says who is signed in.
+  // A fresh launch: the stored refresh token buys an access token and says who is signed in. No
+  // network is no reason to sign out: it offers to try again.
+  const [problem, setProblem] = useState<unknown>(null);
+  const resume = () => {
+    setProblem(null);
+    resumeSession().catch(setProblem);
+  };
   useEffect(() => {
-    if (status !== 'unknown') return;
-    refreshSession()
-      .then((token) => {
-        if (!token) session.end();
-      })
-      .catch(() => session.end());
+    if (status === 'unknown') resumeSession().catch(setProblem);
   }, [status]);
   const signedIn = status === 'signed-in';
   // rawasi:end accounts
@@ -64,13 +70,23 @@ export default function RootLayout() {
   const ready = [
     fontsLoaded,
     // rawasi:feature accounts
-    status !== 'unknown',
+    status !== 'unknown' || problem !== null,
     // rawasi:end accounts
   ].every(Boolean);
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
   }, [ready]);
   if (!ready) return null;
+  // rawasi:feature accounts
+  if (status === 'unknown')
+    return (
+      <SafeAreaProvider>
+        <View style={[styles.root, styles.center]}>
+          <ErrorState message={errorMessage(problem)} onRetry={resume} />
+        </View>
+      </SafeAreaProvider>
+    );
+  // rawasi:end accounts
 
   return (
     // The page's direction does not reach react-native-web's styles: it reads a parent's `dir`, so
@@ -128,4 +144,9 @@ export default function RootLayout() {
   );
 }
 
-const styles = StyleSheet.create({ root: { flex: 1 } });
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  // rawasi:feature accounts
+  center: { justifyContent: 'center', backgroundColor: colors.ground },
+  // rawasi:end accounts
+});

@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { Block } from '@rawasi/cms';
 import type { ListQuery, PaginationQueryDto } from '@rawasi/nest-common';
 import { paginated } from '@rawasi/shared';
+import { IndexNow } from '../seo/indexnow/indexnow';
 import { CLOCK, type Clock } from '../../../common/clock';
 import { AppError, ERROR_CODES } from '../../../common/error-codes';
 import { uniqueViolationFields } from '../../../database/prisma-errors';
@@ -47,6 +48,7 @@ export class CmsPagesService implements ICmsPagesService {
     private readonly urls: MediaUrls,
     private readonly prisma: PrismaService,
     @Inject(CLOCK) private readonly now: Clock,
+    private readonly indexNow: IndexNow,
   ) {}
 
   async list(q: ListQuery<CmsPageFilterDto>) {
@@ -111,6 +113,7 @@ export class CmsPagesService implements ICmsPagesService {
       searchText,
       seoTitle: dto.seoTitle ?? null,
       seoDescription: dto.seoDescription ?? null,
+      noindex: dto.noindex ?? false,
       coverId: dto.coverId ?? null,
       translationOfId: dto.translationOfId ?? null,
       updatedById: userId,
@@ -154,6 +157,7 @@ export class CmsPagesService implements ICmsPagesService {
       searchText,
       seoTitle: dto.seoTitle !== undefined ? dto.seoTitle : page.seoTitle,
       seoDescription: dto.seoDescription !== undefined ? dto.seoDescription : page.seoDescription,
+      noindex: dto.noindex ?? page.noindex,
       coverId,
       translationOfId:
         dto.translationOfId !== undefined ? dto.translationOfId : page.translationOfId,
@@ -168,7 +172,9 @@ export class CmsPagesService implements ICmsPagesService {
         await this.entries.moveSlug('page', page, slug, tx);
       }),
     );
-    return this.get(id);
+    const after = await this.get(id);
+    await this.indexNow.changed('page', page, after);
+    return after;
   }
 
   async publish(id: string, dto: PublishDto): Promise<CmsPageDto> {
@@ -177,27 +183,34 @@ export class CmsPagesService implements ICmsPagesService {
       status: 'published',
       publishedAt: this.entries.publishedAt(dto.publishedAt, page.publishedAt),
     });
-    return this.get(id);
+    const after = await this.get(id);
+    await this.indexNow.changed('page', page, after);
+    return after;
   }
 
   async unpublish(id: string): Promise<CmsPageDto> {
     const page = await this.row(id);
     await this.pages.setStatus(id, { status: 'draft', publishedAt: page.publishedAt });
-    return this.get(id);
+    const after = await this.get(id);
+    await this.indexNow.changed('page', page, after);
+    return after;
   }
 
   async archive(id: string): Promise<CmsPageDto> {
     const page = await this.row(id);
     await this.pages.setStatus(id, { status: 'archived', publishedAt: page.publishedAt });
-    return this.get(id);
+    const after = await this.get(id);
+    await this.indexNow.changed('page', page, after);
+    return after;
   }
 
   async remove(id: string): Promise<void> {
-    await this.row(id);
+    const gone = await this.row(id);
     await this.prisma.$transaction(async (tx) => {
       await this.entries.forget('page', id, tx);
       await this.pages.delete(id, tx);
     });
+    await this.indexNow.changed('page', gone, null);
   }
 
   async revisions(id: string, q: ListQuery<PaginationQueryDto>) {
@@ -223,6 +236,7 @@ export class CmsPagesService implements ICmsPagesService {
           searchText,
           seoTitle: s.seoTitle,
           seoDescription: s.seoDescription,
+          noindex: s.noindex ?? false,
           coverId: s.coverId,
           updatedById: userId,
           version: page.version + 1,
@@ -232,7 +246,9 @@ export class CmsPagesService implements ICmsPagesService {
       if (!saved) throw editConflict(page.version + 1);
       await this.entries.remember('page', page, this.snapshotOf(page), tx);
     });
-    return this.get(id);
+    const after = await this.get(id);
+    await this.indexNow.changed('page', page, after);
+    return after;
   }
 
   async preview(id: string) {
@@ -254,6 +270,7 @@ export class CmsPagesService implements ICmsPagesService {
       blocks: blocksOf(page.blocks),
       seoTitle: page.seoTitle,
       seoDescription: page.seoDescription,
+      noindex: page.noindex,
       coverId: page.coverId,
     };
   }
@@ -284,6 +301,7 @@ export class CmsPagesService implements ICmsPagesService {
       media: await this.entries.mediaFor(blocks),
       seoTitle: page.seoTitle,
       seoDescription: page.seoDescription,
+      noindex: page.noindex,
       cover: this.urls.refOrNull(page.cover),
       translationOf: page.translationOf,
       translations: page.translations,

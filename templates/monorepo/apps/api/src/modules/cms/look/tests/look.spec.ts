@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_LOOK, fitRow, readLook } from '../look';
+
+describe('readLook', () => {
+  it('starts from the project’s look, the footer one row of four', () => {
+    expect(readLook(null)).toEqual(DEFAULT_LOOK);
+    expect(DEFAULT_LOOK.footer.rows[0]!.cells.map((c) => c.items[0]!.kind)).toEqual([
+      'about',
+      'links',
+      'contact',
+      'social',
+    ]);
+  });
+
+  it('reads a footer saved as columns as one row of them, names kept', () => {
+    const look = readLook({
+      footer: {
+        ground: 'dark',
+        columns: [
+          { kind: 'hours', title: { ar: 'نستقبلكم' } },
+          { kind: 'gone' },
+          { kind: 'text', title: null, text: { ar: 'نص' } },
+        ],
+      },
+    });
+    expect(look.footer).toMatchObject({
+      ground: 'dark',
+      rows: [
+        {
+          layout: '1-1',
+          cells: [
+            { items: [{ kind: 'hours', title: { ar: 'نستقبلكم' } }] },
+            { items: [{ kind: 'text', text: { ar: 'نص' } }] },
+          ],
+        },
+      ],
+    });
+    expect(look.footer).not.toHaveProperty('columns');
+  });
+});
+
+describe('fitRow', () => {
+  it('gives a row as many cells as its layout has', () => {
+    const one = { items: [], phoneHidden: false };
+    expect(
+      fitRow({ layout: '1-1-1', ground: 'inherit', space: 'normal', cells: [one] }).cells,
+    ).toHaveLength(3);
+    expect(
+      fitRow({ layout: '1', ground: 'inherit', space: 'normal', cells: [one, one] }).cells,
+    ).toHaveLength(1);
+  });
+});

@@ -280,4 +280,352 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
     await http().delete(`/api/v1/cms/messages/${id}`).set(bearer(admin)).expect(204);
     await http().get(`/api/v1/cms/messages/${id}`).set(bearer(admin)).expect(404);
   });
+
+  it('counts the site’s visits by day, for those who may see its pages', async () => {
+    const seen = (isNew: unknown) => http().post('/api/v1/site/visits').send({ isNew });
+    await seen(true).expect(204);
+    await Promise.all([seen(false).expect(204), seen(true).expect(204), seen(false).expect(204)]);
+    await seen('yes').expect(400);
+
+    await http().get('/api/v1/cms/visits').expect(401);
+    const week = (await http().get('/api/v1/cms/visits?days=7').set(bearer(viewer)).expect(200))
+      .body as { days: { day: string; visits: number; views: number }[] };
+    expect(week).toMatchObject({ visits: 2, views: 4, previousVisits: 0 });
+    expect(week.days).toHaveLength(7);
+    expect(week.days.at(-1)).toMatchObject({ visits: 2, views: 4 });
+    await http().get('/api/v1/cms/visits?days=8').set(bearer(viewer)).expect(400);
+  });
+
+  describe('sections, films, the identity and search', () => {
+    /** A film of `size` bytes, as its first bytes say. */
+    const film = (size: number) => {
+      const body = Buffer.alloc(size, 7);
+      Buffer.from([0, 0, 0, 24]).copy(body);
+      body.write('ftypisom', 4, 'ascii');
+      return body;
+    };
+    let filmId: string;
+    let filmUrl: string;
+    let logoId: string;
+
+    it('keeps a film with its first frame, and serves it a part at a time', async () => {
+      const upload = (body: Buffer, name: string) =>
+        http().post('/api/v1/cms/media').set(bearer(admin)).attach('file', body, name);
+      const frame = (await upload(pngOf(640, 360), 'frame.png').expect(201)).body as { id: string };
+      logoId = frame.id;
+      const saved = (await upload(film(5000), 'cups.mp4').field('posterId', frame.id).expect(201))
+        .body as { id: string; url: string; mime: string; poster: string };
+      expect(saved).toMatchObject({ mime: 'video/mp4', poster: expect.any(String) as string });
+      filmId = saved.id;
+      filmUrl = new URL(saved.url).pathname;
+      await http().delete(`/api/v1/cms/media/${frame.id}`).set(bearer(admin)).expect(409);
+      const list = async (kind: string) =>
+        (
+          (await http().get(`/api/v1/cms/media?kind=${kind}`).set(bearer(admin)).expect(200))
+            .body as { data: { id: string }[] }
+        ).data.map((m) => m.id);
+      expect(await list('film')).toEqual([filmId]);
+      // A film's frame is not offered as a picture.
+      expect(await list('visual')).not.toContain(frame.id);
+
+      const part = await http().get(filmUrl).set('range', 'bytes=0-99').expect(206);
+      expect(part.headers['content-range']).toBe('bytes 0-99/5000');
+      expect((part.body as Buffer).length).toBe(100);
+      const last = await http().get(filmUrl).set('range', 'bytes=-10').expect(206);
+      expect(last.headers['content-range']).toBe('bytes 4990-4999/5000');
+      const whole = await http().get(filmUrl).expect(200);
+      expect(whole.headers['accept-ranges']).toBe('bytes');
+    });
+
+    it('builds a page from sections, and shows visitors only the live ones', async () => {
+      const types = (await http().get('/api/v1/cms/sections').set(bearer(viewer)).expect(200))
+        .body as { siteUrl: string; sections: { type: string }[] };
+      expect(types.siteUrl).toMatch(/^http/);
+      expect(types.sections.map((t) => t.type)).toEqual(
+        expect.arrayContaining(['scenes', 'film', 'plans']),
+      );
+
+      const section = (title: string, style = {}, media = filmId) => ({
+        type: 'section',
+        section: 'film',
+        data: { media: { id: media, x: 30, y: 50 }, title },
+        style,
+      });
+      const bad = await http()
+        .post('/api/v1/cms/pages')
+        .set(bearer(admin))
+        .send({ title: 'x', blocks: [section('')] })
+        .expect(400);
+      expect(errors(bad)[0]).toMatchObject({
+        code: 'CMS_BLOCK_INVALID',
+        field: 'blocks.0.data.title',
+      });
+      await page({
+        title: 'القصة',
+        slug: 'story',
+        blocks: [
+          { ...section('ظاهر'), phone: { media: { id: logoId, x: 50, y: 10 }, title: 'للجوال' } },
+          section('مخفي', { hidden: true }),
+          section('انتهى', { to: '2020-01-01T00:00:00Z' }),
+        ],
+      });
+      const shown = (await http().get('/api/v1/site/pages/story').expect(200)).body as {
+        blocks: { data: { title: string }; phone?: object }[];
+        media: { id: string; poster: string | null }[];
+      };
+      expect(shown.blocks.map((b) => b.data.title)).toEqual(['ظاهر']);
+      // What phones show of their own, its file with the others.
+      expect(shown.blocks[0]).toMatchObject({ phone: { title: 'للجوال' } });
+      expect(shown.media).toHaveLength(2);
+      expect(shown.media).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: filmId, poster: expect.any(String) as string }),
+          expect.objectContaining({ id: logoId }),
+        ]),
+      );
+      const missing = await http()
+        .post('/api/v1/cms/pages')
+        .set(bearer(admin))
+        .send({
+          title: 'y',
+          blocks: [{ ...section('x'), phone: { media: { id: crypto.randomUUID(), x: 1, y: 1 } } }],
+        })
+        .expect(400);
+      expect(errors(missing).map((e) => e.field)).toContain('blocks.0.phone.media');
+      expect(JSON.stringify(shown)).not.toContain('مخفي');
+    });
+
+    it('wears the identity saved from the admin, in each language', async () => {
+      const look = (await http().get('/api/v1/cms/look').set(bearer(viewer)).expect(200))
+        .body as Record<string, unknown> & { header: object; footer: object };
+      expect(look).toMatchObject({
+        brand: null,
+        corners: 'soft',
+        footer: {
+          rows: [
+            {
+              layout: '1-1-1-1',
+              cells: [
+                { items: [{ kind: 'about' }] },
+                { items: [{ kind: 'links' }] },
+                { items: [{ kind: 'contact' }] },
+                { items: [{ kind: 'social' }] },
+              ],
+            },
+          ],
+        },
+      });
+      const { logo: _logo, darkLogo: _dark, icon: _icon, ...choices } = look;
+      const next = {
+        ...choices,
+        brand: '#0F766E',
+        logoId,
+        iconId: logoId,
+        header: {
+          ...look.header,
+          ground: 'dark',
+          menuSpace: 'wide',
+          menuAlign: 'center',
+          button: { label: { ar: 'ابدأ', en: 'Start' }, href: '/contact' },
+        },
+        footer: {
+          ...look.footer,
+          rows: [
+            {
+              layout: '2-1',
+              ground: 'inherit',
+              space: 'wide',
+              cells: [
+                {
+                  phoneHidden: false,
+                  items: [
+                    {
+                      kind: 'text',
+                      title: { ar: 'عنّا', en: 'About' },
+                      text: { ar: 'نص', en: 'Words' },
+                    },
+                    {
+                      kind: 'button',
+                      button: { label: { ar: 'اطلب', en: null }, href: '/contact' },
+                    },
+                  ],
+                },
+                // One cell more than `2-1` has: left out.
+                {
+                  phoneHidden: true,
+                  items: [{ kind: 'hours', title: { ar: 'نستقبلكم', en: null } }],
+                },
+                { phoneHidden: false, items: [{ kind: 'links' }] },
+              ],
+            },
+          ],
+        },
+      };
+      const put = (body: object) => http().put('/api/v1/cms/look').set(bearer(admin)).send(body);
+      await http().put('/api/v1/cms/look').set(bearer(viewer)).send(next).expect(403);
+      await put(next).expect(200);
+      const site = async (locale: string) =>
+        (await http().get(`/api/v1/site?locale=${locale}`).expect(200)).body as {
+          logo: { id: string };
+          look: { brand: string; icon: object; header: object; footer: object };
+        };
+      expect(await site('en')).toMatchObject({
+        logo: { id: logoId },
+        look: {
+          brand: '#0F766E',
+          icon: { id: logoId },
+          header: {
+            ground: 'dark',
+            menuSpace: 'wide',
+            menuSize: 'normal',
+            menuAlign: 'center',
+            button: { label: 'Start', href: '/contact' },
+          },
+          // In the order chosen, each in the language asked (Arabic where none is written).
+          footer: {
+            rows: [
+              {
+                layout: '2-1',
+                space: 'wide',
+                cells: [
+                  {
+                    items: [
+                      { kind: 'text', title: 'About', text: 'Words' },
+                      { kind: 'button', button: { label: 'اطلب', href: '/contact' } },
+                    ],
+                  },
+                  { phoneHidden: true, items: [{ kind: 'hours', title: 'نستقبلكم' }] },
+                ],
+              },
+            ],
+          },
+        },
+      });
+      for (const [change, field] of [
+        [{ brand: 'teal' }, 'brand'],
+        [{ textFont: 'Comic Sans' }, 'textFont'],
+        [{ logoId: filmId }, 'logoId'],
+        [{ header: { ...next.header, menuSpace: 'huge' } }, 'header.menuSpace'],
+        [
+          { footer: { ...next.footer, rows: [{ ...next.footer.rows[0]!, layout: '3-1' }] } },
+          'footer.rows.0.layout',
+        ],
+        [
+          {
+            footer: {
+              ...next.footer,
+              rows: [
+                {
+                  ...next.footer.rows[0]!,
+                  cells: [
+                    {
+                      phoneHidden: false,
+                      items: [
+                        {
+                          kind: 'button',
+                          button: { label: { ar: 'x' }, href: 'javascript:alert(1)' },
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+          'footer.rows.0.cells.0.items.0.button.href',
+        ],
+        [
+          {
+            header: { ...next.header, button: { label: { ar: 'x' }, href: 'javascript:alert(1)' } },
+          },
+          'header.button.href',
+        ],
+      ] as const)
+        expect(errors(await put({ ...next, ...change }).expect(400))[0]).toMatchObject({ field });
+
+      // Saving the site's details leaves the logo.
+      await http()
+        .put('/api/v1/cms/settings')
+        .set(bearer(admin))
+        .send({ name: { ar: 'رواسي', en: 'Rawasi' } })
+        .expect(200);
+      expect((await site('ar')).logo.id).toBe(logoId);
+    });
+
+    it('keeps the search settings, only codes in them, and scores what is published', async () => {
+      const seo = {
+        titlePattern: '{title} — {site}',
+        organizationType: 'Restaurant',
+        hideSite: false,
+        blockAi: true,
+        verification: {
+          google: '<meta name="google-site-verification" content="abc_DEF-123456" />',
+        },
+        analytics: { ga4: 'G-AB12CD34' },
+        indexNow: true,
+        business: {
+          hours: [{ days: ['Sa', 'Su'], opens: '07:00', closes: '01:00' }],
+          geo: { lat: 24.7136, lng: 46.6753 },
+          priceRange: '$$',
+          city: 'الرياض',
+        },
+      };
+      // The key search engines check announcements by: made once, the same after a save.
+      const key = (await http().get('/api/v1/site/indexnow').expect(200)).body as { key: string };
+      expect(key.key).toMatch(/^[a-f0-9]{32}$/);
+      const put = (body: object) => http().put('/api/v1/cms/seo').set(bearer(admin)).send(body);
+      expect((await put(seo).expect(200)).body).toMatchObject({
+        verification: { google: 'abc_DEF-123456' },
+      });
+      const bad = await put({ ...seo, analytics: { ga4: "G-1');alert(1)//" } }).expect(400);
+      expect(errors(bad)[0]!.field).toBe('analytics.ga4');
+      await put({ ...seo, titlePattern: 'no place' }).expect(400);
+      expect((await http().get('/api/v1/site').expect(200)).body).toMatchObject({
+        seo: { blockAi: true, analytics: { ga4: 'G-AB12CD34' }, business: { city: 'الرياض' } },
+      });
+      expect((await http().get('/api/v1/site/indexnow').expect(200)).body).toEqual(key);
+      expect(
+        JSON.stringify((await http().get('/api/v1/cms/seo').set(bearer(admin)).expect(200)).body),
+      ).not.toContain(key.key);
+      const wrongHours = await put({
+        ...seo,
+        business: { ...seo.business, hours: [{ days: ['Xx'], opens: '25:00', closes: '01:00' }] },
+      }).expect(400);
+      expect(errors(wrongHours).map((e) => e.field)).toEqual(
+        expect.arrayContaining(['business.hours.0.days', 'business.hours.0.opens']),
+      );
+      await put({ ...seo, indexNow: false }).expect(200);
+      await http().get('/api/v1/site/indexnow').expect(404);
+
+      const created = await page({ title: 'مخفية عن البحث', slug: 'hidden-page', noindex: true });
+      expect((await http().get('/api/v1/site/pages/hidden-page').expect(200)).body).toMatchObject({
+        noindex: true,
+      });
+      const listed = (await http().get('/api/v1/site/sitemap').expect(200)).body as {
+        slug: string;
+        images: string[];
+      }[];
+      expect(listed.map((e) => e.slug)).toContain('story');
+      // Its pictures, for image search: the film by its still, a picture itself; each once
+      // (here the phone's picture is the film's still).
+      expect(listed.find((e) => e.slug === 'story')!.images).toEqual([
+        expect.stringMatching(/\/site\/media\/cms\/.+\.png$/) as string,
+      ]);
+      expect(listed.map((e) => e.slug)).not.toContain('hidden-page');
+
+      const health = (
+        await http().get('/api/v1/cms/seo/health?locale=ar').set(bearer(viewer)).expect(200)
+      ).body as {
+        total: number;
+        weak: number;
+        data: { id: string; score: number; problems: { code: string }[] }[];
+      };
+      expect(health.total).toBeGreaterThanOrEqual(2);
+      const scores = health.data.map((d) => d.score);
+      expect(scores).toEqual([...scores].sort((a, b) => a - b));
+      expect(health.data.find((d) => d.id === created.id)!.problems.map((p) => p.code)).toEqual(
+        expect.arrayContaining(['HIDDEN', 'TITLE_SHORT', 'DESCRIPTION_MISSING']),
+      );
+    });
+  });
 });

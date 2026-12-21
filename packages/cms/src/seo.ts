@@ -8,6 +8,8 @@ export interface SeoInput {
   /** The page's own title (the site's name is added after it). */
   title: string;
   siteName: string;
+  /** How a title is written: `{title} | {site}` unless the site says otherwise. */
+  titlePattern?: string | null;
   /** Falls back to nothing: a description is never invented. */
   description?: string | null;
   /** The address of this page, absolute: the canonical link and `og:url`. */
@@ -35,6 +37,19 @@ export interface LinkTag {
   hrefLang?: string;
 }
 
+export const TITLE_PATTERN = '{title} | {site}';
+
+/**
+ * A page's `<title>`: its own in the site's pattern, or the site's name alone for a page with none
+ * of its own. A title that already names the site is left as it is.
+ */
+export function pageTitle(title: string, siteName: string, pattern?: string | null): string {
+  if (!title || title === siteName) return siteName;
+  if (siteName && title.includes(siteName)) return title;
+  const shape = pattern?.includes('{title}') ? pattern : TITLE_PATTERN;
+  return shape.replace('{site}', () => siteName).replace('{title}', () => title);
+}
+
 const OG_LOCALES: Record<Locale, string> = { ar: 'ar_SA', en: 'en_US' };
 
 const iso = (value: string | Date | null | undefined): string | null => {
@@ -43,16 +58,17 @@ const iso = (value: string | Date | null | undefined): string | null => {
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 };
 
+/** The robots tag of a page search engines may show: its picture large, all of its words. */
+export const INDEXED =
+  'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+
 /**
  * What a page's `<head>` says about it: the title («title | site»), the description, the canonical
  * address and its other languages, Open Graph and Twitter cards for link previews, and article
  * dates. One function for every page, so none forgets a tag.
  */
 export function seoTags(input: SeoInput): { title: string; meta: MetaTag[]; links: LinkTag[] } {
-  const title =
-    input.title && input.title !== input.siteName
-      ? `${input.title} | ${input.siteName}`
-      : input.siteName;
+  const title = pageTitle(input.title, input.siteName, input.titlePattern);
   const description = input.description
     ? truncateText(input.description, META_DESCRIPTION_LENGTH)
     : '';
@@ -61,7 +77,8 @@ export function seoTags(input: SeoInput): { title: string; meta: MetaTag[]; link
     if (content) meta.push(key === 'name' ? { name: id, content } : { property: id, content });
   };
   add('name', 'description', description);
-  if (input.noindex) add('name', 'robots', 'noindex, nofollow');
+  // What may be found may also show its picture large, and its words and films whole.
+  add('name', 'robots', input.noindex ? 'noindex, nofollow' : INDEXED);
   add('property', 'og:type', input.type ?? 'website');
   add('property', 'og:site_name', input.siteName);
   add('property', 'og:title', input.title || input.siteName);

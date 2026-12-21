@@ -78,12 +78,14 @@ const FILES = {
   shared: 'packages/shared/src/index.ts',
   strings: 'packages/strings/src/ar.ts',
   router: 'apps/web/src/app/router.tsx',
-  sidebar: 'apps/web/src/layout/Sidebar.tsx',
+  menu: 'apps/web/src/layout/links.ts',
   keys: 'apps/web/src/api/keys.ts',
   store: 'apps/mobile/src/store/index.ts',
   layout: 'apps/mobile/src/app/_layout.tsx',
   more: 'apps/mobile/src/app/(tabs)/more.tsx',
 } as const;
+/** Where the menu's links were in a project made before `layout/links.ts`. */
+const OLD_MENU = 'apps/web/src/layout/Sidebar.tsx';
 
 /** The module each id field points at, by its Prisma relation (`openedById` → `users`). */
 export function refTargets(schema: string, model: string): Map<string, string> {
@@ -131,7 +133,8 @@ export async function makePage(o: MakePageOptions): Promise<PageMade> {
   requireAccounts(path('apps/api'));
   const own = (f: string) =>
     f.startsWith('apps/web/') ? web : f.startsWith('apps/mobile/') ? mobile : true;
-  for (const f of Object.values(FILES))
+  const menu = !existsSync(path(FILES.menu)) && existsSync(path(OLD_MENU)) ? OLD_MENU : FILES.menu;
+  for (const f of [...Object.values(FILES).filter((x) => x !== FILES.menu), menu])
     if (f !== FILES.schema && f !== FILES.permissions && own(f) && !existsSync(path(f)))
       throw new MakeError(
         `${f} not found: run this in a monorepo made by create-rawasi (and after pnpm api:types)`,
@@ -226,7 +229,7 @@ export async function makePage(o: MakePageOptions): Promise<PageMade> {
       [PAGE_MARKERS.pages, stringsSection({ ...spec, fields: named }, p, title, labels)],
     ),
     [FILES.router]: edit(FILES.router, [PAGE_MARKERS.routes, webRoute(p)]),
-    [FILES.sidebar]: edit(FILES.sidebar, [PAGE_MARKERS.links, webLink(spec, p)]),
+    [menu]: edit(menu, [PAGE_MARKERS.links, webLink(spec, p)]),
     [FILES.keys]: edit(FILES.keys, [PAGE_MARKERS.keys, webKey(p)]),
     [FILES.store]: edit(FILES.store, [PAGE_MARKERS.slices, mobileStoreExport(p)]),
     [FILES.layout]: edit(FILES.layout, [

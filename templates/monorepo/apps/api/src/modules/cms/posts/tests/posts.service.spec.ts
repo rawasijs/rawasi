@@ -1,6 +1,9 @@
+import type { JobQueue } from '@rawasi/nest-jobs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '../../../../database/prisma.service';
 import type { ICmsContentRepository } from '../../common/content.repository';
+import { IndexNow } from '../../seo/indexnow/indexnow';
+import type { ICmsSettingsRepository } from '../../settings/interfaces/settings.repository.interface';
 import { MediaUrls } from '../../common/media-urls';
 import {
   contentRepo,
@@ -34,6 +37,8 @@ const row = (over: Partial<PostRow> = {}): PostRow => ({
 describe('CmsPostsService', () => {
   let posts: Mocked<ICmsPostsRepository>;
   let content: Mocked<ICmsContentRepository>;
+  let jobs: { enqueue: ReturnType<typeof vi.fn> };
+  let indexNow: IndexNow;
   let service: CmsPostsService;
 
   beforeEach(() => {
@@ -50,12 +55,20 @@ describe('CmsPostsService', () => {
       delete: vi.fn(),
     };
     content = contentRepo();
+    jobs = { enqueue: vi.fn().mockResolvedValue(undefined) };
+    indexNow = new IndexNow(
+      jobs as unknown as JobQueue,
+      { find: vi.fn(), saveSeo: vi.fn() } as unknown as ICmsSettingsRepository,
+      { ...testEnv(), SITE_URL: 'https://acme.sa' },
+      () => NOW,
+    );
     service = new CmsPostsService(
       posts as unknown as ICmsPostsRepository,
       entriesWith(content),
       new MediaUrls(testEnv()),
       fakePrisma<PrismaService>(),
       () => NOW,
+      indexNow,
     );
   });
 

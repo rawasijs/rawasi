@@ -1,5 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { openPage } from './menu';
 
 /**
  * A person's own account against the real API: two-step sign-in with an authenticator app (with
@@ -56,7 +57,7 @@ test('a person turns two-step sign-in on, then signs in with the code', async ({
     password: 'hind-first-password',
   };
   // An account of the app, with no role: its own account pages are its.
-  await admin.getByRole('link', { name: 'الحسابات', exact: true }).click();
+  await openPage(admin, 'الحسابات', 'إدارة التطبيق');
   await admin.getByRole('button', { name: 'أضف حسابًا' }).click();
   const form = admin.getByRole('complementary', { name: 'شخص جديد' });
   await form.getByLabel('الاسم').fill(person.name);
@@ -100,7 +101,7 @@ test('an owner invites someone into the organization, who joins from the email',
 }) => {
   test.skip(!MAILPIT, 'needs Mailpit (MAILPIT_URL) and the API sending to its SMTP');
   const email = `nada.${run}@example.com`;
-  await admin.getByRole('link', { name: 'الأشخاص', exact: true }).click();
+  await openPage(admin, 'الأشخاص', 'الفريق');
   await admin.getByRole('button', { name: 'ادعُ شخصًا' }).click();
   const form = admin.getByRole('complementary', { name: 'دعوة شخص' });
   await form.getByLabel('البريد الإلكتروني').fill(email);

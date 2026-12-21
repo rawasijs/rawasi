@@ -1,26 +1,29 @@
-/* The app's look: a cool paper ground, deep blue for actions, hairline rules, tabular numbers. */
+/* The app's look. The colours are written by `pnpm brand '#0f766e'`; the fonts are yours. */
 @theme {
   --font-sans: 'IBM Plex Sans Arabic', system-ui, sans-serif;
   --font-display: 'Readex Pro', 'IBM Plex Sans Arabic', system-ui, sans-serif;
 
-  --color-ground: #f4f6f9;
+  --color-ground: #f5f7f9;
   --color-surface: #ffffff;
-  --color-sunken: #f7f8fb;
-  --color-ink: #141b2b;
-  --color-ink-2: #2b3447;
-  --color-muted: #4b5568;
-  --color-faint: #636d80;
-  --color-line: #e0e4eb;
-  --color-line-soft: #e8ebf1;
-  --color-line-strong: #d3d8e1;
-  --color-field: #c9cfda;
-
+  --color-sunken: #f1f3f7;
+  --color-ink: #161b24;
+  --color-ink-2: #303540;
+  --color-muted: #4d535e;
+  --color-faint: #606672;
+  --color-line: #dfe1e7;
+  --color-line-soft: #e6e8ed;
+  --color-line-strong: #d1d4db;
+  --color-field: #c7cbd3;
   --color-brand: #1d4ed8;
-  --color-brand-hover: #1e40af;
-  --color-brand-soft: #e3eafc;
-  --color-brand-wash: #eff3fe;
-  --color-brand-muted: #93a6dc;
-
+  --color-brand-hover: #0b36c0;
+  --color-brand-soft: #dde8fe;
+  --color-brand-wash: #eef4ff;
+  --color-brand-muted: #92abde;
+  --color-on-brand: #ffffff;
+  --color-nav: #141f35;
+  --color-nav-raised: #233251;
+  --color-nav-ink: #ffffff;
+  --color-nav-muted: #c1c7d5;
   --color-amber: #8a4305;
   --color-amber-ink: #6b3504;
   --color-amber-soft: #fdf1de;
@@ -28,6 +31,7 @@
   --color-danger-soft: #fdecea;
   --color-danger-line: #f0c9c4;
   --color-danger-muted: #dc9b93;
+  --color-on-danger: #ffffff;
   --color-stone: #5b6372;
   --color-stone-soft: #eef0f4;
 }

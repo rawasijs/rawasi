@@ -222,6 +222,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'packages/shared/src/cms.ts',
       'packages/shared/src/site.ts',
       'packages/shared/src/site.test.ts',
+      'packages/shared/src/studio.ts',
       'packages/strings/src/site.ts',
     ],
     dependencies: {

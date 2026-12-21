@@ -17,6 +17,9 @@ export class MemoryStorageDriver implements StorageDriver {
   get(key: string): Promise<Uint8Array | null> {
     return Promise.resolve(this.files.get(key)?.body ?? null);
   }
+  getRange(key: string, start: number, end: number): Promise<Uint8Array | null> {
+    return Promise.resolve(this.files.get(key)?.body.subarray(start, end + 1) ?? null);
+  }
   exists(key: string): Promise<boolean> {
     return Promise.resolve(this.files.has(key));
   }

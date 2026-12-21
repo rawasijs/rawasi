@@ -34,16 +34,23 @@ export interface RefreshTokenOptions {
   prefix?: string;
   /** Lifetime in days (default 7). */
   ttlDays?: number;
+  /**
+   * How long a spent token still works, for a browser that never got the answer to its refresh: a
+   * page loaded again while one was on its way, a phone that lost its network. Default 0: never.
+   * Keep it short (30 is usual): for that long, a copied token passes for its owner's.
+   */
+  overlapSeconds?: number;
 }
 
 /**
  * Rotating refresh tokens with reuse detection: each refresh spends the token and issues a new
  * one; presenting a spent token means it was stolen, so the whole family is revoked and both
- * the thief and the user must sign in again. Only hashes are stored.
+ * the thief and the user must sign in again (but for `overlapSeconds`). Only hashes are stored.
  */
 export class RefreshTokens {
   private readonly prefix: string;
   private readonly ttlMs: number;
+  private readonly overlapMs: number;
 
   constructor(
     private readonly store: RefreshTokenStore,
@@ -51,6 +58,7 @@ export class RefreshTokens {
   ) {
     this.prefix = options.prefix ?? 'rt';
     this.ttlMs = (options.ttlDays ?? 7) * 86_400_000;
+    this.overlapMs = (options.overlapSeconds ?? 0) * 1000;
   }
 
   /** A new token at sign-in (new family) or during rotation (same family). */
@@ -73,7 +81,9 @@ export class RefreshTokens {
     const record = await this.store.findByHash(hashToken(token));
     if (!record) return { ok: false, reason: 'invalid' };
     if (record.revokedAt) return { ok: false, reason: 'revoked' };
-    if (record.usedAt || !(await this.store.markUsed(record.id, now))) {
+    // Spent by now, or just now by a request racing this one.
+    const usedAt = record.usedAt ?? ((await this.store.markUsed(record.id, now)) ? null : now);
+    if (usedAt && (this.overlapMs === 0 || now.getTime() - usedAt.getTime() > this.overlapMs)) {
       await this.store.revokeFamily(record.familyId, now);
       return { ok: false, reason: 'reused' };
     }

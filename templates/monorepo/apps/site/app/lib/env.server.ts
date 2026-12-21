@@ -4,11 +4,14 @@ export interface SiteEnv {
   API_URL: string;
   /** This site's public address, no trailing slash: canonical links, sitemap, feeds. */
   SITE_URL: string;
+  /** The admin's address (the API's APP_URL): the only one that may open this site's studio. */
+  APP_URL: string;
 }
 
 const DEFAULTS: SiteEnv = {
   API_URL: 'http://localhost:3000/api/v1',
   SITE_URL: 'http://localhost:5174',
+  APP_URL: 'http://localhost:5173',
 };
 
 function address(name: keyof SiteEnv, value: string | undefined): string {
@@ -29,6 +32,7 @@ export function readEnv(source: Record<string, string | undefined>): SiteEnv {
   return {
     API_URL: address('API_URL', source.API_URL),
     SITE_URL: address('SITE_URL', source.SITE_URL),
+    APP_URL: new URL(address('APP_URL', source.APP_URL)).origin,
   };
 }
 

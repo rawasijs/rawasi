@@ -96,7 +96,7 @@ export default function Blog({ loaderData }: Route.ComponentProps) {
         {posts.data.length > 0 ? (
           <PostGrid posts={posts.data} level={2} />
         ) : (
-          <p className="rounded-[14px] border border-dashed border-line-strong bg-surface p-10 text-center text-muted">
+          <p className="rounded-card border border-dashed border-line-strong bg-surface p-10 text-center text-muted">
             {words.blog.empty}
           </p>
         )}

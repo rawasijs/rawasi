@@ -13,8 +13,10 @@ import { FilterTabs } from '@/components/Filters';
 import { Card, PageHeader } from '@/components/Layout';
 import { ErrorState, FormError, Skeleton } from '@/components/States';
 import { useToast } from '@/components/useToast';
-import { fieldError } from '@/lib/errors';
+import { IconPicker } from '../components/IconPicker';
+import { iconOf } from '../components/iconOf';
 import { moveItem, removeItem, replaceItem } from '../editing';
+import { partError } from '../partError';
 
 const MENUS = ['header', 'footer'] as const;
 type MenuKey = (typeof MENUS)[number];
@@ -214,6 +216,7 @@ function ItemRow({
   onAddChild?: () => void;
 }) {
   const { t } = useTranslation();
+  const [choosing, setChoosing] = useState(false);
   return (
     <div
       role="group"
@@ -222,7 +225,7 @@ function ItemRow({
     >
       <Field
         label={t('cms.menus.label')}
-        error={fieldError(error, `${path}.label`)}
+        error={partError(error, `${path}.label`)}
         className="flex-[1_1_160px]"
       >
         {(p) => (
@@ -236,7 +239,7 @@ function ItemRow({
       </Field>
       <Field
         label={t('cms.menus.href')}
-        error={fieldError(error, `${path}.href`)}
+        error={partError(error, `${path}.href`)}
         className="flex-[1_1_200px]"
       >
         {(p) => (
@@ -252,6 +255,12 @@ function ItemRow({
       </Field>
       {editable && (
         <span className="flex gap-1">
+          <IconButton
+            icon={item.icon ? iconOf(item.icon) : 'palette'}
+            label={t('cms.menus.icon', { n })}
+            aria-expanded={choosing}
+            onClick={() => setChoosing(!choosing)}
+          />
           {onAddChild && (
             <IconButton icon="plus" label={t('cms.menus.addChild')} onClick={onAddChild} />
           )}
@@ -276,6 +285,15 @@ function ItemRow({
             onClick={onRemove}
           />
         </span>
+      )}
+      {choosing && (
+        <div className="w-full">
+          <IconPicker
+            label={t('cms.menus.iconLabel')}
+            value={item.icon ?? ''}
+            onChange={(icon) => onChange({ ...item, icon: icon || undefined })}
+          />
+        </div>
       )}
     </div>
   );

@@ -236,6 +236,15 @@ export class Env {
   @Min(1)
   @Max(100)
   MEDIA_MAX_MB = 10;
+  // rawasi:feature cms
+
+  /** The largest film of the site's sections, in megabytes: a short, muted MP4 or WebM. */
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(200)
+  FILM_MAX_MB = 50;
+  // rawasi:end cms
 
   /**
    * Where uploaded files are kept: `local` (a folder: development, or one server with a volume),

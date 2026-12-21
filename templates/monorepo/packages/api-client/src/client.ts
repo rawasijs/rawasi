@@ -1,4 +1,7 @@
 import { createHttpClient, type HttpClient } from '@rawasi/http';
+// rawasi:feature accounts
+import { isHttpError } from '@rawasi/http';
+// rawasi:end accounts
 import type { Locale } from '@rawasi/shared';
 // rawasi:feature accounts
 import type { Session } from '@starter/api-types';
@@ -40,15 +43,36 @@ export function createClient(o: ClientOptions) {
   // rawasi:feature accounts
   const inTurn = o.inTurn ?? (<T>(work: () => Promise<T>) => work());
 
+  let refreshing: Promise<string | null> | null = null;
+
   /** A new access token from the stored refresh token, or null when the session is over. */
-  const refresh = (): Promise<string | null> =>
-    inTurn(async () => {
+  const refresh = (): Promise<string | null> => {
+    // Spent on use: whoever asks while one is on its way gets the same answer.
+    refreshing ??= inTurn(async () => {
       const refreshToken = o.session.refreshToken();
       if (!refreshToken) return null;
       const fresh = await http.post<Session>('auth/refresh', { refreshToken }, { skipAuth: true });
       o.session.start(fresh);
       return fresh.accessToken;
+    }).finally(() => {
+      refreshing = null;
     });
+    return refreshing;
+  };
+
+  /**
+   * Opens the app on the session kept from the last visit: signed in, or signed out when there is
+   * none or the API refuses it. Rejects when it cannot tell just now (no network, too many
+   * requests, the API down): the session is kept, to try again.
+   */
+  const resume = async (): Promise<void> => {
+    try {
+      if (!(await refresh())) o.session.end();
+    } catch (e) {
+      if (isHttpError(e) && e.isTemporary) throw e;
+      o.session.end();
+    }
+  };
   // rawasi:end accounts
 
   const http: HttpClient = createHttpClient({
@@ -73,6 +97,7 @@ export function createClient(o: ClientOptions) {
     http,
     // rawasi:feature accounts
     refresh,
+    resume,
     // rawasi:end accounts
     api: createApi(http),
   };

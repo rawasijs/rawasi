@@ -10,12 +10,14 @@ pnpm add @rawasi/http
 export const http = createHttpClient({
   baseUrl: '/api',
   getAccessToken: () => auth.token,
-  refresh: () => auth.refresh(), // called once for all parallel 401s
+  // Called once for all parallel 401s. Null, or a refusal, ends the session; a temporary failure
+  // (no network, a 429, a 502) keeps it.
+  refresh: () => auth.refresh(),
   onSessionExpired: () => auth.signOut(),
   getLocale: () => i18n.language as Locale,
 });
 const page = await http.get<Paginated<Task>>('/tasks', { query: listState.query });
-// failures are HttpError: e.code, e.fieldErrors, e.requestId
+// failures are HttpError: e.code, e.fieldErrors, e.requestId, e.isTemporary (worth trying again)
 ```
 
 ---

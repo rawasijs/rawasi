@@ -1,4 +1,13 @@
 import { inlineToHtml, inlineToText, isExternalHref, safeHref } from './inline';
+import {
+  CORE_SECTIONS,
+  isSectionLive,
+  mediaPointsOf,
+  readSection,
+  sectionWords,
+  type SectionBlock,
+  type SectionCatalog,
+} from './sections';
 import { slugify } from './slug';
 import { collapseWhitespace, escapeHtml, truncateText } from './text';
 
@@ -16,7 +25,9 @@ export type Block =
   | { type: 'video'; url: string; caption?: string }
   | { type: 'button'; label: string; href: string }
   | { type: 'divider' }
-  | { type: 'faq'; items: { question: string; answer: string }[] };
+  | { type: 'faq'; items: { question: string; answer: string }[] }
+  // A full-width part of the page (`sections.ts`).
+  | SectionBlock;
 
 export type BlockType = Block['type'];
 
@@ -30,6 +41,7 @@ export const BLOCK_TYPES = [
   'button',
   'divider',
   'faq',
+  'section',
 ] as const satisfies readonly BlockType[];
 
 /** How much one body may hold. */
@@ -62,7 +74,8 @@ export type BlockErrorCode =
   | 'BLOCK_ITEMS_TOO_MANY'
   | 'BLOCK_LINK_INVALID'
   | 'BLOCK_VIDEO_INVALID'
-  | 'BLOCK_MEDIA_INVALID';
+  | 'BLOCK_MEDIA_INVALID'
+  | 'BLOCK_DATE_INVALID';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -115,7 +128,12 @@ class Reader {
 const optional = <K extends string, V>(key: K, value: V | undefined) =>
   (value === undefined ? {} : { [key]: value }) as Partial<Record<K, V>>;
 
-function readBlock(raw: unknown, path: string, errors: BlockError[]): Block | null {
+function readBlock(
+  raw: unknown,
+  path: string,
+  errors: BlockError[],
+  catalog: SectionCatalog,
+): Block | null {
   if (!isRecord(raw) || typeof raw.type !== 'string') {
     errors.push({ path, code: 'BLOCK_TYPE_UNKNOWN' });
     return null;
@@ -185,6 +203,8 @@ function readBlock(raw: unknown, path: string, errors: BlockError[]): Block | nu
       });
       return { type: 'faq', items };
     }
+    case 'section':
+      return readSection(raw, path, errors, catalog);
     default:
       errors.push({ path, code: 'BLOCK_TYPE_UNKNOWN' });
       return null;
@@ -194,15 +214,19 @@ function readBlock(raw: unknown, path: string, errors: BlockError[]): Block | nu
 /**
  * A body as the API receives it, checked block by block: text trimmed, unknown fields dropped,
  * a heading's level and a list's style defaulted. `errors` lists every problem with its path;
- * the blocks are only fit to store when it is empty.
+ * the blocks are only fit to store when it is empty. Sections are checked against `catalog` (the
+ * core ones, or `sectionCatalog(…)` with the project's own).
  */
-export function validateBlocks(input: unknown): { blocks: Block[]; errors: BlockError[] } {
+export function validateBlocks(
+  input: unknown,
+  catalog: SectionCatalog = CORE_SECTIONS,
+): { blocks: Block[]; errors: BlockError[] } {
   if (!Array.isArray(input)) return { blocks: [], errors: [{ path: '', code: 'BLOCKS_INVALID' }] };
   const errors: BlockError[] = [];
   if (input.length > BLOCK_LIMITS.blocks) errors.push({ path: '', code: 'BLOCKS_TOO_MANY' });
   const blocks = input
     .slice(0, BLOCK_LIMITS.blocks)
-    .map((raw, i) => readBlock(raw, String(i), errors))
+    .map((raw, i) => readBlock(raw, String(i), errors, catalog))
     .filter((b): b is Block => b !== null);
   return { blocks, errors };
 }
@@ -233,13 +257,29 @@ export function videoEmbedUrl(url: string): string | null {
   return id && /^[\w-]{6,20}$/.test(id) ? `https://www.youtube-nocookie.com/embed/${id}` : null;
 }
 
-/** Every media item a body shows (its images), each once, in order. */
+/** Every media item a body shows (its images, its sections' films), each once, in order. */
 export function mediaIdsOf(blocks: readonly Block[]): string[] {
-  return [...new Set(blocks.flatMap((b) => (b.type === 'image' && b.mediaId ? [b.mediaId] : [])))];
+  return [
+    ...new Set(
+      blocks.flatMap((b) => {
+        if (b.type === 'section')
+          return [...mediaPointsOf(b.data), ...mediaPointsOf(b.phone ?? {})].map((m) => m.id);
+        return b.type === 'image' && b.mediaId ? [b.mediaId] : [];
+      }),
+    ),
+  ];
+}
+
+/** The body as visitors see it at `now`: sections hidden, or outside their dates, left out. */
+export function liveBlocks(blocks: readonly Block[], now: Date): Block[] {
+  return blocks.filter((b) => b.type !== 'section' || isSectionLive(b, now));
 }
 
 /** A body's words, a block per paragraph: for search, summaries and reading time. */
-export function blocksToText(blocks: readonly Block[]): string {
+export function blocksToText(
+  blocks: readonly Block[],
+  catalog: SectionCatalog = CORE_SECTIONS,
+): string {
   return blocks
     .map((b) => {
       switch (b.type) {
@@ -260,6 +300,8 @@ export function blocksToText(blocks: readonly Block[]): string {
           return '';
         case 'faq':
           return b.items.map((i) => `${i.question}\n${inlineToText(i.answer)}`).join('\n');
+        case 'section':
+          return b.style.hidden ? '' : sectionWords(b.data, catalog[b.section]?.fields).join('\n');
       }
     })
     .filter(Boolean)
@@ -267,17 +309,25 @@ export function blocksToText(blocks: readonly Block[]): string {
 }
 
 /** A summary from the body's first paragraphs, at most `max` characters, cut at a word. */
-export function excerptOf(blocks: readonly Block[], max = 200): string {
+export function excerptOf(
+  blocks: readonly Block[],
+  max = 200,
+  catalog: SectionCatalog = CORE_SECTIONS,
+): string {
   const text = blocks
-    .filter((b) => b.type === 'paragraph' || b.type === 'quote' || b.type === 'list')
-    .map((b) => blocksToText([b]))
+    .filter((b) => ['paragraph', 'quote', 'list', 'section'].includes(b.type))
+    .map((b) => blocksToText([b], catalog))
     .join(' ');
   return truncateText(text, max);
 }
 
 /** Minutes to read (at least 1 when there are words), at `wordsPerMinute`. */
-export function readingMinutes(blocks: readonly Block[], wordsPerMinute = 200): number {
-  const words = collapseWhitespace(blocksToText(blocks)).split(' ').filter(Boolean).length;
+export function readingMinutes(
+  blocks: readonly Block[],
+  wordsPerMinute = 200,
+  catalog: SectionCatalog = CORE_SECTIONS,
+): number {
+  const words = collapseWhitespace(blocksToText(blocks, catalog)).split(' ').filter(Boolean).length;
   return words === 0 ? 0 : Math.max(1, Math.round(words / wordsPerMinute));
 }
 
@@ -306,6 +356,8 @@ export interface MediaRef {
 export interface BlocksHtmlOptions {
   /** The image behind a block's `mediaId`; an image not found is left out. */
   media?: (id: string) => MediaRef | null | undefined;
+  /** The project's section types (default: the core ones). */
+  sections?: SectionCatalog;
 }
 
 const attr = (name: string, value: string | number | null | undefined) =>
@@ -356,6 +408,12 @@ export function blocksToHtml(blocks: readonly Block[], options: BlocksHtmlOption
         case 'faq':
           return b.items
             .map((i) => `<h3>${escapeHtml(i.question)}</h3><p>${inlineToHtml(i.answer)}</p>`)
+            .join('');
+        case 'section':
+          return blocksToText([b], options.sections)
+            .split('\n')
+            .filter(Boolean)
+            .map((line) => `<p>${escapeHtml(line)}</p>`)
             .join('');
       }
     })

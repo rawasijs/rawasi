@@ -17,12 +17,15 @@ import { Pagination } from '@/components/Pagination';
 import { Panel } from '@/components/Panel';
 import { EmptyState, ErrorState, FormError, Skeleton } from '@/components/States';
 import { useToast } from '@/components/useToast';
+import { isFilm } from './kinds';
+import { Thumb } from './Thumb';
+import { ACCEPT, uploadFile } from './upload';
 
-const KINDS = ['all', 'image', 'document'] as const;
+const KINDS = ['all', 'image', 'film', 'document'] as const;
 type Kind = (typeof KINDS)[number];
 const FILTERS = ['kind'] as const;
 
-/** The site's images and PDFs: upload (a button or a drop), search, alt text, delete. */
+/** The site's images, films and PDFs: upload (a button or a drop), search, alt text, delete. */
 export function CmsMediaPage() {
   const { t } = useTranslation();
   const { can } = useCan();
@@ -51,7 +54,7 @@ export function CmsMediaPage() {
   const [dragging, setDragging] = useState(false);
   const upload = useMutation({
     mutationFn: async (files: File[]) => {
-      for (const f of files) await api.cms.media.upload(f, { name: f.name });
+      for (const f of files) await uploadFile(f);
       return files.length;
     },
     onSettled: () => void client.invalidateQueries({ queryKey: keys.cms.media }),
@@ -88,7 +91,7 @@ export function CmsMediaPage() {
                 ref={file}
                 type="file"
                 multiple
-                accept="image/jpeg,image/png,image/webp,image/gif,application/pdf"
+                accept={ACCEPT.all}
                 className="sr-only"
                 aria-label={t('cms.media.upload')}
                 onChange={(e) => {
@@ -142,16 +145,7 @@ export function CmsMediaPage() {
                       className={`flex w-full flex-col overflow-hidden rounded-[12px] border bg-surface text-start ${open?.id === m.id ? 'border-brand' : 'border-line hover:border-brand-muted'}`}
                     >
                       <span className="flex aspect-[4/3] items-center justify-center bg-sunken">
-                        {m.mime.startsWith('image/') ? (
-                          <img
-                            src={m.url}
-                            alt=""
-                            loading="lazy"
-                            className="size-full object-cover"
-                          />
-                        ) : (
-                          <Icon name="page" size={36} className="text-faint" />
-                        )}
+                        <Thumb media={m} />
                       </span>
                       <span className="flex flex-col px-2.5 py-2">
                         <span className="truncate text-[13px] font-medium">{m.name}</span>
@@ -216,6 +210,16 @@ function MediaDetails({ media, onClose }: { media: CmsMedia; onClose: () => void
           alt={media.alt}
           className="max-h-60 w-full rounded-[10px] bg-sunken object-contain"
         />
+      ) : isFilm(media) ? (
+        <video
+          src={media.url}
+          poster={media.poster ?? undefined}
+          controls
+          muted
+          playsInline
+          preload="none"
+          className="max-h-60 w-full rounded-[10px] bg-sunken"
+        />
       ) : (
         <a
           href={media.url}
@@ -257,7 +261,7 @@ function MediaDetails({ media, onClose }: { media: CmsMedia; onClose: () => void
             />
           )}
         </Field>
-        {image && (
+        {(image || isFilm(media)) && (
           <Field label={t('cms.media.alt')} hint={t('cms.media.altHint')}>
             {(p) => (
               <Input

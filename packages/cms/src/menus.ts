@@ -5,6 +5,8 @@ export interface MenuItem {
   label: string;
   /** A path on the site (`/about`), an anchor, or an address elsewhere (`https://…`). */
   href: string;
+  /** The name of one of the site's icons, beside the label. */
+  icon?: string;
   children?: MenuItem[];
 }
 
@@ -56,7 +58,14 @@ export function validateMenu(input: unknown): { items: MenuItem[]; errors: MenuE
       if (children.length > 0 && depth >= MENU_LIMITS.depth)
         errors.push({ path: `${at}.children`, code: 'MENU_TOO_DEEP' });
       const kids = depth < MENU_LIMITS.depth ? read(children, `${at}.children`, depth + 1) : [];
-      return { label, href: href ?? target.trim(), ...(kids.length ? { children: kids } : {}) };
+      const icon =
+        typeof item.icon === 'string' && /^[A-Za-z][\w-]{0,59}$/.test(item.icon) ? item.icon : '';
+      return {
+        label,
+        href: href ?? target.trim(),
+        ...(icon ? { icon } : {}),
+        ...(kids.length ? { children: kids } : {}),
+      };
     });
   const items = read(input, '', 1);
   if (count > MENU_LIMITS.items) errors.unshift({ path: '', code: 'MENU_TOO_MANY' });

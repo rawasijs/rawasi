@@ -46,6 +46,6 @@ const client = createClient({
 export const { api } = client;
 // rawasi:feature accounts
 
-/** A new access token from the stored refresh token, or null when the session is over. */
-export const refreshSession = client.refresh;
+/** Opens the app on the last visit's session; rejects when it cannot tell just now (try again). */
+export const resumeSession = client.resume;
 // rawasi:end accounts

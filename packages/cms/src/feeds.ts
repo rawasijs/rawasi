@@ -33,9 +33,14 @@ export interface SitemapUrl {
   loc: string;
   lastmod?: string | Date | null;
   alternates?: { hreflang: string; href: string }[];
+  /** The pictures it shows, absolute: they are found in image search through it. */
+  images?: string[];
 }
 
-/** A sitemap (sitemaps.org), with `xhtml:link` alternates where a page has other languages. */
+/**
+ * A sitemap (sitemaps.org), with `xhtml:link` alternates where a page has other languages and
+ * `image:image` for the pictures it shows.
+ */
 export function sitemapXml(urls: readonly SitemapUrl[]): string {
   const body = urls
     .map((u) => {
@@ -46,10 +51,15 @@ export function sitemapXml(urls: readonly SitemapUrl[]): string {
             `<xhtml:link rel="alternate" hreflang="${escapeXml(a.hreflang)}" href="${escapeXml(a.href)}"/>`,
         )
         .join('');
-      return `<url><loc>${escapeXml(u.loc)}</loc>${lastmod}${alternates}</url>`;
+      // A thousand at most, as the sitemaps' image extension allows.
+      const images = (u.images ?? [])
+        .slice(0, 1000)
+        .map((src) => `<image:image><image:loc>${escapeXml(src)}</image:loc></image:image>`)
+        .join('');
+      return `<url><loc>${escapeXml(u.loc)}</loc>${lastmod}${alternates}${images}</url>`;
     })
     .join('\n');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${body}\n</urlset>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${body}\n</urlset>\n`;
 }
 
 export interface FeedItem {

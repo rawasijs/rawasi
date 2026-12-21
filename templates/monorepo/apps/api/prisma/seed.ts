@@ -22,7 +22,15 @@ import { defaultOrganizationRoles, ORGANIZATION_ROLE_NAMES } from '@rawasi/nest-
 import { ORGANIZATION_KEYS } from '../src/common/permissions';
 // rawasi:end organizations
 // rawasi:feature cms
-import { blocksToText, excerptOf, slugify, type Block } from '@rawasi/cms';
+import {
+  blocksToText,
+  excerptOf,
+  slugify,
+  validateBlocks,
+  type Block,
+  type SectionData,
+  type SectionStyle,
+} from '@rawasi/cms';
 import { searchKey } from '@rawasi/shared';
 import type { Prisma } from '../src/generated/prisma';
 // rawasi:end cms
@@ -101,18 +109,39 @@ async function seedOrganization(prisma: PrismaClient, email: string) {
 // rawasi:end organizations
 // rawasi:feature cms
 
+/** A section as it is stored: checked by the rules the API checks it with. */
+function section(type: string, data: SectionData, ground: SectionStyle['ground'] = 'plain'): Block {
+  const { blocks, errors } = validateBlocks([
+    { type: 'section', section: type, data, style: { ground } },
+  ]);
+  if (errors.length > 0 || !blocks[0]) throw new Error(`Seed: ${JSON.stringify(errors)}`);
+  return blocks[0];
+}
+
 /** The site's first pages: published, edited from the admin afterwards. */
 const PAGES: { title: string; summary: string; blocks: Block[] }[] = [
   {
     title: 'أهلًا بكم',
     summary: 'نبني حلولًا رقمية تخدم عملاءنا في المملكة العربية السعودية.',
+    // Sections, as the page editor makes them: films and pictures are the project's to add.
     blocks: [
-      { type: 'heading', level: 2, text: 'ما نقدمه' },
-      {
-        type: 'paragraph',
-        text: 'هذه صفحتكم الرئيسية: غيّروا نصها وصورها من **لوحة التحكم ← الموقع ← الصفحات**.',
-      },
-      { type: 'button', label: 'تواصل معنا', href: '/contact' },
+      section('action', {
+        title: 'أهلًا بكم',
+        accent: 'في موقعكم الجديد',
+        text: 'غيّروا كل ما في هذه الصفحة من لوحة التحكم: الموقع، ثم الصفحات.',
+        button: 'تواصل معنا',
+        href: '/contact',
+      }),
+      section('cards', {
+        title: 'ما نقدمه',
+        look: 'icons',
+        items: [
+          { icon: 'star', title: 'الخدمة الأولى', text: 'اكتبوا هنا ما تقدمونه، ولمن.' },
+          { icon: 'users', title: 'الخدمة الثانية', text: 'بطاقة لكل خدمة، ورتّبوها بالسحب.' },
+          { icon: 'message', title: 'الخدمة الثالثة', text: 'ولكل بطاقة رابط إن أردتم.' },
+        ],
+      }),
+      section('posts', { title: 'آخر الأخبار' }, 'tint'),
     ],
   },
   {

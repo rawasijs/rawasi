@@ -1,15 +1,18 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
 import { SearchPaginationQueryDto } from '@rawasi/nest-common';
 import { MediaRefDto } from '../../common/content.dto';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
-export const MEDIA_KINDS = ['image', 'document'] as const;
+export const MEDIA_KINDS = ['image', 'film', 'visual', 'document'] as const;
 
 export class CmsMediaFilterDto extends SearchPaginationQueryDto {
-  @ApiPropertyOptional({ enum: [...MEDIA_KINDS], description: 'Images, or documents (PDF)' })
+  @ApiPropertyOptional({
+    enum: [...MEDIA_KINDS],
+    description: 'Images, films, `visual` (both), or documents (PDF)',
+  })
   @IsOptional()
   @IsIn(MEDIA_KINDS)
   kind?: (typeof MEDIA_KINDS)[number];
@@ -30,6 +33,11 @@ export class UploadCmsMediaDto {
   @IsString()
   @MaxLength(200)
   name?: string;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'A film’s first frame, an image uploaded' })
+  @IsOptional()
+  @IsUUID()
+  posterId?: string;
 }
 
 export class UpdateCmsMediaDto {

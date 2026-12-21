@@ -28,7 +28,7 @@ export function NotificationBell({ className = '' }: { className?: string }) {
       {count > 0 && (
         <span
           aria-hidden="true"
-          className="num absolute end-1.5 top-1.5 min-w-[18px] rounded-full bg-danger px-1 text-center text-[11px] leading-[18px] font-semibold text-white"
+          className="num absolute end-1.5 top-1.5 min-w-[18px] rounded-full bg-danger px-1 text-center text-[11px] leading-[18px] font-semibold text-on-danger"
         >
           {count > 99 ? '99+' : count}
         </span>

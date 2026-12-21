@@ -55,10 +55,19 @@ export interface SitemapRow {
   slug: string;
   updatedAt: Date;
   translationOfId: string | null;
+  /** What it shows: its cover, then its body's files. */
+  coverId: string | null;
+  mediaIds: string[];
+}
+
+export interface SiteSettingsRow extends CmsSettings {
+  logo: CmsMedia | null;
+  darkLogo: CmsMedia | null;
+  icon: CmsMedia | null;
 }
 
 export interface ICmsSiteRepository {
-  settings(db?: Db): Promise<(CmsSettings & { logo: CmsMedia | null }) | null>;
+  settings(db?: Db): Promise<SiteSettingsRow | null>;
   menus(locale: string, db?: Db): Promise<CmsMenu[]>;
   /** The home page set (an Arabic page), or its translation in `locale`, while live. */
   homePage(locale: string, now: Date, db?: Db): Promise<PublicPageRow | null>;

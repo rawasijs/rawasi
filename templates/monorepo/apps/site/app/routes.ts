@@ -20,9 +20,12 @@ export default [
   ...bothLanguages('search', 'routes/search.tsx', 'search'),
   ...bothLanguages('contact', 'routes/contact.tsx', 'contact'),
   ...bothLanguages('preview', 'routes/preview.tsx', 'preview'),
+  ...bothLanguages('studio', 'routes/studio.tsx', 'studio'),
   ...bothLanguages('rss.xml', 'routes/rss.ts', 'rss'),
   route('sitemap.xml', 'routes/sitemap.ts', { id: 'sitemap' }),
   route('robots.txt', 'routes/robots.ts', { id: 'robots' }),
+  route('indexnow.txt', 'routes/indexnow.ts', { id: 'indexnow' }),
+  route('visit', 'routes/visit.ts', { id: 'visit' }),
   // A CMS page: last, so the site's own addresses above come first.
   ...bothLanguages(':slug', 'routes/page.tsx', 'page'),
   // Anything else: the admin's redirects, else 404.

@@ -19,10 +19,15 @@ export const RESERVED_PAGE_SLUGS: readonly string[] = [
   'feed',
   'preview',
   'search',
+  'studio',
+  'visit',
 ];
 
-/** What the media library takes: images (never SVG: it can carry script) and PDFs. */
-export const MEDIA_TYPES: readonly string[] = DOCUMENT_TYPES;
+/** The films a section plays: what every browser plays, muted and without a player. */
+export const FILM_TYPES: readonly string[] = ['video/mp4', 'video/webm'];
+/** What the media library takes: images (never SVG: it can carry script), films and PDFs. */
+export const MEDIA_TYPES: readonly string[] = [...DOCUMENT_TYPES, ...FILM_TYPES];
+export const isFilm = (mime: string) => FILM_TYPES.includes(mime);
 export const isImage = (mime: string) => (IMAGE_TYPES as readonly string[]).includes(mime);
 
 /** Revisions kept per page or post: older ones go. */

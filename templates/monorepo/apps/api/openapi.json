@@ -7380,11 +7380,13 @@
             "name": "kind",
             "required": false,
             "in": "query",
-            "description": "Images, or documents (PDF)",
+            "description": "Images, films, `visual` (both), or documents (PDF)",
             "schema": {
               "type": "string",
               "enum": [
                 "image",
+                "film",
+                "visual",
                 "document"
               ]
             }
@@ -7445,7 +7447,7 @@
             "api-key": []
           }
         ],
-        "summary": "The media library, newest first (search, images or documents)",
+        "summary": "The media library, newest first (search, images, films or documents)",
         "tags": [
           "cms"
         ],
@@ -7479,6 +7481,10 @@
                   "name": {
                     "type": "string",
                     "maxLength": 200
+                  },
+                  "posterId": {
+                    "type": "string",
+                    "format": "uuid"
                   }
                 }
               }
@@ -7511,7 +7517,7 @@
             "api-key": []
           }
         ],
-        "summary": "Upload an image (JPEG, PNG, WebP, GIF) or a PDF, up to MEDIA_MAX_MB",
+        "summary": "Upload an image or a PDF (up to MEDIA_MAX_MB), or a film (MP4, WebM; FILM_MAX_MB)",
         "tags": [
           "cms"
         ],
@@ -7853,6 +7859,272 @@
         "x-permissions": {
           "all": [
             "cms-settings:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/look": {
+      "get": {
+        "operationId": "CmsLook_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsLookDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The identity: logos, icon, colours, fonts, corners, header, footer",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-settings:view"
+          ]
+        }
+      },
+      "put": {
+        "operationId": "CmsLook_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCmsLookDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsLookDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "NOT_FOUND or FILE_TYPE_NOT_ALLOWED on a picture"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Save the identity (all of it); the site and the admin wear it at once",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-settings:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/seo/health": {
+      "get": {
+        "operationId": "CmsSeo_health",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsSeoHealthDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "How each published page and post does in search, the weakest first",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-pages:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/seo": {
+      "get": {
+        "operationId": "CmsSeo_settings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsSeoSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The site’s search settings: title pattern, verification, analytics",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-settings:view"
+          ]
+        }
+      },
+      "put": {
+        "operationId": "CmsSeo_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CmsSeoSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsSeoSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR on a code that is not one"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Save the site’s search settings (all of them)",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-settings:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/sections": {
+      "get": {
+        "operationId": "CmsSections_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsSectionsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The section types a page is built from, each with its fields",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-pages:view"
           ]
         }
       }
@@ -8355,6 +8627,57 @@
         }
       }
     },
+    "/api/v1/cms/visits": {
+      "get": {
+        "operationId": "CmsVisits_summary",
+        "parameters": [
+          {
+            "name": "days",
+            "required": false,
+            "in": "query",
+            "description": "Days, today included",
+            "schema": {
+              "default": 30,
+              "type": "number",
+              "enum": [
+                7,
+                30,
+                90
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsVisitsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "How often the site was visited, day by day, and the period before",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-pages:view"
+          ]
+        }
+      }
+    },
     "/api/v1/site": {
       "get": {
         "operationId": "CmsSite_details",
@@ -8796,6 +9119,28 @@
         ]
       }
     },
+    "/api/v1/site/indexnow": {
+      "get": {
+        "operationId": "CmsSite_indexNowKey",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexNowKeyDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The site’s IndexNow key, which it answers at /indexnow.txt (404 while IndexNow is off)",
+        "tags": [
+          "site"
+        ]
+      }
+    },
     "/api/v1/site/feed": {
       "get": {
         "operationId": "CmsSite_feed",
@@ -8927,6 +9272,31 @@
           }
         },
         "summary": "Send a message from the contact form (an email or a mobile to answer)",
+        "tags": [
+          "site"
+        ]
+      }
+    },
+    "/api/v1/site/visits": {
+      "post": {
+        "operationId": "CmsSite_visited",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordSiteVisitDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "A page of the site was seen: counted for the day, nothing about who",
         "tags": [
           "site"
         ]
@@ -14246,6 +14616,99 @@
           "items"
         ]
       },
+      "SectionStyleDto": {
+        "type": "object",
+        "properties": {
+          "ground": {
+            "type": "string",
+            "enum": [
+              "plain",
+              "tint",
+              "dark",
+              "brand"
+            ]
+          },
+          "space": {
+            "type": "string",
+            "enum": [
+              "tight",
+              "normal",
+              "wide"
+            ]
+          },
+          "screens": {
+            "type": "string",
+            "enum": [
+              "all",
+              "phone",
+              "desktop"
+            ]
+          },
+          "anchor": {
+            "type": "string",
+            "nullable": true,
+            "description": "What `#anchor` links go to"
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "Kept, not shown: it may be unfinished"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "ground",
+          "space",
+          "screens",
+          "anchor",
+          "hidden",
+          "from",
+          "to"
+        ]
+      },
+      "SectionBlockDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "section"
+            ]
+          },
+          "section": {
+            "type": "string",
+            "example": "scenes",
+            "description": "One of GET /cms/sections"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Its fields, as GET /cms/sections describes them"
+          },
+          "style": {
+            "$ref": "#/components/schemas/SectionStyleDto"
+          },
+          "phone": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "What phones show instead (words, links, files): the shape of `data`, only what differs"
+          }
+        },
+        "required": [
+          "type",
+          "section",
+          "data",
+          "style"
+        ]
+      },
       "PersonRefDto": {
         "type": "object",
         "properties": {
@@ -14415,6 +14878,11 @@
           "height": {
             "type": "number",
             "nullable": true
+          },
+          "poster": {
+            "type": "string",
+            "nullable": true,
+            "description": "A film’s first frame"
           }
         },
         "required": [
@@ -14424,7 +14892,8 @@
           "mime",
           "alt",
           "width",
-          "height"
+          "height",
+          "poster"
         ]
       },
       "TranslationRefDto": {
@@ -14574,6 +15043,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/FaqBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/SectionBlockDto"
                 }
               ]
             }
@@ -14592,6 +15064,9 @@
           "seoDescription": {
             "type": "string",
             "nullable": true
+          },
+          "noindex": {
+            "type": "boolean"
           },
           "cover": {
             "nullable": true,
@@ -14644,6 +15119,7 @@
           "media",
           "seoTitle",
           "seoDescription",
+          "noindex",
           "cover",
           "translationOf",
           "translations",
@@ -14699,6 +15175,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/FaqBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/SectionBlockDto"
                 }
               ]
             }
@@ -14712,6 +15191,11 @@
             "type": "string",
             "nullable": true,
             "maxLength": 300
+          },
+          "noindex": {
+            "type": "boolean",
+            "default": false,
+            "description": "Kept out of search engines"
           },
           "coverId": {
             "type": "string",
@@ -14786,6 +15270,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/FaqBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/SectionBlockDto"
                 }
               ]
             }
@@ -14799,6 +15286,11 @@
             "type": "string",
             "nullable": true,
             "maxLength": 300
+          },
+          "noindex": {
+            "type": "boolean",
+            "default": false,
+            "description": "Kept out of search engines"
           },
           "coverId": {
             "type": "string",
@@ -15194,6 +15686,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/FaqBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/SectionBlockDto"
                 }
               ]
             }
@@ -15212,6 +15707,9 @@
           "seoDescription": {
             "type": "string",
             "nullable": true
+          },
+          "noindex": {
+            "type": "boolean"
           },
           "readingMinutes": {
             "type": "number"
@@ -15263,6 +15761,7 @@
           "media",
           "seoTitle",
           "seoDescription",
+          "noindex",
           "readingMinutes",
           "translationOf",
           "translations",
@@ -15318,6 +15817,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/FaqBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/SectionBlockDto"
                 }
               ]
             }
@@ -15331,6 +15833,11 @@
             "type": "string",
             "nullable": true,
             "maxLength": 300
+          },
+          "noindex": {
+            "type": "boolean",
+            "default": false,
+            "description": "Kept out of search engines"
           },
           "coverId": {
             "type": "string",
@@ -15424,6 +15931,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/FaqBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/SectionBlockDto"
                 }
               ]
             }
@@ -15437,6 +15947,11 @@
             "type": "string",
             "nullable": true,
             "maxLength": 300
+          },
+          "noindex": {
+            "type": "boolean",
+            "default": false,
+            "description": "Kept out of search engines"
           },
           "coverId": {
             "type": "string",
@@ -15635,6 +16150,11 @@
             "type": "number",
             "nullable": true
           },
+          "poster": {
+            "type": "string",
+            "nullable": true,
+            "description": "A film’s first frame"
+          },
           "size": {
             "type": "number",
             "description": "Bytes"
@@ -15656,6 +16176,7 @@
           "alt",
           "width",
           "height",
+          "poster",
           "size",
           "createdAt",
           "updatedAt"
@@ -15685,6 +16206,10 @@
             "type": "string",
             "example": "/من-نحن",
             "description": "A path on the site, or an address elsewhere"
+          },
+          "icon": {
+            "type": "string",
+            "description": "One of the site’s icons, by name"
           },
           "children": {
             "description": "One level under it at most",
@@ -15983,6 +16508,926 @@
           "name"
         ]
       },
+      "LookLinkDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "href": {
+            "type": "string",
+            "description": "A path on the site, or an address elsewhere"
+          }
+        },
+        "required": [
+          "label",
+          "href"
+        ]
+      },
+      "LookNoticeDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "href": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "LookHeaderDto": {
+        "type": "object",
+        "properties": {
+          "ground": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark",
+              "brand"
+            ]
+          },
+          "layout": {
+            "type": "string",
+            "enum": [
+              "start",
+              "center"
+            ],
+            "description": "Where the logo stands"
+          },
+          "logoSize": {
+            "type": "string",
+            "enum": [
+              "small",
+              "medium",
+              "large"
+            ]
+          },
+          "sticky": {
+            "type": "boolean",
+            "description": "Stays at the top while the page scrolls"
+          },
+          "overFilm": {
+            "type": "boolean",
+            "description": "Over the page when its first section is a film"
+          },
+          "menuSpace": {
+            "type": "string",
+            "enum": [
+              "tight",
+              "normal",
+              "wide"
+            ],
+            "description": "The room between the menu’s links"
+          },
+          "menuSize": {
+            "type": "string",
+            "enum": [
+              "small",
+              "normal"
+            ],
+            "description": "The size of the menu’s words"
+          },
+          "menuAlign": {
+            "type": "string",
+            "enum": [
+              "start",
+              "center",
+              "end"
+            ],
+            "description": "Where the menu stands between the logo and the buttons (the logo at the start)"
+          },
+          "search": {
+            "type": "boolean",
+            "description": "Shows the search"
+          },
+          "language": {
+            "type": "boolean",
+            "description": "Shows the language switch"
+          },
+          "button": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LookLinkDto"
+              }
+            ]
+          },
+          "notice": {
+            "nullable": true,
+            "description": "A line above it",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LookNoticeDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "ground",
+          "layout",
+          "logoSize",
+          "sticky",
+          "overFilm",
+          "menuSpace",
+          "menuSize",
+          "menuAlign",
+          "search",
+          "language"
+        ]
+      },
+      "FooterItemDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "about",
+              "links",
+              "contact",
+              "social",
+              "hours",
+              "text",
+              "button"
+            ],
+            "description": "about: the logo and the line; links: the footer menu; contact: the site’s email, phones and address; social: the accounts and RSS; hours: the business hours; text; button"
+          },
+          "title": {
+            "nullable": true,
+            "description": "Null: its usual name",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "text": {
+            "nullable": true,
+            "description": "A text item’s words",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "button": {
+            "nullable": true,
+            "description": "A button item’s",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LookLinkDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "FooterCellDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Six at most, one under the other",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FooterItemDto"
+            }
+          },
+          "phoneHidden": {
+            "type": "boolean",
+            "description": "Not shown on phones"
+          }
+        },
+        "required": [
+          "items",
+          "phoneHidden"
+        ]
+      },
+      "FooterRowDto": {
+        "type": "object",
+        "properties": {
+          "layout": {
+            "type": "string",
+            "enum": [
+              "1",
+              "1-1",
+              "1-1-1",
+              "1-1-1-1",
+              "1-1-1-1-1",
+              "2-1",
+              "1-2",
+              "2-1-1",
+              "1-1-2"
+            ],
+            "description": "How it is split; its cells follow it"
+          },
+          "ground": {
+            "type": "string",
+            "enum": [
+              "inherit",
+              "light",
+              "dark",
+              "brand"
+            ],
+            "description": "inherit: the footer’s own"
+          },
+          "space": {
+            "type": "string",
+            "enum": [
+              "tight",
+              "normal",
+              "wide"
+            ]
+          },
+          "cells": {
+            "description": "One for each part of its layout",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FooterCellDto"
+            }
+          }
+        },
+        "required": [
+          "layout",
+          "ground",
+          "space",
+          "cells"
+        ]
+      },
+      "LookFooterDto": {
+        "type": "object",
+        "properties": {
+          "ground": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark",
+              "brand"
+            ]
+          },
+          "rss": {
+            "type": "boolean",
+            "description": "Shows the RSS link"
+          },
+          "rows": {
+            "description": "Its rows, top to bottom (four at most)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FooterRowDto"
+            }
+          },
+          "legalLinks": {
+            "type": "boolean",
+            "description": "The footer menu’s links beside the rights line too"
+          },
+          "note": {
+            "nullable": true,
+            "description": "A last line",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "ground",
+          "rss",
+          "rows",
+          "legalLinks"
+        ]
+      },
+      "CmsLookDto": {
+        "type": "object",
+        "properties": {
+          "brand": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null: the project’s own colour"
+          },
+          "accent": {
+            "type": "string",
+            "nullable": true,
+            "description": "For what stands out on the site"
+          },
+          "adminBrand": {
+            "type": "string",
+            "nullable": true,
+            "description": "The admin’s own colour; null: the same as the site’s"
+          },
+          "displayFont": {
+            "type": "string",
+            "enum": [
+              "IBM Plex Sans Arabic",
+              "Readex Pro",
+              "Cairo",
+              "Tajawal",
+              "Almarai",
+              "Alexandria",
+              "Rubik",
+              "Changa",
+              "El Messiri",
+              "Noto Kufi Arabic",
+              "Noto Naskh Arabic"
+            ],
+            "description": "Titles"
+          },
+          "textFont": {
+            "type": "string",
+            "enum": [
+              "IBM Plex Sans Arabic",
+              "Readex Pro",
+              "Cairo",
+              "Tajawal",
+              "Almarai",
+              "Alexandria",
+              "Rubik",
+              "Changa",
+              "El Messiri",
+              "Noto Kufi Arabic",
+              "Noto Naskh Arabic"
+            ]
+          },
+          "corners": {
+            "type": "string",
+            "enum": [
+              "sharp",
+              "soft",
+              "round"
+            ]
+          },
+          "header": {
+            "$ref": "#/components/schemas/LookHeaderDto"
+          },
+          "footer": {
+            "$ref": "#/components/schemas/LookFooterDto"
+          },
+          "logo": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MediaRefDto"
+              }
+            ]
+          },
+          "darkLogo": {
+            "nullable": true,
+            "description": "For dark grounds",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MediaRefDto"
+              }
+            ]
+          },
+          "icon": {
+            "nullable": true,
+            "description": "The browser tab’s",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MediaRefDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "brand",
+          "accent",
+          "adminBrand",
+          "displayFont",
+          "textFont",
+          "corners",
+          "header",
+          "footer",
+          "logo",
+          "darkLogo",
+          "icon"
+        ]
+      },
+      "UpdateCmsLookDto": {
+        "type": "object",
+        "properties": {
+          "brand": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null: the project’s own colour"
+          },
+          "accent": {
+            "type": "string",
+            "nullable": true,
+            "description": "For what stands out on the site"
+          },
+          "adminBrand": {
+            "type": "string",
+            "nullable": true,
+            "description": "The admin’s own colour; null: the same as the site’s"
+          },
+          "displayFont": {
+            "type": "string",
+            "enum": [
+              "IBM Plex Sans Arabic",
+              "Readex Pro",
+              "Cairo",
+              "Tajawal",
+              "Almarai",
+              "Alexandria",
+              "Rubik",
+              "Changa",
+              "El Messiri",
+              "Noto Kufi Arabic",
+              "Noto Naskh Arabic"
+            ],
+            "description": "Titles"
+          },
+          "textFont": {
+            "type": "string",
+            "enum": [
+              "IBM Plex Sans Arabic",
+              "Readex Pro",
+              "Cairo",
+              "Tajawal",
+              "Almarai",
+              "Alexandria",
+              "Rubik",
+              "Changa",
+              "El Messiri",
+              "Noto Kufi Arabic",
+              "Noto Naskh Arabic"
+            ]
+          },
+          "corners": {
+            "type": "string",
+            "enum": [
+              "sharp",
+              "soft",
+              "round"
+            ]
+          },
+          "header": {
+            "$ref": "#/components/schemas/LookHeaderDto"
+          },
+          "footer": {
+            "$ref": "#/components/schemas/LookFooterDto"
+          },
+          "logoId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "darkLogoId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "iconId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "brand",
+          "accent",
+          "adminBrand",
+          "displayFont",
+          "textFont",
+          "corners",
+          "header",
+          "footer"
+        ]
+      },
+      "SeoCheckDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "TITLE_SHORT",
+            "description": "A code the admin has words for"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "bad",
+              "warn",
+              "good"
+            ]
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "code",
+          "level"
+        ]
+      },
+      "SeoEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "page",
+              "post"
+            ]
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "description": "Its path on the site"
+          },
+          "score": {
+            "type": "number",
+            "description": "Out of 100"
+          },
+          "problems": {
+            "description": "What it lacks, the most pressing first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeoCheckDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "locale",
+          "title",
+          "path",
+          "score",
+          "problems"
+        ]
+      },
+      "CmsSeoHealthDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeoEntryDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "score": {
+            "type": "number",
+            "description": "Their average score"
+          },
+          "weak": {
+            "type": "number",
+            "description": "How many are below 80"
+          }
+        },
+        "required": [
+          "data",
+          "total",
+          "score",
+          "weak"
+        ]
+      },
+      "SeoVerificationDto": {
+        "type": "object",
+        "properties": {
+          "google": {
+            "type": "string",
+            "nullable": true,
+            "example": "a1B2c3-D4e5"
+          },
+          "bing": {
+            "type": "string",
+            "nullable": true,
+            "example": "0123456789ABCDEF"
+          },
+          "meta": {
+            "type": "string",
+            "nullable": true,
+            "example": "abc123def456"
+          },
+          "pinterest": {
+            "type": "string",
+            "nullable": true,
+            "example": "0123456789abcdef"
+          }
+        }
+      },
+      "SeoAnalyticsDto": {
+        "type": "object",
+        "properties": {
+          "ga4": {
+            "type": "string",
+            "nullable": true,
+            "example": "G-AB12CD34EF"
+          },
+          "gtm": {
+            "type": "string",
+            "nullable": true,
+            "example": "GTM-AB12CD3"
+          },
+          "metaPixel": {
+            "type": "string",
+            "nullable": true,
+            "example": "123456789012345"
+          },
+          "tiktokPixel": {
+            "type": "string",
+            "nullable": true,
+            "example": "C4ABCDEF1234567890"
+          },
+          "snapPixel": {
+            "type": "string",
+            "nullable": true,
+            "example": "00000000-0000-0000-0000-000000000000"
+          }
+        }
+      },
+      "BusinessHoursDto": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "array",
+            "example": [
+              "Sa",
+              "Su",
+              "Mo"
+            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "Sa",
+                "Su",
+                "Mo",
+                "Tu",
+                "We",
+                "Th",
+                "Fr"
+              ]
+            }
+          },
+          "opens": {
+            "type": "string",
+            "example": "07:00"
+          },
+          "closes": {
+            "type": "string",
+            "example": "01:00",
+            "description": "Before `opens`: after midnight"
+          }
+        },
+        "required": [
+          "days",
+          "opens",
+          "closes"
+        ]
+      },
+      "GeoPointDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": 24.7136
+          },
+          "lng": {
+            "type": "number",
+            "example": 46.6753
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "BusinessDetailsDto": {
+        "type": "object",
+        "properties": {
+          "hours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusinessHoursDto"
+            }
+          },
+          "geo": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPointDto"
+              }
+            ]
+          },
+          "priceRange": {
+            "type": "string",
+            "nullable": true,
+            "example": "$$"
+          },
+          "city": {
+            "type": "string",
+            "nullable": true,
+            "example": "الرياض"
+          }
+        },
+        "required": [
+          "hours"
+        ]
+      },
+      "CmsSeoSettingsDto": {
+        "type": "object",
+        "properties": {
+          "titlePattern": {
+            "type": "string",
+            "nullable": true,
+            "example": "{title} | {site}",
+            "description": "Null: {title} | {site}"
+          },
+          "organizationType": {
+            "type": "string",
+            "enum": [
+              "Organization",
+              "LocalBusiness",
+              "Restaurant",
+              "Store",
+              "ProfessionalService",
+              "MedicalBusiness",
+              "EducationalOrganization",
+              "SoftwareApplication"
+            ],
+            "description": "What the site’s owner is"
+          },
+          "hideSite": {
+            "type": "boolean",
+            "description": "The whole site out of search engines (before a launch)"
+          },
+          "blockAi": {
+            "type": "boolean",
+            "description": "Asks the robots that train AI models to stay out"
+          },
+          "indexNow": {
+            "type": "boolean",
+            "description": "Tells search engines at once of each page published or changed"
+          },
+          "verification": {
+            "$ref": "#/components/schemas/SeoVerificationDto"
+          },
+          "analytics": {
+            "$ref": "#/components/schemas/SeoAnalyticsDto"
+          },
+          "business": {
+            "$ref": "#/components/schemas/BusinessDetailsDto"
+          }
+        },
+        "required": [
+          "organizationType",
+          "hideSite",
+          "blockAi",
+          "indexNow",
+          "verification",
+          "analytics",
+          "business"
+        ]
+      },
+      "SectionFieldDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "longText",
+              "lines",
+              "media",
+              "choice",
+              "toggle",
+              "link",
+              "icon",
+              "items"
+            ]
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "max": {
+            "type": "number",
+            "description": "Characters, or entries"
+          },
+          "min": {
+            "type": "number"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "default": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "accept": {
+            "type": "string",
+            "enum": [
+              "image",
+              "film",
+              "any"
+            ]
+          },
+          "fields": {
+            "description": "Of each entry of `items`",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SectionFieldDto"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "kind"
+        ]
+      },
+      "SectionDefinitionDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "example": "scenes"
+          },
+          "group": {
+            "type": "string",
+            "enum": [
+              "cinema",
+              "content",
+              "action"
+            ]
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SectionFieldDto"
+            }
+          },
+          "ownGround": {
+            "type": "boolean",
+            "description": "Its ground is its own film or picture"
+          }
+        },
+        "required": [
+          "type",
+          "group",
+          "fields"
+        ]
+      },
+      "CmsSectionsDto": {
+        "type": "object",
+        "properties": {
+          "siteUrl": {
+            "type": "string",
+            "description": "The public site’s address: its `/studio` shows a page as it changes"
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SectionDefinitionDto"
+            }
+          }
+        },
+        "required": [
+          "siteUrl",
+          "sections"
+        ]
+      },
       "CmsRedirectDto": {
         "type": "object",
         "properties": {
@@ -16114,6 +17559,58 @@
           "read"
         ]
       },
+      "CmsVisitDayDto": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "example": "2026-12-20",
+            "description": "The day in Riyadh"
+          },
+          "visits": {
+            "type": "number"
+          },
+          "views": {
+            "type": "number",
+            "description": "Pages seen"
+          }
+        },
+        "required": [
+          "day",
+          "visits",
+          "views"
+        ]
+      },
+      "CmsVisitsDto": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "description": "Every day, oldest first, quiet ones too",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmsVisitDayDto"
+            }
+          },
+          "visits": {
+            "type": "number",
+            "description": "Visits in these days"
+          },
+          "views": {
+            "type": "number",
+            "description": "Pages seen in these days"
+          },
+          "previousVisits": {
+            "type": "number",
+            "description": "Visits in as many days before them"
+          }
+        },
+        "required": [
+          "days",
+          "visits",
+          "views",
+          "previousVisits"
+        ]
+      },
       "SiteMenusDto": {
         "type": "object",
         "properties": {
@@ -16133,6 +17630,384 @@
         "required": [
           "header",
           "footer"
+        ]
+      },
+      "SiteLinkDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "href"
+        ]
+      },
+      "SiteNoticeDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "text",
+          "href"
+        ]
+      },
+      "SiteHeaderDto": {
+        "type": "object",
+        "properties": {
+          "ground": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark",
+              "brand"
+            ]
+          },
+          "layout": {
+            "type": "string",
+            "enum": [
+              "start",
+              "center"
+            ],
+            "description": "Where the logo stands"
+          },
+          "logoSize": {
+            "type": "string",
+            "enum": [
+              "small",
+              "medium",
+              "large"
+            ]
+          },
+          "sticky": {
+            "type": "boolean",
+            "description": "Stays at the top while the page scrolls"
+          },
+          "overFilm": {
+            "type": "boolean",
+            "description": "Over the page when its first section is a film"
+          },
+          "menuSpace": {
+            "type": "string",
+            "enum": [
+              "tight",
+              "normal",
+              "wide"
+            ],
+            "description": "The room between the menu’s links"
+          },
+          "menuSize": {
+            "type": "string",
+            "enum": [
+              "small",
+              "normal"
+            ],
+            "description": "The size of the menu’s words"
+          },
+          "menuAlign": {
+            "type": "string",
+            "enum": [
+              "start",
+              "center",
+              "end"
+            ],
+            "description": "Where the menu stands between the logo and the buttons (the logo at the start)"
+          },
+          "search": {
+            "type": "boolean",
+            "description": "Shows the search"
+          },
+          "language": {
+            "type": "boolean",
+            "description": "Shows the language switch"
+          },
+          "button": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SiteLinkDto"
+              }
+            ]
+          },
+          "notice": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SiteNoticeDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "ground",
+          "layout",
+          "logoSize",
+          "sticky",
+          "overFilm",
+          "menuSpace",
+          "menuSize",
+          "menuAlign",
+          "search",
+          "language",
+          "button",
+          "notice"
+        ]
+      },
+      "SiteFooterItemDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "about",
+              "links",
+              "contact",
+              "social",
+              "hours",
+              "text",
+              "button"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null: its usual name"
+          },
+          "text": {
+            "type": "string",
+            "nullable": true
+          },
+          "button": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SiteLinkDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "text",
+          "button"
+        ]
+      },
+      "SiteFooterCellDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteFooterItemDto"
+            }
+          },
+          "phoneHidden": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "phoneHidden"
+        ]
+      },
+      "SiteFooterRowDto": {
+        "type": "object",
+        "properties": {
+          "layout": {
+            "type": "string",
+            "enum": [
+              "1",
+              "1-1",
+              "1-1-1",
+              "1-1-1-1",
+              "1-1-1-1-1",
+              "2-1",
+              "1-2",
+              "2-1-1",
+              "1-1-2"
+            ],
+            "description": "How it is split; its cells follow it"
+          },
+          "ground": {
+            "type": "string",
+            "enum": [
+              "inherit",
+              "light",
+              "dark",
+              "brand"
+            ],
+            "description": "inherit: the footer’s own"
+          },
+          "space": {
+            "type": "string",
+            "enum": [
+              "tight",
+              "normal",
+              "wide"
+            ]
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteFooterCellDto"
+            }
+          }
+        },
+        "required": [
+          "layout",
+          "ground",
+          "space",
+          "cells"
+        ]
+      },
+      "SiteFooterDto": {
+        "type": "object",
+        "properties": {
+          "ground": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark",
+              "brand"
+            ]
+          },
+          "rss": {
+            "type": "boolean",
+            "description": "Shows the RSS link"
+          },
+          "legalLinks": {
+            "type": "boolean",
+            "description": "The footer menu’s links beside the rights line too"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteFooterRowDto"
+            }
+          }
+        },
+        "required": [
+          "ground",
+          "rss",
+          "legalLinks",
+          "note",
+          "rows"
+        ]
+      },
+      "SiteLookDto": {
+        "type": "object",
+        "properties": {
+          "brand": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null: the project’s own colour"
+          },
+          "accent": {
+            "type": "string",
+            "nullable": true,
+            "description": "For what stands out on the site"
+          },
+          "adminBrand": {
+            "type": "string",
+            "nullable": true,
+            "description": "The admin’s own colour; null: the same as the site’s"
+          },
+          "displayFont": {
+            "type": "string",
+            "enum": [
+              "IBM Plex Sans Arabic",
+              "Readex Pro",
+              "Cairo",
+              "Tajawal",
+              "Almarai",
+              "Alexandria",
+              "Rubik",
+              "Changa",
+              "El Messiri",
+              "Noto Kufi Arabic",
+              "Noto Naskh Arabic"
+            ],
+            "description": "Titles"
+          },
+          "textFont": {
+            "type": "string",
+            "enum": [
+              "IBM Plex Sans Arabic",
+              "Readex Pro",
+              "Cairo",
+              "Tajawal",
+              "Almarai",
+              "Alexandria",
+              "Rubik",
+              "Changa",
+              "El Messiri",
+              "Noto Kufi Arabic",
+              "Noto Naskh Arabic"
+            ]
+          },
+          "corners": {
+            "type": "string",
+            "enum": [
+              "sharp",
+              "soft",
+              "round"
+            ]
+          },
+          "header": {
+            "$ref": "#/components/schemas/SiteHeaderDto"
+          },
+          "footer": {
+            "$ref": "#/components/schemas/SiteFooterDto"
+          },
+          "darkLogo": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MediaRefDto"
+              }
+            ]
+          },
+          "icon": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MediaRefDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "brand",
+          "accent",
+          "adminBrand",
+          "displayFont",
+          "textFont",
+          "corners",
+          "header",
+          "footer",
+          "darkLogo",
+          "icon"
         ]
       },
       "SiteDto": {
@@ -16186,6 +18061,12 @@
           },
           "menus": {
             "$ref": "#/components/schemas/SiteMenusDto"
+          },
+          "look": {
+            "$ref": "#/components/schemas/SiteLookDto"
+          },
+          "seo": {
+            "$ref": "#/components/schemas/CmsSeoSettingsDto"
           }
         },
         "required": [
@@ -16199,7 +18080,9 @@
           "phone",
           "whatsapp",
           "social",
-          "menus"
+          "menus",
+          "look",
+          "seo"
         ]
       },
       "AlternateDto": {
@@ -16279,6 +18162,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/FaqBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/SectionBlockDto"
                 }
               ]
             }
@@ -16306,6 +18192,10 @@
           "seoDescription": {
             "type": "string",
             "nullable": true
+          },
+          "noindex": {
+            "type": "boolean",
+            "description": "Kept out of search engines"
           },
           "publishedAt": {
             "format": "date-time",
@@ -16341,6 +18231,7 @@
           "cover",
           "seoTitle",
           "seoDescription",
+          "noindex",
           "publishedAt",
           "updatedAt",
           "alternates",
@@ -16531,6 +18422,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/FaqBlockDto"
+                },
+                {
+                  "$ref": "#/components/schemas/SectionBlockDto"
                 }
               ]
             }
@@ -16558,6 +18452,10 @@
           "seoDescription": {
             "type": "string",
             "nullable": true
+          },
+          "noindex": {
+            "type": "boolean",
+            "description": "Kept out of search engines"
           },
           "publishedAt": {
             "format": "date-time",
@@ -16627,6 +18525,7 @@
           "cover",
           "seoTitle",
           "seoDescription",
+          "noindex",
           "publishedAt",
           "updatedAt",
           "alternates",
@@ -16743,6 +18642,13 @@
             "items": {
               "$ref": "#/components/schemas/AlternateDto"
             }
+          },
+          "images": {
+            "description": "The pictures it shows (a film’s still), absolute: for image search",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -16750,7 +18656,20 @@
           "locale",
           "slug",
           "updatedAt",
-          "alternates"
+          "alternates",
+          "images"
+        ]
+      },
+      "IndexNowKeyDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "0123456789abcdef0123456789abcdef"
+          }
+        },
+        "required": [
+          "key"
         ]
       },
       "FeedItemDto": {
@@ -16882,6 +18801,18 @@
         "required": [
           "name",
           "body"
+        ]
+      },
+      "RecordSiteVisitDto": {
+        "type": "object",
+        "properties": {
+          "isNew": {
+            "type": "boolean",
+            "description": "Whether this is the first page of the visit"
+          }
+        },
+        "required": [
+          "isNew"
         ]
       },
       "TaxInvoiceSummaryDto": {

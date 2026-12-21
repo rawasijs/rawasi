@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ListQuery, PaginationQueryDto } from '@rawasi/nest-common';
 import { paginated } from '@rawasi/shared';
+import { IndexNow } from '../seo/indexnow/indexnow';
 import { CLOCK, type Clock } from '../../../common/clock';
 import { AppError, ERROR_CODES } from '../../../common/error-codes';
 import { uniqueViolationFields } from '../../../database/prisma-errors';
@@ -48,6 +49,7 @@ export class CmsPostsService implements ICmsPostsService {
     private readonly urls: MediaUrls,
     private readonly prisma: PrismaService,
     @Inject(CLOCK) private readonly now: Clock,
+    private readonly indexNow: IndexNow,
   ) {}
 
   async list(q: ListQuery<CmsPostFilterDto>) {
@@ -115,6 +117,7 @@ export class CmsPostsService implements ICmsPostsService {
       ...derivedOf(dto.title, summary, blocks, tags),
       seoTitle: dto.seoTitle ?? null,
       seoDescription: dto.seoDescription ?? null,
+      noindex: dto.noindex ?? false,
       coverId: dto.coverId ?? null,
       categoryId: dto.categoryId ?? null,
       tags,
@@ -163,6 +166,7 @@ export class CmsPostsService implements ICmsPostsService {
       ...derivedOf(title, summary, blocks, tags),
       seoTitle: dto.seoTitle !== undefined ? dto.seoTitle : post.seoTitle,
       seoDescription: dto.seoDescription !== undefined ? dto.seoDescription : post.seoDescription,
+      noindex: dto.noindex ?? post.noindex,
       coverId,
       categoryId: dto.categoryId !== undefined ? dto.categoryId : post.categoryId,
       tags,
@@ -180,7 +184,9 @@ export class CmsPostsService implements ICmsPostsService {
         await this.entries.moveSlug('post', post, slug, tx);
       }),
     );
-    return this.get(id);
+    const after = await this.get(id);
+    await this.indexNow.changed('post', post, after);
+    return after;
   }
 
   async publish(id: string, dto: PublishDto): Promise<CmsPostDto> {
@@ -189,27 +195,34 @@ export class CmsPostsService implements ICmsPostsService {
       status: 'published',
       publishedAt: this.entries.publishedAt(dto.publishedAt, post.publishedAt),
     });
-    return this.get(id);
+    const after = await this.get(id);
+    await this.indexNow.changed('post', post, after);
+    return after;
   }
 
   async unpublish(id: string): Promise<CmsPostDto> {
     const post = await this.row(id);
     await this.posts.setStatus(id, { status: 'draft', publishedAt: post.publishedAt });
-    return this.get(id);
+    const after = await this.get(id);
+    await this.indexNow.changed('post', post, after);
+    return after;
   }
 
   async archive(id: string): Promise<CmsPostDto> {
     const post = await this.row(id);
     await this.posts.setStatus(id, { status: 'archived', publishedAt: post.publishedAt });
-    return this.get(id);
+    const after = await this.get(id);
+    await this.indexNow.changed('post', post, after);
+    return after;
   }
 
   async remove(id: string): Promise<void> {
-    await this.row(id);
+    const gone = await this.row(id);
     await this.prisma.$transaction(async (tx) => {
       await this.entries.forget('post', id, tx);
       await this.posts.delete(id, tx);
     });
+    await this.indexNow.changed('post', gone, null);
   }
 
   async revisions(id: string, q: ListQuery<PaginationQueryDto>) {
@@ -238,6 +251,7 @@ export class CmsPostsService implements ICmsPostsService {
           ...derivedOf(s.title, s.summary, s.blocks, tags),
           seoTitle: s.seoTitle,
           seoDescription: s.seoDescription,
+          noindex: s.noindex ?? false,
           coverId: s.coverId,
           categoryId,
           tags,
@@ -250,7 +264,9 @@ export class CmsPostsService implements ICmsPostsService {
       if (!saved) throw editConflict(post.version + 1);
       await this.entries.remember('post', post, this.snapshotOf(post), tx);
     });
-    return this.get(id);
+    const after = await this.get(id);
+    await this.indexNow.changed('post', post, after);
+    return after;
   }
 
   async preview(id: string) {
@@ -279,6 +295,7 @@ export class CmsPostsService implements ICmsPostsService {
       blocks: blocksOf(post.blocks),
       seoTitle: post.seoTitle,
       seoDescription: post.seoDescription,
+      noindex: post.noindex,
       coverId: post.coverId,
       categoryId: post.categoryId,
       tags: post.tags,
@@ -317,6 +334,7 @@ export class CmsPostsService implements ICmsPostsService {
       media: await this.entries.mediaFor(blocks),
       seoTitle: post.seoTitle,
       seoDescription: post.seoDescription,
+      noindex: post.noindex,
       readingMinutes: post.readingMinutes,
       translationOf: post.translationOf,
       translations: post.translations,

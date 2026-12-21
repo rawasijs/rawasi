@@ -89,7 +89,7 @@ another origin, build with `VITE_API_URL=https://api.example.com/api/v1` and add
 
 ```bash
 docker build -f apps/site/Dockerfile --build-arg SITE_URL=https://example.com -t acme-site .
-docker run -e API_URL=http://api:3000/api/v1 -e SITE_URL=https://example.com -p 3000:3000 acme-site
+docker run -e API_URL=http://api:3000/api/v1 -e SITE_URL=https://example.com -e APP_URL=https://app.example.com -p 3000:3000 acme-site
 ```
 
 A Node server rendering pages on the server (React Router). `API_URL` is the API as the server

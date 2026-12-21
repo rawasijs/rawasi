@@ -134,6 +134,7 @@ export class CmsPostDto extends CmsPostSummaryDto {
   media: MediaRefDto[];
   @ApiProperty({ type: String, nullable: true }) seoTitle: string | null;
   @ApiProperty({ type: String, nullable: true }) seoDescription: string | null;
+  @ApiProperty() noindex: boolean;
   @ApiProperty() readingMinutes: number;
   @ApiProperty({ type: TranslationRefDto, nullable: true })
   translationOf: TranslationRefDto | null;

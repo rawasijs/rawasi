@@ -92,7 +92,17 @@ import type {
   CmsRedirectQuery,
   CmsSettings,
   CreateCmsCategory,
+  CmsLook,
+  CmsSeoHealth,
+  CmsSeoHealthQuery,
+  CmsSections,
+  IndexNowKey,
+  CmsSeoSettings,
+  UpdateCmsLook,
+  CmsVisits,
+  CmsVisitsQuery,
   CreateCmsMessage,
+  RecordSiteVisit,
   CreateCmsPage,
   CreateCmsPost,
   CreateCmsRedirect,
@@ -177,11 +187,11 @@ import type {
  * Every route the apps call, typed by the API's own document (`@starter/api-types`). A new route
  * is added here once and both apps use it. Paths are relative to the client's base URL (`/api/v1`).
  */
-// rawasi:feature spreadsheets
-/** A whole list as a file, or one to import: a million rows take their time. */
+// rawasi:feature spreadsheets|cms
+/** A whole list as a file, one to import, a film: they take their time. */
 const FILE_TIMEOUT_MS = 15 * 60_000;
 
-// rawasi:end spreadsheets
+// rawasi:end spreadsheets|cms
 export function createApi(http: HttpClient) {
   return {
     /** Whether the API answers (`ready`: and its database). */
@@ -525,6 +535,13 @@ function entryApi<Entry, Summary, Query, Create, Update>(http: HttpClient, base:
   };
 }
 
+/** What goes with a file: a film's `posterId` is its still, uploaded before it. */
+export interface CmsUploadFields {
+  alt?: string;
+  name?: string;
+  posterId?: string;
+}
+
 /** The admin's routes for the site's content. */
 export function createCmsApi(http: HttpClient) {
   return {
@@ -549,12 +566,13 @@ export function createCmsApi(http: HttpClient) {
     media: {
       list: (query: CmsMediaQuery = {}) => http.get<Page<CmsMedia>>('cms/media', { query }),
       /** A file from a file input (or a drop), its alt text with it. */
-      upload: (file: Blob, fields: { alt?: string; name?: string } = {}) => {
+      upload: (file: Blob, fields: CmsUploadFields = {}) => {
         const form = new FormData();
         form.append('file', file);
         if (fields.alt) form.append('alt', fields.alt);
         if (fields.name) form.append('name', fields.name);
-        return http.post<CmsMedia>('cms/media', form);
+        if (fields.posterId) form.append('posterId', fields.posterId);
+        return http.post<CmsMedia>('cms/media', form, { timeoutMs: FILE_TIMEOUT_MS });
       },
       update: (mediaId: string, body: UpdateCmsMedia) =>
         http.patch<CmsMedia>(`cms/media/${id(mediaId)}`, body),
@@ -583,6 +601,19 @@ export function createCmsApi(http: HttpClient) {
         http.patch<CmsMessage>(`cms/messages/${id(messageId)}`, body),
       remove: (messageId: string) => http.delete<void>(`cms/messages/${id(messageId)}`),
     },
+    look: {
+      get: () => http.get<CmsLook>('cms/look'),
+      save: (body: UpdateCmsLook) => http.put<CmsLook>('cms/look', body),
+    },
+    seo: {
+      get: () => http.get<CmsSeoSettings>('cms/seo'),
+      save: (body: CmsSeoSettings) => http.put<CmsSeoSettings>('cms/seo', body),
+      health: (query: CmsSeoHealthQuery = {}) =>
+        http.get<CmsSeoHealth>('cms/seo/health', { query }),
+    },
+    /** The section types a page is built from, each with its fields. */
+    sections: () => http.get<CmsSections>('cms/sections'),
+    visits: (query: CmsVisitsQuery = {}) => http.get<CmsVisits>('cms/visits', { query }),
   };
 }
 
@@ -606,11 +637,14 @@ export function createSiteApi(http: HttpClient) {
     search: (query: SiteSearchQuery) =>
       http.get<Page<SearchHit>>('site/search', { ...open, query }),
     sitemap: () => http.get<SitemapEntry[]>('site/sitemap', open),
+    /** The key the site answers at `/indexnow.txt` (a 404 while IndexNow is off). */
+    indexNow: () => http.get<IndexNowKey>('site/indexnow', open),
     feed: (query: SiteLocaleQuery = {}) => http.get<FeedItem[]>('site/feed', { ...open, query }),
     /** Where an old address leads (a 404 when nowhere). */
     redirect: (path: string) =>
       http.get<{ to: string }>('site/redirect', { ...open, query: { path } }),
     preview: (token: string) => http.get<Preview>('site/preview', { ...open, query: { token } }),
+    visited: (body: RecordSiteVisit) => http.post<void>('site/visits', body, open),
     sendMessage: (body: CreateCmsMessage) => http.post<void>('site/messages', body, open),
   };
 }

@@ -14,10 +14,12 @@ export interface HttpClientOptions {
   getAccessToken?: () => string | null;
   /**
    * Gets a new access token (usually `POST /auth/refresh` with the httpOnly cookie) and returns it,
-   * or null when the session is over. Called once for any number of requests that got a 401.
+   * or null when the session is over. Called once for any number of requests that got a 401. When it
+   * throws an `HttpError` that `isTemporary` (no network, a 429, a 502), the session is kept and the
+   * request fails with that error; anything else it throws ends the session.
    */
   refresh?: () => Promise<string | null>;
-  /** Called when the refresh fails: clear the session and go to sign-in. */
+  /** Called when the session cannot be renewed: clear it and go to sign-in. */
   onSessionExpired?: () => void;
   /** Called on a 403, e.g. to reload permissions that changed mid-session. */
   onForbidden?: (error: HttpError) => void;
@@ -70,7 +72,10 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
     if (!options.refresh) return Promise.resolve(null);
     refreshing ??= options
       .refresh()
-      .catch(() => null)
+      .catch((e: unknown) => {
+        if (e instanceof HttpError && e.isTemporary) throw e;
+        return null;
+      })
       .finally(() => {
         refreshing = null;
       });

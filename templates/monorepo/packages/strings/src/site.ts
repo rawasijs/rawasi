@@ -17,6 +17,7 @@ export const siteAr = {
     close: 'أغلق القائمة',
     skip: 'تخطَّ إلى المحتوى',
     switchLanguage: 'اقرأ هذه الصفحة بالإنجليزية',
+    more: 'المزيد',
   },
   home: {
     featured: 'مختارات',
@@ -90,6 +91,16 @@ export const siteAr = {
     menu: 'روابط الموقع',
     follow: 'تابعنا',
     rss: 'خلاصة المقالات (RSS)',
+    hours: 'ساعات العمل',
+    days: {
+      Sa: 'السبت',
+      Su: 'الأحد',
+      Mo: 'الاثنين',
+      Tu: 'الثلاثاء',
+      We: 'الأربعاء',
+      Th: 'الخميس',
+      Fr: 'الجمعة',
+    },
   },
   social: {
     x: 'إكس',
@@ -113,10 +124,26 @@ export const siteAr = {
   blocks: {
     video: 'فيديو',
   },
+  sections: {
+    pause: 'أوقف الفيديو',
+    play: 'شغّل الفيديو',
+    before: 'قبل',
+    after: 'بعد',
+    best: 'الأنسب',
+  },
   preview: {
     title: 'معاينة',
     banner: 'معاينة: هكذا تبدو الآن، وقد لا تكون منشورة بعد.',
     invalid: 'رابط المعاينة غير صالح، أو انتهت مدته. اطلب رابطًا جديدًا من لوحة التحكم.',
+    studio: 'تظهر الصفحة هنا وأنت تعدّلها من لوحة التحكم.',
+    tools: {
+      label: 'أدوات القسم',
+      remove: 'احذفه',
+      hide: 'أخفِه',
+      duplicate: 'انسخه',
+      down: 'انقله لأسفل',
+      up: 'انقله لأعلى',
+    },
   },
 };
 
@@ -136,6 +163,7 @@ export const siteEn: SiteStrings = {
     close: 'Close the menu',
     skip: 'Skip to content',
     switchLanguage: 'Read this page in Arabic',
+    more: 'More',
   },
   home: {
     featured: 'Featured',
@@ -209,6 +237,16 @@ export const siteEn: SiteStrings = {
     menu: 'Site links',
     follow: 'Follow us',
     rss: 'Posts feed (RSS)',
+    hours: 'Opening hours',
+    days: {
+      Sa: 'Saturday',
+      Su: 'Sunday',
+      Mo: 'Monday',
+      Tu: 'Tuesday',
+      We: 'Wednesday',
+      Th: 'Thursday',
+      Fr: 'Friday',
+    },
   },
   social: {
     x: 'X',
@@ -232,10 +270,26 @@ export const siteEn: SiteStrings = {
   blocks: {
     video: 'Video',
   },
+  sections: {
+    pause: 'Pause the video',
+    play: 'Play the video',
+    before: 'Before',
+    after: 'After',
+    best: 'Best choice',
+  },
   preview: {
     title: 'Preview',
     banner: 'Preview: this is how it looks now; it may not be published yet.',
     invalid: 'This preview link is wrong or expired. Ask the admin for a new one.',
+    studio: 'The page shows here as you change it from the admin.',
+    tools: {
+      label: 'Section tools',
+      remove: 'Remove it',
+      hide: 'Hide it',
+      duplicate: 'Copy it',
+      down: 'Move it down',
+      up: 'Move it up',
+    },
   },
 };
 

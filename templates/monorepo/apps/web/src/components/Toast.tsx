@@ -21,8 +21,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         className="pointer-events-none fixed bottom-6 start-6 z-50 max-w-sm"
       >
         {message && (
-          <div className="flex items-center gap-2.5 rounded-xl bg-ink px-4 py-3 text-sm text-white shadow-lg">
-            <Icon name="check" size={18} className="text-brand-muted" />
+          <div className="flex items-center gap-2.5 rounded-xl bg-ink px-4 py-3 text-sm text-ground shadow-lg">
+            <Icon name="check" size={18} />
             {message}
           </div>
         )}

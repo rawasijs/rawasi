@@ -1,6 +1,7 @@
-import { seoTags } from '@rawasi/cms';
+import { seoTags, structuredData } from '@rawasi/cms';
 import type { Locale } from '@rawasi/shared';
-import type { MediaRef, Site } from '@starter/api-types';
+import { sitePaths } from '@starter/shared';
+import type { Block, MediaRef, Site } from '@starter/api-types';
 import type { MetaDescriptor } from 'react-router';
 import type { LanguageLink } from './languages';
 
@@ -9,7 +10,7 @@ export const absoluteUrl = (siteUrl: string, path: string) =>
   `${siteUrl}${path.startsWith('/') ? path : `/${path}`}`;
 
 export interface MetaInput {
-  site: Pick<Site, 'name' | 'description' | 'logo'>;
+  site: Pick<Site, 'name' | 'description' | 'logo'> & Partial<Site>;
   /** The site's own address (SITE_URL), no trailing slash. */
   siteUrl: string;
   locale: Locale;
@@ -28,6 +29,11 @@ export interface MetaInput {
   languages?: LanguageLink[];
   /** Kept out of search engines: search results, previews, a missing page. */
   noindex?: boolean;
+  /** What the page is, for search engines (none: nothing is said of it). */
+  kind?: 'home' | 'page' | 'post' | 'list';
+  author?: string | null;
+  /** Its body: the questions it answers are told to search engines. */
+  blocks?: readonly Block[];
 }
 
 /** Every tag a page's `<head>` needs (`seoTags`), as a route's `meta` returns them. */
@@ -36,6 +42,7 @@ export function metaFor(input: MetaInput): MetaDescriptor[] {
   const tags = seoTags({
     title: input.title,
     siteName: input.site.name,
+    titlePattern: input.site.seo?.titlePattern,
     description: input.description || input.site.description,
     url: absoluteUrl(input.siteUrl, input.path),
     image: image?.url ?? null,
@@ -52,10 +59,48 @@ export function metaFor(input: MetaInput): MetaDescriptor[] {
             url: absoluteUrl(input.siteUrl, l.path),
           }))
         : undefined,
-    noindex: input.noindex,
+    noindex: input.noindex || input.site.seo?.hideSite,
   });
+  const home = absoluteUrl(input.siteUrl, sitePaths.home(input.locale));
+  const url = absoluteUrl(input.siteUrl, input.path);
+  const said = input.kind && {
+    'script:ld+json': structuredData({
+      site: {
+        name: input.site.name,
+        url: input.siteUrl,
+        logo: input.site.logo?.url,
+        description: input.site.description,
+        type: input.site.seo?.organizationType,
+        email: input.site.email,
+        phone: input.site.phone ?? input.site.whatsapp,
+        address: input.site.address,
+        accounts: Object.values(input.site.social ?? {}).filter((a) => typeof a === 'string'),
+        business: input.site.seo?.business,
+      },
+      locale: input.locale,
+      page: {
+        kind: input.kind,
+        title: input.title,
+        url,
+        description: input.description,
+        image: image?.url,
+        publishedAt: input.publishedAt,
+        modifiedAt: input.modifiedAt,
+        author: input.author,
+      },
+      trail:
+        input.kind === 'home'
+          ? undefined
+          : [
+              { name: input.site.name, url: home },
+              { name: input.title, url },
+            ],
+      blocks: input.blocks,
+    }),
+  };
   return [
     { title: tags.title },
+    ...(said ? [said] : []),
     ...tags.meta,
     ...tags.links.map((l) =>
       l.hrefLang

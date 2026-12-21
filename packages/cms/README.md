@@ -36,6 +36,34 @@ Text in paragraphs, lists, quotes and answers may carry `**bold**`, `*italic*` a
 HTML, `inlineToText` the words. Links pass `safeHref`: `https://`, `mailto:`, `tel:`, a path on the
 site or an anchor; `javascript:` and the like stay text.
 
+## Sections
+
+A `section` block is a full-width part of a page: films that change with the scroll, numbers, plans,
+a call to action. Each type is described once; the API checks what is saved against the description,
+the admin draws its form from it, and the site has a component for it.
+
+```ts
+import { sectionCatalog, validateBlocks, newSection, liveBlocks } from '@rawasi/cms';
+
+const SECTIONS = sectionCatalog({
+  type: 'branches', // beside the core ones: scenes, film, steps, numbers, cards, split…
+  group: 'content',
+  fields: [
+    { name: 'title', kind: 'text', required: true, max: 160 },
+    { name: 'items', kind: 'items', min: 1, fields: [{ name: 'media', kind: 'media' }] },
+  ],
+});
+validateBlocks(dto.blocks, SECTIONS); // a hidden section may be unfinished
+newSection(SECTIONS.branches); // empty, as the editor adds it
+liveBlocks(blocks, now); // without the hidden ones and those outside their dates
+```
+
+A section may carry `phone`: the same shape as `data` with only what differs on phones (words,
+links, files). `phoneData(block)` is what a phone shows, `hasPhone(block)` whether it differs.
+
+A `media` field holds `{ id, x, y }`: a file of the library and the point of it that stays in view
+when a screen crops it. `mediaIdsOf` finds them all.
+
 ## Slugs
 
 ```ts
@@ -72,10 +100,16 @@ const { title, meta, links } = seoTags({
   alternates: [{ locale: 'en', url: 'https://example.com/en/blog/…' }],
 });
 
-validateMenu(items); // two levels, labels and links checked
+seoChecks({ siteName, title, seoTitle, … }); // [{ code: 'TITLE_SHORT', level: 'warn', count: 13 }]
+seoScore(checks); // out of 100; from 80 a page is in good shape
+jsonLd(structuredData({ … })); // schema.org: the organization, the page, breadcrumbs, questions
+// a business people visit (LOCAL_TYPES) with `site.business`: hours, map point, city, prices
+pointOfMapLink('https://www.google.com/maps/place/x/@24.71,46.67,15z'); // { lat: 24.71, lng: 46.67 }
+
+validateMenu(items); // two levels, labels, links and icons checked
 isActiveHref('/blog', location.pathname); // the current link
 
-sitemapXml([{ loc, lastmod, alternates }]);
+sitemapXml([{ loc, lastmod, alternates, images }]); // images: for image search
 rssXml({ title, link, description, language: 'ar', items });
 ```
 

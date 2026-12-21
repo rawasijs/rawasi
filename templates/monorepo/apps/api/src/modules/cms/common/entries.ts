@@ -1,11 +1,18 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { mediaIdsOf, nextFreeSlug, publishState, type Block, type Publishable } from '@rawasi/cms';
+import {
+  mediaFieldsOf,
+  mediaIdsOf,
+  nextFreeSlug,
+  publishState,
+  type Block,
+  type Publishable,
+} from '@rawasi/cms';
 import { paginated } from '@rawasi/shared';
 import { CLOCK, type Clock } from '../../../common/clock';
 import { AppError, ERROR_CODES } from '../../../common/error-codes';
 import { ENV, type Env } from '../../../config/env';
 import type { Db } from '../../../database/prisma.service';
-import { isImage, REVISIONS_KEPT } from './cms.constants';
+import { isFilm, isImage, REVISIONS_KEPT } from './cms.constants';
 import {
   missing,
   sitePath,
@@ -15,6 +22,7 @@ import {
   type ContentKind,
 } from './content';
 import type { MediaRefDto, PreviewLinkDto, RevisionDto } from './content.dto';
+import { SECTIONS } from './sections';
 import { CMS_CONTENT_REPOSITORY, type ICmsContentRepository } from './content.repository';
 import { MediaUrls } from './media-urls';
 import { PreviewTokens } from './preview-tokens';
@@ -34,6 +42,8 @@ export interface EntrySnapshot {
   blocks: Block[];
   seoTitle: string | null;
   seoDescription: string | null;
+  /** Missing in a revision kept before it was a choice. */
+  noindex?: boolean;
   coverId: string | null;
   /** A post's. */
   categoryId?: string | null;
@@ -105,7 +115,7 @@ export class CmsEntries {
       throw translationInvalid('taken');
   }
 
-  /** Every image the body and the cover name exists, and is an image (not a PDF). */
+  /** Every file the body and the cover name exists, and is what its place takes (never a PDF). */
   async checkMedia(blocks: readonly Block[], coverId: string | null | undefined): Promise<void> {
     const ids = [...new Set([...mediaIdsOf(blocks), ...(coverId ? [coverId] : [])])];
     const found = new Map((await this.content.media(ids)).map((m) => [m.id, m]));
@@ -120,18 +130,25 @@ export class CmsEntries {
           { field: 'coverId' },
         );
     }
+    const fits = (id: string, accept: 'image' | 'film' | 'any') => {
+      const mime = found.get(id)?.mime ?? '';
+      return (accept !== 'film' && isImage(mime)) || (accept !== 'image' && isFilm(mime));
+    };
     const wrong = blocks.flatMap((b, i) => {
-      if (b.type !== 'image') return [];
-      const m = found.get(b.mediaId);
-      return m && isImage(m.mime) ? [] : [i];
+      if (b.type === 'image') return fits(b.mediaId, 'image') ? [] : [`${i}.mediaId`];
+      if (b.type !== 'section') return [];
+      const fields = SECTIONS[b.section]?.fields ?? [];
+      return [...mediaFieldsOf(b.data, fields), ...mediaFieldsOf(b.phone ?? {}, fields, 'phone')]
+        .filter((m) => !fits(m.id, m.accept))
+        .map((m) => `${i}.${m.path}`);
     });
     if (wrong.length > 0)
       throw new AppError(
         HttpStatus.BAD_REQUEST,
-        wrong.map((i) => ({
+        wrong.map((path) => ({
           code: ERROR_CODES.CMS_BLOCK_INVALID,
-          field: `blocks.${i}.mediaId`,
-          message: 'Choose an image from the media library',
+          field: `blocks.${path}`,
+          message: 'Choose a file from the media library',
           meta: { reason: 'BLOCK_MEDIA_INVALID' },
         })),
       );

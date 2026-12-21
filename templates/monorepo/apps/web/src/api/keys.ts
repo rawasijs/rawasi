@@ -34,6 +34,12 @@ export const keys = {
     settings: ['cms', 'settings'] as const,
     messages: ['cms', 'messages'] as const,
     redirects: ['cms', 'redirects'] as const,
+    visits: ['cms', 'visits'] as const,
+    sections: ['cms', 'sections'] as const,
+    look: ['cms', 'look'] as const,
+    seo: ['cms', 'seo'] as const,
+    /** What the public sees of the site: its name, logo and look. */
+    site: ['site'] as const,
   },
   // rawasi:end cms
   // rawasi:feature audit

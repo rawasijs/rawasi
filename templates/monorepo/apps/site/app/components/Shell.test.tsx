@@ -1,7 +1,8 @@
 import type { Site } from '@starter/api-types';
-import { render, screen, within } from '@testing-library/react';
-import { createRoutesStub, MemoryRouter } from 'react-router';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { createMemoryRouter, createRoutesStub, MemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
+import { look, seo } from '../test/site';
 import { Footer } from './Footer';
 import { Header } from './Header';
 
@@ -20,6 +21,8 @@ const site: Site = {
     instagram: 'https://instagram.com/acme',
     tiktok: 'javascript:alert(1)',
   },
+  look,
+  seo,
   menus: {
     header: [
       { label: 'الرئيسية', href: '/' },
@@ -35,6 +38,88 @@ const site: Site = {
 };
 
 describe('the header', () => {
+  const show = (header: Partial<Site['look']['header']>, film = false) =>
+    render(
+      <RouterProvider
+        router={createMemoryRouter([
+          {
+            path: '*',
+            element: (
+              <Header
+                site={{ ...site, look: { ...look, header: { ...look.header, ...header } } }}
+                locale="ar"
+                film={film}
+              />
+            ),
+          },
+        ])}
+      />,
+    );
+
+  it('spaces its menu as the identity says, and opens a long list in columns', () => {
+    const many = Array.from({ length: 8 }, (_, i) => ({ label: `فرع ${i + 1}`, href: `/b${i}` }));
+    render(
+      <RouterProvider
+        router={createMemoryRouter([
+          {
+            path: '*',
+            element: (
+              <Header
+                site={{
+                  ...site,
+                  menus: {
+                    ...site.menus,
+                    header: [{ label: 'الفروع', href: '/b', children: many }],
+                  },
+                  look: {
+                    ...look,
+                    header: {
+                      ...look.header,
+                      menuSpace: 'wide',
+                      menuSize: 'small',
+                      menuAlign: 'center',
+                    },
+                  },
+                }}
+                locale="ar"
+              />
+            ),
+          },
+        ])}
+      />,
+    );
+    const [menu] = screen.getAllByRole('navigation', { name: 'القائمة الرئيسية' }) as [HTMLElement];
+    expect(menu.querySelector('ul')).toHaveClass('gap-3', 'justify-center');
+    const list = within(menu).getByRole('link', { name: 'فرع 8' }).closest('ul');
+    expect(list).toHaveClass('grid');
+    // The link itself first, then those under it, each once.
+    expect(within(list!).getAllByRole('link')).toHaveLength(9);
+  });
+
+  it('holds what the identity says: its button and notice, no search, its ground', () => {
+    show({
+      ground: 'dark',
+      search: false,
+      language: false,
+      sticky: false,
+      button: { label: 'ابدأ', href: '/contact' },
+      notice: { text: 'خصم لأول شهر', href: '/offer' },
+    });
+    expect(screen.getByRole('link', { name: 'ابدأ' })).toHaveAttribute('href', '/contact');
+    expect(screen.getByRole('link', { name: 'خصم لأول شهر' })).toHaveAttribute('href', '/offer');
+    expect(screen.queryByRole('link', { name: 'بحث' })).not.toBeInTheDocument();
+    expect(screen.getByRole('banner')).toHaveClass('ground-dark', 'relative');
+  });
+
+  it('lies on a film the page opens with, until the page moves', () => {
+    show({}, true);
+    expect(screen.getByRole('banner')).toHaveClass('ground-dark', 'bg-transparent!');
+    Object.defineProperty(window, 'scrollY', { value: 300, configurable: true });
+    fireEvent.scroll(window);
+    expect(screen.getByRole('banner')).not.toHaveClass('bg-transparent!');
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+  });
+
   it('marks the page shown in the menu and switches to its translation', async () => {
     const Stub = createRoutesStub([
       {
@@ -109,5 +194,80 @@ describe('the footer', () => {
     expect(screen.getByRole('link', { name: /RSS/ })).toHaveAttribute('href', '/rss.xml');
     expect(screen.getByRole('link', { name: 'سياسة الخصوصية' })).toBeInTheDocument();
     expect(screen.getByText('© 2026 أكمي. جميع الحقوق محفوظة.')).toBeInTheDocument();
+  });
+
+  it('draws the rows chosen, split as they say, each cell’s items one under the other', () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={['/']}>
+        <Footer
+          site={{
+            ...site,
+            seo: {
+              ...seo,
+              business: {
+                ...seo.business,
+                hours: [{ days: ['Sa', 'Su'], opens: '07:00', closes: '01:00' }],
+              },
+            },
+            look: {
+              ...look,
+              footer: {
+                ...look.footer,
+                legalLinks: true,
+                rows: [
+                  {
+                    layout: '2-1',
+                    ground: 'dark',
+                    space: 'wide',
+                    cells: [
+                      {
+                        phoneHidden: false,
+                        items: [
+                          { kind: 'hours', title: null, text: null, button: null },
+                          {
+                            kind: 'text',
+                            title: 'من نحن',
+                            text: 'قهوة مختصة في الرياض',
+                            button: null,
+                          },
+                        ],
+                      },
+                      {
+                        phoneHidden: true,
+                        items: [
+                          { kind: 'contact', title: 'كلمنا', text: null, button: null },
+                          {
+                            kind: 'button',
+                            title: null,
+                            text: null,
+                            button: { label: 'اطلب الآن', href: '/contact' },
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+          }}
+          locale="ar"
+          year="2026"
+        />
+      </MemoryRouter>,
+    );
+    expect([...container.querySelectorAll('footer h2')].map((h) => h.textContent)).toEqual([
+      'ساعات العمل',
+      'من نحن',
+      'كلمنا',
+    ]);
+    expect(screen.getByText('السبت، الأحد')).toBeInTheDocument();
+    expect(screen.getByText('07:00 – 01:00')).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'روابط الموقع' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'اطلب الآن' })).toHaveAttribute('href', '/contact');
+    const [wide, narrow] = container.querySelectorAll('footer .grid > div');
+    expect(wide?.parentElement).toHaveClass('sm:grid-cols-[2fr_1fr]', 'py-20');
+    expect(narrow).toHaveClass('max-sm:hidden');
+    // The footer menu beside the rights line.
+    expect(screen.getByRole('link', { name: 'سياسة الخصوصية' })).toBeInTheDocument();
   });
 });

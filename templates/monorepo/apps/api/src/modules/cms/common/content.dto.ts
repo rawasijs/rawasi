@@ -2,7 +2,14 @@ import { applyDecorators } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional, getSchemaPath } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsDateString, IsInt, IsOptional, Min } from 'class-validator';
-import { CONTENT_STATUSES, PUBLISH_STATES } from '@rawasi/cms';
+import {
+  CONTENT_STATUSES,
+  PUBLISH_STATES,
+  SECTION_GROUNDS,
+  SECTION_SCREENS,
+  SECTION_SPACES,
+  type SectionData,
+} from '@rawasi/cms';
 
 // The blocks of a body, as the API documents them (the apps' types come from here). The API
 // checks them with `validateBlocks` (@rawasi/cms), not field by field.
@@ -64,6 +71,36 @@ export class FaqBlockDto {
   @ApiProperty({ type: [FaqItemDto] }) items: FaqItemDto[];
 }
 
+export class SectionStyleDto {
+  @ApiProperty({ enum: [...SECTION_GROUNDS] }) ground: (typeof SECTION_GROUNDS)[number];
+  @ApiProperty({ enum: [...SECTION_SPACES] }) space: (typeof SECTION_SPACES)[number];
+  @ApiProperty({ enum: [...SECTION_SCREENS] }) screens: (typeof SECTION_SCREENS)[number];
+  @ApiProperty({ type: String, nullable: true, description: 'What `#anchor` links go to' })
+  anchor: string | null;
+  @ApiProperty({ description: 'Kept, not shown: it may be unfinished' }) hidden: boolean;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) from: string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) to: string | null;
+}
+
+export class SectionBlockDto {
+  @ApiProperty({ enum: ['section'] }) type: 'section';
+  @ApiProperty({ example: 'scenes', description: 'One of GET /cms/sections' }) section: string;
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: true,
+    description: 'Its fields, as GET /cms/sections describes them',
+  })
+  data: SectionData;
+  @ApiProperty({ type: SectionStyleDto }) style: SectionStyleDto;
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: true,
+    description:
+      'What phones show instead (words, links, files): the shape of `data`, only what differs',
+  })
+  phone?: SectionData;
+}
+
 export const BLOCK_DTOS = [
   HeadingBlockDto,
   ParagraphBlockDto,
@@ -74,6 +111,7 @@ export const BLOCK_DTOS = [
   ButtonBlockDto,
   DividerBlockDto,
   FaqBlockDto,
+  SectionBlockDto,
 ];
 
 export type BlockDto =
@@ -85,7 +123,8 @@ export type BlockDto =
   | VideoBlockDto
   | ButtonBlockDto
   | DividerBlockDto
-  | FaqBlockDto;
+  | FaqBlockDto
+  | SectionBlockDto;
 
 /**
  * A body's `blocks` in Swagger: an array of any block type. The controllers that send or take
@@ -110,6 +149,8 @@ export class MediaRefDto {
   @ApiProperty() alt: string;
   @ApiProperty({ type: Number, nullable: true }) width: number | null;
   @ApiProperty({ type: Number, nullable: true }) height: number | null;
+  @ApiProperty({ type: String, nullable: true, description: 'A film’s first frame' })
+  poster: string | null;
 }
 
 export class PersonRefDto {

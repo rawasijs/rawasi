@@ -25,7 +25,7 @@ export function FilterTabs<T extends string>({
             type="button"
             aria-pressed={on}
             onClick={() => onChange(o.value)}
-            className={`min-h-11 rounded-full border px-3.5 font-semibold ${on ? 'border-brand bg-brand text-white' : 'border-line-strong bg-surface text-ink-2 hover:bg-sunken'}`}
+            className={`min-h-11 rounded-full border px-3.5 font-semibold ${on ? 'border-brand bg-brand text-on-brand' : 'border-line-strong bg-surface text-ink-2 hover:bg-sunken'}`}
           >
             {o.label}
           </button>
@@ -57,7 +57,7 @@ export function SearchBox({
   }, [debounced]);
   return (
     <label
-      className={`flex min-h-11 min-w-0 flex-[1_1_260px] items-center gap-2 rounded-[10px] border border-line-strong bg-surface px-3 text-faint ${className}`}
+      className={`flex min-h-11 min-w-[min(100%,260px)] flex-[1_1_auto] items-center gap-2 rounded-[10px] border border-line-strong bg-surface px-3 text-faint ${className}`}
     >
       <Icon name="search" size={18} />
       <span className="sr-only">{t('common.search')}</span>

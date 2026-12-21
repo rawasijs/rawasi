@@ -11,6 +11,7 @@ export interface MediaRow {
   alt: string;
   width: number | null;
   height: number | null;
+  poster?: { key: string } | null;
 }
 
 /** Every image address the API gives: `MEDIA_BASE_URL` and the file's key. */
@@ -35,6 +36,7 @@ export class MediaUrls {
       alt: m.alt,
       width: m.width,
       height: m.height,
+      poster: m.poster ? this.url(m.poster.key) : null,
     };
   }
 

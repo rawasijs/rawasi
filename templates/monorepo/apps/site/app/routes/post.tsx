@@ -40,6 +40,10 @@ export function meta({ loaderData, matches }: Route.MetaArgs) {
     publishedAt: post.publishedAt,
     modifiedAt: post.updatedAt,
     languages: loaderData.languages,
+    noindex: post.noindex,
+    kind: 'post',
+    author: post.author?.name,
+    blocks: post.blocks,
   });
 }
 

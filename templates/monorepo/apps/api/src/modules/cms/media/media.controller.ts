@@ -52,7 +52,7 @@ export class CmsMediaController {
 
   @Get()
   @RequirePermissions(P.view)
-  @ApiOperation({ summary: 'The media library, newest first (search, images or documents)' })
+  @ApiOperation({ summary: 'The media library, newest first (search, images, films or documents)' })
   @ApiPaginatedResponse(CmsMediaDto)
   list(@Query() q: CmsMediaFilterDto) {
     return this.media.list(q);
@@ -70,7 +70,9 @@ export class CmsMediaController {
   @Post()
   @RequirePermissions(P.create)
   @UseInterceptors(FileInterceptor('file'))
-  @ApiOperation({ summary: 'Upload an image (JPEG, PNG, WebP, GIF) or a PDF, up to MEDIA_MAX_MB' })
+  @ApiOperation({
+    summary: 'Upload an image or a PDF (up to MEDIA_MAX_MB), or a film (MP4, WebM; FILM_MAX_MB)',
+  })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
@@ -80,6 +82,7 @@ export class CmsMediaController {
         file: { type: 'string', format: 'binary' },
         alt: { type: 'string', maxLength: 300 },
         name: { type: 'string', maxLength: 200 },
+        posterId: { type: 'string', format: 'uuid' },
       },
     },
   })

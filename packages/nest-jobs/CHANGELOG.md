@@ -1,5 +1,12 @@
 # @rawasi/nest-jobs
 
+## 0.32.0
+
+### Patch Changes
+
+- @rawasi/nest-common@0.32.0
+  - @rawasi/shared@0.32.0
+
 ## 0.31.0
 
 ### Patch Changes

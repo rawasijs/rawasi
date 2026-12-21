@@ -1,5 +1,13 @@
 # @rawasi/invoicing
 
+## 0.32.0
+
+### Patch Changes
+
+- @rawasi/accounting@0.32.0
+  - @rawasi/pdf@0.32.0
+  - @rawasi/shared@0.32.0
+
 ## 0.31.0
 
 ### Patch Changes

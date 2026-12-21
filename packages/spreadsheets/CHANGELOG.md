@@ -1,5 +1,11 @@
 # @rawasi/spreadsheets
 
+## 0.32.0
+
+### Patch Changes
+
+- @rawasi/shared@0.32.0
+
 ## 0.31.0
 
 ### Minor Changes

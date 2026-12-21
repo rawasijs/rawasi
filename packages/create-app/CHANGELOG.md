@@ -1,5 +1,12 @@
 # create-rawasi
 
+## 0.32.1
+
+### Patch Changes
+
+- ccef3de: A new project pins `plist` to 5.0.1 or later (GHSA-rwwr-mcmf-whxp, reached through Expo), so it passes `pnpm audit` again.
+- @rawasi/make@0.32.1
+
 ## 0.32.0
 
 ### Minor Changes

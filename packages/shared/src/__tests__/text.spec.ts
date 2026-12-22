@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   cleanText,
   latinNumeric,
+  mysqlSearchKey,
   normalizeArabic,
   SEARCH_KEY_SQL,
   searchKey,
@@ -76,6 +77,29 @@ describe('SEARCH_KEY_SQL', () => {
   });
 });
 
+describe('mysqlSearchKey', () => {
+  const sql = mysqlSearchKey("CONCAT(`name`, ' ', `email`)");
+
+  it('is one expression around what it is given, with nothing of its own to create', () => {
+    expect(sql).toContain("CONCAT(`name`, ' ', `email`)");
+    expect(sql).toMatch(/^TRIM\(REGEXP_REPLACE\(/);
+    expect(sql).not.toContain('rawasi_search_key');
+    expect(sql).not.toContain('?'); // a placeholder in a prepared statement
+    expect(sql.split('(').length).toBe(sql.split(')').length);
+  });
+  it('maps the same letters, one REPLACE each, and leaves capitals to LOWER', () => {
+    expect(sql).toContain(", 'أ', 'ا')");
+    expect(sql).toContain(", 'ة', 'ه')");
+    expect(sql).toContain(", '٣', '3')");
+    expect(sql).not.toContain("'A'");
+    expect(sql).toContain('LOWER(');
+  });
+  it('escapes every character of its sets for a SQL string', () => {
+    expect(sql).toContain('\\\\x{200b}-\\\\x{200f}');
+    expect(sql).toContain('\\\\x{0640}');
+  });
+});
+
 describe('cleanText', () => {
   it('removes direction marks and zero-width spaces, and trims', () => {
     expect(cleanText(' أحمد\u200f ')).toBe('أحمد');
@@ -87,6 +111,11 @@ describe('cleanText', () => {
   });
   it('composes letters (NFC)', () => {
     expect(cleanText('e\u0301')).toBe('é');
+  });
+  it('makes plain letters of the shapes a PDF is copied with, not of signs written as one', () => {
+    expect(cleanText('\ufe83\ufea3\ufee4\ufeaa')).toBe('أحمد');
+    expect(cleanText('\ufefb\ufe8e')).toBe('لاا');
+    expect(cleanText('محمد \ufdfa')).toBe('محمد \ufdfa');
   });
 });
 

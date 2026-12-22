@@ -1,4 +1,4 @@
-# The whole project on one server, behind HTTPS: PostgreSQL, Redis, the API (its migrations and
+# The whole project on one server, behind HTTPS: the database, Redis, the API (its migrations and
 # seed run first, every time, both safe to repeat), the web app and the public site, and Caddy in
 # front with certificates from Let's Encrypt. On the server, in the project's folder:
 #   pnpm prod:init     # deploy/.env: the domains, fresh secrets, the first administrator
@@ -12,7 +12,15 @@ x-api: &api
   env_file: .env
   environment: &api-env
     NODE_ENV: production
-    DATABASE_URL: postgresql://app:${POSTGRES_PASSWORD:?run pnpm prod:init}@postgres:5432/app
+    # rawasi:engine postgresql
+    DATABASE_URL: postgresql://app:${DATABASE_PASSWORD:?run pnpm prod:init}@postgres:5432/app
+    # rawasi:engine-end postgresql
+    # rawasi:engine mysql
+    # DATABASE_URL: mysql://app:${DATABASE_PASSWORD:?run pnpm prod:init}@mysql:3306/app
+    # rawasi:engine-end mysql
+    # rawasi:engine mariadb
+    # DATABASE_URL: mysql://app:${DATABASE_PASSWORD:?run pnpm prod:init}@mariadb:3306/app
+    # rawasi:engine-end mariadb
     REDIS_URL: redis://redis:6379
     JOBS_DRIVER: bullmq
     TRUST_PROXY_HOPS: '1'
@@ -23,12 +31,13 @@ x-api: &api
     MEDIA_BASE_URL: https://${APP_DOMAIN}/api/v1/site/media
 
 services:
+  # rawasi:engine postgresql
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: app
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
       POSTGRES_DB: app
     volumes: [postgres:/var/lib/postgresql/data]
     healthcheck:
@@ -36,6 +45,43 @@ services:
       interval: 3s
       timeout: 3s
       retries: 30
+  # rawasi:engine-end postgresql
+  # rawasi:engine mysql
+  # mysql:
+  #   image: mysql:8.4
+  #   restart: unless-stopped
+  #   # A transaction that waited for another sees what it wrote, as the app expects.
+  #   command: ['--transaction-isolation=READ-COMMITTED']
+  #   environment:
+  #     MYSQL_ROOT_PASSWORD: ${DATABASE_PASSWORD}
+  #     MYSQL_USER: app
+  #     MYSQL_PASSWORD: ${DATABASE_PASSWORD}
+  #     MYSQL_DATABASE: app
+  #   volumes: [mysql:/var/lib/mysql]
+  #   healthcheck:
+  #     test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 --silent']
+  #     interval: 3s
+  #     timeout: 3s
+  #     retries: 60
+  # rawasi:engine-end mysql
+  # rawasi:engine mariadb
+  # mariadb:
+  #   image: mariadb:11.8
+  #   restart: unless-stopped
+  #   # A transaction that waited for another sees what it wrote, as the app expects.
+  #   command: ['--transaction-isolation=READ-COMMITTED']
+  #   environment:
+  #     MARIADB_ROOT_PASSWORD: ${DATABASE_PASSWORD}
+  #     MARIADB_USER: app
+  #     MARIADB_PASSWORD: ${DATABASE_PASSWORD}
+  #     MARIADB_DATABASE: app
+  #   volumes: [mariadb:/var/lib/mysql]
+  #   healthcheck:
+  #     test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+  #     interval: 3s
+  #     timeout: 3s
+  #     retries: 60
+  # rawasi:engine-end mariadb
 
   redis:
     image: redis:7-alpine
@@ -53,7 +99,15 @@ services:
     <<: *api
     command: ['node_modules/.bin/prisma', 'migrate', 'deploy']
     depends_on:
+      # rawasi:engine postgresql
       postgres: { condition: service_healthy }
+      # rawasi:engine-end postgresql
+      # rawasi:engine mysql
+      # mysql: { condition: service_healthy }
+      # rawasi:engine-end mysql
+      # rawasi:engine mariadb
+      # mariadb: { condition: service_healthy }
+      # rawasi:engine-end mariadb
 
   # The roles and the first administrator (ADMIN_EMAIL, ADMIN_PASSWORD); safe to run every time.
   seed:
@@ -126,7 +180,15 @@ services:
       # rawasi:app-end web
 
 volumes:
+  # rawasi:engine postgresql
   postgres:
+  # rawasi:engine-end postgresql
+  # rawasi:engine mysql
+  # mysql:
+  # rawasi:engine-end mysql
+  # rawasi:engine mariadb
+  # mariadb:
+  # rawasi:engine-end mariadb
   redis:
   storage:
   web:

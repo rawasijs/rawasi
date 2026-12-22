@@ -25,7 +25,7 @@ export const FIELD_TYPES = [
    */
   'ref',
   /**
-   * One of a fixed list (`kind:enum:apartment|shop|office`): a Postgres enum, the values in
+   * One of a fixed list (`kind:enum:apartment|shop|office`): an enum in the database, the values in
    * `<module>.enums.ts`, `@IsIn` on input, filterable. Lowercase snake_case values, two or more.
    */
   'enum',

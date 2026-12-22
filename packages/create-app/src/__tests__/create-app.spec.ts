@@ -18,6 +18,10 @@ import {
   createApp,
   CreateAppError,
   defaultDatabaseUrl,
+  type Engine,
+  ENGINE_NAMES,
+  engineOf,
+  FEATURE_NAMES,
   freePort,
   isDatabaseUrl,
   mobileIds,
@@ -25,12 +29,14 @@ import {
   nextSteps,
   nodeAtLeast,
   parseApps,
+  parseEngine,
   parseFeatures,
   pinWorkspaceDeps,
   portFree,
   prepareEnv,
   scopeOf,
   settleApps,
+  settleEngine,
   type AppName,
   type FeatureName,
   skipped,
@@ -657,6 +663,7 @@ describe('the features kept', () => {
       version: '1.0.0',
       apps: ['api', 'web', 'mobile'],
       features: [],
+      engine: 'postgresql',
       database: 'embedded',
     });
     // The API keeps its pipeline: health, the document, jobs, emails; no table yet.
@@ -859,6 +866,189 @@ describe('where the database runs', () => {
   });
 });
 
+describe('which database', () => {
+  const dirs: string[] = [];
+  afterEach(() => {
+    for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  });
+  const make = (o: Partial<Parameters<typeof createApp>[0]> = {}) => {
+    const d = mkdtempSync(join(tmpdir(), 'create-engine-'));
+    dirs.push(d);
+    const target = createApp({
+      targetDir: join(d, 'acme'),
+      templateDir: STARTER,
+      version: '1.0.0',
+      ...o,
+    });
+    const read = (f: string) => readFileSync(join(target, f), 'utf8');
+    return { target, read };
+  };
+  /** Every text file of a project made for this database. */
+  const texts = (root: string) => [...files(root)].filter((f) => !/\.(png|jpg|ico)$/.test(f));
+  const INFRA = [
+    'docker-compose.yml',
+    'deploy/compose.yml',
+    'deploy/.env.example',
+    '.github/workflows/ci.yml',
+    'apps/api/.env.example',
+    'scripts/setup.mjs',
+    'README.md',
+    'CLAUDE.md',
+    '.gitignore',
+    '.dockerignore',
+  ];
+
+  it('is PostgreSQL by default, with nothing of another in the project', () => {
+    const { target, read } = make({ database: 'docker' });
+    expect(read('apps/api/prisma/schema.prisma')).toMatch(/provider = "postgresql"/);
+    expect(existsSync(join(target, 'apps/api/prisma/mysql'))).toBe(false);
+    // setup.mjs reads the port from the address, whichever its database is.
+    for (const f of INFRA.filter((i) => i !== 'scripts/setup.mjs'))
+      expect(read(f), f).not.toMatch(/mysql|mariadb/i);
+    for (const f of texts(target))
+      expect(readFileSync(f, 'utf8'), f).not.toContain('rawasi:engine');
+    expect(readPkg(join(target, 'package.json'))).toMatchObject({
+      rawasi: { engine: 'postgresql', database: 'docker' },
+    });
+  });
+
+  it.each([
+    { engine: 'mysql', image: 'mysql:8.4', password: 'MYSQL_ROOT_PASSWORD: app' },
+    { engine: 'mariadb', image: 'mariadb:11.8', password: 'MARIADB_ROOT_PASSWORD: app' },
+  ] as const)('on $engine: its tables, and its server wherever the project runs', (o) => {
+    const { target, read } = make({ engine: o.engine });
+    // The API's schema and every migration are MySQL's (MariaDB runs the same), in the usual place.
+    expect(read('apps/api/prisma/schema.prisma')).toMatch(/provider = "mysql"/);
+    expect(read('apps/api/prisma/migrations/migration_lock.toml')).toContain('provider = "mysql"');
+    expect(existsSync(join(target, 'apps/api/prisma/mysql'))).toBe(false);
+    const migrations = readdirSync(join(target, 'apps/api/prisma/migrations')).filter((d) =>
+      /^\d/.test(d),
+    );
+    expect(migrations.length).toBeGreaterThan(20);
+    for (const m of migrations)
+      expect(read(`apps/api/prisma/migrations/${m}/migration.sql`), m).not.toMatch(
+        /^(CREATE|ALTER) TABLE "/m,
+      );
+
+    // In Docker while developing (PostgreSQL alone comes inside a project)…
+    const pkg = readPkg(join(target, 'package.json'));
+    expect(pkg).toMatchObject({ rawasi: { engine: o.engine, database: 'docker' } });
+    expect(pkg.scripts!['db:setup']).toBe('node scripts/setup.mjs --docker');
+    expect(pkg.devDependencies?.['embedded-postgres']).toBeUndefined();
+    const compose = read('docker-compose.yml');
+    expect(compose).toContain(
+      `services:\n  ${o.engine}:\n    image: ${o.image}\n    # A transaction that waited`,
+    );
+    expect(compose).toContain("\n    command: ['--transaction-isolation=READ-COMMITTED']\n");
+    expect(compose).toContain(`\n      ${o.password}\n`);
+    expect(compose).toContain("\n    ports: ['3306:3306']\n");
+    expect(compose).toMatch(new RegExp(`\\nvolumes:\\n  ${o.engine}data:\\n$`));
+    expect(read('apps/api/.env.example')).toMatch(
+      /^DATABASE_URL=mysql:\/\/root:app@127\.0\.0\.1:3306\/app$/m,
+    );
+    // …the same server in production and in CI.
+    const deploy = read('deploy/compose.yml');
+    expect(deploy).toContain(
+      `    DATABASE_URL: mysql://app:\${DATABASE_PASSWORD:?run pnpm prod:init}@${o.engine}:3306/app\n`,
+    );
+    expect(deploy).toContain(`\n  ${o.engine}:\n    image: ${o.image}\n`);
+    expect(deploy).toContain(`\n      ${o.engine}: { condition: service_healthy }\n`);
+    expect(deploy).toMatch(new RegExp(`\\nvolumes:\\n  ${o.engine}:\\n  redis:\\n`));
+    const ci = read('.github/workflows/ci.yml');
+    expect(ci.split(`\n      ${o.engine}:\n        image: ${o.image}\n`)).toHaveLength(3);
+    expect(ci).toContain('DATABASE_URL: mysql://root:app@127.0.0.1:3306/app_test');
+
+    // Nothing of the others is left, nor a marker.
+    for (const f of INFRA) expect(read(f), f).not.toMatch(/postgres/i);
+    const other = o.engine === 'mysql' ? /mariadb/i : /mysql:8|MYSQL_/;
+    for (const f of ['docker-compose.yml', 'deploy/compose.yml', '.github/workflows/ci.yml'])
+      expect(read(f), f).not.toMatch(other);
+    for (const f of texts(target))
+      expect(readFileSync(f, 'utf8'), f).not.toContain('rawasi:engine');
+  });
+
+  it('keeps every feature’s migrations and no other’s, as on PostgreSQL', () => {
+    const names = (engine: Engine, features: FeatureName[]) =>
+      readdirSync(
+        join(make({ engine, features, apps: ['api'] }).target, 'apps/api/prisma/migrations'),
+      ).filter((d) => /^\d/.test(d));
+    const all = names('mysql', [...FEATURE_NAMES]);
+    const accounts = names('mysql', ['accounts']);
+    expect(accounts.length).toBeLessThan(all.length);
+    expect(names('postgresql', ['accounts'])).toEqual(expect.arrayContaining(accounts));
+    // Without accounts there are no tables at all.
+    expect(names('mysql', [])).toEqual([]);
+  });
+
+  it('on the port given, and at the address of a server of its own', () => {
+    const docker = make({ engine: 'mariadb', ports: { mysql: 3307 } });
+    expect(docker.read('docker-compose.yml')).toContain("ports: ['3307:3306']");
+    expect(docker.read('apps/api/.env.example')).toMatch(
+      /^DATABASE_URL=mysql:\/\/root:app@127\.0\.0\.1:3307\/app$/m,
+    );
+    const local = make({ engine: 'mysql', database: 'local' });
+    expect(local.read('apps/api/.env.example')).toMatch(
+      /^DATABASE_URL=mysql:\/\/root:root@localhost:3306\/acme$/m,
+    );
+    expect(existsSync(join(local.target, 'docker-compose.yml'))).toBe(false);
+    expect(readPkg(join(local.target, 'package.json')).scripts!['db:setup']).toBe(
+      'node scripts/setup.mjs',
+    );
+  });
+
+  it('refuses one it does not know, and one inside the project but PostgreSQL', () => {
+    expect(() => make({ engine: 'mongodb' as Engine })).toThrow(/mongodb.*postgresql, mysql/s);
+    expect(() => make({ engine: 'mysql', database: 'embedded' })).toThrow(/docker or local/);
+  });
+
+  it('reads the name typed', () => {
+    expect(parseEngine(' MySQL ')).toBe('mysql');
+    expect(parseEngine('postgres')).toBe('postgresql');
+    expect(() => parseEngine('sqlite')).toThrow(/choose from postgresql, mysql, mariadb/);
+  });
+
+  it('settles a file’s blocks: commented out in the starter where # is a comment', () => {
+    const yaml = [
+      'services:',
+      '  # rawasi:engine postgresql',
+      '  postgres:',
+      '    # its port',
+      '  # rawasi:engine-end postgresql',
+      '  # rawasi:engine mysql|mariadb',
+      '  # mysql:',
+      '  #   # its port',
+      '  # rawasi:engine-end mysql|mariadb',
+      '',
+    ].join('\n');
+    expect(settleEngine(yaml, 'postgresql', 'compose.yml')).toBe(
+      'services:\n  postgres:\n    # its port\n',
+    );
+    for (const engine of ['mysql', 'mariadb'] as const)
+      expect(settleEngine(yaml, engine, 'compose.yml')).toBe(
+        'services:\n  mysql:\n    # its port\n',
+      );
+    const readme =
+      '<!-- rawasi:engine mysql -->\n\n# A title\n\n<!-- rawasi:engine-end mysql -->\n';
+    expect(settleEngine(readme, 'mysql', 'README.md')).toBe('\n# A title\n\n');
+    expect(settleEngine(readme, 'mariadb', 'README.md')).toBe('');
+    expect(() => settleEngine('# rawasi:engine oracle\n', 'mysql')).toThrow(
+      /oracle is not an engine/,
+    );
+    expect(() => settleEngine('# rawasi:engine mysql\nx', 'mysql')).toThrow(/never ends/);
+  });
+
+  it('says each one’s name in what comes next', () => {
+    for (const [engine, label] of [
+      ['mysql', 'MySQL'],
+      ['mariadb', 'MariaDB'],
+    ] as const)
+      expect(nextSteps({ dir: 'a', apps: ['api'], engine })[3]).toMatch(
+        new RegExp(`^pnpm db:setup +# Docker: ${label}, Mailpit`),
+      );
+    expect(ENGINE_NAMES).toEqual(['postgresql', 'mysql', 'mariadb']);
+  });
+});
+
 describe('this computer', () => {
   it('runs Node 22.12 or newer', () => {
     expect(nodeAtLeast('22.12.0')).toBe(true);
@@ -893,9 +1083,22 @@ describe('database addresses', () => {
     expect(isDatabaseUrl('localhost:5432')).toBe(false);
   });
 
+  it('takes mysql:// ones for MySQL and MariaDB, and tells which database one is of', () => {
+    for (const engine of ['mysql', 'mariadb'] as const) {
+      expect(isDatabaseUrl('mysql://root:root@localhost:3306/acme', engine)).toBe(true);
+      expect(isDatabaseUrl('mysql://root:root@localhost:3306/', engine)).toBe(false);
+      expect(isDatabaseUrl('postgresql://u@h/x', engine)).toBe(false);
+    }
+    expect(engineOf('postgres://u@h/x')).toBe('postgresql');
+    expect(engineOf('mysql://u@h/x')).toBe('mysql');
+    expect(engineOf('mongodb://h/x')).toBeUndefined();
+    expect(engineOf('acme')).toBeUndefined();
+  });
+
   it('names a local database after the project', () => {
     expect(defaultDatabaseUrl('acme')).toBe('postgresql://postgres:postgres@localhost:5432/acme');
     expect(defaultDatabaseUrl('@acme/rent-app.2')).toMatch(/\/rent_app_2$/);
+    expect(defaultDatabaseUrl('acme', 'mysql')).toBe('mysql://root:root@localhost:3306/acme');
   });
 });
 

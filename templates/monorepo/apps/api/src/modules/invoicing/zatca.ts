@@ -11,6 +11,7 @@ import {
 } from '@rawasi/zatca';
 import { AppError, ERROR_CODES } from '../../common/error-codes';
 import type { Clock } from '../../common/clock';
+import { upserting } from '../../database/engine';
 import type { Db } from '../../database/prisma.service';
 import type { Prisma } from '../../generated/prisma';
 
@@ -32,11 +33,13 @@ export class PrismaZatcaUnitStore implements ZatcaUnitStore {
 
   async save(unitId: string, record: ZatcaUnitRecord): Promise<void> {
     const json = record as unknown as Prisma.InputJsonValue;
-    await this.db.zatcaUnitRow.upsert({
-      where: { id: unitId },
-      create: { id: unitId, record: json },
-      update: { record: json },
-    });
+    await upserting(() =>
+      this.db.zatcaUnitRow.upsert({
+        where: { id: unitId },
+        create: { id: unitId, record: json },
+        update: { record: json },
+      }),
+    );
   }
 }
 

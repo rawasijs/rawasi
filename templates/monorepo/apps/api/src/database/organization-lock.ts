@@ -1,3 +1,4 @@
+import { uuid } from './engine';
 import type { Db } from './prisma.service';
 
 /**
@@ -6,5 +7,5 @@ import type { Db } from './prisma.service';
  * organization with no owner.
  */
 export async function lockOrganization(db: Db, organizationId: string): Promise<void> {
-  await db.$queryRaw`SELECT id FROM organizations WHERE id = ${organizationId}::uuid FOR UPDATE`;
+  await db.$queryRaw`SELECT id FROM organizations WHERE id = ${uuid(organizationId)} FOR UPDATE`;
 }

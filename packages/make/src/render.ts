@@ -1,14 +1,16 @@
 import { ARABIC_COLLATION_SQL, SEARCH_KEY_SQL } from '@rawasi/shared';
+import type { SqlEngine } from './engine';
 import type { Field } from './fields';
 import type { Names } from './names';
 import {
   enums,
   filterable,
+  ID,
   isId,
   labelField,
   relationName,
   searchable,
-  searchExpression,
+  searchColumn,
   spec,
   tsType,
 } from './types';
@@ -63,16 +65,37 @@ const conv = (f: Field, v: string, dir: 'fromDb' | 'toDb') => {
 
 // ── Prisma and SQL ────────────────────────────────────────────────────────────
 
-export function prismaModel(n: Names, fields: Field[], refs: Ref[] = [], scoped = false): string {
+/** A type as the schema says it: `String @db.Uuid` → the scalar, and what follows the name. */
+const written = (type: { prisma: string }) => {
+  const [scalar, ...attrs] = type.prisma.split(' ');
+  return { scalar: scalar!, attrs };
+};
+
+/** An instant's column: when a record was made and last changed. */
+const INSTANT = (engine: SqlEngine) =>
+  engine === 'mysql'
+    ? { attr: '@db.DateTime(3)', sql: 'DATETIME(3)', now: 'CURRENT_TIMESTAMP(3)' }
+    : { attr: '@db.Timestamptz(3)', sql: 'TIMESTAMPTZ(3)', now: 'CURRENT_TIMESTAMP' };
+
+export function prismaModel(
+  n: Names,
+  fields: Field[],
+  refs: Ref[] = [],
+  scoped = false,
+  engine: SqlEngine = 'postgresql',
+): string {
+  const search = searchColumn(fields, engine);
+  const id = written(ID[engine]).attrs.join(' ');
+  const instant = INSTANT(engine).attr;
   // Aligned the way `prisma format` aligns: names, then types, then attributes.
   const width = Math.max(
     scoped ? 'organizationId'.length : 9,
-    searchExpression(fields) ? 'searchText'.length : 0,
+    search ? 'searchText'.length : 0,
     ...fields.map((f) => f.name.length),
     ...refs.map((r) => relationName(r.field).length),
   );
   const pad = (s: string) => s.padEnd(width);
-  const type = (f: Field) => spec(f).prisma.split(' ')[0]! + (f.optional ? '?' : '');
+  const type = (f: Field) => written(spec(f).column[engine]).scalar + (f.optional ? '?' : '');
   const relType = (r: Ref) => r.model + (r.field.optional ? '?' : '');
   const typeWidth = Math.max(
     scoped ? 'Organization'.length : 8,
@@ -80,7 +103,7 @@ export function prismaModel(n: Names, fields: Field[], refs: Ref[] = [], scoped 
     ...refs.map((r) => relType(r).length),
   );
   const row = (f: Field) => {
-    const attrs = spec(f).prisma.split(' ').slice(1);
+    const { attrs } = written(spec(f).column[engine]);
     const map = f.column !== f.name ? [`@map("${f.column}")`] : [];
     const own =
       `  ${pad(f.name)} ${type(f).padEnd(typeWidth)} ${[...map, ...attrs].join(' ')}`.trimEnd();
@@ -97,21 +120,19 @@ export function prismaModel(n: Names, fields: Field[], refs: Ref[] = [], scoped 
     '',
     `/// ${n.title} (made by \`rawasi make:module\`; change it here and in a new migration).`,
     `model ${n.model} {`,
-    `  ${pad('id')} ${'String'.padEnd(typeWidth)} @id @default(uuid()) @db.Uuid`,
+    `  ${pad('id')} ${'String'.padEnd(typeWidth)} @id @default(uuid()) ${id}`,
     // Whose record it is: every query filters by it, and an organization's records go with it.
     scoped
       ? [
-          `  ${pad('organizationId')} ${'String'.padEnd(typeWidth)} @map("organization_id") @db.Uuid`,
+          `  ${pad('organizationId')} ${'String'.padEnd(typeWidth)} @map("organization_id") ${id}`,
           `  ${pad('organization')} ${'Organization'.padEnd(typeWidth)} @relation(fields: [organizationId], references: [id], onDelete: Cascade)`,
         ]
       : null,
     fields.flatMap(row),
-    // What `search` matches (Arabic spellings meeting), kept by Postgres: never written.
-    searchExpression(fields)
-      ? `  ${pad('searchText')} ${'String?'.padEnd(typeWidth)} @default(dbgenerated("${searchExpression(fields)!.prisma}")) @map("search_text")`
-      : null,
-    `  ${pad('createdAt')} ${'DateTime'.padEnd(typeWidth)} @default(now()) @map("created_at") @db.Timestamptz(3)`,
-    `  ${pad('updatedAt')} ${'DateTime'.padEnd(typeWidth)} @updatedAt @map("updated_at") @db.Timestamptz(3)`,
+    // What `search` matches (Arabic spellings meeting), kept by the database: never written.
+    search ? `  ${pad('searchText')} ${'String?'.padEnd(typeWidth)} ${search.prisma}` : null,
+    `  ${pad('createdAt')} ${'DateTime'.padEnd(typeWidth)} @default(now()) @map("created_at") ${instant}`,
+    `  ${pad('updatedAt')} ${'DateTime'.padEnd(typeWidth)} @updatedAt @map("updated_at") ${instant}`,
     // A model pointing at itself keeps the reverse list too.
     refs.filter((r) => r.self).map((r) => `  ${r.back} ${n.model}[] @relation("${r.relation}")`),
     '',
@@ -123,53 +144,78 @@ export function prismaModel(n: Names, fields: Field[], refs: Ref[] = [], scoped 
   );
 }
 
-export function migrationSql(n: Names, fields: Field[], refs: Ref[] = [], scoped = false): string {
+/** The longest name each engine takes (PostgreSQL cuts a longer one, MySQL refuses it). */
+const LONGEST_NAME: Record<SqlEngine, number> = { postgresql: 63, mysql: 64 };
+
+/** An index's or a foreign key's name as Prisma makes it: cut where the engine would. */
+const constraintName = (engine: SqlEngine, parts: string[], ending: string) =>
+  parts.join('_').slice(0, LONGEST_NAME[engine] - ending.length) + ending;
+
+export function migrationSql(
+  n: Names,
+  fields: Field[],
+  refs: Ref[] = [],
+  scoped = false,
+  engine: SqlEngine = 'postgresql',
+): string {
+  const mysql = engine === 'mysql';
+  const q = (name: string) => (mysql ? `\`${name}\`` : `"${name}"`);
+  const id = ID[engine].sql;
+  const instant = INSTANT(engine);
+  const search = searchColumn(fields, engine);
   const cols = [
-    `    "id" UUID NOT NULL,`,
-    ...(scoped ? [`    "organization_id" UUID NOT NULL,`] : []),
-    // Text sorts as Arabic reads (rawasi_ar): «أحمد» beside «احمد», «9» before «10».
+    `    ${q('id')} ${id} NOT NULL,`,
+    ...(scoped ? [`    ${q('organization_id')} ${id} NOT NULL,`] : []),
+    // PostgreSQL sorts text as Arabic reads (rawasi_ar): «أحمد» beside «احمد», «9» before «10».
     ...fields.map(
       (f) =>
-        `    "${f.column}" ${spec(f).sql}${f.type === 'string' ? ' COLLATE rawasi_ar' : ''}${f.optional ? '' : ' NOT NULL'},`,
+        `    ${q(f.column)} ${spec(f).column[engine].sql}${f.type === 'string' && !mysql ? ' COLLATE rawasi_ar' : ''}${f.optional ? (mysql ? ' NULL' : '') : ' NOT NULL'},`,
     ),
-    ...(searchExpression(fields)
-      ? [`    "search_text" TEXT GENERATED ALWAYS AS (${searchExpression(fields)!.sql}) STORED,`]
-      : []),
-    `    "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,`,
-    `    "updated_at" TIMESTAMPTZ(3) NOT NULL,`,
+    ...(search ? [`    ${q('search_text')} ${search.sql},`] : []),
+    `    ${q('created_at')} ${instant.sql} NOT NULL DEFAULT ${instant.now},`,
+    `    ${q('updated_at')} ${instant.sql} NOT NULL,`,
   ];
   const indexes = [
     scoped ? ['organization_id', 'created_at'] : ['created_at'],
     ...fields.filter(isId).map((f) => [f.column]),
-  ].map(
-    (cs) =>
-      `CREATE INDEX "${n.table}_${cs.join('_')}_idx" ON "${n.table}"(${cs.map((c) => `"${c}"`).join(', ')});`,
-  );
+  ].map((cs) => ({
+    name: q(constraintName(engine, [n.table, ...cs], '_idx')),
+    columns: cs.map(q).join(', '),
+  }));
+  const foreign = (column: string, table: string, onDelete: string) =>
+    `ALTER TABLE ${q(n.table)} ADD CONSTRAINT ${q(constraintName(engine, [n.table, column], '_fkey'))} FOREIGN KEY (${q(column)}) REFERENCES ${q(table)}(${q('id')}) ON DELETE ${onDelete} ON UPDATE CASCADE;`;
   const texts = fields.some((f) => f.type === 'string');
   return lines(
     `-- One table: ${n.table}`,
-    // What its text columns need, made here too (both are safe to repeat), so a project started
-    // before them still migrates: the Arabic order, and the search function.
-    texts ? [ARABIC_COLLATION_SQL, SEARCH_KEY_SQL, ''] : null,
-    enums(fields).map(
-      (f) => `CREATE TYPE "${f.enumName}" AS ENUM (${f.values!.map((v) => `'${v}'`).join(', ')});`,
-    ),
-    enums(fields).length ? '' : null,
-    `CREATE TABLE "${n.table}" (`,
+    // What its text columns need in PostgreSQL, made here too (both are safe to repeat), so a
+    // project started before them still migrates: the Arabic order, and the search function.
+    texts && !mysql ? [ARABIC_COLLATION_SQL, SEARCH_KEY_SQL, ''] : null,
+    // MySQL keeps an enum's values on its column.
+    mysql
+      ? null
+      : enums(fields).map(
+          (f) =>
+            `CREATE TYPE "${f.enumName}" AS ENUM (${f.values!.map((v) => `'${v}'`).join(', ')});`,
+        ),
+    enums(fields).length && !mysql ? '' : null,
+    `CREATE TABLE ${q(n.table)} (`,
     cols,
     '',
-    `    CONSTRAINT "${n.table}_pkey" PRIMARY KEY ("id")`,
-    ');',
-    '',
-    indexes,
+    mysql
+      ? [
+          indexes.map((i) => `    INDEX ${i.name}(${i.columns}),`),
+          '    PRIMARY KEY (`id`)',
+          ') DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;',
+        ]
+      : [
+          `    CONSTRAINT "${n.table}_pkey" PRIMARY KEY ("id")`,
+          ');',
+          '',
+          indexes.map((i) => `CREATE INDEX ${i.name} ON ${q(n.table)}(${i.columns});`),
+        ],
     refs.length || scoped ? '' : null,
-    scoped
-      ? `ALTER TABLE "${n.table}" ADD CONSTRAINT "${n.table}_organization_id_fkey" FOREIGN KEY ("organization_id") REFERENCES "organizations"("id") ON DELETE CASCADE ON UPDATE CASCADE;`
-      : null,
-    refs.map(
-      (r) =>
-        `ALTER TABLE "${n.table}" ADD CONSTRAINT "${n.table}_${r.field.column}_fkey" FOREIGN KEY ("${r.field.column}") REFERENCES "${r.table}"("id") ON DELETE RESTRICT ON UPDATE CASCADE;`,
-    ),
+    scoped ? foreign('organization_id', 'organizations', 'CASCADE') : null,
+    refs.map((r) => foreign(r.field.column, r.table, 'RESTRICT')),
   );
 }
 
@@ -330,12 +376,15 @@ export function repository(
   refs: Ref[] = [],
   scoped = false,
   sheets = false,
+  ordered = false,
 ): string {
   const search = searchable(fields);
   const mobiles = search.filter((f) => f.type === 'mobile');
   const texts = search.filter((f) => f.type === 'string');
   const filters = filterable(fields);
   const label = labelField(fields);
+  // The starter's `byName`, over the search text a string label begins.
+  const byName = ordered && label?.type === 'string';
   const org = orgParam(scoped);
   // `{ id }`, or `{ id, organizationId }`: a record of another organization is never found.
   const own = scoped ? '{ id, organizationId }' : '{ id }';
@@ -357,6 +406,7 @@ export function repository(
       ? `import { ${[mobiles.length ? 'mobileSearchDigits' : null, texts.length ? 'searchKey' : null].filter(Boolean).join(', ')} } from '@rawasi/shared';`
       : null,
     `import type { Prisma } from '../../generated/prisma';`,
+    byName ? "import { byName } from '../../database/engine';" : null,
     sheets ? "import { newestFirst } from '../../database/newest-first';" : null,
     `import { PrismaService, type Db } from '../../database/prisma.service';`,
     'import type {',
@@ -408,7 +458,7 @@ export function repository(
           mobiles.length ? '  const digits = mobileSearchDigits(search);' : null,
           '  return {',
           '    OR: [',
-          // The text fields through search_text (Postgres's rawasi_search_key): «احمد» finds «أحمد».
+          // The text fields through search_text, kept as searchKey writes them: «احمد» finds «أحمد».
           texts.length ? `      { searchText: { contains: searchKey(search) } },` : null,
           mobiles.map((f) => `      ...(digits ? [{ ${f.name}: { contains: digits } }] : []),`),
           '    ],',
@@ -461,7 +511,9 @@ export function repository(
           `      db.${n.modelCamel}.findMany({`,
           '        where,',
           '        select,',
-          `        orderBy: [{ ${label.name}: 'asc' }, { id: 'asc' }],`,
+          byName
+            ? `        orderBy: [...byName(${label.name === 'name' ? '' : `'${label.name}'`}), { id: 'asc' }],`
+            : `        orderBy: [{ ${label.name}: 'asc' }, { id: 'asc' }],`,
           '        skip: q.skip,',
           '        take: q.take,',
           '      }),',

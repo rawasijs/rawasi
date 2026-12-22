@@ -44,6 +44,10 @@ export function parseDatabaseUrl(text: string): LocalDatabase {
   } catch {
     throw new MakeError(`DATABASE_URL is not an address: ${text}`);
   }
+  if (url.protocol === 'mysql:')
+    throw new MakeError(
+      'This project is on MySQL or MariaDB, and rawasi db runs a PostgreSQL: use docker compose up -d --wait, or your own server',
+    );
   if (!/^postgres(ql)?:$/.test(url.protocol))
     throw new MakeError('DATABASE_URL is not a postgresql:// address');
   if (url.hostname !== '127.0.0.1' && url.hostname !== 'localhost')

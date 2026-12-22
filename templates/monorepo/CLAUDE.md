@@ -5,7 +5,7 @@ A pnpm monorepo: the API, the web app, the public site and the phone app, and th
 
 | Path                  | What                                                                                   | Rules                   |
 | --------------------- | -------------------------------------------------------------------------------------- | ----------------------- |
-| `apps/api`            | NestJS + Prisma + PostgreSQL, `/api/v1` on :3000. Every rule, every write              | `apps/api/CLAUDE.md`    |
+| `apps/api`            | NestJS + Prisma, `/api/v1` on :3000. Every rule, every write                           | `apps/api/CLAUDE.md`    |
 | `apps/web`            | The web app (React, Vite), :5173                                                       | `apps/web/CLAUDE.md`    |
 | `apps/mobile`         | The phone app (Expo, iOS and Android)                                                  | `apps/mobile/CLAUDE.md` |
 | `apps/site`           | The public site (React Router, server-rendered), :5174: the CMS's content              | `apps/site/CLAUDE.md`   |
@@ -55,7 +55,7 @@ together.
 ```bash
 pnpm install
 pnpm db:setup                        # the database (the project's own, Docker or DATABASE_URL), its tables, the seed
-pnpm db:start / pnpm db:stop         # the project's own PostgreSQL (.data/postgres), in the background
+pnpm db:start / pnpm db:stop         # that database, in the background (its data stays)
 pnpm dev                             # the database, the API (:3000/api/v1, Swagger at /docs), web (:5173), site (:5174)
 pnpm dev:mobile                      # Expo: the phone app, on the same Wi-Fi as this computer
 pnpm doctor                          # what is missing to run (Node, packages, .env, database, ports), with each fix

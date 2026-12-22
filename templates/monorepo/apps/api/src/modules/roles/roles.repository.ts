@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { searchKey } from '@rawasi/shared';
 import type { Prisma } from '../../generated/prisma';
+import { byName, ignoringCase, textList } from '../../database/engine';
 import { PrismaService, type Db } from '../../database/prisma.service';
 import type { IRolesRepository, RoleData, RoleView } from './interfaces/roles.repository.interface';
 
@@ -13,6 +14,7 @@ const toView = ({
   ...role
 }: RoleRow): RoleView => ({
   ...role,
+  permissions: textList(role.permissions),
   membersCount: _count.members,
 });
 const named = (organizationId: string, search?: string): Prisma.OrganizationRoleWhereInput => ({
@@ -20,7 +22,11 @@ const named = (organizationId: string, search?: string): Prisma.OrganizationRole
   ...(search ? { searchText: { contains: searchKey(search) } } : {}),
 });
 // The owners' role first, then by name.
-const order = [{ isOwner: 'desc' }, { name: 'asc' }, { id: 'asc' }] as const;
+const order = (): Prisma.OrganizationRoleOrderByWithRelationInput[] => [
+  { isOwner: 'desc' },
+  ...byName(),
+  { id: 'asc' },
+];
 
 @Injectable()
 export class RolesRepository implements IRolesRepository {
@@ -36,7 +42,7 @@ export class RolesRepository implements IRolesRepository {
       db.organizationRole.findMany({
         where,
         include: withCount,
-        orderBy: [...order],
+        orderBy: order(),
         skip: q.skip,
         take: q.take,
       }),
@@ -56,7 +62,7 @@ export class RolesRepository implements IRolesRepository {
       db.organizationRole.findMany({
         where,
         select,
-        orderBy: [...order],
+        orderBy: order(),
         skip: q.skip,
         take: q.take,
       }),
@@ -79,7 +85,7 @@ export class RolesRepository implements IRolesRepository {
 
   findByName(organizationId: string, name: string, db: Db = this.prisma) {
     return db.organizationRole.findFirst({
-      where: { organizationId, name: { equals: name, mode: 'insensitive' } },
+      where: { organizationId, name: ignoringCase({ equals: name }) },
       select: { id: true },
     });
   }

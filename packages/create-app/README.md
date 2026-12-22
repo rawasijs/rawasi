@@ -16,9 +16,10 @@ organizations, subscriptions and the site's content; a project without one has n
 tables, screens, words or settings; without organizations it is accounts only, a person's keys
 their staff role's; the structure only has no accounts, its routes open; organizations and the
 site's content need accounts, subscriptions need organizations, the public site the site's
-content), **where
-the database runs** (inside the project, the default: PostgreSQL with no Docker and nothing to
-install; in Docker with Mailpit; or your own PostgreSQL at the address you give), whether to install the
+content), **which database** (PostgreSQL by default, MySQL or MariaDB: the tables and their
+migrations are written for it, and it is the one in CI and production), **where it runs** (inside
+the project, PostgreSQL's default: no Docker and nothing to install; in Docker with Mailpit; or
+your own at the address you give), whether to install the
 packages, to set up the database now and to start a git repository. It writes `apps/api/.env`
 (with accounts, with fresh secrets and the first administrator's password), gives the database a port nothing else
 holds, and once the database is set up offers to start the project and open the web app. Then:
@@ -28,7 +29,7 @@ cd acme
 pnpm db:setup                            # once: the database, its tables, the first administrator
 pnpm dev                                 # the database, the API (:3000/docs), web (:5173) and site (:5174)
 pnpm dev:mobile                          # Expo, in a second terminal: a phone on the same Wi-Fi finds the API
-pnpm db:stop                             # the project's PostgreSQL, when you are done (its data stays)
+pnpm db:stop                             # the project's database, when you are done (its data stays)
 ```
 
 The project's own PostgreSQL comes with `pnpm install` (the `embedded-postgres` package: about
@@ -42,6 +43,7 @@ Every question has an option, for scripts and CI (`--yes` asks nothing):
 ```bash
 npm create rawasi@latest acme -- --apps api,web --title "أكمي" --yes
 npm create rawasi@latest acme -- --features accounts --yes
+npm create rawasi@latest acme -- --engine mysql --yes
 npm create rawasi@latest acme -- --database-url postgresql://postgres:postgres@localhost:5432/acme --yes
 ```
 
@@ -50,8 +52,9 @@ npm create rawasi@latest acme -- --database-url postgresql://postgres:postgres@l
 | `--apps`               | `all` (default), or some of `api,web,mobile,site`; the API always comes                                                                            |
 | `--features`           | `all` (default), `none`, or some of `accounts,organizations,billing,cms,audit,attachments,spreadsheets,invoicing,notifications,assistant,whatsapp` |
 | `--ai`                 | the AI coding tools to write rules and skills for: some of `claude,agents,cursor,copilot` (default `claude,agents`), or `none`                     |
-| `--db`                 | `embedded` (default: in the project), `docker` (with Mailpit) or `local`                                                                           |
-| `--database-url <url>` | your own PostgreSQL's address (means `--db local`)                                                                                                 |
+| `--engine`             | the database: `postgresql` (default), `mysql` (8.0.21 or newer) or `mariadb` (10.6 or newer)                                                       |
+| `--db`                 | where it runs: `embedded` (in the project: PostgreSQL's default), `docker` (with Mailpit: the default for the others) or `local`                   |
+| `--database-url <url>` | your own database's address (means `--db local`; a `mysql://` one, `--engine mysql`)                                                               |
 | `--name`               | the root package's name (default: the folder's)                                                                                                    |
 | `--title`              | the name the apps show                                                                                                                             |
 | `--install`            | run `pnpm install`, then Prettier on the code renamed for the project                                                                              |

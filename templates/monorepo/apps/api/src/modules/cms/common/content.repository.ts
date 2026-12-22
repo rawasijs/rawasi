@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../../generated/prisma';
+import { upserting } from '../../../database/engine';
 import { PrismaService, type Db } from '../../../database/prisma.service';
 import type { ContentKind } from './content';
 import type { MediaRow } from './media-urls';
@@ -93,11 +94,13 @@ export class CmsContentRepository implements ICmsContentRepository {
   ) {
     const owner =
       kind === 'page' ? { pageId: entryId, postId: null } : { postId: entryId, pageId: null };
-    await db.cmsOldSlug.upsert({
-      where: { kind_locale_slug: { kind, locale, slug } },
-      create: { kind, locale, slug, ...owner },
-      update: owner,
-    });
+    await upserting(() =>
+      db.cmsOldSlug.upsert({
+        where: { kind_locale_slug: { kind, locale, slug } },
+        create: { kind, locale, slug, ...owner },
+        update: owner,
+      }),
+    );
   }
 
   async releaseOldSlug(kind: ContentKind, locale: string, slug: string, db: Db = this.prisma) {

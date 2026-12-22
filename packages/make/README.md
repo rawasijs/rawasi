@@ -40,7 +40,9 @@ pnpm -w api:types    # openapi.json and the types the web and phone apps call it
 
 Model and migration, repository, service, controller, DTOs, permissions, module registration, a
 picker route when the module has a name to show (`/lookup`: 15 at a time, search, the chosen ones
-first), a service spec and an e2e spec.
+first), a service spec and an e2e spec. The model's types and the migration are in the project's own
+database's SQL, as `prisma/schema.prisma` says: PostgreSQL's, or MySQL's (`provider = "mysql"`, for
+MariaDB too), the Arabic search column included. Every other file is the same on each.
 
 In a project with the `spreadsheets` feature, also `<module>.sheet.ts`: the list goes out as an Excel
 or CSV file (`GET /<module>/export`, with its filters) and records come in from one, every row

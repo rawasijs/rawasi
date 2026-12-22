@@ -19,8 +19,9 @@ import { join } from 'node:path';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { engine, uuid } from '../../src/database/engine';
 import { newestFirst } from '../../src/database/newest-first';
-import { PrismaClient } from '../../src/generated/prisma';
+import { Prisma, PrismaClient } from '../../src/generated/prisma';
 import { SheetRegistry, type Sheet } from '../../src/modules/spreadsheets/sheet';
 import { bearer, createTestApp, resetDatabase, signIn, type ErrorBody } from './harness';
 // rawasi:feature organizations
@@ -126,13 +127,44 @@ interface Order {
 }
 
 const URL = '/api/v1/spreadsheets';
-/** Whose the test's records are, in SQL: the test organization's (or, without organizations, no one's). */
+/** Whose the test's records are: the test organization's (or, without organizations, no one's). */
 const ORGANIZATION = [
   // rawasi:feature organizations
-  `'${TEST_ORGANIZATION_ID}'::uuid`,
+  uuid(TEST_ORGANIZATION_ID),
   // rawasi:end organizations
-  'NULL',
+  Prisma.sql`NULL`,
 ][0]!;
+/** The module's tables, as its migration makes them on each engine. */
+const TABLES = {
+  postgresql: [
+    `CREATE TYPE "E2eOrderStatus" AS ENUM ('draft', 'sent')`,
+    `CREATE TABLE e2e_customers (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      organization_id uuid, name text NOT NULL)`,
+    `CREATE TABLE e2e_orders (
+      id uuid PRIMARY KEY,
+      organization_id uuid,
+      number text NOT NULL, amount bigint NOT NULL, due_date date, is_paid boolean NOT NULL,
+      status "E2eOrderStatus" NOT NULL,
+      customer_id uuid REFERENCES e2e_customers(id) ON DELETE RESTRICT,
+      created_at timestamptz(3) NOT NULL, updated_at timestamptz(3) NOT NULL)`,
+  ],
+  mysql: [
+    `CREATE TABLE e2e_customers (
+      id char(36) PRIMARY KEY DEFAULT (uuid()),
+      organization_id char(36), name varchar(255) NOT NULL
+    ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
+    `CREATE TABLE e2e_orders (
+      id char(36) PRIMARY KEY,
+      organization_id char(36),
+      number longtext NOT NULL, amount bigint NOT NULL, due_date date, is_paid boolean NOT NULL,
+      status enum('draft', 'sent') NOT NULL,
+      customer_id char(36),
+      created_at datetime(3) NOT NULL, updated_at datetime(3) NOT NULL,
+      FOREIGN KEY (customer_id) REFERENCES e2e_customers(id) ON DELETE RESTRICT
+    ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
+  ],
+};
 const HEADER = 'رقم الطلب,المبلغ,تاريخ الاستحقاق,مدفوع,الحالة,العميل';
 
 /** CSV and Excel files into a module's list. */
@@ -174,9 +206,13 @@ describe('spreadsheets', () => {
       r.on('data', (c: Buffer) => chunks.push(c));
       r.on('end', () => done(null, Buffer.concat(chunks)));
     });
-  const orders = () => prisma.$queryRaw<Order[]>`
-    SELECT o.*, c.name AS customer FROM e2e_orders o LEFT JOIN e2e_customers c ON c.id = o.customer_id
-    ORDER BY o.created_at DESC`;
+  const orders = async () => {
+    const rows = await prisma.$queryRaw<Order[]>`
+      SELECT o.*, c.name AS customer FROM e2e_orders o
+      LEFT JOIN e2e_customers c ON c.id = o.customer_id ORDER BY o.created_at DESC`;
+    // MySQL's yes is a 1.
+    return rows.map((o) => ({ ...o, is_paid: Boolean(o.is_paid) }));
+  };
   const readBack = async (body: unknown, name: string) => {
     const path = join(dir, name);
     writeFileSync(path, body as Buffer);
@@ -186,25 +222,12 @@ describe('spreadsheets', () => {
 
   beforeAll(async () => {
     await dropTables();
-    for (const sql of [
-      `CREATE TYPE "E2eOrderStatus" AS ENUM ('draft', 'sent')`,
-      `CREATE TABLE e2e_customers (
-        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-        organization_id uuid, name text NOT NULL)`,
-      `CREATE TABLE e2e_orders (
-        id uuid PRIMARY KEY,
-        organization_id uuid,
-        number text NOT NULL, amount bigint NOT NULL, due_date date, is_paid boolean NOT NULL,
-        status "E2eOrderStatus" NOT NULL,
-        customer_id uuid REFERENCES e2e_customers(id) ON DELETE RESTRICT,
-        created_at timestamptz(3) NOT NULL, updated_at timestamptz(3) NOT NULL)`,
-    ])
-      await prisma.$executeRawUnsafe(sql);
+    for (const sql of TABLES[engine()]) await prisma.$executeRawUnsafe(sql);
     await resetDatabase(prisma);
     for (const name of ['شركة النور', 'مؤسسة أحمد', 'مكرر', 'مكرر']) await customer(name);
     // rawasi:feature organizations
     await prisma.$executeRaw`
-      INSERT INTO e2e_customers (organization_id, name) VALUES (${OTHER_ORGANIZATION_ID}::uuid, 'عميل غيرنا')`;
+      INSERT INTO e2e_customers (organization_id, name) VALUES (${uuid(OTHER_ORGANIZATION_ID)}, 'عميل غيرنا')`;
     // rawasi:end organizations
     app = await createTestApp();
     app.get(SheetRegistry).add(ORDERS);
@@ -212,16 +235,13 @@ describe('spreadsheets', () => {
     viewer = (await signIn(app, 'viewer@example.com')).accessToken;
     other = (await signIn(app, 'other@example.com')).accessToken;
   });
-  const customer = (name: string) =>
-    prisma.$executeRawUnsafe(
-      `INSERT INTO e2e_customers (name, organization_id) VALUES ($1, ${ORGANIZATION})`,
-      name,
-    );
+  const customer = (name: string) => prisma.$executeRaw`
+    INSERT INTO e2e_customers (name, organization_id) VALUES (${name}, ${ORGANIZATION})`;
   const dropTables = async () => {
     for (const sql of [
       'DROP TABLE IF EXISTS e2e_orders',
       'DROP TABLE IF EXISTS e2e_customers',
-      'DROP TYPE IF EXISTS "E2eOrderStatus"',
+      ...(engine() === 'postgresql' ? ['DROP TYPE IF EXISTS "E2eOrderStatus"'] : []),
     ])
       await prisma.$executeRawUnsafe(sql);
   };
@@ -457,13 +477,17 @@ describe('spreadsheets', () => {
       UPDATE e2e_orders SET created_at = '2026-01-01' WHERE amount > ${900 * 25} AND amount <= ${1900 * 25}`;
     const read: string[] = [];
     const list = newestFirst(async (after, take) => {
-      const at = after.createdAt instanceof Date ? after.createdAt : undefined;
-      const before = after.createdAt && !at ? (after.createdAt as { lt: Date }).lt : undefined;
-      return await prisma.$queryRaw<{ id: string; createdAt: Date; number: string }[]>`
-          SELECT id::text, created_at AS "createdAt", number FROM e2e_orders
-          WHERE (${at ?? null}::timestamptz IS NULL OR (created_at = ${at ?? null} AND id < ${after.id?.lt ?? null}::uuid))
-            AND (${before ?? null}::timestamptz IS NULL OR created_at < ${before ?? null})
-          ORDER BY created_at DESC, id DESC LIMIT ${take}`;
+      const { createdAt: at, id } = after;
+      const where =
+        at instanceof Date
+          ? Prisma.sql`WHERE created_at = ${at} AND id < ${uuid(id!.lt)}`
+          : at
+            ? Prisma.sql`WHERE created_at < ${at.lt}`
+            : Prisma.empty;
+      const rows = await prisma.$queryRaw<{ id: string; created_at: Date; number: string }[]>`
+        SELECT id, created_at, number FROM e2e_orders ${where}
+        ORDER BY created_at DESC, id DESC LIMIT ${take}`;
+      return rows.map((r) => ({ ...r, createdAt: r.created_at }));
     });
     for await (const row of list) read.push(row.number);
     expect(read).toHaveLength(2_500);
@@ -494,9 +518,9 @@ describe('spreadsheets', () => {
         const saving = took();
         clearInterval(watch);
         const [saved] = await prisma.$queryRaw<
-          { n: number }[]
-        >`SELECT count(*)::int AS n FROM e2e_orders`;
-        expect(saved?.n).toBe(1_000_000);
+          { n: bigint }[]
+        >`SELECT count(*) AS n FROM e2e_orders`;
+        expect(saved?.n).toBe(1_000_000n);
         process.stdout.write(
           `${format}: upload and check ${checking}, save ${saving}, peak ${Math.round(peak / 1e6)} MB\n`,
         );

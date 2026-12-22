@@ -66,8 +66,8 @@ export class CmsMediaRepository implements ICmsMediaRepository {
 
   async usage(id: string, db: Db = this.prisma) {
     const [pages, posts, logo, films] = await Promise.all([
-      db.cmsPage.count({ where: { mediaIds: { has: id } } }),
-      db.cmsPost.count({ where: { mediaIds: { has: id } } }),
+      db.cmsPage.count({ where: { mediaIds: { array_contains: [id] } } }),
+      db.cmsPost.count({ where: { mediaIds: { array_contains: [id] } } }),
       db.cmsSettings.count({
         where: { OR: [{ logoId: id }, { darkLogoId: id }, { iconId: id }] },
       }),

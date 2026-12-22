@@ -1,7 +1,7 @@
 # apps/api — CLAUDE.md
 
-The API every app talks to: NestJS + Prisma + PostgreSQL, started from `create-rawasi`. It owns
-every rule and every write. The root `CLAUDE.md` covers the monorepo; this file covers the API.
+The API every app talks to: NestJS + Prisma, started from `create-rawasi`. It owns every rule and
+every write. The root `CLAUDE.md` covers the monorepo; this file covers the API.
 Commands run in `apps/api`. The shared code (errors, pagination, auth guards, passwords, money,
 dates, Arabic text) comes from the `@rawasi/*` packages: use them, never copy them. A gap there is
 fixed in `rawasijs/rawasi`, not here.
@@ -12,7 +12,7 @@ fixed in `rawasijs/rawasi`, not here.
 src/
 ├── main.ts  app.module.ts  bootstrap.ts   # bootstrap.ts is shared by main.ts and the e2e tests
 ├── config/        # env.ts: every setting, validated at start (never process.env in a feature)
-├── database/      # PrismaService (one client), health checks
+├── database/      # PrismaService (one client), engine.ts (what each database writes its own way), health
 ├── notify/        # Notifier (@rawasi/notify): EMAIL_DRIVER, SMS_DRIVER, every message's template (ar, en)
 ├── common/        # error-codes.ts, clock.ts (with accounts, permissions.ts: the catalog)
 └── modules/<feature>/
@@ -262,12 +262,11 @@ to one module (`openedById:ref:users assigneeId:ref:users?`) and a ref to the mo
 the field (`tasksByOpenedBy`, `categoriesByParent`).
 
 A field with a fixed list of values is an **enum**: `kind:enum:apartment|shop|office` (lowercase
-snake_case values). It becomes a Postgres enum (`UnitKind`), its values live in
-`<module>.enums.ts` (`UNIT_KIND_VALUES` and the `UnitKind` type: import them, never retype the
-list), input is checked with `@IsIn`, and lists filter on it. Adding a value later is a migration
-(`ALTER TYPE "UnitKind" ADD VALUE 'warehouse'`) plus the value in the enums file. Keep the `rawasi:`
-comments in `app.module.ts`, `common/permissions.ts` and `jobs/schedules.ts`: they mark where it
-adds code.
+snake_case values). It becomes an enum in the database (`UnitKind` in the schema), its values live
+in `<module>.enums.ts` (`UNIT_KIND_VALUES` and the `UnitKind` type: import them, never retype the
+list), input is checked with `@IsIn`, and lists filter on it. A value added later goes in the schema's
+enum (`pnpm db:migrate` writes its migration) and in the enums file. Keep the `rawasi:` comments in
+`app.module.ts`, `common/permissions.ts` and `jobs/schedules.ts`: they mark where it adds code.
 
 <!-- rawasi:end accounts -->
 
@@ -302,6 +301,61 @@ migration before `pnpm db:migrate`.
 
 <!-- rawasi:end accounts -->
 
+## The database
+
+<!-- rawasi:engine postgresql -->
+
+PostgreSQL (`provider` in `prisma/schema.prisma`). The starter's own code runs on MySQL and MariaDB
+too, as it is: what the databases write differently is in one file, `src/database/engine.ts`.
+Through it, new code does as well:
+
+<!-- rawasi:engine-end postgresql -->
+<!-- rawasi:engine mysql|mariadb -->
+
+MySQL 8.0.21 or newer, or MariaDB 10.6 or newer: to Prisma both are `provider = "mysql"`, at a
+`mysql://` address. What databases write differently is in one file, `src/database/engine.ts`, and
+new code goes through it:
+
+<!-- rawasi:engine-end mysql|mariadb -->
+
+- names in the order people read them: `orderBy: [...byName(), { id: 'asc' }]`
+- a list of texts on a record: `Json @default("[]")`, read with `textList(…)`; never `String[]`
+- a filter that ignores case: `ignoringCase({ contains })`; never `mode: 'insensitive'`
+- every `upsert`: `upserting(() => db.counter.upsert({ … }))`
+- raw SQL: ids as `uuid(id)`, a searched name as `searchKeySql(column)`, times passed in from `CLOCK`
+
+<!-- rawasi:engine postgresql -->
+
+A searched column (`search_text`) by hand, in the migration and in the schema as `prisma db pull`
+prints it:
+
+```sql
+ALTER TABLE "projects" ADD COLUMN "search_text" TEXT GENERATED ALWAYS AS (rawasi_search_key("name")) STORED;
+-- searchText String? @default(dbgenerated("rawasi_search_key(name)")) @map("search_text")
+```
+
+<!-- rawasi:engine-end postgresql -->
+<!-- rawasi:engine mysql|mariadb -->
+
+Written for this database:
+
+- A `String` holds 191 characters unless its `@db` says more: `@db.VarChar(255)` for a name,
+  `@db.Text` or `@db.LongText` for what people write at length (never in an index).
+- Texts are compared whatever their case or accents: «Ali» is `ali`, in a unique index too. One
+  compared letter for letter (a token's hash, a file's key) has `COLLATE utf8mb4_bin` added to its
+  column in the migration.
+- `pnpm db:migrate` makes a database of its own to try a new migration on: in development the user
+  in `DATABASE_URL` may create one.
+- A searched column (`search_text`) by hand is `searchText String? @map("search_text") @db.LongText`
+  in the schema, and in the migration `LONGTEXT GENERATED ALWAYS AS (…) STORED` with the expression
+  this prints, for the texts it is made from:
+
+```bash
+node -p "require('@rawasi/shared').mysqlSearchKey('CONCAT(name, \' \', COALESCE(city, \'\'))')"
+```
+
+<!-- rawasi:engine-end mysql|mariadb -->
+
 ## Rules
 
 - **Layers:** controller (HTTP only) → service (rules, transactions) → repository (all Prisma).
@@ -317,13 +371,11 @@ migration before `pnpm db:migrate`.
   (SCREAMING_SNAKE_CASE, added, never renamed). Clients branch on `errors[].code`.
 - **Lists:** filter DTOs extend `SearchPaginationQueryDto`; answer `paginated(rows, total, page, limit)`
   with a stable order (ending in `id`). Dropdowns use `LookupQueryDto` (15, `search`, `includeIds`).
-- **Arabic search:** never `contains … mode: 'insensitive'` on text people search. The table keeps
-  `search_text`, a column Postgres generates with `rawasi_search_key(…)` (`ALTER TABLE … ADD COLUMN
-"search_text" TEXT GENERATED ALWAYS AS (rawasi_search_key("name")) STORED`, and in the schema
-  `searchText String? @default(dbgenerated("…"))` as `prisma db pull` prints it), and the
-  repository matches `{ searchText: { contains: searchKey(search) } }` (@rawasi/shared): «احمد»
-  finds «أحمد», «سياره» finds «السيّارة». `make:module` does it for every `string` field; the
-  `search-key` e2e test checks the database's function against `searchKey`.
+- **Arabic search:** never `contains` alone on text people search. The table keeps `search_text`, a
+  column the database makes from its texts, and the repository matches
+  `{ searchText: { contains: searchKey(search) } }` (@rawasi/shared): «احمد» finds «أحمد», «سياره»
+  finds «السيّارة». `make:module` does it for every `string` field (by hand: above); the
+  `search-key` e2e test checks what the database makes against `searchKey`.
 - **Input:** `configureApp` cleans every request's text before validation (`cleanInput`: direction
   marks and zero-width spaces pasted from chats removed, trimmed, Arabic digits in numeric values
   read as Latin; `password`/`secret` keys untouched). A DTO never trims or converts digits itself.

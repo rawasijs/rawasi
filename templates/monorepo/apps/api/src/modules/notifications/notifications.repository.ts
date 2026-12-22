@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { upserting } from '../../database/engine';
 import { PrismaService } from '../../database/prisma.service';
 import type { Prisma } from '../../generated/prisma';
 import type { NotificationDeliveriesQueryDto } from './dto/notification.dto';
@@ -50,11 +51,13 @@ export class NotificationsRepository implements INotificationsRepository {
 
   async setOptOut(userId: string, templateKey: string, channel: string, out: boolean) {
     if (out)
-      await this.prisma.notificationOptOut.upsert({
-        where: { userId_templateKey_channel: { userId, templateKey, channel } },
-        create: { userId, templateKey, channel },
-        update: {},
-      });
+      await upserting(() =>
+        this.prisma.notificationOptOut.upsert({
+          where: { userId_templateKey_channel: { userId, templateKey, channel } },
+          create: { userId, templateKey, channel },
+          update: {},
+        }),
+      );
     else
       await this.prisma.notificationOptOut.deleteMany({ where: { userId, templateKey, channel } });
   }
@@ -80,11 +83,13 @@ export class NotificationsRepository implements INotificationsRepository {
   }
 
   async addDevice(userId: string, token: string, platform: string | null, at: Date) {
-    await this.prisma.pushDevice.upsert({
-      where: { token },
-      create: { token, userId, platform, createdAt: at, lastSeenAt: at },
-      update: { userId, platform, lastSeenAt: at },
-    });
+    await upserting(() =>
+      this.prisma.pushDevice.upsert({
+        where: { token },
+        create: { token, userId, platform, createdAt: at, lastSeenAt: at },
+        update: { userId, platform, lastSeenAt: at },
+      }),
+    );
   }
 
   async removeDevice(userId: string, token: string) {

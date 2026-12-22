@@ -1,8 +1,10 @@
 // `pnpm db:setup`: the database ready for the API, from nothing, in one command. It writes
-// apps/api/.env if there is none, starts the project's own PostgreSQL (with --embedded: `rawasi db
-// start`, no Docker) or PostgreSQL and Mailpit in Docker (with --docker), waits for the database,
-// generates the Prisma client, applies every migration and runs the seed. Run it again any time:
-// each step skips what is already done.
+// apps/api/.env if there is none, starts the database and Mailpit in Docker (with --docker), waits
+// for the database, generates the Prisma client, applies every migration and runs the seed. Run it
+// again any time: each step skips what is already done.
+// rawasi:engine postgresql
+// With --embedded, the database is the project's own PostgreSQL (`rawasi db start`), no Docker.
+// rawasi:engine-end postgresql
 // rawasi:feature accounts
 // The .env gets fresh secrets, and the seed the roles and the first administrator.
 // rawasi:end accounts
@@ -14,7 +16,9 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { connect } from 'node:net';
 
 const docker = process.argv.includes('--docker');
+// rawasi:engine postgresql
 const embedded = process.argv.includes('--embedded');
+// rawasi:engine-end postgresql
 const EXAMPLE = 'apps/api/.env.example';
 const ENV = 'apps/api/.env';
 const win = process.platform === 'win32';
@@ -79,18 +83,20 @@ if (!existsSync(ENV)) {
 const env = readFileSync(ENV, 'utf8');
 const url = valueOf(env, 'DATABASE_URL');
 if (!url) fail(`Set DATABASE_URL in ${ENV}`);
-const { hostname, port } = new URL(url);
+const { protocol, hostname, port: given } = new URL(url);
+const port = Number(given || (protocol === 'mysql:' ? 3306 : 5432));
 
-// 2. PostgreSQL (and Mailpit) in Docker, when the project runs them there.
+// 2. The database (and Mailpit) in Docker, when the project runs them there.
 if (docker) {
   if (!run('docker', ['info'], true))
     fail(
       'Docker is not running: start Docker Desktop (or the docker service), then run this again.',
     );
-  say('Starting PostgreSQL and Mailpit (docker compose up -d --wait)');
+  say('Starting the database and Mailpit (docker compose up -d --wait)');
   if (!run('docker', ['compose', 'up', '-d', '--wait'])) fail('docker compose up failed');
 }
 
+// rawasi:engine postgresql
 // 2. Or the project's own PostgreSQL (the binaries came with pnpm install; the data stays in
 // .data/postgres), created the first time.
 if (embedded) {
@@ -98,18 +104,19 @@ if (embedded) {
   if (!run('pnpm', ['exec', 'rawasi', 'db', 'start'])) fail('The database did not start (above)');
 }
 
+// rawasi:engine-end postgresql
 // 3. The database answers.
-say(`Waiting for the database at ${hostname}:${port || 5432}`);
+say(`Waiting for the database at ${hostname}:${port}`);
 let up = false;
 for (let i = 0; i < 60 && !up; i++) {
-  up = await reachable(hostname, Number(port || 5432));
+  up = await reachable(hostname, port);
   if (!up) await new Promise((r) => setTimeout(r, 1000));
 }
 if (!up)
   fail(
     docker
-      ? 'The database did not start: docker compose logs postgres'
-      : `Nothing answers at ${hostname}:${port || 5432}: start PostgreSQL, or fix DATABASE_URL in ${ENV}`,
+      ? 'The database did not start: docker compose logs'
+      : `Nothing answers at ${hostname}:${port}: start the database, or fix DATABASE_URL in ${ENV}`,
   );
 
 // 4. The Prisma client the API and the seed import, its tables, what every installation starts

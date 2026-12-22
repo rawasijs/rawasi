@@ -137,6 +137,33 @@ LANGUAGE sql IMMUTABLE PARALLEL SAFE RETURNS NULL ON NULL INPUT AS $$
     '[${sqlClass(SEPARATORS)}]+', ' ', 'g'), ' ')
 $$;`;
 
+/** A set for MySQL's and MariaDB's regular expressions, its backslashes doubled for a SQL string. */
+const mysqlClass = (ranges: readonly Range[]) =>
+  ranges
+    .map(([a, b]) => {
+      const x = (n: number) => `\\\\x{${n.toString(16).padStart(4, '0')}}`;
+      return a === b ? x(a) : `${x(a)}-${x(b)}`;
+    })
+    .join('');
+
+/**
+ * `searchKey` as one expression for MySQL 8 and MariaDB 10.6 or newer, from the same sets (their
+ * generated columns cannot call a function of one's own). `sql` is the text it is made from: a
+ * column, a CONCAT of several.
+ *
+ *   search_text TEXT GENERATED ALWAYS AS (${mysqlSearchKey('`name`')}) STORED
+ *
+ * One step is Postgres's alone: these databases have no NFKC, so a presentation form copied from
+ * a PDF («ﻻ») stays as it is.
+ */
+export function mysqlSearchKey(sql: string): string {
+  const plain = `LOWER(REGEXP_REPLACE(${sql}, '[${mysqlClass([...INVISIBLE, ...DIACRITICS])}]', ''))`;
+  // The letters LOWER leaves as they are: every pair that is not a capital's.
+  const letters = [...MAP].filter(([from]) => !LATIN_UPPER.includes(from));
+  const mapped = letters.reduce((e, [from, to]) => `REPLACE(${e}, '${from}', '${to}')`, plain);
+  return `TRIM(REGEXP_REPLACE(${mapped}, '[${mysqlClass(SEPARATORS)}]+', ' '))`;
+}
+
 /** Invisible characters that only cause trouble in what people type (not ZWJ or ZWNJ: they join). */
 const STRAY: readonly Range[] = INVISIBLE.flatMap(([a, b]): Range[] =>
   a <= 0x200c && b >= 0x200d
@@ -149,12 +176,23 @@ const STRAY: readonly Range[] = INVISIBLE.flatMap(([a, b]): Range[] =>
 const STRAY_RE = new RegExp(`[${jsClass(STRAY)}]`, 'gu');
 
 /**
+ * Letters as a PDF draws them, one code for each shape («ﺃ», «ﺣ», «ﻻ»): the plain letter is meant.
+ * Not the signs written as one («ﷺ», «ﷲ»), which are what their writer chose.
+ */
+const SHAPES_RE = /[\u{fb50}-\u{fbb1}\u{fbd3}-\u{fbff}\u{fe80}-\u{fefc}]/gu;
+
+/**
  * What a person typed or pasted, cleaned the same way every time: NFC, the direction marks,
- * zero-width spaces and BOM that come with text copied from chats and PDFs removed, and trimmed.
- * «أحمد\u200f» and «أحمد» are then the same name. Letters, digits and line breaks are kept.
+ * zero-width spaces and BOM that come with text copied from chats and PDFs removed, the letter
+ * shapes a PDF is copied with made plain letters, and trimmed. «أحمد\u200f», «ﺃﺣﻤﺪ» and «أحمد» are
+ * then the same name. Letters, digits and line breaks are kept.
  */
 export function cleanText(input: string): string {
-  return input.normalize('NFC').replace(STRAY_RE, '').trim();
+  return input
+    .normalize('NFC')
+    .replace(STRAY_RE, '')
+    .replace(SHAPES_RE, (c) => c.normalize('NFKC'))
+    .trim();
 }
 
 const NUMERIC = /^[\s0-9٠-٩۰-۹.,٫٬+\-/:()%]*[0-9٠-٩۰-۹][\s0-9٠-٩۰-۹.,٫٬+\-/:()%]*$/;

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { RefreshTokenRecord } from '@rawasi/nest-auth';
+import { textList } from '../../database/engine';
 import { PrismaService, type Db } from '../../database/prisma.service';
 import type {
   Contact,
@@ -50,13 +51,13 @@ export class AuthRepository implements IAuthRepository {
       isAdmin: u.isAdmin,
       twoFactor: !!u.totpEnabledAt,
       staffRole: u.role ? { id: u.role.id, name: u.role.name } : null,
-      permissions: u.role?.permissions ?? [],
+      permissions: textList(u.role?.permissions),
     };
   }
 
   // rawasi:feature organizations
-  findMemberships(userId: string): Promise<MembershipRow[]> {
-    return this.prisma.membership.findMany({
+  async findMemberships(userId: string): Promise<MembershipRow[]> {
+    const rows = await this.prisma.membership.findMany({
       where: { userId },
       select: {
         organization: { select: { id: true, name: true, isActive: true } },
@@ -65,6 +66,10 @@ export class AuthRepository implements IAuthRepository {
       // The one joined first leads: where someone acts until they choose another.
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
+    return rows.map(({ organization, role }) => ({
+      organization,
+      role: { ...role, permissions: textList(role.permissions) },
+    }));
   }
   // rawasi:end organizations
 

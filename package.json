@@ -17,6 +17,7 @@
     "format:check": "prettier --check .",
     "test": "pnpm -r run test && node --test scripts/*.test.mjs",
     "verify": "pnpm build && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
+    "starter:mysql": "pnpm --filter @rawasi/make build && node scripts/starter-mysql.mjs",
     "changeset": "changeset",
     "release": "pnpm build && node scripts/publish.mjs"
   },

@@ -46,3 +46,40 @@ jobs:
           CREATE_TEST_DATABASE_URL: postgresql://templates:templates@127.0.0.1:5432/create_test
           REDIS_URL: redis://127.0.0.1:6379
       - run: pnpm audit --prod --audit-level=high
+
+  databases:
+    # The other databases a project can run on: modules made for them, then whole projects, their
+    # migrations and every e2e test on each server.
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: public.ecr.aws/docker/library/mysql:8.4
+        env: { MYSQL_ROOT_PASSWORD: app, MYSQL_DATABASE: starter_test }
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 --silent" --health-interval 5s --health-timeout 5s --health-retries 20
+      mariadb:
+        image: public.ecr.aws/docker/library/mariadb:11.8
+        env: { MARIADB_ROOT_PASSWORD: app, MARIADB_DATABASE: starter_test }
+        ports: ['3307:3306']
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      # Each spec empties the database first, so they run one after the other.
+      MAKE_TEST_MYSQL_URL: mysql://root:app@127.0.0.1:3306/starter_test
+      MAKE_TEST_MARIADB_URL: mysql://root:app@127.0.0.1:3307/starter_test
+      CREATE_TEST_MYSQL_URL: mysql://root:app@127.0.0.1:3306/starter_test
+      CREATE_TEST_MARIADB_URL: mysql://root:app@127.0.0.1:3307/starter_test
+    steps:
+      # A write waits for the one before it instead of failing, as the starter's docker-compose.yml has it.
+      - run: docker exec ${{ job.services.mariadb.id }} mariadb -uroot -papp -e 'SET GLOBAL TRANSACTION ISOLATION LEVEL READ COMMITTED'
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm --filter @rawasi/make exec vitest run src/__tests__/mysql.spec.ts
+      - run: pnpm --filter create-rawasi exec vitest run src/__tests__/mysql.spec.ts

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../../generated/prisma';
+import { ignoringCase } from '../../../database/engine';
 import { PrismaService, type Db } from '../../../database/prisma.service';
 import { searchKey } from '../common/content';
 import { stateWhere } from '../pages/pages.repository';
@@ -29,7 +30,7 @@ export class CmsPostsRepository implements ICmsPostsRepository {
       ...(q.search
         ? {
             OR: [
-              { title: { contains: q.search, mode: 'insensitive' } },
+              { title: ignoringCase({ contains: q.search }) },
               { slug: { contains: q.search.toLowerCase() } },
               { searchText: { contains: searchKey(q.search) } },
             ],
@@ -37,7 +38,7 @@ export class CmsPostsRepository implements ICmsPostsRepository {
         : {}),
       ...(q.locale ? { locale: q.locale } : {}),
       ...(q.categoryId ? { categoryId: q.categoryId } : {}),
-      ...(q.tag ? { tags: { has: q.tag.trim().toLowerCase() } } : {}),
+      ...(q.tag ? { tags: { array_contains: [q.tag.trim().toLowerCase()] } } : {}),
       ...(q.featured !== undefined ? { featured: q.featured } : {}),
       ...stateWhere(q.state, q.now),
     };
@@ -62,7 +63,7 @@ export class CmsPostsRepository implements ICmsPostsRepository {
       ...(q.search
         ? {
             OR: [
-              { title: { contains: q.search, mode: 'insensitive' } },
+              { title: ignoringCase({ contains: q.search }) },
               { slug: { contains: q.search.toLowerCase() } },
             ],
           }

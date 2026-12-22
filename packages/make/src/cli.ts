@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { addCommand } from './add';
 import { FIELD_TYPES } from './fields';
+import { prismaReadOnly } from './dev-mcp';
 import { serveDevMcp } from './dev-mcp-server';
 import { menu } from './menu';
 import { checkProject, formatChecks } from './doctor';
@@ -36,16 +37,17 @@ rawasi make:module <resource> [--fields "<name:type[?]> …"] [--singular <word>
                    [--labels-ar "<field>=<label>, …"]
 
 Writes a whole feature into this project, in the shape of the users module: Prisma model and
-migration, repository, service, controller, DTOs, permissions (<resource>:view|create|update|delete),
-a service spec and an e2e spec. With the spreadsheets feature, also <module>.sheet.ts: the list
-exported as Excel or CSV (GET /<resource>/export) and imported from a file.
+migration (in the SQL of the project's database: PostgreSQL, MySQL or MariaDB), repository,
+service, controller, DTOs, permissions (<resource>:view|create|update|delete), a service spec and
+an e2e spec. With the spreadsheets feature, also <module>.sheet.ts: the list exported as Excel or
+CSV (GET /<resource>/export) and imported from a file.
 
   <resource>   plural, kebab-case: invoices, invoice-items
   --fields     default "name:string"; types: ${FIELD_TYPES.join(', ')}; "?" makes it optional
                a reference: <name>Id:ref:<module> (propertyId:ref:properties): a foreign key,
                checked on create and update, and parents made in the e2e spec
-               a fixed list: <name>:enum:a|b|c (kind:enum:apartment|shop|office): a Postgres
-               enum, the values in <module>.enums.ts, @IsIn on input, filterable
+               a fixed list: <name>:enum:a|b|c (kind:enum:apartment|shop|office): an enum in
+               the database, the values in <module>.enums.ts, @IsIn on input, filterable
                a Saudi mobile: <name>:mobile (phone:mobile): any local form stored as
                +966551234567, anything else a 400, searched by its digits
   --singular   for irregular plurals (people → person)
@@ -126,7 +128,7 @@ rawasi mcp
 
 An MCP server on stdio for the AI coding tools working on this project, read only: the project's
 features and package versions, the API's routes (apps/api/openapi.json), the database's models and
-read-only queries on the development database (PostgreSQL refuses writes), the permission keys,
+read-only queries on the development database (which refuses writes itself), the permission keys,
 the error codes, and the @rawasi packages' docs at the installed versions. ai:install registers it
 for the tools chosen (.mcp.json, .cursor/mcp.json, .vscode/mcp.json).
 
@@ -262,6 +264,7 @@ async function main(): Promise<number> {
         if (/not yet been applied|No migration found in prisma/i.test(out)) return false;
         return undefined;
       },
+      query: (api, url, sql) => prismaReadOnly(api)(url, sql),
     });
     process.stdout.write(`${formatChecks(checks)}\n`);
     return checks.some((c) => c.status === 'fail') ? 1 : 0;

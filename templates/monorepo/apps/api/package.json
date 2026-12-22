@@ -2,7 +2,7 @@
   "name": "@starter/api",
   "private": true,
   "version": "0.0.0",
-  "description": "The API: NestJS + Prisma + PostgreSQL on the @rawasi packages, with the site's content (the CMS)",
+  "description": "The API: NestJS + Prisma on the @rawasi packages, with the site's content (the CMS)",
   "files": [
     "dist",
     "prisma"

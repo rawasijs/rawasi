@@ -13,6 +13,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import type { Engine } from './engines';
 import { FEATURE_NAMES, FEATURES, type FeatureName } from './features';
 import {
   createApp,
@@ -32,6 +33,8 @@ export interface Manifest {
   version: string;
   apps: AppName[];
   features: FeatureName[];
+  /** The database it is on; none said: PostgreSQL, from before there was another. */
+  engine?: Engine;
   database: Database;
   /** The name people see, when it is not the starter's. */
   title?: string;
@@ -134,6 +137,7 @@ export function addFeatures(o: AddOptions): Added {
         templateDir: o.templateDir,
         version: manifest.version,
         apps: manifest.apps,
+        engine: manifest.engine,
         database: manifest.database,
         ports: manifest.ports,
         features: kept,

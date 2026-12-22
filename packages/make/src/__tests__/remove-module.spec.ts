@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import {
   cpSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -9,7 +10,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeJob, makeModule, removeModule } from '../index';
 
@@ -111,13 +112,13 @@ describe('rawasi remove:module', () => {
       // Roles someone made while the modules were there: one of the app's staff, one of an
       // organization's own.
       sql(
-        `INSERT INTO ${SCHEMA}.roles (id, name, permissions, updated_at) VALUES (gen_random_uuid(), 'Clerk', ARRAY['leases:view', 'units:view', 'leases:delete', 'users:view'], now())`,
+        `INSERT INTO ${SCHEMA}.roles (id, name, permissions, updated_at) VALUES (gen_random_uuid(), 'Clerk', '["leases:view", "units:view", "leases:delete", "users:view"]', now())`,
       );
       sql(
         `INSERT INTO ${SCHEMA}.organizations (id, name, updated_at) VALUES ('00000000-0000-4000-8000-0000000000a1', 'Org', now())`,
       );
       sql(
-        `INSERT INTO ${SCHEMA}.organization_roles (id, organization_id, name, permissions, updated_at) VALUES (gen_random_uuid(), '00000000-0000-4000-8000-0000000000a1', 'Agent', ARRAY['units:view', 'leases:update', 'members:view'], now())`,
+        `INSERT INTO ${SCHEMA}.organization_roles (id, organization_id, name, permissions, updated_at) VALUES (gen_random_uuid(), '00000000-0000-4000-8000-0000000000a1', 'Agent', '["units:view", "leases:update", "members:view"]', now())`,
       );
     }
   }, 300_000);
@@ -211,14 +212,12 @@ describe('rawasi remove:module', () => {
         `SELECT count(*) FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace WHERE n.nspname = '${SCHEMA}' AND t.typname = 'LeaseStatus'`,
       ),
     ).toBe('0');
-    expect(
-      sql(`SELECT array_to_string(permissions, ',') FROM ${SCHEMA}.roles WHERE name = 'Clerk'`),
-    ).toBe('units:view,users:view');
-    expect(
-      sql(
-        `SELECT array_to_string(permissions, ',') FROM ${SCHEMA}.organization_roles WHERE name = 'Agent'`,
-      ),
-    ).toBe('units:view,members:view');
+    expect(sql(`SELECT permissions FROM ${SCHEMA}.roles WHERE name = 'Clerk'`)).toBe(
+      '["units:view", "users:view"]',
+    );
+    expect(sql(`SELECT permissions FROM ${SCHEMA}.organization_roles WHERE name = 'Agent'`)).toBe(
+      '["units:view", "members:view"]',
+    );
     expect(() => noDrift()).not.toThrow();
   });
 
@@ -247,5 +246,76 @@ describe('rawasi remove:module', () => {
     await expect(removeModule({ root, resource: 'units', now: new Date(0) })).rejects.toThrow(
       'src/modules/units not found',
     );
+  });
+});
+
+describe('a project from before the roles’ keys were JSON', () => {
+  it('has them taken off its text[] the way it keeps them', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'remove-older-'));
+    const put = (file: string, text: string) => {
+      mkdirSync(dirname(join(root, file)), { recursive: true });
+      writeFileSync(join(root, file), text);
+    };
+    put(
+      'prisma/schema.prisma',
+      `datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Role {
+  id          String   @id @db.Uuid
+  permissions String[]
+
+  @@map("roles")
+}
+
+model Note {
+  id   String   @id @db.Uuid
+  kind NoteKind
+
+  @@map("notes")
+}
+
+enum NoteKind {
+  short
+  long
+}
+`,
+    );
+    put(
+      'src/app.module.ts',
+      "import { NotesModule } from './modules/notes/notes.module';\nexport const modules = [\n    NotesModule,\n];\n",
+    );
+    put(
+      'src/common/permissions.ts',
+      "export const CATALOG = [\n  {\n    resource: 'notes',\n    actions: ['view'],\n  },\n];\nexport const PERMISSIONS = {\n  notes: {\n    view: 'notes:view',\n  },\n};\n",
+    );
+    put('src/modules/notes/notes.module.ts', 'export class NotesModule {}\n');
+    const done = await removeModule({
+      root,
+      resource: 'notes',
+      now: new Date('2027-03-02T00:00:00Z'),
+    });
+    expect(readFileSync(join(root, done.dropMigration), 'utf8')).toContain(
+      'DROP TABLE "notes";\nDROP TYPE "NoteKind";\n',
+    );
+    expect(
+      readFileSync(
+        join(root, 'prisma/migrations/20270302000001_roles_without_notes/migration.sql'),
+        'utf8',
+      ),
+    ).toBe(
+      `-- The notes permissions went with the module: no role keeps them.
+UPDATE "roles"
+SET "permissions" = ARRAY(
+  SELECT p FROM unnest("permissions") WITH ORDINALITY AS t(p, i)
+  WHERE split_part(p, ':', 1) <> 'notes'
+  ORDER BY i
+)
+WHERE EXISTS (SELECT 1 FROM unnest("permissions") AS p WHERE split_part(p, ':', 1) = 'notes');
+`,
+    );
+    rmSync(root, { recursive: true, force: true });
   });
 });

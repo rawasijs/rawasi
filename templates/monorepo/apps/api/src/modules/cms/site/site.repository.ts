@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../../../generated/prisma';
+import { byName, textList } from '../../../database/engine';
 import { PrismaService, type Db } from '../../../database/prisma.service';
 import { SETTINGS_ID } from '../settings/settings.repository';
 import type { ICmsSiteRepository, SearchRow } from './interfaces/site.repository.interface';
@@ -116,7 +117,7 @@ export class CmsSiteRepository implements ICmsSiteRepository {
       ...live(q.now),
       locale: q.locale,
       ...(q.categorySlug ? { category: { slug: q.categorySlug, locale: q.locale } } : {}),
-      ...(q.tag ? { tags: { has: q.tag.trim().toLowerCase() } } : {}),
+      ...(q.tag ? { tags: { array_contains: [q.tag.trim().toLowerCase()] } } : {}),
       ...(q.featured !== undefined ? { featured: q.featured } : {}),
       ...(q.notIds?.length ? { id: { notIn: q.notIds } } : {}),
     };
@@ -141,7 +142,7 @@ export class CmsSiteRepository implements ICmsSiteRepository {
   ) {
     const near: Prisma.CmsPostWhereInput[] = [
       ...(post.categoryId ? [{ categoryId: post.categoryId }] : []),
-      ...(post.tags.length ? [{ tags: { hasSome: post.tags } }] : []),
+      ...post.tags.map((tag) => ({ tags: { array_contains: [tag] } })),
     ];
     return db.cmsPost.findMany({
       where: {
@@ -160,7 +161,7 @@ export class CmsSiteRepository implements ICmsSiteRepository {
     const rows = await db.cmsCategory.findMany({
       where: { locale },
       include: { _count: { select: { posts: { where: live(now) } } } },
-      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      orderBy: [...byName(), { id: 'asc' }],
     });
     return rows.map(({ _count, ...c }) => ({ ...c, postsCount: _count.posts }));
   }
@@ -171,23 +172,26 @@ export class CmsSiteRepository implements ICmsSiteRepository {
   ) {
     const pattern = `%${likeEscaped(q.key)}%`;
     const hits = Prisma.sql`
-      SELECT 'page' AS kind, id, locale, slug, title, excerpt, published_at AS "publishedAt"
+      SELECT 'page' AS kind, id, locale, slug, title, excerpt, published_at
         FROM cms_pages
        WHERE locale = ${q.locale} AND status = 'published' AND published_at <= ${q.now}
          AND search_text LIKE ${pattern}
       UNION ALL
-      SELECT 'post' AS kind, id, locale, slug, title, excerpt, published_at AS "publishedAt"
+      SELECT 'post' AS kind, id, locale, slug, title, excerpt, published_at
         FROM cms_posts
        WHERE locale = ${q.locale} AND status = 'published' AND published_at <= ${q.now}
          AND search_text LIKE ${pattern}`;
     const [rows, count] = await Promise.all([
-      db.$queryRaw<SearchRow[]>`
+      db.$queryRaw<(Omit<SearchRow, 'publishedAt'> & { published_at: Date })[]>`
         SELECT * FROM (${hits}) AS hits
-         ORDER BY (kind = 'page') DESC, "publishedAt" DESC, id DESC
+         ORDER BY (kind = 'page') DESC, published_at DESC, id DESC
          LIMIT ${q.take} OFFSET ${q.skip}`,
       db.$queryRaw<{ total: bigint }[]>`SELECT count(*) AS total FROM (${hits}) AS hits`,
     ]);
-    return { rows, total: Number(count[0]?.total ?? 0) };
+    return {
+      rows: rows.map(({ published_at: publishedAt, ...hit }) => ({ ...hit, publishedAt })),
+      total: Number(count[0]?.total ?? 0),
+    };
   }
 
   async sitemap(now: Date, take: number, db: Db = this.prisma) {
@@ -227,7 +231,8 @@ export class CmsSiteRepository implements ICmsSiteRepository {
         take,
       }),
     ]);
-    return { pages, posts, categories };
+    const toRow = (e: (typeof pages)[number]) => ({ ...e, mediaIds: textList(e.mediaIds) });
+    return { pages: pages.map(toRow), posts: posts.map(toRow), categories };
   }
 
   feed(locale: string, take: number, now: Date, db: Db = this.prisma) {

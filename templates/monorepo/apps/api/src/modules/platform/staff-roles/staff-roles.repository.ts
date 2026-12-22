@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { searchKey } from '@rawasi/shared';
-import type { Prisma, Role } from '../../../generated/prisma';
+import type { Prisma } from '../../../generated/prisma';
+import { byName, ignoringCase, textList } from '../../../database/engine';
 import { PrismaService, type Db } from '../../../database/prisma.service';
 import type {
   IStaffRolesRepository,
@@ -12,6 +13,7 @@ const withCount = { _count: { select: { users: true } } } as const;
 type RoleRow = Prisma.RoleGetPayload<{ include: typeof withCount }>;
 const toRole = ({ _count, searchText: _searchText, ...role }: RoleRow): StaffRoleWithCount => ({
   ...role,
+  permissions: textList(role.permissions),
   usersCount: _count.users,
 });
 
@@ -27,7 +29,7 @@ export class StaffRolesRepository implements IStaffRolesRepository {
       db.role.findMany({
         where,
         include: withCount,
-        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        orderBy: [...byName(), { id: 'asc' }],
         skip: q.skip,
         take: q.take,
       }),
@@ -48,7 +50,7 @@ export class StaffRolesRepository implements IStaffRolesRepository {
       db.role.findMany({
         where,
         select,
-        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        orderBy: [...byName(), { id: 'asc' }],
         skip: q.skip,
         take: q.take,
       }),
@@ -66,16 +68,19 @@ export class StaffRolesRepository implements IStaffRolesRepository {
     return row ? toRole(row) : null;
   }
 
-  findByName(name: string, db: Db = this.prisma): Promise<Role | null> {
-    return db.role.findFirst({ where: { name: { equals: name, mode: 'insensitive' } } });
+  findByName(name: string, db: Db = this.prisma) {
+    return db.role.findFirst({
+      where: { name: ignoringCase({ equals: name }) },
+      select: { id: true },
+    });
   }
 
-  create(data: StaffRoleData, db: Db = this.prisma): Promise<Role> {
-    return db.role.create({ data });
+  create(data: StaffRoleData, db: Db = this.prisma) {
+    return db.role.create({ data, select: { id: true } });
   }
 
-  update(id: string, data: Partial<StaffRoleData>, db: Db = this.prisma): Promise<Role> {
-    return db.role.update({ where: { id }, data });
+  async update(id: string, data: Partial<StaffRoleData>, db: Db = this.prisma): Promise<void> {
+    await db.role.update({ where: { id }, data });
   }
 
   async delete(id: string, db: Db = this.prisma): Promise<void> {

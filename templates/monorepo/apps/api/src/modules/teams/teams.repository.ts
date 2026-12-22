@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { searchKey } from '@rawasi/shared';
 import type { Prisma } from '../../generated/prisma';
+import { byName, ignoringCase } from '../../database/engine';
 import { PrismaService, type Db } from '../../database/prisma.service';
 import type {
   ITeamsRepository,
@@ -60,7 +61,7 @@ export class TeamsRepository implements ITeamsRepository {
       db.team.findMany({
         where,
         include,
-        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        orderBy: [...byName(), { id: 'asc' }],
         skip: q.skip,
         take: q.take,
       }),
@@ -80,7 +81,7 @@ export class TeamsRepository implements ITeamsRepository {
       db.team.findMany({
         where,
         select,
-        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        orderBy: [...byName(), { id: 'asc' }],
         skip: q.skip,
         take: q.take,
       }),
@@ -100,7 +101,7 @@ export class TeamsRepository implements ITeamsRepository {
 
   findByName(organizationId: string, name: string, db: Db = this.prisma) {
     return db.team.findFirst({
-      where: { organizationId, name: { equals: name, mode: 'insensitive' } },
+      where: { organizationId, name: ignoringCase({ equals: name }) },
       select: { id: true },
     });
   }

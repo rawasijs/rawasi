@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { mobileSearchDigits, searchKey } from '@rawasi/shared';
 import type { Prisma } from '../../generated/prisma';
+import { byName, textList } from '../../database/engine';
 import { lockOrganization } from '../../database/organization-lock';
 import { PrismaService, type Db } from '../../database/prisma.service';
 import type {
@@ -63,7 +64,7 @@ export class MembersRepository implements IMembersRepository {
       db.membership.findMany({
         where,
         include,
-        orderBy: [{ user: { name: 'asc' } }, { id: 'asc' }],
+        orderBy: [...byName().map((user) => ({ user })), { id: 'asc' }],
         skip: q.skip,
         take: q.take,
       }),
@@ -87,7 +88,7 @@ export class MembersRepository implements IMembersRepository {
       db.membership.findMany({
         where,
         select,
-        orderBy: [{ user: { name: 'asc' } }, { id: 'asc' }],
+        orderBy: [...byName().map((user) => ({ user })), { id: 'asc' }],
         skip: q.skip,
         take: q.take,
       }),
@@ -109,15 +110,16 @@ export class MembersRepository implements IMembersRepository {
     return row ? toView(row) : null;
   }
 
-  findRole(
+  async findRole(
     organizationId: string,
     roleId: string,
     db: Db = this.prisma,
   ): Promise<MemberRole | null> {
-    return db.organizationRole.findFirst({
+    const role = await db.organizationRole.findFirst({
       where: { id: roleId, organizationId },
       select: { id: true, name: true, isOwner: true, permissions: true },
     });
+    return role ? { ...role, permissions: textList(role.permissions) } : null;
   }
 
   countOwners(organizationId: string, db: Db = this.prisma) {

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { PublishState } from '@rawasi/cms';
 import type { Prisma } from '../../../generated/prisma';
+import { ignoringCase } from '../../../database/engine';
 import { PrismaService, type Db } from '../../../database/prisma.service';
 import { searchKey } from '../common/content';
 import type {
@@ -36,7 +37,7 @@ const searchWhere = (search?: string): Prisma.CmsPageWhereInput =>
   search
     ? {
         OR: [
-          { title: { contains: search, mode: 'insensitive' } },
+          { title: ignoringCase({ contains: search }) },
           { slug: { contains: search.toLowerCase() } },
           { searchText: { contains: searchKey(search) } },
         ],

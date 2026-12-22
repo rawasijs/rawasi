@@ -7,7 +7,7 @@ description: أنشئ مشروعاً كاملاً بواجهة برمجية وت
 
 - Node 22.12 أو أحدث (ننصح بـ 24)، وpnpm 10: إن لم يكن مثبّتاً تعرض الأداة أن تثبّته لك.
 - قاعدة البيانات: لا شيء. PostgreSQL يأتي داخل المشروع مع `pnpm install`، بدون Docker. ولمن
-  يريد: Docker، أو PostgreSQL مثبّت على جهازه.
+  يريد: Docker، أو قاعدة مثبّتة على جهازه، و[MySQL أو MariaDB](../databases/) بدل PostgreSQL.
 - لتطبيق الجوال: تطبيق Expo Go على هاتفك (على نفس شبكة الـ Wi-Fi)، أو محاكي iOS أو Android.
 
 ## أنشئ المشروع
@@ -37,10 +37,12 @@ npm create rawasi@latest
   ومساراتها مفتوحة بلا دخول ولا صلاحيات، و`make:module` ينتظر أن تضيف الحسابات. والمنشآت ومحتوى
   الموقع يحتاجان الحسابات، والاشتراكات تحتاج المنشآت (يدفع كل منشأة عن نفسها)، والموقع العام يحتاج
   محتوى الموقع، فيبقى كلٌّ مع ما يحتاجه.
-- **أين تعمل قاعدة البيانات:** **داخل المشروع** (الافتراضي: PostgreSQL حقيقي يأتي مع
-  `pnpm install`، بدون Docker وبدون تثبيت شيء على جهازك، وبياناته في `.data/postgres`)، أو **في
-  Docker** (PostgreSQL، ومعه Mailpit لتقرأ رسائل البريد)، أو **PostgreSQL الخاص بك** (على جهازك أو
-  على خادم: يسألك عن عنوانه، مثل `postgresql://user:password@host:5432/acme`).
+- **أي قاعدة بيانات:** **PostgreSQL** (الافتراضي)، أو **MySQL**، أو **MariaDB**. جداول المشروع
+  والـ migrations تُكتب بلغتها، وهي نفسها في الـ CI والإنتاج ([كيف](../databases/)).
+- **أين تعمل:** **داخل المشروع** (لـ PostgreSQL، وهو الافتراضي: قاعدة حقيقية تأتي مع `pnpm install`،
+  بدون Docker وبدون تثبيت شيء على جهازك، وبياناتها في `.data/postgres`)، أو **في Docker** (ومعها
+  Mailpit لتقرأ رسائل البريد)، أو **قاعدتك أنت** (على جهازك أو على خادم: يسألك عن عنوانها، مثل
+  `postgresql://user:password@host:5432/acme`).
 - **تثبيت الحزم الآن** (`pnpm install`، ثم يرتّب Prettier الشيفرة على اسم مشروعك)، ثم **تجهيز
   قاعدة البيانات الآن**: يشغّلها (داخل المشروع أو في Docker)، ثم ينشئ الجداول وأول مدير. وإن كان
   Docker مطفأً ينتظرك حتى تشغّله، أو تؤجّل.
@@ -55,16 +57,19 @@ npm create rawasi@latest
 
 ```bash
 npm create rawasi@latest acme -- --apps api,web --title "أكمي" --yes
+npm create rawasi@latest acme -- --engine mysql --yes
 npm create rawasi@latest acme -- --database-url postgresql://postgres:postgres@localhost:5432/acme --yes
 ```
 
 `--yes` يشغّل `--install` و`--setup` و`--git` (و`--no-setup` وأمثاله يطفئ واحداً منها). و`--features`
 يختار الميزات: `all` (الافتراضي) أو `none` أو بعضها (`accounts,organizations,billing,cms,audit,attachments,spreadsheets,invoicing,notifications,assistant,whatsapp`)؛ مثلاً
 `--features accounts` حسابات فقط: بلا منشآت ولا اشتراكات ولا محتوى موقع، وبلا الموقع العام لأنه
-يعرض ذلك المحتوى، و`--features accounts,cms` حسابات ومحتوى موقع، و`--features none` الهيكل فقط. و`--db embedded`
-(داخل المشروع) هو الافتراضي، و`--db docker` لـ Docker، و`--database-url` يعني PostgreSQL الخاص بك. و`--name` يحدد اسم الحزمة الرئيسية بدل اسم
-المجلد. معرّف تطبيق الجوال في المتاجر (`sa.acme.app`) يُشتق من الاسم: غيّره في
-`apps/mobile/app.json` قبل أول نسخة ترفعها للمتجر، لأنه لا يتغير بعدها.
+يعرض ذلك المحتوى، و`--features accounts,cms` حسابات ومحتوى موقع، و`--features none` الهيكل فقط.
+و`--engine` يختار القاعدة (`postgresql` هو الافتراضي، أو `mysql` أو `mariadb`)، و`--db` أين تعمل:
+`embedded` (داخل المشروع، الافتراضي لـ PostgreSQL)، أو `docker` (الافتراضي لـ MySQL وMariaDB)،
+و`--database-url` يعني قاعدتك أنت. و`--name` يحدد اسم الحزمة الرئيسية بدل اسم المجلد. معرّف تطبيق
+الجوال في المتاجر (`sa.acme.app`) يُشتق من الاسم: غيّره في `apps/mobile/app.json` قبل أول نسخة ترفعها
+للمتجر، لأنه لا يتغير بعدها.
 
 ## شغّله
 
@@ -78,8 +83,8 @@ pnpm db:stop         # أوقف قاعدة المشروع إذا انتهيت (�
 
 تشغيل `pnpm db:setup` مرة ثانية آمن: يتخطى ما تم. وقاعدة المشروع (داخل المشروع) تعمل في الخلفية
 بعد أول تشغيل، و`pnpm dev` يشغّلها إن كانت متوقفة، وتبقى حتى `pnpm db:stop` أو إعادة تشغيل الجهاز.
-ومع Docker يشغّل PostgreSQL وMailpit (البريد على http://localhost:8025). ومع PostgreSQL الخاص بك
-يستخدم `DATABASE_URL` في `apps/api/.env`، وينشئ القاعدة إن لم تكن موجودة.
+ومع Docker يشغّل القاعدة وMailpit (البريد على http://localhost:8025). ومع قاعدتك أنت يستخدم
+`DATABASE_URL` في `apps/api/.env`، وينشئ القاعدة إن لم تكن موجودة.
 
 ادخل إلى تطبيق الويب ببريد المدير وكلمة مروره: تجد منشأتك وأشخاصها وأدوارها وفرقها، و«إدارة التطبيق»
 لكل المنشآت والحسابات ([المنشآت والفرق](/rawasi/guides/organizations/))، ومعها أساسيات الحساب:

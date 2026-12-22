@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { mobileSearchDigits, searchKey } from '@rawasi/shared';
 import type { Prisma } from '../../../generated/prisma';
+import { byName } from '../../../database/engine';
 import { PrismaService, type Db } from '../../../database/prisma.service';
 import {
   USER_INCLUDE as include,
@@ -79,7 +80,7 @@ export class UsersRepository implements IUsersRepository {
       db.user.findMany({
         where,
         select,
-        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        orderBy: [...byName(), { id: 'asc' }],
         skip: q.skip,
         take: q.take,
       }),

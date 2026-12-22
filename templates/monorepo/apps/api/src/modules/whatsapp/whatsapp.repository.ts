@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { searchKey } from '@rawasi/shared';
 import { Prisma } from '../../generated/prisma';
+import { searchKeySql, upserting, uuid } from '../../database/engine';
 import { PrismaService } from '../../database/prisma.service';
 import type {
   ConversationRow,
@@ -15,7 +16,7 @@ type InboxRow = {
   last_message_at: Date;
   last_text: string | null;
   last_direction: 'in' | 'out';
-  unanswered: number;
+  unanswered: bigint;
   last_inbound_at: Date | null;
 };
 
@@ -28,7 +29,7 @@ const toConversation = (r: InboxRow): ConversationRow => ({
   lastMessageAt: r.last_message_at,
   lastText: r.last_text,
   lastDirection: r.last_direction,
-  unanswered: r.unanswered,
+  unanswered: Number(r.unanswered),
   lastInboundAt: r.last_inbound_at,
 });
 
@@ -46,11 +47,13 @@ export class WhatsAppRepository implements IWhatsAppRepository {
 
   async saveNumber(row: WhatsAppNumberRow): Promise<void> {
     const { organizationId, ...data } = row;
-    await this.prisma.whatsAppNumber.upsert({
-      where: { organizationId },
-      create: row,
-      update: data,
-    });
+    await upserting(() =>
+      this.prisma.whatsAppNumber.upsert({
+        where: { organizationId },
+        create: row,
+        update: data,
+      }),
+    );
   }
 
   async removeNumber(organizationId: string): Promise<boolean> {
@@ -60,34 +63,34 @@ export class WhatsAppRepository implements IWhatsAppRepository {
   /** One organization's messages, summed up per customer (the last one, what is unanswered). */
   private inbox(organizationId: string, where: Prisma.Sql) {
     return Prisma.sql`
-      WITH m AS (SELECT * FROM whatsapp_messages WHERE organization_id = ${organizationId}::uuid),
-      last AS (SELECT DISTINCT ON (contact) contact, at, text, direction FROM m ORDER BY contact, at DESC, id DESC),
-      n AS (SELECT contact, max(contact_name) AS contact_name, max(at) FILTER (WHERE direction = 'in') AS last_inbound_at,
-              max(at) FILTER (WHERE direction = 'out') AS last_outbound_at FROM m GROUP BY contact)
+      WITH m AS (SELECT * FROM whatsapp_messages WHERE organization_id = ${uuid(organizationId)}),
+      last AS (SELECT contact, at, text, direction,
+              row_number() OVER (PARTITION BY contact ORDER BY at DESC, id DESC) AS place FROM m),
+      n AS (SELECT contact, max(contact_name) AS contact_name,
+              max(CASE WHEN direction = 'in' THEN at END) AS last_inbound_at,
+              max(CASE WHEN direction = 'out' THEN at END) AS last_outbound_at FROM m GROUP BY contact)
       SELECT l.contact, n.contact_name, l.at AS last_message_at, l.text AS last_text,
         l.direction AS last_direction, n.last_inbound_at,
-        (SELECT count(*)::int FROM m WHERE m.contact = l.contact AND m.direction = 'in'
+        (SELECT count(*) FROM m WHERE m.contact = l.contact AND m.direction = 'in'
           AND (n.last_outbound_at IS NULL OR m.at > n.last_outbound_at)) AS unanswered
-      FROM last l JOIN n USING (contact) ${where}`;
+      FROM last l JOIN n ON n.contact = l.contact AND l.place = 1 ${where}`;
   }
 
   async conversations(organizationId: string, q: { search?: string; skip: number; take: number }) {
     const like = q.search ? escapeLike(q.search.trim()) : null;
-    // The customer's number by its start; the name as rawasi_search_key keeps Arabic (أحمد = احمد).
+    // The customer's number by its start; the name however it is spelled (أحمد = احمد).
     const where = like
       ? Prisma.sql`WHERE l.contact LIKE ${`${like.replace(/^\+/, '')}%`}
-          OR rawasi_search_key(n.contact_name) LIKE ${`%${escapeLike(searchKey(q.search ?? ''))}%`}`
+          OR ${searchKeySql('n.contact_name')} LIKE ${`%${escapeLike(searchKey(q.search ?? ''))}%`}`
       : Prisma.empty;
     const base = this.inbox(organizationId, where);
     const [rows, count] = await Promise.all([
       this.prisma.$queryRaw<InboxRow[]>(
         Prisma.sql`${base} ORDER BY l.at DESC, l.contact LIMIT ${q.take} OFFSET ${q.skip}`,
       ),
-      this.prisma.$queryRaw<{ n: number }[]>(
-        Prisma.sql`SELECT count(*)::int AS n FROM (${base}) x`,
-      ),
+      this.prisma.$queryRaw<{ n: bigint }[]>(Prisma.sql`SELECT count(*) AS n FROM (${base}) x`),
     ]);
-    return { rows: rows.map(toConversation), total: count[0]?.n ?? 0 };
+    return { rows: rows.map(toConversation), total: Number(count[0]?.n ?? 0) };
   }
 
   async conversation(organizationId: string, contact: string) {

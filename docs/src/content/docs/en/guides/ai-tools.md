@@ -59,7 +59,7 @@ works on it. All its tools only read:
   permissions, inputs and answers.
 - `database_schema`: the models, tables and fields from `schema.prisma`.
 - `database_query`: one SQL statement on the development database (`DATABASE_URL` in
-  `apps/api/.env`), in a read-only transaction. PostgreSQL itself refuses any write, with a limit
+  `apps/api/.env`), in a read-only transaction. The database itself refuses any write, with a limit
   of five seconds and 100 rows.
 - `permissions` and `error_codes`: the permission keys the routes need, and the error codes with
   what each means.

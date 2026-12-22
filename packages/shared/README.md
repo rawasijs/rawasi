@@ -93,12 +93,18 @@ import { SEARCH_KEY_SQL, searchKey, cleanText, latinNumeric } from '@rawasi/shar
 //     GENERATED ALWAYS AS (rawasi_search_key(name || ' ' || coalesce(email, ''))) STORED;
 db.customer.findMany({ where: { searchText: { contains: searchKey(q) } } });
 
-cleanText(' أحمد\u200f '); // 'أحمد': direction marks and zero-width spaces from pasted text gone
+cleanText(' أحمد\u200f '); // 'أحمد': pasted text without its direction marks, zero-width spaces, PDF letter shapes
 latinNumeric('١٢٬٥٠٠٫٧٥'); // '12,500.75': a value made of digits, Latin; text with letters untouched
 ```
 
 `searchKey` and `rawasi_search_key` are built from the same character lists (no collation's idea of
-a letter), so they agree on any database.
+a letter), so they agree on any database. MySQL 8 and MariaDB 10.6 take no function in a generated
+column: `mysqlSearchKey` writes the same thing as one expression.
+
+```ts
+// a MySQL migration
+//   search_text TEXT GENERATED ALWAYS AS (${mysqlSearchKey('`name`')}) STORED
+```
 
 Arabic order, counts and cuts, the same in Node, the browser and the phone:
 

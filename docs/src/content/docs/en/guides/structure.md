@@ -4,7 +4,7 @@ description: What a project holds, and how data travels from the database to the
 ---
 
 ```
-apps/api        the API: NestJS, Prisma and PostgreSQL, on /api/v1
+apps/api        the API: NestJS and Prisma, on /api/v1, over PostgreSQL, MySQL or MariaDB
 apps/web        the web app: React, Vite and Tailwind
 apps/mobile     the phone app: Expo (iOS and Android)
 apps/site       the public site: the CMS's pages and posts, server-rendered (React Router)

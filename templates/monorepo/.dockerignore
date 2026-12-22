@@ -6,8 +6,10 @@
 **/playwright-report
 **/test-results
 .git
+# rawasi:engine postgresql
 # The project's own PostgreSQL in development
 .data
+# rawasi:engine-end postgresql
 # The public site's build and route types, the API's uploads in development
 apps/site/build
 **/.react-router

@@ -20,9 +20,14 @@ import {
   createApp,
   CreateAppError,
   type Database,
+  databaseOf,
   DATABASES,
   DEFAULT_PORTS,
   defaultDatabaseUrl,
+  type Engine,
+  ENGINE_NAMES,
+  engineOf,
+  ENGINES,
   FEATURE_NAMES,
   type FeatureName,
   freePort,
@@ -31,6 +36,7 @@ import {
   nextSteps,
   nodeAtLeast,
   parseApps,
+  parseEngine,
   parseFeatures,
   type Ports,
   portFree,
@@ -67,11 +73,14 @@ in a terminal and it asks.
   --name       the root package's name (default: the folder's); its scope names the project's own
                packages: acme → @acme/api, @acme/web, @acme/mobile, @acme/shared…
   --title      the name the apps show (default: «التطبيق»)
-  --db         where PostgreSQL runs: embedded (default: the project's own, no Docker and nothing
-               to install), docker (PostgreSQL and Mailpit in containers) or local (yours, at
-               --database-url)
-  --database-url  the local PostgreSQL's address (default: postgresql://postgres:postgres@
-               localhost:5432/<name>); implies --db local
+  --engine     the database: postgresql (default), mysql or mariadb. The API's tables and their
+               migrations are written for it, and CI and production run its image
+  --db         where it runs while you develop: embedded (the default for PostgreSQL: the
+               project's own, no Docker and nothing to install), docker (the default for MySQL and
+               MariaDB: the database and Mailpit in containers) or local (yours, at --database-url)
+  --database-url  your own database's address (default: postgresql://postgres:postgres@
+               localhost:5432/<name>, or mysql://root:root@localhost:3306/<name>); implies
+               --db local, and mysql:// implies --engine mysql
   --env        write apps/api/.env (with accounts, fresh secrets and the first administrator's
                password; on unless --no-env)
   --install    run pnpm install
@@ -329,12 +338,20 @@ interface Answers {
   title?: string;
   apps: AppName[];
   features: FeatureName[];
+  engine: Engine;
   database: Database;
   databaseUrl?: string;
   install: boolean;
   setup: boolean;
   git: boolean;
 }
+
+/** What each database brings, as the question shows it. */
+const ENGINE_HINTS: Record<Engine, string> = {
+  postgresql: 'recommended: it comes inside the project, no Docker and nothing to install',
+  mysql: '8.0.21 or newer: in Docker, or yours',
+  mariadb: '10.6 or newer: in Docker, or yours',
+};
 
 /** Whether Docker answers (installed is not enough: Docker Desktop may be closed). */
 const dockerRunning = () =>
@@ -347,6 +364,7 @@ async function ask(given: {
   title?: string;
   apps?: AppName[];
   features?: FeatureName[];
+  engine?: Engine;
   database?: Database;
   databaseUrl?: string;
   install?: boolean;
@@ -437,46 +455,62 @@ async function ask(given: {
     features = FEATURE_NAMES.filter((f) => f === needs || features!.includes(f));
   }
 
-  let database = given.database;
+  // Only PostgreSQL comes inside a project: asked for that, there is nothing to choose.
+  const engine =
+    given.engine ??
+    (given.database === 'embedded'
+      ? 'postgresql'
+      : answer(
+          await p.select<Engine>({
+            message: 'Which database?',
+            options: ENGINE_NAMES.map((e) => ({
+              value: e,
+              label: ENGINES[e].label,
+              hint: ENGINE_HINTS[e],
+            })),
+            initialValue: 'postgresql',
+          }),
+        ));
+  const { label, databases } = ENGINES[engine];
+  let database = given.database && databaseOf(engine, given.database);
   if (!database) {
+    const choices: { value: Database; label: string; hint: string }[] = [
+      {
+        value: 'embedded',
+        label: 'Inside the project',
+        hint: 'recommended: no Docker, nothing to install, its data in .data/',
+      },
+      {
+        value: 'docker',
+        label: 'In Docker',
+        hint: given.dockerFound
+          ? `${label}, and Mailpit to read the emails`
+          : 'Docker is not installed yet: https://docs.docker.com/get-docker/',
+      },
+      {
+        value: 'local',
+        label: `My own ${label}`,
+        hint: 'installed on this machine, or a server: you give its address',
+      },
+    ];
     database = answer(
       await p.select<Database>({
-        message: 'Where does the database (PostgreSQL) run?',
-        options: [
-          {
-            value: 'embedded',
-            label: 'Inside the project',
-            hint: 'recommended: no Docker, nothing to install, its data in .data/',
-          },
-          {
-            value: 'docker',
-            label: 'In Docker',
-            hint: given.dockerFound
-              ? 'PostgreSQL, and Mailpit to read the emails'
-              : 'Docker is not installed yet: https://docs.docker.com/get-docker/',
-          },
-          {
-            value: 'local',
-            label: 'My own PostgreSQL',
-            hint: 'installed on this machine, or a server: you give its address',
-          },
-        ],
-        initialValue: 'embedded',
+        message: `Where does ${label} run?`,
+        options: choices.filter((c) => databases.includes(c.value)),
+        initialValue: databases[0],
       }),
     );
   }
   let databaseUrl = given.databaseUrl;
   if (database === 'local' && !databaseUrl) {
-    const fallback = defaultDatabaseUrl(given.name ?? basename(resolve(dir)));
+    const fallback = defaultDatabaseUrl(given.name ?? basename(resolve(dir)), engine);
     const v = answer(
       await p.text({
         message: 'Its address (DATABASE_URL)',
         placeholder: fallback,
         defaultValue: fallback,
         validate: (value) =>
-          !value?.trim() || isDatabaseUrl(value)
-            ? undefined
-            : 'postgresql://user:password@host:5432/database',
+          !value?.trim() || isDatabaseUrl(value, engine) ? undefined : `Like ${fallback}`,
       }),
     );
     databaseUrl = v.trim() || fallback;
@@ -546,7 +580,7 @@ async function ask(given: {
       git = v;
     } else git = false;
   }
-  return { dir, title, apps, features, database, databaseUrl, install, setup, git, ai };
+  return { dir, title, apps, features, engine, database, databaseUrl, install, setup, git, ai };
 }
 
 /** pnpm is missing: offer to install it (npm install -g); returns whether it is there now. */
@@ -570,7 +604,7 @@ async function offerPnpm(): Promise<boolean> {
 }
 
 /** Free ports for the database's services, the starter's when nothing holds them. */
-async function choosePorts(database: Database): Promise<Ports> {
+async function choosePorts(engine: Engine, database: Database): Promise<Ports> {
   const pick = async (what: string, starter: number): Promise<number> => {
     const port = await freePort(starter);
     if (port === undefined) return starter;
@@ -579,9 +613,10 @@ async function choosePorts(database: Database): Promise<Ports> {
   };
   if (database === 'embedded')
     return { embedded: await pick('the database', DEFAULT_PORTS.embedded) };
+  const { label, port, portKey } = ENGINES[engine];
   if (database === 'docker')
     return {
-      postgres: await pick("Docker's PostgreSQL", DEFAULT_PORTS.postgres),
+      [portKey]: await pick(`Docker's ${label}`, port),
       smtp: await pick("Mailpit's SMTP", DEFAULT_PORTS.smtp),
       mailpit: await pick("Mailpit's page", DEFAULT_PORTS.mailpit),
     };
@@ -653,6 +688,7 @@ async function main(): Promise<number> {
       features: { type: 'string' },
       ai: { type: 'string' },
       env: { type: 'boolean' },
+      engine: { type: 'string' },
       db: { type: 'string' },
       'database-url': { type: 'string' },
       install: { type: 'boolean' },
@@ -694,13 +730,24 @@ async function main(): Promise<number> {
     const ai =
       values.ai === undefined ? undefined : values.ai === 'none' ? [] : parseAgents(values.ai);
     const urlArg = values['database-url'];
-    if (urlArg !== undefined && !isDatabaseUrl(urlArg))
-      throw new CreateAppError(`--database-url: "${urlArg}" is not a postgresql:// address`);
+    const urlEngine = urlArg === undefined ? undefined : engineOf(urlArg);
+    if (urlArg !== undefined && !urlEngine)
+      throw new CreateAppError(
+        `--database-url: "${urlArg}" is not a postgresql:// or mysql:// address`,
+      );
+    const engineArg = values.engine === undefined ? urlEngine : parseEngine(values.engine);
+    if (urlArg !== undefined && engineArg && !isDatabaseUrl(urlArg, engineArg))
+      throw new CreateAppError(
+        `--database-url: "${urlArg}" is not an address of ${ENGINES[engineArg].label}`,
+      );
     if (values.db !== undefined && !(DATABASES as readonly string[]).includes(values.db))
-      throw new CreateAppError(`--db is ${DATABASES.join(', ')}`);
+      throw new CreateAppError(
+        `--db says where the database runs: ${DATABASES.join(', ')} (which one: --engine ${ENGINE_NAMES.join('|')})`,
+      );
     if (values.db && values.db !== 'local' && urlArg)
       throw new CreateAppError('--database-url is for --db local');
     const dbArg = (urlArg ? 'local' : values.db) as Database | undefined;
+    if (engineArg) databaseOf(engineArg, dbArg);
     const dockerFound = has('docker');
     const flagDefault = (v: boolean | undefined) => v ?? (values.yes ? true : false);
 
@@ -715,6 +762,7 @@ async function main(): Promise<number> {
         title: values.title,
         apps,
         features,
+        engine: engineArg,
         database: dbArg,
         databaseUrl: urlArg,
         install: values.install,
@@ -726,6 +774,7 @@ async function main(): Promise<number> {
         dockerFound,
       });
     } else {
+      const engine = engineArg ?? 'postgresql';
       a = {
         dir: dirArg!,
         title: values.title,
@@ -733,10 +782,11 @@ async function main(): Promise<number> {
         apps:
           apps ?? APP_NAMES.filter((x) => x !== 'site' || !features || features.includes('cms')),
         features: features ?? [...FEATURE_NAMES],
-        database: dbArg ?? 'embedded',
+        engine,
+        database: databaseOf(engine, dbArg),
         databaseUrl:
           dbArg === 'local'
-            ? (urlArg ?? defaultDatabaseUrl(values.name ?? basename(resolve(dirArg!))))
+            ? (urlArg ?? defaultDatabaseUrl(values.name ?? basename(resolve(dirArg!)), engine))
             : undefined,
         install: flagDefault(values.install) && pnpm,
         setup: flagDefault(values.setup) && flagDefault(values.install) && pnpm,
@@ -755,7 +805,7 @@ async function main(): Promise<number> {
           stop: (m: string) => p.log.success(m),
           error: (m: string) => p.log.error(m),
         };
-    const ports = await choosePorts(a.database);
+    const ports = await choosePorts(a.engine, a.database);
     await warnBusy(a.apps);
     s.start('Copying the starter');
     const target = createApp({
@@ -764,6 +814,7 @@ async function main(): Promise<number> {
       title: a.title,
       apps: a.apps,
       features: a.features,
+      engine: a.engine,
       database: a.database,
       ports,
     });
@@ -775,7 +826,9 @@ async function main(): Promise<number> {
         : left.length
           ? `, without ${left.join(' and ')}`
           : '';
-    s.stop(`Created ${relative(process.cwd(), target) || '.'} (${a.apps.join(' + ')}${kept})`);
+    s.stop(
+      `Created ${relative(process.cwd(), target) || '.'} (${a.apps.join(' + ')} on ${ENGINES[a.engine].label}${kept})`,
+    );
 
     // The database's address in .env (the example already names the project's own or Docker's).
     const env =
@@ -838,7 +891,7 @@ async function main(): Promise<number> {
         a.database === 'embedded'
           ? `Starting the project's PostgreSQL, ${seeded}`
           : a.database === 'docker'
-            ? `Starting the database in Docker, ${seeded}`
+            ? `Starting ${ENGINES[a.engine].label} in Docker, ${seeded}`
             : `The database: ${seeded}`,
       );
       const r = await run('pnpm', ['db:setup'], target);
@@ -864,6 +917,7 @@ async function main(): Promise<number> {
     const steps = nextSteps({
       dir: relative(process.cwd(), target) || '.',
       apps: a.apps,
+      engine: a.engine,
       database: a.database,
       installed,
       formatted,

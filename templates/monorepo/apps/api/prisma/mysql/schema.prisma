@@ -1,0 +1,1084 @@
+// One model per table; one migration per table change (`pnpm db:migrate --name <table>`).
+// Tables for more @rawasi stores (audit, notifications, outbox, settings, webhooks, approvals,
+// whatsapp, sequences, ledger) are in platform's templates/prisma: copy the models you need.
+
+generator client {
+  provider = "prisma-client-js"
+  // Generated into the project (not node_modules): import from src/generated/prisma.
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// rawasi:feature accounts
+/// A role of the app's own staff, the people who run it (support, the site's editors): the keys
+/// they hold. Ordinary accounts hold none.
+model Role {
+  /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
+  searchText  String?  @map("search_text") @db.LongText
+  id          String   @id @default(uuid()) @db.Char(36)
+  name        String   @unique @db.VarChar(255)
+  description String?  @db.VarChar(300)
+  permissions Json     @default("[]")
+  createdAt   DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+  users       User[]
+
+  @@map("roles")
+}
+
+// rawasi:end accounts
+// rawasi:feature organizations
+
+/// A customer of the app (a company, a clinic, a shop): its own members, roles, teams and data.
+/// Every route that names an organization key acts in one (`x-organization-id`).
+model Organization {
+  /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
+  searchText   String?            @map("search_text") @db.LongText
+  id           String             @id @default(uuid()) @db.Char(36)
+  name         String             @db.VarChar(255)
+  /// Its language: its emails and the names of its first roles.
+  locale       String             @default("ar") @db.VarChar(255)
+  /// The commercial registration number (السجل التجاري), when it has one.
+  crNumber     String?            @map("cr_number") @db.VarChar(255)
+  /// The VAT registration number (15 digits), for its tax invoices.
+  vatNumber    String?            @map("vat_number") @db.VarChar(255)
+  /// False while the people who run the app have suspended it: its members are kept out.
+  isActive     Boolean            @default(true) @map("is_active")
+  createdAt    DateTime           @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt    DateTime           @updatedAt @map("updated_at") @db.DateTime(3)
+  roles        OrganizationRole[]
+  members      Membership[]
+  teams        Team[]
+  invitations  Invitation[]
+  // rawasi:feature attachments
+  attachments  Attachment[]
+  // rawasi:end attachments
+  // rawasi:feature spreadsheets
+  sheetImports SheetImport[]
+  // rawasi:end spreadsheets
+  // rawasi:feature whatsapp
+  waNumber     WhatsAppNumber?
+  waMessages   WhatsAppMessage[]
+  // rawasi:end whatsapp
+
+  @@map("organizations")
+}
+
+/// A role inside one organization, which its own people edit: organization keys only. The
+/// owners' role (`isOwner`) holds every one of them whatever is stored, and is never changed.
+model OrganizationRole {
+  /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
+  searchText     String?      @map("search_text") @db.LongText
+  id             String       @id @default(uuid()) @db.Char(36)
+  organizationId String       @map("organization_id") @db.Char(36)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String       @db.VarChar(255)
+  description    String?      @db.VarChar(300)
+  permissions    Json         @default("[]")
+  isOwner        Boolean      @default(false) @map("is_owner")
+  /// The role an invitation gives when it names none: one per organization.
+  isDefault      Boolean      @default(false) @map("is_default")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
+  members        Membership[]
+  invitations    Invitation[]
+
+  @@unique([organizationId, name])
+  @@map("organization_roles")
+}
+
+/// A person in an organization, with one role there.
+model Membership {
+  id             String           @id @default(uuid()) @db.Char(36)
+  organizationId String           @map("organization_id") @db.Char(36)
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String           @map("user_id") @db.Char(36)
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roleId         String           @map("role_id") @db.Char(36)
+  role           OrganizationRole @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.DateTime(3)
+  teams          TeamMember[]
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+  @@index([roleId])
+  @@map("memberships")
+}
+
+/// A group of an organization's members (a branch, a department, a shift): for assigning work and
+/// seeing it together. Its members are memberships of the same organization.
+model Team {
+  /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
+  searchText     String?      @map("search_text") @db.LongText
+  id             String       @id @default(uuid()) @db.Char(36)
+  organizationId String       @map("organization_id") @db.Char(36)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String       @db.VarChar(255)
+  description    String?      @db.VarChar(300)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
+  members        TeamMember[]
+
+  @@unique([organizationId, name])
+  @@map("teams")
+}
+
+/// A member in a team; leaving the organization takes them out of its teams.
+model TeamMember {
+  teamId       String     @map("team_id") @db.Char(36)
+  team         Team       @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  membershipId String     @map("membership_id") @db.Char(36)
+  membership   Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  /// Leads the team.
+  isLead       Boolean    @default(false) @map("is_lead")
+  createdAt    DateTime   @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@id([teamId, membershipId])
+  @@index([membershipId])
+  @@map("team_members")
+}
+
+// rawasi:end organizations
+// rawasi:feature accounts
+
+model User {
+  /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
+  searchText    String?   @map("search_text") @db.LongText
+  id            String    @id @default(uuid()) @db.Char(36)
+  /// Stored lowercase; unique.
+  email         String    @unique @db.VarChar(255)
+  name          String    @db.VarChar(255)
+  passwordHash  String    @map("password_hash") @db.VarChar(255)
+  isActive      Boolean   @default(true) @map("is_active")
+  /// Every permission: the app's own. Give it to as few people as possible.
+  isAdmin       Boolean   @default(false) @map("is_admin")
+  /// The app's staff only: their staff role. Everyone else has none.
+  roleId        String?   @map("role_id") @db.Char(36)
+  role          Role?     @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  locale        String    @default("ar") @db.VarChar(255)
+  /// A Saudi mobile (`+9665…`), unique: where a password reset code can go by SMS.
+  mobile        String?   @unique @db.VarChar(255)
+  lastLoginAt   DateTime? @map("last_login_at") @db.DateTime(3)
+  /// Two-step sign-in: the authenticator app's secret, sealed (`ENCRYPTION_KEYS`). Kept while it is being set up.
+  totpSecret    String?   @map("totp_secret") @db.LongText
+  /// When two-step sign-in was turned on; null while it is off.
+  totpEnabledAt DateTime? @map("totp_enabled_at") @db.DateTime(3)
+  /// The 30-second step of the last code accepted: a code never works twice.
+  totpLastStep  Int?      @map("totp_last_step")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  refreshTokens          RefreshToken[]
+  sessions               Session[]
+  recoveryCodes          RecoveryCode[]
+  // rawasi:end accounts
+  // rawasi:feature organizations
+  memberships            Membership[]
+  invitationsSent        Invitation[]
+  // rawasi:end organizations
+  // rawasi:feature cms
+  cmsPagesEdited         CmsPage[]               @relation("CmsPageEditor")
+  cmsPostsWritten        CmsPost[]               @relation("CmsPostAuthor")
+  cmsPostsEdited         CmsPost[]               @relation("CmsPostEditor")
+  cmsRevisions           CmsRevision[]           @relation("CmsRevisionAuthor")
+  // rawasi:end cms
+  // rawasi:feature attachments
+  attachmentsUploaded    Attachment[]
+  // rawasi:end attachments
+  // rawasi:feature spreadsheets
+  sheetImports           SheetImport[]
+  // rawasi:end spreadsheets
+  // rawasi:feature notifications
+  notifications          Notification[]
+  notificationOptOuts    NotificationOptOut[]
+  pushDevices            PushDevice[]
+  // rawasi:end notifications
+  // rawasi:feature whatsapp
+  waMessagesSent         WhatsAppMessage[]
+  // rawasi:end whatsapp
+  // rawasi:feature assistant
+  assistantConversations AssistantConversation[]
+  // rawasi:end assistant
+  // rawasi:feature accounts
+
+  @@index([roleId])
+  @@map("users")
+}
+
+/// @rawasi/nest-auth refresh tokens: only hashes, rotated on every use, a reused one revokes its family.
+model RefreshToken {
+  id        String    @id @db.Char(36)
+  userId    String    @map("user_id") @db.Char(36)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyId  String    @map("family_id") @db.Char(36)
+  tokenHash String    @unique @map("token_hash") @db.VarChar(255)
+  expiresAt DateTime  @map("expires_at") @db.DateTime(3)
+  usedAt    DateTime? @map("used_at") @db.DateTime(3)
+  revokedAt DateTime? @map("revoked_at") @db.DateTime(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@index([familyId])
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+/// A signed-in device: one per sign-in. Its id is its refresh tokens' family; ending it ends them.
+model Session {
+  id         String    @id @db.Char(36)
+  userId     String    @map("user_id") @db.Char(36)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// What the device calls itself (`Chrome · Windows`), as the app sent it at sign-in.
+  device     String?   @db.VarChar(255)
+  createdAt  DateTime  @map("created_at") @db.DateTime(3)
+  lastUsedAt DateTime  @map("last_used_at") @db.DateTime(3)
+  /// When it ends unless used again (each refresh moves it on).
+  expiresAt  DateTime  @map("expires_at") @db.DateTime(3)
+  revokedAt  DateTime? @map("revoked_at") @db.DateTime(3)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+/// @rawasi/nest-auth one-time codes (a password reset by email or SMS): only hashes, minutes, a few tries.
+model OtpChallenge {
+  id          String    @id @db.Char(36)
+  destination String    @db.VarChar(255)
+  purpose     String    @db.VarChar(255)
+  codeHash    String    @map("code_hash") @db.VarChar(255)
+  expiresAt   DateTime  @map("expires_at") @db.DateTime(3)
+  attempts    Int       @default(0)
+  consumedAt  DateTime? @map("consumed_at") @db.DateTime(3)
+  createdAt   DateTime  @map("created_at") @db.DateTime(3)
+
+  @@index([destination, purpose, createdAt])
+  @@map("otp_challenges")
+}
+
+/// Two-step sign-in's recovery codes, for a lost phone: only hashes, each works once.
+model RecoveryCode {
+  id        String    @id @default(uuid()) @db.Char(36)
+  userId    String    @map("user_id") @db.Char(36)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String    @map("code_hash") @db.VarChar(255)
+  usedAt    DateTime? @map("used_at") @db.DateTime(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@unique([userId, codeHash])
+  @@map("recovery_codes")
+}
+
+// rawasi:end accounts
+// rawasi:feature organizations
+
+/// An invitation to join an organization by email. The link's token is kept only as a hash;
+/// accepting it adds the person (a new account, or the one that email signs in with). One per
+/// organization and email: inviting again replaces it.
+model Invitation {
+  id             String            @id @default(uuid()) @db.Char(36)
+  organizationId String            @map("organization_id") @db.Char(36)
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  /// Stored lowercase.
+  email          String            @db.VarChar(255)
+  /// Null: the organization's default role.
+  roleId         String?           @map("role_id") @db.Char(36)
+  role           OrganizationRole? @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  locale         String            @default("ar") @db.VarChar(255)
+  tokenHash      String            @unique @map("token_hash") @db.VarChar(255)
+  invitedById    String?           @map("invited_by_id") @db.Char(36)
+  invitedBy      User?             @relation(fields: [invitedById], references: [id], onDelete: SetNull)
+  /// When the email last went out; null when it could not be sent (send it again).
+  sentAt         DateTime?         @map("sent_at") @db.DateTime(3)
+  expiresAt      DateTime          @map("expires_at") @db.DateTime(3)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@unique([organizationId, email])
+  @@index([roleId])
+  @@index([invitedById])
+  @@map("invitations")
+}
+
+// rawasi:end organizations
+
+// rawasi:feature billing
+
+/// @rawasi/nest-subscriptions: a subscriber's subscription (one at a time; an ended one may be
+/// followed by a new one). The state @rawasi/subscriptions works on; civil dates as DATE.
+model Subscription {
+  id                String                @id @db.Char(36)
+  /// Who pays: the organization's id (`subscriberOf` in modules/billing).
+  subscriberId      String                @map("subscriber_id") @db.VarChar(255)
+  plan              String                @db.VarChar(255)
+  interval          String                @db.VarChar(255)
+  quantity          Int
+  status            String                @db.VarChar(255)
+  anchor            DateTime              @db.Date
+  periodStart       DateTime              @map("period_start") @db.Date
+  periodEnd         DateTime              @map("period_end") @db.Date
+  trialEnd          DateTime?             @map("trial_end") @db.Date
+  cancelAtPeriodEnd Boolean               @default(false) @map("cancel_at_period_end")
+  endedOn           DateTime?             @map("ended_on") @db.Date
+  failedAttempts    Int                   @default(0) @map("failed_attempts")
+  retryOn           DateTime?             @map("retry_on") @db.Date
+  pendingChange     Json?                 @map("pending_change")
+  discount          Json?
+  /// The kept card: the gateway's reference, its brand and last four digits, never a card number.
+  card              Json?
+  /// Raised on every save: two saves at once cannot overwrite each other.
+  version           Int                   @default(0)
+  createdAt         DateTime              @map("created_at") @db.DateTime(3)
+  invoices          SubscriptionInvoice[]
+
+  @@index([subscriberId, createdAt])
+  @@index([status, periodEnd])
+  @@index([status, retryOn])
+  @@map("subscriptions")
+}
+
+/// A subscription's invoice: its lines (VAT included) and how it is being collected.
+model SubscriptionInvoice {
+  id               String                @id @db.Char(36)
+  subscriptionId   String                @map("subscription_id") @db.Char(36)
+  subscription     Subscription          @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  subscriberId     String                @map("subscriber_id") @db.VarChar(255)
+  reason           String                @db.VarChar(255)
+  lines            Json
+  /// Halalas, VAT included.
+  total            BigInt
+  vat              BigInt
+  status           String                @db.VarChar(255)
+  paymentId        String?               @map("payment_id") @db.VarChar(255)
+  paymentReference Json?                 @map("payment_reference")
+  attempts         Int                   @default(0)
+  /// Set when a charge got no answer: a person checks the gateway, then resolves the invoice.
+  attention        String?               @db.LongText
+  createdAt        DateTime              @map("created_at") @db.DateTime(3)
+  paidAt           DateTime?             @map("paid_at") @db.DateTime(3)
+  payments         SubscriptionPayment[]
+
+  @@index([subscriptionId, status, createdAt])
+  @@index([subscriberId, createdAt])
+  @@map("subscription_invoices")
+}
+
+/// Every payment made at the gateway for an invoice (a payment page, a kept card's charge), by
+/// the gateway's id: its webhook finds the invoice, and its outcome is acted on once.
+model SubscriptionPayment {
+  id        String              @id @db.VarChar(255)
+  invoiceId String              @map("invoice_id") @db.Char(36)
+  invoice   SubscriptionInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  kind      String              @db.VarChar(255)
+  outcome   String              @db.VarChar(255)
+  reference Json?
+  createdAt DateTime            @map("created_at") @db.DateTime(3)
+
+  @@index([invoiceId])
+  @@map("subscription_payments")
+}
+
+// rawasi:end billing
+// rawasi:feature cms
+
+// The site's content (the CMS): pages, posts and their categories, the media library, menus,
+// the site's details, old addresses, revisions, contact messages and redirects. Bodies and menus
+// are JSON checked by @rawasi/cms.
+
+/// Where a page or a post stands: a draft only the team sees; published (the public sees it from
+/// `publishedAt` on, scheduled before that); archived (taken down, kept).
+enum CmsStatus {
+  draft
+  published
+  archived
+}
+
+/// A file in the media library: an image or a PDF the site shows. Only these files are served
+/// at /site/media.
+model CmsMedia {
+  /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
+  searchText String?    @map("search_text") @db.LongText
+  id         String     @id @default(uuid()) @db.Char(36)
+  /// Where the file is in storage (`cms/2026/12/<uuid>.jpg`): made by the API, never by the client.
+  key        String     @unique @db.VarChar(255)
+  /// The file's name when it was uploaded: what people search for.
+  name       String     @db.VarChar(255)
+  mime       String     @db.VarChar(255)
+  size       Int
+  width      Int?
+  height     Int?
+  /// What the image shows, for people who cannot see it (and for search engines).
+  alt        String     @default("") @db.VarChar(300)
+  sha256     String     @db.VarChar(255)
+  /// A film's first frame: shown until it plays, and where nothing may move.
+  posterId   String?    @map("poster_id") @db.Char(36)
+  poster     CmsMedia?  @relation("CmsMediaPoster", fields: [posterId], references: [id], onDelete: SetNull)
+  films      CmsMedia[] @relation("CmsMediaPoster")
+  createdAt  DateTime   @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt  DateTime   @updatedAt @map("updated_at") @db.DateTime(3)
+
+  pageCovers CmsPage[]     @relation("CmsPageCover")
+  postCovers CmsPost[]     @relation("CmsPostCover")
+  siteLogos  CmsSettings[] @relation("CmsSettingsLogo")
+  darkLogos  CmsSettings[] @relation("CmsSettingsDarkLogo")
+  siteIcons  CmsSettings[] @relation("CmsSettingsIcon")
+
+  @@index([posterId])
+  @@index([createdAt])
+  @@map("cms_media")
+}
+
+/// A group of posts (أخبار، مقالات) in one language.
+model CmsCategory {
+  /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
+  searchText  String?   @map("search_text") @db.LongText
+  id          String    @id @default(uuid()) @db.Char(36)
+  /// `ar` or `en`.
+  locale      String    @default("ar") @db.VarChar(255)
+  /// Unique per language: the category is at `/blog/category/<slug>`.
+  slug        String    @db.VarChar(255)
+  name        String    @db.VarChar(255)
+  description String?   @db.VarChar(500)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+  posts       CmsPost[]
+
+  @@unique([locale, slug])
+  @@map("cms_categories")
+}
+
+/// A page of the site (من نحن، سياسة الخصوصية): a title and a body of blocks.
+model CmsPage {
+  id              String        @id @default(uuid()) @db.Char(36)
+  /// `ar` or `en`: a page is in one language; its translation is another page.
+  locale          String        @default("ar") @db.VarChar(255)
+  /// Unique per language: the page is at `/<slug>` (`/en/<slug>` in English).
+  slug            String        @db.VarChar(255)
+  title           String        @db.VarChar(255)
+  /// A line under the title, and the description link previews show.
+  summary         String?       @db.VarChar(500)
+  /// The body: `Block[]`, checked by `validateBlocks` (@rawasi/cms).
+  blocks          Json          @default("[]")
+  /// Every image the page shows (its blocks and its cover): media in use are never deleted.
+  mediaIds        Json          @default("[]") @map("media_ids")
+  /// The summary, or the body's first words when there is none: search results, descriptions.
+  excerpt         String        @default("") @db.VarChar(500)
+  /// Title, summary and body, normalized for Arabic search (`normalizeArabic`).
+  searchText      String        @map("search_text") @db.LongText
+  status          CmsStatus     @default(draft)
+  /// When it went public (or goes: scheduled); null while it never was.
+  publishedAt     DateTime?     @map("published_at") @db.DateTime(3)
+  seoTitle        String?       @map("seo_title") @db.VarChar(255)
+  seoDescription  String?       @map("seo_description") @db.VarChar(300)
+  /// Kept out of search engines and the sitemap.
+  noindex         Boolean       @default(false)
+  /// The image link previews show.
+  coverId         String?       @map("cover_id") @db.Char(36)
+  cover           CmsMedia?     @relation("CmsPageCover", fields: [coverId], references: [id], onDelete: SetNull)
+  /// The Arabic page (the site's first language) this one translates.
+  translationOfId String?       @map("translation_of_id") @db.Char(36)
+  translationOf   CmsPage?      @relation("CmsPageTranslations", fields: [translationOfId], references: [id], onDelete: SetNull)
+  translations    CmsPage[]     @relation("CmsPageTranslations")
+  /// Goes up on every save: a save made from an older copy is refused (CMS_EDIT_CONFLICT).
+  version         Int           @default(1)
+  updatedById     String?       @map("updated_by_id") @db.Char(36)
+  updatedBy       User?         @relation("CmsPageEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt       DateTime      @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.DateTime(3)
+  oldSlugs        CmsOldSlug[]
+  homeOf          CmsSettings[] @relation("CmsSettingsHome")
+
+  @@unique([locale, slug])
+  @@unique([translationOfId, locale])
+  @@index([status, publishedAt])
+  @@index([coverId])
+  @@index([updatedById])
+  @@map("cms_pages")
+}
+
+/// A post (مقال، خبر): a page with a date, a category, tags and an author, listed on the blog.
+model CmsPost {
+  id              String       @id @default(uuid()) @db.Char(36)
+  /// `ar` or `en`: a post is in one language; its translation is another post.
+  locale          String       @default("ar") @db.VarChar(255)
+  /// Unique per language: the post is at `/blog/<slug>` (`/en/blog/<slug>`).
+  slug            String       @db.VarChar(255)
+  title           String       @db.VarChar(255)
+  /// The summary on the blog's cards and in link previews.
+  summary         String?      @db.VarChar(500)
+  /// The body: `Block[]`, checked by `validateBlocks` (@rawasi/cms).
+  blocks          Json         @default("[]")
+  /// Every image the post shows (its blocks and its cover): media in use are never deleted.
+  mediaIds        Json         @default("[]") @map("media_ids")
+  /// The summary, or the body's first words when there is none: the blog's cards, descriptions.
+  excerpt         String       @default("") @db.VarChar(500)
+  /// Minutes to read the body.
+  readingMinutes  Int          @default(0) @map("reading_minutes")
+  /// Title, summary, tags and body, normalized for Arabic search (`normalizeArabic`).
+  searchText      String       @map("search_text") @db.LongText
+  status          CmsStatus    @default(draft)
+  /// The post's date: when it went public (or goes: scheduled); null while it never was.
+  publishedAt     DateTime?    @map("published_at") @db.DateTime(3)
+  seoTitle        String?      @map("seo_title") @db.VarChar(255)
+  seoDescription  String?      @map("seo_description") @db.VarChar(300)
+  /// Kept out of search engines and the sitemap.
+  noindex         Boolean      @default(false)
+  /// The post's picture: on its card, above it, and in link previews.
+  coverId         String?      @map("cover_id") @db.Char(36)
+  cover           CmsMedia?    @relation("CmsPostCover", fields: [coverId], references: [id], onDelete: SetNull)
+  categoryId      String?      @map("category_id") @db.Char(36)
+  category        CmsCategory? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  /// Words it is filed under (`/blog/tag/<tag>`).
+  tags            Json         @default("[]")
+  /// Shown first on the home page.
+  featured        Boolean      @default(false)
+  /// Whose name the post carries.
+  authorId        String?      @map("author_id") @db.Char(36)
+  author          User?        @relation("CmsPostAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  /// The Arabic post (the site's first language) this one translates.
+  translationOfId String?      @map("translation_of_id") @db.Char(36)
+  translationOf   CmsPost?     @relation("CmsPostTranslations", fields: [translationOfId], references: [id], onDelete: SetNull)
+  translations    CmsPost[]    @relation("CmsPostTranslations")
+  /// Goes up on every save: a save made from an older copy is refused (CMS_EDIT_CONFLICT).
+  version         Int          @default(1)
+  updatedById     String?      @map("updated_by_id") @db.Char(36)
+  updatedBy       User?        @relation("CmsPostEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
+  oldSlugs        CmsOldSlug[]
+
+  @@unique([locale, slug])
+  @@unique([translationOfId, locale])
+  @@index([status, publishedAt])
+  @@index([categoryId])
+  @@index([coverId])
+  @@index([authorId])
+  @@index([updatedById])
+  @@map("cms_posts")
+}
+
+/// An address a published page or post had before its slug changed: the site sends visitors on
+/// to the new one (301). Taken back when another entry uses the slug.
+model CmsOldSlug {
+  id        String   @id @default(uuid()) @db.Char(36)
+  /// `page` or `post`: they have addresses of their own (`/<slug>`, `/blog/<slug>`).
+  kind      String   @db.VarChar(255)
+  locale    String   @db.VarChar(255)
+  slug      String   @db.VarChar(255)
+  pageId    String?  @map("page_id") @db.Char(36)
+  page      CmsPage? @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  postId    String?  @map("post_id") @db.Char(36)
+  post      CmsPost? @relation(fields: [postId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@unique([kind, locale, slug])
+  @@index([pageId])
+  @@index([postId])
+  @@map("cms_old_slugs")
+}
+
+/// A page or a post as it was before a save: its history, to look back at or restore. The last
+/// 30 of each are kept; they go with the entry.
+model CmsRevision {
+  id        String   @id @default(uuid()) @db.Char(36)
+  /// `page` or `post`.
+  kind      String   @db.VarChar(255)
+  entryId   String   @map("entry_id") @db.Char(36)
+  /// The entry's version this was.
+  version   Int
+  /// Its title, slug, summary, blocks, SEO and cover (a post's category, tags and flag too).
+  snapshot  Json
+  /// Who saved this version.
+  authorId  String?  @map("author_id") @db.Char(36)
+  author    User?    @relation("CmsRevisionAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@index([kind, entryId, createdAt])
+  @@index([authorId])
+  @@map("cms_revisions")
+}
+
+/// A menu of the site in one language (`header`, `footer`): its links, `MenuItem[]` (@rawasi/cms).
+model CmsMenu {
+  id        String   @id @default(uuid()) @db.Char(36)
+  key       String   @db.VarChar(255)
+  locale    String   @default("ar") @db.VarChar(255)
+  items     Json     @default("[]")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@unique([key, locale])
+  @@map("cms_menus")
+}
+
+/// The site's own details, one row (`site`). Texts are `{ ar, en }` (`Localized`): English falls
+/// back to Arabic.
+model CmsSettings {
+  id          String    @id @default("site") @db.VarChar(255)
+  name        Json
+  tagline     Json?
+  description Json?
+  address     Json?
+  logoId      String?   @map("logo_id") @db.Char(36)
+  logo        CmsMedia? @relation("CmsSettingsLogo", fields: [logoId], references: [id], onDelete: SetNull)
+  /// The page the home page shows, in Arabic (the English home shows its translation).
+  homePageId  String?   @map("home_page_id") @db.Char(36)
+  /// The logo for dark grounds (the admin's menu, a dark header); the logo itself when none.
+  darkLogoId  String?   @map("dark_logo_id") @db.Char(36)
+  darkLogo    CmsMedia? @relation("CmsSettingsDarkLogo", fields: [darkLogoId], references: [id], onDelete: SetNull)
+  /// The little picture in the browser's tab and on a phone's home screen.
+  iconId      String?   @map("icon_id") @db.Char(36)
+  icon        CmsMedia? @relation("CmsSettingsIcon", fields: [iconId], references: [id], onDelete: SetNull)
+  /// The identity: colours, fonts, corners, the header and the footer (`readLook`).
+  look        Json      @default("{}")
+  /// What search engines and analytics need to know (`readSeo`).
+  seo         Json      @default("{}")
+  homePage    CmsPage?  @relation("CmsSettingsHome", fields: [homePageId], references: [id], onDelete: SetNull)
+  /// Where the contact form's messages are emailed, and the address the site shows.
+  email       String?   @db.VarChar(255)
+  phone       String?   @db.VarChar(255)
+  /// A Saudi mobile, stored `+9665…`: the site's WhatsApp button.
+  whatsapp    String?   @db.VarChar(255)
+  /// Links by network: `{ x, instagram, snapchat, tiktok, linkedin, youtube, facebook }`.
+  social      Json      @default("{}")
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@index([logoId])
+  @@index([homePageId])
+  @@index([darkLogoId])
+  @@index([iconId])
+  @@map("cms_settings")
+}
+
+/// A message sent from the site's contact form.
+model CmsMessage {
+  /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
+  searchText String?   @map("search_text") @db.LongText
+  id         String    @id @default(uuid()) @db.Char(36)
+  name       String    @db.VarChar(255)
+  email      String?   @db.VarChar(255)
+  /// A Saudi mobile, stored `+9665…`.
+  mobile     String?   @db.VarChar(255)
+  subject    String?   @db.VarChar(255)
+  body       String    @db.LongText
+  /// The language of the site it was sent from.
+  locale     String    @default("ar") @db.VarChar(255)
+  /// When someone in the team read it; null while it is new.
+  readAt     DateTime? @map("read_at") @db.DateTime(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@index([createdAt])
+  @@map("cms_messages")
+}
+
+/// An old address the site sends on to another (301): a previous site's pages, a moved section.
+model CmsRedirect {
+  id        String   @id @default(uuid()) @db.Char(36)
+  /// A path on the site (`/old-page`), without its query; unique.
+  fromPath  String   @unique @map("from_path") @db.VarChar(500)
+  /// A path on the site, or a full address elsewhere.
+  toPath    String   @map("to_path") @db.VarChar(2000)
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@map("cms_redirects")
+}
+
+/// How often the site was visited, a row a day: counts only, nothing about who.
+model CmsVisit {
+  /// The day in Riyadh.
+  day    DateTime @id @db.Date
+  visits Int      @default(0)
+  /// Pages seen.
+  views  Int      @default(0)
+
+  @@map("cms_visits")
+}
+
+// rawasi:end cms
+
+// rawasi:feature audit
+/// The activity log (@rawasi/audit): who changed what, when, from which request. Written by the
+/// services (`AUDIT`), never changed or deleted by the app.
+model AuditLog {
+  id          String   @id @db.Char(36)
+  /// Lowercase, the module's resource (`invoices`, `roles`).
+  entityType  String   @map("entity_type") @db.VarChar(255)
+  entityId    String   @map("entity_id") @db.VarChar(255)
+  /// created, updated, deleted, …
+  action      String   @db.VarChar(255)
+  description String?  @db.LongText
+  /// The fields an update changed: `[{ field, from, to }]`, secrets redacted.
+  changes     Json     @default("[]")
+  /// The record as it was made or deleted, secrets redacted.
+  snapshot    Json?
+  actorType   String   @map("actor_type") @db.VarChar(255)
+  actorId     String   @map("actor_id") @db.VarChar(255)
+  onBehalfOf  String?  @map("on_behalf_of") @db.VarChar(255)
+  /// The organization it happened in (none: the app's own records).
+  scopeId     String?  @map("scope_id") @db.VarChar(255)
+  requestId   String?  @map("request_id") @db.VarChar(255)
+  ip          String?  @db.VarChar(255)
+  metadata    Json?
+  at          DateTime @db.DateTime(3)
+
+  @@index([scopeId, at])
+  @@index([entityType, entityId, at])
+  @@index([actorId, at])
+  @@map("audit_logs")
+}
+
+// rawasi:end audit
+
+// rawasi:feature attachments
+/// Files attached to any record (an invoice's PDF, a unit's photos): by the record's resource and
+/// id. The bytes are in storage (`STORAGE_DRIVER`), under `storageKey`.
+model Attachment {
+  id             String       @id @default(uuid()) @db.Char(36)
+  // rawasi:feature organizations
+  organizationId String       @map("organization_id") @db.Char(36)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  // rawasi:end organizations
+  /// The record's resource (`invoices`) and id.
+  entityType     String       @map("entity_type") @db.VarChar(255)
+  entityId       String       @map("entity_id") @db.VarChar(255)
+  /// As it was uploaded; shown and offered when downloading.
+  fileName       String       @map("file_name") @db.VarChar(255)
+  /// Sniffed from the bytes, never taken from the client.
+  contentType    String       @map("content_type") @db.VarChar(255)
+  size           Int
+  storageKey     String       @unique @map("storage_key") @db.VarChar(255)
+  uploadedById   String?      @map("uploaded_by_id") @db.Char(36)
+  uploadedBy     User?        @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@index([entityType, entityId, createdAt])
+  @@map("attachments")
+}
+
+// rawasi:end attachments
+// rawasi:feature spreadsheets
+/// A CSV or Excel file being imported into a module (modules/spreadsheets): uploaded, its columns
+/// matched, every row checked in the background, then saved at once when its person says so.
+model SheetImport {
+  id             String       @id @default(uuid()) @db.Char(36)
+  // rawasi:feature organizations
+  organizationId String       @map("organization_id") @db.Char(36)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  // rawasi:end organizations
+  /// The module it goes into (`invoices`).
+  resource       String       @db.VarChar(255)
+  fileName       String       @map("file_name") @db.VarChar(255)
+  size           Int
+  /// mapping, checking, ready, saving, done, failed
+  status         String       @db.VarChar(255)
+  /// The file's columns, and its first rows as text.
+  headers        Json
+  samples        Json
+  /// Which column each field is: `{ "number": 0 }`.
+  mapping        Json         @default("{}")
+  /// How much of the file has been checked, 0 to 100.
+  progress       Int          @default(0)
+  validRows      Int          @default(0) @map("valid_rows")
+  invalidRows    Int          @default(0) @map("invalid_rows")
+  /// Why it failed: an error code.
+  error          String?      @db.VarChar(255)
+  createdById    String       @map("created_by_id") @db.Char(36)
+  createdBy      User         @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
+  finishedAt     DateTime?    @map("finished_at") @db.DateTime(3)
+
+  chunks SheetImportChunk[]
+  rows   SheetImportRow[]
+
+  @@index([createdById, resource, createdAt])
+  @@map("sheet_imports")
+}
+
+/// The file itself, in pieces, until its rows are saved: any instance's worker can read it. An
+/// UNLOGGED table (as the rows are): passing data, quick to write, emptied by a database crash.
+model SheetImportChunk {
+  importId String      @map("import_id") @db.Char(36)
+  n        Int
+  bytes    Bytes
+  import   SheetImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+
+  @@id([importId, n])
+  @@map("sheet_import_chunks")
+}
+
+/// A checked row, by its line in the file: its record (`data`), or what is wrong with it
+/// (`problems`, with its `cells` as they were). Only from here are records saved.
+model SheetImportRow {
+  importId String      @map("import_id") @db.Char(36)
+  line     Int
+  data     Json?
+  problems Json?
+  cells    Json?
+  import   SheetImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+
+  @@id([importId, line])
+  @@map("sheet_import_rows")
+}
+
+// rawasi:end spreadsheets
+// rawasi:feature invoicing
+/// The seller every tax invoice names: the organization's legal details (`seller_id` is the
+/// organization's id, or `default` in an app without organizations).
+model InvoicingSeller {
+  id               String   @id @db.VarChar(255)
+  legalName        String   @default("") @map("legal_name") @db.VarChar(255)
+  nameEn           String?  @map("name_en") @db.VarChar(255)
+  vatNumber        String   @default("") @map("vat_number") @db.VarChar(255)
+  crNumber         String   @default("") @map("cr_number") @db.VarChar(255)
+  street           String   @default("") @db.VarChar(255)
+  buildingNumber   String   @default("") @map("building_number") @db.VarChar(255)
+  additionalNumber String   @default("") @map("additional_number") @db.VarChar(255)
+  district         String   @default("") @db.VarChar(255)
+  city             String   @default("") @db.VarChar(255)
+  postalCode       String   @default("") @map("postal_code") @db.VarChar(255)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@map("invoicing_sellers")
+}
+
+/// The numbers a seller has given, per series (`INV`, `CRN`) and year: taken in the transaction
+/// that issues, so a rollback gives the number back and the series has no gaps.
+model InvoicingCounter {
+  sellerId String @map("seller_id") @db.VarChar(255)
+  name     String @db.VarChar(255)
+  period   String @db.VarChar(255)
+  value    Int
+
+  @@id([sellerId, name, period])
+  @@map("invoicing_counters")
+}
+
+/// A tax invoice or a credit note. A draft changes; an issued one never does (a correction is a
+/// credit note). Kept with the seller's id, not tied to the organization's row: tax documents
+/// outlive the account.
+model InvoicingInvoice {
+  /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
+  searchText       String?            @map("search_text") @db.LongText
+  id               String             @id @default(uuid()) @db.Char(36)
+  sellerId         String             @map("seller_id") @db.VarChar(255)
+  /// `invoice` or `credit-note`.
+  kind             String             @db.VarChar(255)
+  /// `draft` or `issued`.
+  status           String             @db.VarChar(255)
+  /// Given at issue: INV-2027-000001.
+  number           String?            @db.VarChar(255)
+  /// `standard` (a business with a VAT number and a full address: cleared) or `simplified`.
+  type             String             @db.VarChar(255)
+  buyer            Json
+  lines            Json
+  /// Why each untaxed VAT category carries none: `{ "E": { "code": "VATEX-SA-30" } }`.
+  exemptions       Json?
+  notes            String?            @db.VarChar(1000)
+  /// UNTDID 4461: 10 cash, 30 transfer, 48 card.
+  paymentMeans     String             @default("10") @map("payment_means") @db.VarChar(255)
+  /// Halalas.
+  net              Int                @default(0)
+  vatTotal         Int                @default(0) @map("vat_total")
+  grandTotal       Int                @default(0) @map("grand_total")
+  issuedAt         DateTime?          @map("issued_at") @db.DateTime(3)
+  issuedById       String?            @map("issued_by_id") @db.VarChar(255)
+  /// A credit note's invoice, and why.
+  correctsId       String?            @map("corrects_id") @db.Char(36)
+  corrects         InvoicingInvoice?  @relation("InvoicingCorrections", fields: [correctsId], references: [id], onDelete: Restrict)
+  corrections      InvoicingInvoice[] @relation("InvoicingCorrections")
+  correctionReason String?            @map("correction_reason") @db.VarChar(500)
+  /// The QR's payload (base64 TLV): ZATCA's nine tags once signed, the five of phase 1 before.
+  qr               String?            @db.LongText
+  /// ZATCA (phase 2): the document's uuid, its place in the unit's chain, its hash and signed XML.
+  zatcaUuid        String?            @map("zatca_uuid") @db.Char(36)
+  zatcaCounter     Int?               @map("zatca_counter")
+  zatcaHash        String?            @map("zatca_hash") @db.VarChar(255)
+  zatcaXml         String?            @map("zatca_xml") @db.LongText
+  /// `off` (not signed: the unit is not live), `pending`, `cleared`, `reported` or `rejected`.
+  zatcaStatus      String             @default("off") @map("zatca_status") @db.VarChar(255)
+  zatcaErrors      Json?              @map("zatca_errors")
+  zatcaSentAt      DateTime?          @map("zatca_sent_at") @db.DateTime(3)
+  createdAt        DateTime           @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@unique([sellerId, number])
+  @@unique([sellerId, zatcaCounter])
+  @@index([sellerId, createdAt])
+  @@map("invoicing_invoices")
+}
+
+/// @rawasi/zatca's unit store: one solution unit (EGS) per seller, its key and secrets sealed.
+model ZatcaUnitRow {
+  id        String   @id @db.VarChar(255)
+  record    Json
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@map("zatca_units")
+}
+
+// rawasi:end invoicing
+// rawasi:feature notifications
+/// A person's in-app notification (the bell): its text already in their language.
+model Notification {
+  id          String    @id @default(uuid()) @db.Char(36)
+  userId      String    @map("user_id") @db.Char(36)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  templateKey String    @map("template_key") @db.VarChar(255)
+  title       String    @db.LongText
+  body        String    @db.LongText
+  /// Where it opens in the apps (`/subscription`).
+  link        String?   @db.LongText
+  readAt      DateTime? @map("read_at") @db.DateTime(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+/// Every message the app tried to send, on every channel: the address masked, never the text.
+model NotificationDelivery {
+  id                String   @id @default(uuid()) @db.Char(36)
+  channel           String   @db.VarChar(255)
+  templateKey       String   @map("template_key") @db.VarChar(255)
+  recipient         String   @db.VarChar(255)
+  provider          String   @db.VarChar(255)
+  /// `sent`, `skipped` or `failed`.
+  status            String   @db.VarChar(255)
+  reason            String?  @db.LongText
+  retriable         Boolean?
+  providerMessageId String?  @map("provider_message_id") @db.LongText
+  at                DateTime @db.DateTime(3)
+  /// What it was about (`billing-invoice` and its id).
+  subjectType       String?  @map("subject_type") @db.VarChar(255)
+  subjectId         String?  @map("subject_id") @db.VarChar(255)
+  /// For an SMS: the messages it costs (an Arabic one is 70 characters a message).
+  segments          Int?
+
+  @@index([at])
+  @@index([status, at])
+  @@index([subjectType, subjectId])
+  @@map("notification_deliveries")
+}
+
+/// A notification a person turned off on one channel (everything else reaches them).
+model NotificationOptOut {
+  userId      String   @map("user_id") @db.Char(36)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  templateKey String   @map("template_key") @db.VarChar(255)
+  channel     String   @db.VarChar(255)
+  createdAt   DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@id([userId, templateKey, channel])
+  @@map("notification_opt_outs")
+}
+
+/// A phone that gets a person's notifications as pushes (Expo's push token, one per device).
+model PushDevice {
+  token      String   @id @db.VarChar(255)
+  userId     String   @map("user_id") @db.Char(36)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// `ios` or `android`.
+  platform   String?  @db.VarChar(255)
+  createdAt  DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.DateTime(3)
+
+  @@index([userId])
+  @@map("push_devices")
+}
+
+// rawasi:end notifications
+// rawasi:feature assistant
+/// A person's conversation with the assistant, inside one organization (`scope_id`: its id, or
+/// `default` without organizations).
+model AssistantConversation {
+  id        String             @id @default(uuid()) @db.Char(36)
+  userId    String             @map("user_id") @db.Char(36)
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scopeId   String             @map("scope_id") @db.VarChar(255)
+  title     String             @db.VarChar(255)
+  /// The change the assistant proposed, waiting for the person's Yes: the tool and its inputs.
+  proposal  Json?
+  messages  AssistantMessage[]
+  createdAt DateTime           @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime           @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@index([userId, scopeId, updatedAt])
+  @@map("assistant_conversations")
+}
+
+/// One turn: the person's words, the model's answer and tool calls, or the tools' results
+/// (@rawasi/ai's content blocks, kept as they came).
+model AssistantMessage {
+  id             String                @id @default(uuid()) @db.Char(36)
+  conversationId String                @map("conversation_id") @db.Char(36)
+  conversation   AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String                @db.VarChar(255)
+  content        Json
+  createdAt      DateTime              @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@index([conversationId, createdAt])
+  @@map("assistant_messages")
+}
+
+/// The tokens spent per organization per month (`2027-01`), held against AI_MONTHLY_TOKENS.
+model AssistantUsage {
+  scopeId      String @map("scope_id") @db.VarChar(255)
+  month        String @db.VarChar(255)
+  inputTokens  Int    @default(0) @map("input_tokens")
+  outputTokens Int    @default(0) @map("output_tokens")
+
+  @@id([scopeId, month])
+  @@map("assistant_usage")
+}
+
+// rawasi:end assistant
+// rawasi:feature whatsapp
+
+/// An organization's WhatsApp Business number (Meta's Cloud API): one each, its token sealed.
+model WhatsAppNumber {
+  organizationId String       @id @map("organization_id") @db.Char(36)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  /// Meta's id for the number: the webhook names it, so it belongs to one organization only.
+  phoneNumberId  String       @unique @map("phone_number_id") @db.VarChar(255)
+  /// As Meta shows it (`+966 55 123 4567`), and the business name Meta verified.
+  displayPhone   String       @map("display_phone") @db.VarChar(255)
+  verifiedName   String?      @map("verified_name") @db.LongText
+  /// The access token (a system user's), sealed with ENCRYPTION_KEYS; never sent back.
+  accessToken    String       @map("access_token") @db.LongText
+  connectedAt    DateTime     @map("connected_at") @db.DateTime(3)
+
+  @@map("whatsapp_numbers")
+}
+
+/// A WhatsApp message in or out of an organization's number (deduplicated by WhatsApp's id).
+model WhatsAppMessage {
+  id             String       @id @default(uuid()) @db.Char(36)
+  organizationId String       @map("organization_id") @db.Char(36)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  phoneNumberId  String       @map("phone_number_id") @db.VarChar(255)
+  waMessageId    String       @unique @map("wa_message_id") @db.VarChar(255)
+  /// `in` from the customer, `out` from the organization.
+  direction      String       @db.VarChar(255)
+  /// The customer's WhatsApp number, international digits without `+`.
+  contact        String       @db.VarChar(255)
+  contactName    String?      @map("contact_name") @db.LongText
+  type           String       @db.VarChar(255)
+  text           String?      @db.LongText
+  media          Json?
+  /// For `out`: sent, delivered, read or failed (only ever forward).
+  status         String?      @db.VarChar(255)
+  error          Json?
+  /// Who in the organization sent an `out` message (none for one the app sent).
+  sentById       String?      @map("sent_by_id") @db.Char(36)
+  sentBy         User?        @relation(fields: [sentById], references: [id], onDelete: SetNull)
+  at             DateTime     @db.DateTime(3)
+
+  @@index([organizationId, contact, at])
+  @@index([phoneNumberId, contact, at])
+  @@map("whatsapp_messages")
+}
+
+// rawasi:end whatsapp

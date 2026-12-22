@@ -10,7 +10,9 @@
   "scripts": {
     "build": "pnpm -r run build",
     "typecheck": "pnpm -r run typecheck",
-    "lint": "NODE_OPTIONS=--max-old-space-size=6144 eslint .",
+    "lint": "pnpm lint:packages && pnpm lint:starter",
+    "lint:packages": "NODE_OPTIONS=--max-old-space-size=6144 eslint . --ignore-pattern 'templates/**'",
+    "lint:starter": "NODE_OPTIONS=--max-old-space-size=6144 eslint templates",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "pnpm -r run test && node --test scripts/*.test.mjs",

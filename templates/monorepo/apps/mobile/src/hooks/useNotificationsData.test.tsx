@@ -37,7 +37,7 @@ describe('useNotificationsData', () => {
     jest.mocked(api.notifications.list).mockResolvedValue(page);
     const { result } = await renderHook(() => useNotificationsData());
     await waitFor(() => expect(result.current.items).toHaveLength(1));
-    await act(() => result.current.open(unread as never));
+    await act(() => result.current.open(unread));
     expect(api.notifications.read).toHaveBeenCalledWith(['n1']);
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/invoicing/[id]',

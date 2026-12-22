@@ -14,9 +14,12 @@ import type { Clock } from '../../common/clock';
 import type { Db } from '../../database/prisma.service';
 import type { Prisma } from '../../generated/prisma';
 
-/** A seller's ZATCA unit (one per seller, by its id): inject with `@Inject(ZATCA_UNITS)`. */
+/**
+ * A seller's ZATCA unit (one per seller, by its id): inject with `@Inject(ZATCA_UNITS)`. Inside a
+ * transaction, give it too (`units(sellerId, tx)`): the unit is read through it.
+ */
 export const ZATCA_UNITS = Symbol('ZATCA_UNITS');
-export type ZatcaUnits = (sellerId: string) => ZatcaUnit;
+export type ZatcaUnits = (sellerId: string, tx?: Db) => ZatcaUnit;
 
 /** The units' table (`zatca_units`): one row per unit, its key and secrets sealed already. */
 export class PrismaZatcaUnitStore implements ZatcaUnitStore {
@@ -47,8 +50,14 @@ export function zatcaUnits(
   now: Clock,
   client?: (environment: ZatcaEnvironment) => FatooraApi,
 ): ZatcaUnits {
-  const store = new PrismaZatcaUnitStore(db);
-  return (id) => new ZatcaUnit({ id, store, secrets, now, ...(client ? { client } : {}) });
+  return (id, tx) =>
+    new ZatcaUnit({
+      id,
+      store: new PrismaZatcaUnitStore(tx ?? db),
+      secrets,
+      now,
+      ...(client ? { client } : {}),
+    });
 }
 
 const STATUS: Record<ZatcaErrorCode, HttpStatus> = {

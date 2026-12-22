@@ -417,7 +417,7 @@ export class TaxInvoicesService implements ITaxInvoicesService {
     actorId: string | null,
     tx: Db,
   ): Promise<InvoiceRow> {
-    const seller = zatcaSeller(await this.repo.seller(sellerId));
+    const seller = zatcaSeller(await this.repo.seller(sellerId, tx));
     const gaps = sellerGaps(seller);
     if (gaps.length > 0)
       throw AppError.of(
@@ -432,7 +432,7 @@ export class TaxInvoicesService implements ITaxInvoicesService {
     const number = formatSequence(series, await this.repo.nextNumber(sellerId, series, year, tx), {
       year: Number(year),
     });
-    const unit = this.units(sellerId);
+    const unit = this.units(sellerId, tx);
     if (!(await unit.isLive())) {
       return this.repo.update(
         sellerId,

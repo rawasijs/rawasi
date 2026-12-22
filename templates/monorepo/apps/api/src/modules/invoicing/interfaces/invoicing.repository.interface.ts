@@ -14,10 +14,14 @@ export type InvoiceData = Omit<Prisma.InvoicingInvoiceUncheckedCreateInput, 'id'
 
 /** Every query names the seller: one seller never reads another's. */
 export interface IInvoicingRepository {
-  /** Runs `work` in a transaction holding the seller's lock: one issue at a time per seller. */
+  /**
+   * Runs `work` in a transaction holding the seller's lock: one issue at a time per seller. All
+   * `work` reads and writes goes through `tx`: a query of its own would ask the pool for a second
+   * connection while others, waiting for the lock, hold the rest.
+   */
   issuing<T>(sellerId: string, work: (tx: Db) => Promise<T>): Promise<T>;
 
-  seller(sellerId: string): Promise<SellerRow | null>;
+  seller(sellerId: string, tx?: Db): Promise<SellerRow | null>;
   saveSeller(sellerId: string, changes: SellerChanges): Promise<SellerRow>;
 
   list(sellerId: string, q: ListTaxInvoicesDto): Promise<{ rows: InvoiceRow[]; total: number }>;

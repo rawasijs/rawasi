@@ -307,6 +307,9 @@ migration before `pnpm db:migrate`.
 - **Layers:** controller (HTTP only) → service (rules, transactions) → repository (all Prisma).
   A service never touches Prisma except `prisma.$transaction`, passing `tx` to the repository.
   Inject through interface tokens.
+- **Inside a transaction, every read and write goes through its `tx`.** One without it takes a
+  second connection while the transaction holds the first: with enough people at once, each waits
+  for the others and all fail.
 - **Every route names a permission** (with accounts): `@RequirePermissions('<resource>:<action>')`,
   the key listed in `common/permissions.ts` first. The guard refuses a route without one.
   `@Public()` and `@SkipPermissionCheck()` only with a reason.

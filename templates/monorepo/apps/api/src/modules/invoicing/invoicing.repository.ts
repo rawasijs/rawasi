@@ -30,8 +30,8 @@ export class InvoicingRepository implements IInvoicingRepository {
     });
   }
 
-  seller(sellerId: string): Promise<SellerRow | null> {
-    return this.prisma.invoicingSeller.findUnique({ where: { id: sellerId } });
+  seller(sellerId: string, tx: Db = this.prisma): Promise<SellerRow | null> {
+    return tx.invoicingSeller.findUnique({ where: { id: sellerId } });
   }
 
   saveSeller(sellerId: string, changes: SellerChanges): Promise<SellerRow> {

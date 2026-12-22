@@ -20,9 +20,9 @@ const SHEET: Sheet = {
 };
 const USERS = { table: 'users', by: ['name', 'email'], scope: 'member' } as const;
 
-const insert = (sql: typeof mysqlSheets) =>
+const insert = (sql: typeof mysqlSheets, sheet = SHEET) =>
   sql.insertRows(
-    SHEET,
+    sheet,
     'import-1',
     // rawasi:feature organizations
     'org-1',
@@ -96,6 +96,23 @@ describe('on MySQL', () => {
     // rawasi:feature organizations
     expect(insert(mysqlSheets).values).toEqual(['org-1', 'import-1']);
     // rawasi:end organizations
+  });
+
+  it('writes the default MySQL cannot keep for a JSON column, unless the file has it', () => {
+    // The staff's roles: `permissions Json @default("[]")`.
+    const roles = { ...SHEET, table: 'roles' };
+    expect(flat(insert(mysqlSheets, roles))).toMatch(
+      /`updated_at`, `permissions`\) SELECT .*UTC_TIMESTAMP\(3\),'\[\]' FROM/,
+    );
+    const permissions = {
+      name: 'permissions',
+      column: 'permissions',
+      kind: 'text',
+      label,
+    } as const;
+    const given = flat(insert(mysqlSheets, { ...roles, columns: [permissions] }));
+    expect(given.match(/`permissions`/g)).toHaveLength(1);
+    expect(given).not.toContain("'[]'");
   });
 
   it('looks for names as they are, spelled any way, or ids, in each column a record is known by', () => {

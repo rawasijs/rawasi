@@ -1,6 +1,6 @@
 import { mysqlSearchKey } from '@rawasi/shared';
 import { Prisma } from '../../generated/prisma';
-import type { SheetColumn } from './sheet';
+import type { Sheet, SheetColumn } from './sheet';
 import type { SheetSql } from './sheet-sql';
 
 /*
@@ -30,6 +30,23 @@ const value = (c: SheetColumn, i: number) =>
       ? `CAST(REPLACE(REPLACE(f.c${i}, 'T', ' '), 'Z', '') AS DATETIME(3))`
       : `f.c${i}`,
   );
+
+/**
+ * The JSON columns the file does not have, with the default the schema gives them
+ * (`tags Json @default("[]")`). MySQL keeps none for JSON: Prisma writes it with each record, and
+ * so does an import.
+ */
+const defaults = (sheet: Sheet) =>
+  (
+    Prisma.dmmf.datamodel.models.find((m) => (m.dbName ?? m.name) === sheet.table)?.fields ?? []
+  ).flatMap((f) => {
+    const column = f.dbName ?? f.name;
+    return f.type === 'Json' &&
+      typeof f.default === 'string' &&
+      !sheet.columns.some((c) => c.column === column)
+      ? [{ column, value: Prisma.raw(`'${f.default.replace(/['\\]/g, '\\$&')}'`) }]
+      : [];
+  });
 
 // rawasi:feature organizations
 const whose = (
@@ -77,6 +94,7 @@ export const mysqlSheets: SheetSql = {
     organizationId,
     // rawasi:end organizations
   ) => {
+    const unsaid = defaults(sheet);
     const columns = [
       'id',
       // rawasi:feature organizations
@@ -85,6 +103,7 @@ export const mysqlSheets: SheetSql = {
       ...sheet.columns.map((c) => c.column),
       'created_at',
       'updated_at',
+      ...unsaid.map((d) => d.column),
     ];
     const values = [
       Prisma.sql`UUID()`,
@@ -94,6 +113,7 @@ export const mysqlSheets: SheetSql = {
       ...sheet.columns.map(value),
       Prisma.sql`UTC_TIMESTAMP(3) - INTERVAL (r.line * 1000) MICROSECOND`,
       Prisma.sql`UTC_TIMESTAMP(3)`,
+      ...unsaid.map((d) => d.value),
     ];
     // A value that does not fit its column stops the statement: never a NULL in its place.
     const fields = sheet.columns.map(

@@ -94,7 +94,7 @@ const set = {
   ...(hasSite ? { SITE_DOMAIN: siteDomain } : {}),
   ACME_EMAIL: acme,
   // Hex: it goes inside DATABASE_URL as it is.
-  POSTGRES_PASSWORD: randomBytes(24).toString('hex'),
+  DATABASE_PASSWORD: randomBytes(24).toString('hex'),
   JWT_SECRET: randomBytes(48).toString('base64url'),
   ENCRYPTION_KEYS: `k1:${randomBytes(32).toString('base64')}`,
   ADMIN_EMAIL: adminEmail,

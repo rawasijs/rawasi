@@ -26,7 +26,7 @@ export interface DevToolsOptions {
 
 /** The most rows a query answers with, and how long it may run. */
 export const QUERY_ROW_LIMIT = 100;
-const QUERY_TIMEOUT = '5s';
+const QUERY_SECONDS = 5;
 
 type Operation = {
   operationId?: string;
@@ -71,38 +71,65 @@ function resolve(value: unknown, doc: OpenApi, depth = 6): unknown {
   );
 }
 
+/** Which SQL the project speaks, from its DATABASE_URL (its address is never shown). */
+const databaseName = (url: string | undefined) =>
+  url ? (url.startsWith('mysql:') ? 'MySQL or MariaDB' : 'PostgreSQL') : 'DATABASE_URL is not set';
+
 /** The rows as JSON an AI can read: big integers as text, dates as ISO. */
 const rowsJson = (rows: unknown[]) =>
   JSON.stringify(rows, (_k, v: unknown) => (typeof v === 'bigint' ? v.toString() : v), 2);
 
+interface RawClient {
+  $executeRawUnsafe(sql: string): Promise<number>;
+  $queryRawUnsafe<T>(sql: string): Promise<T>;
+}
+interface ProjectClient extends RawClient {
+  $transaction<T>(work: (tx: RawClient) => Promise<T>): Promise<T>;
+  $disconnect(): Promise<void>;
+}
+
 /**
- * The default query: the project's own Prisma client (apps/api/src/generated/prisma), in a
- * read-only transaction with a time limit: PostgreSQL itself refuses any write.
+ * The default query: the project's own Prisma client (apps/api/src/generated/prisma), told to read
+ * only and to stop after QUERY_SECONDS: the database itself refuses any write.
  */
 export function prismaReadOnly(api: string): ReadOnlyQuery {
   return async (databaseUrl, sql) => {
     const load = createRequire(join(api, 'package.json'));
     const { PrismaClient } = load('./src/generated/prisma') as {
-      PrismaClient: new (o: { datasourceUrl: string }) => {
-        $transaction<T>(work: (tx: RawClient) => Promise<T>): Promise<T>;
-        $disconnect(): Promise<void>;
-      };
+      PrismaClient: new (o: { datasourceUrl: string }) => ProjectClient;
     };
-    type RawClient = {
-      $executeRawUnsafe(sql: string): Promise<number>;
-      $queryRawUnsafe<T>(sql: string): Promise<T>;
-    };
-    const prisma = new PrismaClient({ datasourceUrl: databaseUrl });
+    const url = new URL(databaseUrl);
+    const mysql = url.protocol === 'mysql:';
+    // MySQL is told by the session, not inside a transaction: one connection, so the query is on it.
+    if (mysql) url.searchParams.set('connection_limit', '1');
+    const prisma = new PrismaClient({ datasourceUrl: url.toString() });
     try {
-      return await prisma.$transaction(async (tx) => {
-        await tx.$executeRawUnsafe('SET TRANSACTION READ ONLY');
-        await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = '${QUERY_TIMEOUT}'`);
-        return tx.$queryRawUnsafe<unknown[]>(sql);
-      });
+      return await (mysql ? readFromMysql(prisma, sql) : readFromPostgres(prisma, sql));
     } finally {
       await prisma.$disconnect();
     }
   };
+}
+
+const readFromPostgres = (prisma: ProjectClient, sql: string) =>
+  prisma.$transaction(async (tx) => {
+    await tx.$executeRawUnsafe('SET TRANSACTION READ ONLY');
+    await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = '${QUERY_SECONDS}s'`);
+    return tx.$queryRawUnsafe<unknown[]>(sql);
+  });
+
+async function readFromMysql(prisma: ProjectClient, sql: string) {
+  await prisma.$executeRawUnsafe('SET SESSION TRANSACTION READ ONLY');
+  const [server] = await prisma.$queryRawUnsafe<{ version: string }[]>(
+    'SELECT VERSION() AS version',
+  );
+  // MariaDB's own setting is in seconds, MySQL's in milliseconds.
+  await prisma.$executeRawUnsafe(
+    /mariadb/i.test(server?.version ?? '')
+      ? `SET SESSION max_statement_time = ${QUERY_SECONDS}`
+      : `SET SESSION max_execution_time = ${QUERY_SECONDS * 1000}`,
+  );
+  return prisma.$queryRawUnsafe<unknown[]>(sql);
 }
 
 /** The tools `rawasi mcp` serves, over the project at `root`. */
@@ -143,6 +170,7 @@ export function devTools(options: DevToolsOptions): DevTool[] {
           [
             `Project: ${pkg.name ?? '?'}`,
             `Features: ${(projectFeatures(root) ?? ['all']).join(', ')}`,
+            `Database: ${databaseName(env.DATABASE_URL)}`,
             `Scripts: ${Object.keys(pkg.scripts ?? {}).join(', ')}`,
             `@rawasi packages: ${installedPackages(root, options.packageDirs)
               .map((p) => `${p.name}@${p.version}`)
@@ -231,7 +259,7 @@ export function devTools(options: DevToolsOptions): DevTool[] {
     },
     {
       name: 'database_query',
-      description: `Runs one SQL statement on the development database (DATABASE_URL in apps/api/.env), read only: PostgreSQL refuses any write, and it stops after ${QUERY_TIMEOUT}. At most ${QUERY_ROW_LIMIT} rows come back. Tables are snake_case (database_schema shows each model's).`,
+      description: `Runs one SQL statement on the development database (DATABASE_URL in apps/api/.env), read only: the database refuses any write, and it stops after ${QUERY_SECONDS} seconds. It is written in the project’s own SQL (project_info says which database). At most ${QUERY_ROW_LIMIT} rows come back. Tables are snake_case (database_schema shows each model's).`,
       inputSchema: {
         type: 'object',
         properties: { sql: { type: 'string', description: 'SELECT … (one statement)' } },

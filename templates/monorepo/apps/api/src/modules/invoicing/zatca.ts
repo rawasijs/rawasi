@@ -11,12 +11,16 @@ import {
 } from '@rawasi/zatca';
 import { AppError, ERROR_CODES } from '../../common/error-codes';
 import type { Clock } from '../../common/clock';
+import { upserting } from '../../database/engine';
 import type { Db } from '../../database/prisma.service';
 import type { Prisma } from '../../generated/prisma';
 
-/** A seller's ZATCA unit (one per seller, by its id): inject with `@Inject(ZATCA_UNITS)`. */
+/**
+ * A seller's ZATCA unit (one per seller, by its id): inject with `@Inject(ZATCA_UNITS)`. Inside a
+ * transaction, give it too (`units(sellerId, tx)`): the unit is read through it.
+ */
 export const ZATCA_UNITS = Symbol('ZATCA_UNITS');
-export type ZatcaUnits = (sellerId: string) => ZatcaUnit;
+export type ZatcaUnits = (sellerId: string, tx?: Db) => ZatcaUnit;
 
 /** The units' table (`zatca_units`): one row per unit, its key and secrets sealed already. */
 export class PrismaZatcaUnitStore implements ZatcaUnitStore {
@@ -29,11 +33,13 @@ export class PrismaZatcaUnitStore implements ZatcaUnitStore {
 
   async save(unitId: string, record: ZatcaUnitRecord): Promise<void> {
     const json = record as unknown as Prisma.InputJsonValue;
-    await this.db.zatcaUnitRow.upsert({
-      where: { id: unitId },
-      create: { id: unitId, record: json },
-      update: { record: json },
-    });
+    await upserting(() =>
+      this.db.zatcaUnitRow.upsert({
+        where: { id: unitId },
+        create: { id: unitId, record: json },
+        update: { record: json },
+      }),
+    );
   }
 }
 
@@ -47,8 +53,14 @@ export function zatcaUnits(
   now: Clock,
   client?: (environment: ZatcaEnvironment) => FatooraApi,
 ): ZatcaUnits {
-  const store = new PrismaZatcaUnitStore(db);
-  return (id) => new ZatcaUnit({ id, store, secrets, now, ...(client ? { client } : {}) });
+  return (id, tx) =>
+    new ZatcaUnit({
+      id,
+      store: new PrismaZatcaUnitStore(tx ?? db),
+      secrets,
+      now,
+      ...(client ? { client } : {}),
+    });
 }
 
 const STATUS: Record<ZatcaErrorCode, HttpStatus> = {

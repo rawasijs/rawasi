@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { schemaEngine } from './engine';
 import { parseFields, type Field } from './fields';
 import { names, type Names } from './names';
 import { nextMigrationStamp, prismaFormat } from './project';
@@ -24,7 +25,7 @@ export {
 export { parseLabels } from './labels';
 export { names, singularize, type Names } from './names';
 export { insertBefore, MakeError } from './write';
-export { addCommand, type AddCommandOptions } from './add';
+export { addCommand, type AddCommandOptions, useCommand, type UseCommandOptions } from './add';
 export {
   atLeast,
   checkProject,
@@ -37,6 +38,16 @@ export {
 } from './doctor';
 export { makeJob, type MakeJobOptions } from './job';
 export { vendor, vendorOff, workspaceMembers, type VendorOptions } from './vendor';
+export {
+  mysqlMigration,
+  mysqlSchema,
+  mysqlSearchColumn,
+  mysqlSearchColumns,
+  mysqlSearchSource,
+  schemaEngine,
+  STARTER_LENGTHS,
+  type SqlEngine,
+} from './engine';
 export { nextMigrationStamp } from './project';
 export { removeModule, type RemoveModuleOptions, type Removed } from './remove';
 export {
@@ -135,12 +146,16 @@ export async function makeModule(o: MakeModuleOptions): Promise<string[]> {
     if (f.enumName && new RegExp(`^(enum|model) ${f.enumName} \\{`, 'm').test(schema))
       throw new MakeError(`prisma/schema.prisma already has ${f.enumName}`);
   const models = parseModels(schema);
+  // The model and its migration are written for the project's database.
+  const engine = schemaEngine(schema);
   // A project with organizations keeps each module's records per organization.
   const scoped = models.some((m) => m.name === 'Organization' && m.table === 'organizations');
   // The activity log: each create, update and delete of the new module is recorded there.
   const audited = existsSync(join(o.root, 'src/modules/audit/audit.module.ts'));
   // CSV and Excel files: the new module's list goes out as one, and takes one in.
   const sheets = existsSync(join(o.root, 'src/modules/spreadsheets/spreadsheets.module.ts'));
+  // Names sorted as people read them on either database: the starter's own helper, since it has one.
+  const ordered = existsSync(join(o.root, 'src/database/engine.ts'));
   const labels = parseLabels(o.labelsAr);
   if (scoped)
     for (const f of fields)
@@ -219,6 +234,7 @@ export async function makeModule(o: MakeModuleOptions): Promise<string[]> {
       refs,
       scoped,
       sheets,
+      ordered,
     ),
     [`src/modules/${n.kebab}/interfaces/${n.kebab}.repository.interface.ts`]: r.repositoryInterface(
       n,
@@ -252,10 +268,10 @@ export async function makeModule(o: MakeModuleOptions): Promise<string[]> {
     ),
     [`test/e2e/${n.kebab}.e2e-spec.ts`]: r.e2eSpec(n, fields, refs, setup, scoped, sheets),
     [`prisma/migrations/${nextMigrationStamp(o.root, o.now)}_${n.table}/migration.sql`]:
-      r.migrationSql(n, fields, refs, scoped),
+      r.migrationSql(n, fields, refs, scoped, engine),
   };
   out['prisma/schema.prisma'] =
-    withBackRelations.trimEnd() + '\n' + r.prismaModel(n, fields, refs, scoped);
+    withBackRelations.trimEnd() + '\n' + r.prismaModel(n, fields, refs, scoped, engine);
   out['src/app.module.ts'] = appModule;
   out['src/common/permissions.ts'] = perms;
   await writeAll(o.root, out);
@@ -345,15 +361,15 @@ interface TextField {
   unique: boolean;
 }
 
-/** A model's own short texts: never an id, a secret, or a column Postgres keeps. */
+/** A model's own short texts: never an id, a secret, or a column the database keeps. */
 const textFields = (model: Model): TextField[] =>
   model.fields
     .filter(
       (f) =>
         f.type === 'String' &&
         !f.list &&
-        !/@id\b|@db\.Uuid|dbgenerated/.test(f.attrs) &&
-        !/password|secret|hash|token/i.test(f.name),
+        !/@id\b|@db\.(Uuid|Char\(36\))|dbgenerated/.test(f.attrs) &&
+        !/^searchText$|password|secret|hash|token/i.test(f.name),
     )
     .map((f) => ({
       field: f.name,

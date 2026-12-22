@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { schemaEngine, type SqlEngine } from './engine';
 
 /** One finding: what was checked, how it stands, and the command or edit that fixes it. */
 export interface Check {
@@ -19,6 +20,8 @@ export interface DoctorProbes {
   reachable(host: string, port: number): Promise<boolean>;
   /** Whether the API's migrations are all applied (`prisma migrate status`); undefined: unknown. */
   migrationsApplied(api: string): boolean | undefined;
+  /** Reads from the project's database with its own Prisma client; left out: what needs it is not checked. */
+  query?(api: string, url: string, sql: string): Promise<unknown[]>;
 }
 
 /** Where the project's database runs, read from its root scripts. */
@@ -46,7 +49,7 @@ export function atLeast(version: string, minimum: string): boolean {
   return true;
 }
 
-/** How the project runs PostgreSQL: its `db:setup` script says so. */
+/** Where the project's database runs: its `db:setup` script says so. */
 export function databaseMode(scripts: Record<string, string> | undefined): DatabaseMode {
   const setup = scripts?.['db:setup'] ?? '';
   if (setup.includes('--embedded')) return 'embedded';
@@ -57,8 +60,38 @@ export function databaseMode(scripts: Record<string, string> | undefined): Datab
 const START: Record<DatabaseMode, string> = {
   embedded: 'pnpm db:start',
   docker: 'docker compose up -d --wait (Docker Desktop running)',
-  local: 'start your PostgreSQL, or fix DATABASE_URL in apps/api/.env',
+  local: 'start your database server, or fix DATABASE_URL in apps/api/.env',
 };
+
+/** What a project's DATABASE_URL looks like, by the database its schema is for. */
+const ADDRESS: Record<SqlEngine, { name: string; protocol: RegExp; port: number; url: string }> = {
+  postgresql: {
+    name: 'PostgreSQL',
+    protocol: /^postgres(ql)?:$/,
+    port: 5432,
+    url: 'postgresql://user:password@host:5432/database',
+  },
+  mysql: {
+    name: 'MySQL or MariaDB',
+    protocol: /^mysql:$/,
+    port: 3306,
+    url: 'mysql://user:password@host:3306/database',
+  },
+};
+
+/**
+ * Whether this server refuses one of two writes to a record made at the same moment, as MariaDB
+ * 11.6 and newer do as they come.
+ */
+async function refusesWrites(read: (sql: string) => Promise<unknown[]>): Promise<boolean> {
+  const rows = (await read(
+    "SHOW VARIABLES WHERE Variable_name IN ('innodb_snapshot_isolation', 'tx_isolation')",
+  ).catch(() => [])) as { Variable_name: string; Value: string }[];
+  const setting = (name: string) => rows.find((r) => r.Variable_name === name)?.Value;
+  return (
+    setting('innodb_snapshot_isolation') === 'ON' && setting('tx_isolation') !== 'READ-COMMITTED'
+  );
+}
 
 /**
  * Checks what a project needs to run, in the order a person fixes it: Node and pnpm, the
@@ -135,6 +168,11 @@ export async function checkProject(root: string, probe: DoctorProbes): Promise<C
     });
 
   const mode = databaseMode(pkg.scripts);
+  const schemaFile = join(api, 'prisma/schema.prisma');
+  const engine = existsSync(schemaFile)
+    ? schemaEngine(readFileSync(schemaFile, 'utf8'))
+    : 'postgresql';
+  const address = ADDRESS[engine];
   let url: URL | undefined;
   try {
     url = env.DATABASE_URL ? new URL(env.DATABASE_URL) : undefined;
@@ -143,11 +181,21 @@ export async function checkProject(root: string, probe: DoctorProbes): Promise<C
       name: 'Database',
       status: 'fail',
       detail: `DATABASE_URL is not an address: ${env.DATABASE_URL}`,
-      fix: 'postgresql://user:password@host:5432/database in apps/api/.env',
+      fix: `${address.url} in apps/api/.env`,
     });
   }
+  if (url && !address.protocol.test(url.protocol)) {
+    // Another database is another schema and other migrations, never only another address.
+    add({
+      name: 'Database',
+      status: 'fail',
+      detail: `DATABASE_URL is a ${url.protocol}// address, and this project is for ${address.name}`,
+      fix: `${address.url} in apps/api/.env`,
+    });
+    url = undefined;
+  }
   if (url) {
-    const port = Number(url.port || 5432);
+    const port = Number(url.port || address.port);
     const up = await probe.reachable(url.hostname, port);
     add(
       up
@@ -169,6 +217,15 @@ export async function checkProject(root: string, probe: DoctorProbes): Promise<C
           fix: 'pnpm db:setup (or pnpm db:migrate after changing the schema)',
         });
       else if (applied) add({ name: 'Tables', status: 'ok', detail: 'every migration applied' });
+      const at = env.DATABASE_URL!;
+      const read = (sql: string) => probe.query?.(api, at, sql) ?? Promise.resolve([]);
+      if (engine === 'mysql' && (await refusesWrites(read)))
+        add({
+          name: 'Transactions',
+          status: 'warn',
+          detail: 'this MariaDB refuses one of two writes to a record made at the same moment',
+          fix: 'transaction-isolation = READ-COMMITTED under [mysqld] in its settings, then restart it',
+        });
     }
   }
 

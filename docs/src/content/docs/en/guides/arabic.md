@@ -25,7 +25,7 @@ and messages, and every module `make:module` writes) finds a word however it is 
    taa marbuta (ة → ه), alef maqsura and the Persian ya (ى ی → ي) and kaf (ک → ك); removes tashkeel,
    tatweel and invisible marks; makes Arabic digits Latin and Latin letters lower case; and turns
    punctuation into a space.
-2. **A column Postgres keeps:** each table people search has `search_text`
+2. **A column the database keeps:** each table people search has `search_text`
    (`GENERATED ALWAYS AS (rawasi_search_key(…)) STORED`). The code never writes it, so no place that
    changes a record can forget it.
 3. **The same function in the code:** the repository matches
@@ -33,8 +33,11 @@ and messages, and every module `make:module` writes) finds a word however it is 
 
 Both are built from the same character lists, with nothing taken from the database's collation, and
 `search-key.e2e-spec.ts` checks that they agree character for character.
+[MySQL and MariaDB](../databases/) take no function in a generated column: there the column carries
+the same steps as one expression, written by `mysqlSearchKey`.
 
-**A new table to search:** a generated module gets all of this. For a table you write yourself:
+**A new table to search:** a generated module gets all of this. For a table you write yourself, in
+PostgreSQL:
 
 ```sql
 ALTER TABLE "customers"
@@ -46,6 +49,14 @@ difference:
 
 ```prisma
 searchText String? @default(dbgenerated("rawasi_search_key(((name || ' '::text) || COALESCE(email, ''::text)))")) @map("search_text")
+```
+
+In MySQL and MariaDB this prints the column's expression for the migration (`LONGTEXT GENERATED
+ALWAYS AS (…) STORED`), and the field in `schema.prisma` is
+`searchText String? @map("search_text") @db.LongText`:
+
+```bash
+node -p "require('@rawasi/shared').mysqlSearchKey('CONCAT(name, \' \', COALESCE(email, \'\'))')"
 ```
 
 ## Input
@@ -77,7 +88,9 @@ read:
 - **In the database:** the `rawasi_ar` collation (ICU's Arabic, numbers by value) on the name
   columns lists sort by: accounts, roles, organizations, teams, categories, page and post titles,
   and every `string` field of a module `make:module` writes. Comparing stays exact («أحمد» ≠
-  «احمد»), so unique indexes are unchanged.
+  «احمد»), so unique indexes are unchanged. MySQL and MariaDB have no such collation: lists go by
+  the search text there, so «أحمد» is beside «احمد», but «10» comes before «9» and Latin before
+  Arabic. `byName()` in `src/database/engine.ts` writes each database's order.
 - **In the code:** `compareArabic` from `@rawasi/shared`: `names.sort(compareArabic)`.
 
 ## Other helpers

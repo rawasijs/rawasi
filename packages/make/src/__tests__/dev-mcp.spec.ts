@@ -87,6 +87,8 @@ describe('rawasi mcp’s tools', () => {
     const out = await tool(project(), 'project_info').run({});
     expect(out).toContain('Project: acme');
     expect(out).toContain('Features: accounts');
+    expect(out).toContain('Database: PostgreSQL');
+    expect(out).not.toContain('localhost');
     expect(out).toContain('@rawasi/zatca@9.1.0');
     expect(out).toContain('JWT_SECRET (set)');
     expect(out).toMatch(/AI_API_KEY(,|$)/);

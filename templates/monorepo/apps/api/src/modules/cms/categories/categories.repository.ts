@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { searchKey } from '@rawasi/shared';
 import type { Prisma } from '../../../generated/prisma';
+import { byName } from '../../../database/engine';
 import { PrismaService, type Db } from '../../../database/prisma.service';
 import type {
   CategoryData,
@@ -36,7 +37,7 @@ export class CmsCategoriesRepository implements ICmsCategoriesRepository {
       db.cmsCategory.findMany({
         where: w,
         include: withCount,
-        orderBy: [{ locale: 'asc' }, { name: 'asc' }, { id: 'asc' }],
+        orderBy: [{ locale: 'asc' }, ...byName(), { id: 'asc' }],
         skip: q.skip,
         take: q.take,
       }),
@@ -55,7 +56,7 @@ export class CmsCategoriesRepository implements ICmsCategoriesRepository {
       db.cmsCategory.findMany({
         where: w,
         select,
-        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        orderBy: [...byName(), { id: 'asc' }],
         skip: q.skip,
         take: q.take,
       }),

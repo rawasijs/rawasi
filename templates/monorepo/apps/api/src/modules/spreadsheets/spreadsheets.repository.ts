@@ -1,6 +1,7 @@
 import { open } from 'node:fs/promises';
 import { Injectable } from '@nestjs/common';
 import type { Prisma, SheetImport } from '../../generated/prisma';
+import { uuid } from '../../database/engine';
 import { PrismaService, type Db } from '../../database/prisma.service';
 import type {
   ImportOwner,
@@ -12,7 +13,7 @@ import type {
 } from './interfaces/spreadsheets.repository.interface';
 import type { FoundRef } from './row-checker';
 import type { Sheet, SheetColumn } from './sheet';
-import { findRefsSql, insertRowsSql, type RefMatch } from './sheet-sql';
+import { sheetSql, type CheckProgress, type RefMatch } from './sheet-sql';
 
 /** The file is kept in pieces of this size. */
 const CHUNK = 1024 * 1024;
@@ -38,6 +39,15 @@ const toRecord = (r: SheetImport): SheetImportRecord => ({
   error: r.error,
   createdAt: r.createdAt,
   finishedAt: r.finishedAt,
+});
+
+/** MariaDB keeps JSON as text, and gives a raw query that text. */
+const json = <T>(value: T): T => (typeof value === 'string' ? (JSON.parse(value) as T) : value);
+const toStaged = (r: StagedRow): StagedRow => ({
+  line: r.line,
+  data: json(r.data),
+  problems: json(r.problems),
+  cells: json(r.cells),
 });
 
 const ownedBy = (owner: ImportOwner) => ({
@@ -117,11 +127,11 @@ export class SpreadsheetsRepository implements ISpreadsheetsRepository {
 
   async rows(id: string, kind: 'valid' | 'invalid', take: number): Promise<StagedRow[]> {
     // Raw: «is not SQL NULL» on a JSON column, so the first rows are found by the key alone.
-    return kind === 'valid'
-      ? this.prisma.$queryRaw<StagedRow[]>`
-          SELECT line, data, problems, cells FROM sheet_import_rows
-          WHERE import_id = ${id}::uuid AND data IS NOT NULL ORDER BY line LIMIT ${take}`
-      : this.page(id, 0, take);
+    if (kind === 'invalid') return this.page(id, 0, take);
+    const rows = await this.prisma.$queryRaw<StagedRow[]>`
+      SELECT line, data, problems, cells FROM sheet_import_rows
+      WHERE import_id = ${uuid(id)} AND data IS NOT NULL ORDER BY line LIMIT ${take}`;
+    return rows.map(toStaged);
   }
 
   async *problemRows(id: string): AsyncGenerator<StagedRow> {
@@ -133,11 +143,12 @@ export class SpreadsheetsRepository implements ISpreadsheetsRepository {
     }
   }
 
-  private page(id: string, after: number, take: number) {
-    return this.prisma.$queryRaw<StagedRow[]>`
+  private async page(id: string, after: number, take: number) {
+    const rows = await this.prisma.$queryRaw<StagedRow[]>`
       SELECT line, data, problems, cells FROM sheet_import_rows
-      WHERE import_id = ${id}::uuid AND line > ${after} AND problems IS NOT NULL
+      WHERE import_id = ${uuid(id)} AND line > ${after} AND problems IS NOT NULL
       ORDER BY line LIMIT ${take}`;
+    return rows.map(toStaged);
   }
 
   async forWork(id: string): Promise<SheetImportRecord | null> {
@@ -167,29 +178,11 @@ export class SpreadsheetsRepository implements ISpreadsheetsRepository {
     await this.prisma.sheetImportRow.deleteMany({ where: { importId: id } });
   }
 
-  async addRows(
-    id: string,
-    rows: readonly StagedRow[],
-    so: { progress: number; validRows: number; invalidRows: number },
-  ): Promise<boolean> {
-    // One statement, and the whole batch one parameter: many times quicker than one a value. Its
-    // commit waits for no disk: rows staged again are no loss, rows lost in a crash are noticed.
-    const staged = JSON.stringify(rows);
-    const going = await this.prisma.$queryRaw<unknown[]>`
-      WITH import AS (
-        UPDATE sheet_imports
-        SET progress = ${so.progress}, valid_rows = ${so.validRows}, invalid_rows = ${so.invalidRows}, updated_at = now()
-        WHERE id = ${id}::uuid AND status = 'checking' RETURNING id
-      ), staged AS (
-        INSERT INTO sheet_import_rows (import_id, line, data, problems, cells)
-        SELECT import.id, r.line, nullif(r.data, 'null'), nullif(r.problems, 'null'), nullif(r.cells, 'null')
-        FROM import, jsonb_to_recordset(${staged}::jsonb) AS r(line integer, data jsonb, problems jsonb, cells jsonb)
-      )
-      SELECT set_config('synchronous_commit', 'off', true) FROM import`;
-    return going.length > 0;
+  addRows(id: string, rows: readonly StagedRow[], so: CheckProgress): Promise<boolean> {
+    return sheetSql().stage(this.prisma, id, rows, so);
   }
 
-  findRefs(
+  async findRefs(
     // rawasi:feature organizations
     organizationId: string,
     // rawasi:end organizations
@@ -198,14 +191,18 @@ export class SpreadsheetsRepository implements ISpreadsheetsRepository {
     names: string[],
   ): Promise<FoundRef[]> {
     const { ref } = column;
-    if (!ref) return Promise.resolve([]);
-    return this.prisma.$queryRawUnsafe<FoundRef[]>(
-      findRefsSql(ref, match),
-      names,
-      // rawasi:feature organizations
-      organizationId,
-      // rawasi:end organizations
+    if (!ref || names.length === 0) return [];
+    const found = await this.prisma.$queryRaw<(Omit<FoundRef, 'n'> & { n: bigint })[]>(
+      sheetSql().findRefs(
+        ref,
+        match,
+        names,
+        // rawasi:feature organizations
+        organizationId,
+        // rawasi:end organizations
+      ),
     );
+    return found.map((f) => ({ ...f, n: Number(f.n) }));
   }
 
   async save(
@@ -218,14 +215,16 @@ export class SpreadsheetsRepository implements ISpreadsheetsRepository {
       async (tx) => {
         // Held until the end: a second run of the job waits, then finds it done.
         const [row] = await tx.$queryRaw<{ status: string }[]>`
-          SELECT status FROM sheet_imports WHERE id = ${record.id}::uuid FOR UPDATE`;
+          SELECT status FROM sheet_imports WHERE id = ${uuid(record.id)} FOR UPDATE`;
         if (row?.status !== 'saving') return;
-        const saved = await tx.$executeRawUnsafe(
-          insertRowsSql(sheet),
-          record.id,
-          // rawasi:feature organizations
-          record.organizationId,
-          // rawasi:end organizations
+        const saved = await tx.$executeRaw(
+          sheetSql().insertRows(
+            sheet,
+            record.id,
+            // rawasi:feature organizations
+            record.organizationId,
+            // rawasi:end organizations
+          ),
         );
         if (saved !== record.validRows)
           throw new Error(`Import ${record.id}: ${saved} rows of ${record.validRows}`);
@@ -242,7 +241,7 @@ export class SpreadsheetsRepository implements ISpreadsheetsRepository {
   async dropSaved(id: string): Promise<void> {
     await this.prisma.sheetImportChunk.deleteMany({ where: { importId: id } });
     await this.prisma.$executeRaw`
-      DELETE FROM sheet_import_rows WHERE import_id = ${id}::uuid AND problems IS NULL`;
+      DELETE FROM sheet_import_rows WHERE import_id = ${uuid(id)} AND problems IS NULL`;
   }
 
   async prune(left: Date, done: Date): Promise<{ imports: number; rows: number }> {

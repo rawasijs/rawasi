@@ -85,7 +85,8 @@ describe('parseDatabaseUrl', () => {
     expect(() => parseDatabaseUrl('postgresql://app:app@db.example.com:5432/app')).toThrow(
       /this computer/,
     );
-    expect(() => parseDatabaseUrl('mysql://app:app@127.0.0.1/app')).toThrow(/postgresql/);
+    expect(() => parseDatabaseUrl('mysql://app:app@127.0.0.1/app')).toThrow(/docker compose/);
+    expect(() => parseDatabaseUrl('redis://app:app@127.0.0.1/app')).toThrow(/postgresql/);
     expect(() => parseDatabaseUrl('postgresql://app@127.0.0.1:5432/app')).toThrow(/password/);
     expect(() => parseDatabaseUrl('postgresql://app:app@127.0.0.1:5432/')).toThrow(/database/);
     expect(() => parseDatabaseUrl('not a url')).toThrow(/not an address/);

@@ -77,6 +77,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/api/prisma/migrations/20261216000003_otp_challenges',
       'apps/api/prisma/migrations/20261216000004_recovery_codes',
       'apps/api/prisma/migrations/20261218000007_roles_staff',
+      'apps/api/prisma/migrations/20261222000001_role_permissions',
       'apps/api/prisma/migrations/20261219000008_search_key',
       'apps/api/prisma/migrations/20261219000009_users_search',
       'apps/api/prisma/migrations/20261219000014_arabic_collation',

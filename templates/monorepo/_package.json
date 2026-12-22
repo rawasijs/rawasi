@@ -7,7 +7,6 @@
     "db:start": "rawasi db start",
     "db:stop": "rawasi db stop",
     "dev": "rawasi db start && pnpm --parallel --filter ./apps/api --filter ./apps/web --filter ./apps/site dev",
-    "doctor": "rawasi doctor",
     "ai:update": "rawasi ai:update",
     "prod:init": "node scripts/prod.mjs",
     "prod:up": "docker compose -f deploy/compose.yml up -d --build --remove-orphans",
@@ -36,7 +35,9 @@
     "overrides": {
       "deepmerge-ts@<8": "^8.0.2",
       "effect@<3.22.1": "^3.22.1",
-      "plist@<5.0.1": "^5.0.1"
+      "plist@<5.0.1": "^5.0.1",
+      "react-native-svg>css-select": "^7.0.0",
+      "svgo@4>css-select": "^7.0.0"
     },
     "onlyBuiltDependencies": [
       "@nestjs/core",

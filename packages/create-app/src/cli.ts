@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import * as p from '@clack/prompts';
 import { vendor } from '@rawasi/make';
-import { addFeatures, parseAddFeatures, readManifest, withNeeds } from './add';
+import { addFeatures, parseAddFeatures, withNeeds } from './add';
 import { banner, colorWanted } from './brand';
 import {
   APP_NAMES,
@@ -20,9 +20,14 @@ import {
   createApp,
   CreateAppError,
   type Database,
+  databaseOf,
   DATABASES,
   DEFAULT_PORTS,
   defaultDatabaseUrl,
+  type Engine,
+  ENGINE_NAMES,
+  engineOf,
+  ENGINES,
   FEATURE_NAMES,
   type FeatureName,
   freePort,
@@ -31,12 +36,15 @@ import {
   nextSteps,
   nodeAtLeast,
   parseApps,
+  parseEngine,
   parseFeatures,
   type Ports,
   portFree,
   prepareEnv,
   scopeOf,
 } from './index';
+import { type Merged, readManifest } from './merge';
+import { checkUse, mysqlTables, useEngine } from './use';
 
 const HELP = `create-rawasi [folder] [options]
 
@@ -67,11 +75,14 @@ in a terminal and it asks.
   --name       the root package's name (default: the folder's); its scope names the project's own
                packages: acme → @acme/api, @acme/web, @acme/mobile, @acme/shared…
   --title      the name the apps show (default: «التطبيق»)
-  --db         where PostgreSQL runs: embedded (default: the project's own, no Docker and nothing
-               to install), docker (PostgreSQL and Mailpit in containers) or local (yours, at
-               --database-url)
-  --database-url  the local PostgreSQL's address (default: postgresql://postgres:postgres@
-               localhost:5432/<name>); implies --db local
+  --engine     the database: postgresql (default), mysql or mariadb. The API's tables and their
+               migrations are written for it, and CI and production run its image
+  --db         where it runs while you develop: embedded (the default for PostgreSQL: the
+               project's own, no Docker and nothing to install), docker (the default for MySQL and
+               MariaDB: the database and Mailpit in containers) or local (yours, at --database-url)
+  --database-url  your own database's address (default: postgresql://postgres:postgres@
+               localhost:5432/<name>, or mysql://root:root@localhost:3306/<name>); implies
+               --db local, and mysql:// implies --engine mysql
   --env        write apps/api/.env (with accounts, fresh secrets and the first administrator's
                password; on unless --no-env)
   --install    run pnpm install
@@ -93,7 +104,16 @@ they need come with them): the starter is made twice the way the project was, an
 features change between the two is merged into its files, its own changes kept (git merge-file;
 lines both changed are marked <<<<<<< for you). New migrations run after the project's own, its
 .env gets the settings it lacks, and pnpm install runs (--no-install skips it). In a project,
-pnpm rawasi add <feature> runs this with the create-rawasi its project was made with.`;
+pnpm rawasi add <feature> runs this with the create-rawasi its project was made with.
+
+create-rawasi use <mysql|mariadb> [--db docker|local] [--database-url <address>] [--dir <project>]
+
+Moves a project to another database: from PostgreSQL to MySQL or MariaDB, or between those two. Its
+schema is converted, its own models with the starter's; its migrations become one, in that
+database's SQL, that makes every table (commit the old ones first); Docker, CI, production, the
+scripts and apps/api/.env follow, the project's own changes kept as add keeps them. What was
+written by hand for PostgreSQL (SQL in the code, a trigger, rows a migration inserted) is listed
+for you. No data is moved: the old database keeps it. In a project: pnpm rawasi db use mysql.`;
 
 const PRESETS: { value: AppName[]; label: string; hint: string }[] = [
   {
@@ -143,6 +163,39 @@ function run(cmd: string, args: string[], cwd: string): Promise<{ ok: boolean; o
 
 const tail = (text: string, lines = 15) => text.trimEnd().split('\n').slice(-lines).join('\n');
 
+/** A spinner draws over its own line: in a pipe or a CI log, plain lines instead. */
+const progress = () =>
+  process.stdout.isTTY
+    ? p.spinner()
+    : {
+        start: (m: string) => p.log.step(m),
+        stop: (m: string) => p.log.success(m),
+        error: (m: string) => p.log.error(m),
+      };
+
+/** What a merge into a project leaves for its person to look at. */
+function reportMerge(r: Merged) {
+  if (r.conflicts.length)
+    p.log.warn(
+      `Merged with conflicts (both changed the same lines; look for <<<<<<<):\n${r.conflicts.join('\n')}`,
+    );
+  if (r.kept.length)
+    p.log.warn(`Left as they are (you removed or changed them):\n${r.kept.join('\n')}`);
+}
+
+/** `pnpm install` in a project just changed; whether its packages are in. */
+async function install(root: string): Promise<boolean> {
+  const s = progress();
+  s.start('Installing the packages it needs now (pnpm install)');
+  const done = await run('pnpm', ['install'], root);
+  if (done.ok) s.stop('Packages installed');
+  else {
+    s.error('pnpm install failed: run it again in the project');
+    p.log.message(tail(done.output));
+  }
+  return done.ok;
+}
+
 /** `create-rawasi add <feature...>`: the features (and what they need) merged into a project. */
 async function add(
   names: string[],
@@ -182,39 +235,18 @@ async function add(
       );
       if (!go) return 0;
     }
-    const s = process.stdout.isTTY
-      ? p.spinner()
-      : {
-          start: (m: string) => p.log.step(m),
-          stop: (m: string) => p.log.success(m),
-          error: (m: string) => p.log.error(m),
-        };
+    const s = progress();
     s.start('Making the starter without and with them, and merging the difference in');
     const r = addFeatures({ root, features });
     s.stop(
       `Added ${r.added.join(', ')}: ${r.written.length} files written, ${r.merged.length} merged`,
     );
-    if (r.conflicts.length)
-      p.log.warn(
-        `Merged with conflicts (both changed the same lines; look for <<<<<<<):\n${r.conflicts.join('\n')}`,
-      );
-    if (r.kept.length)
-      p.log.warn(`Left as they are (you removed or changed them):\n${r.kept.join('\n')}`);
+    reportMerge(r);
     if (r.migrations.length) p.log.info(`New migrations:\n${r.migrations.join('\n')}`);
     if (r.env.length) p.log.info(`apps/api/.env: ${r.env.join(', ')} added`);
     if (r.admin)
       p.log.info(`First administrator: ${r.admin.email} / ${r.admin.password}  (in apps/api/.env)`);
-    let installed = false;
-    if (o.install !== false) {
-      s.start('Installing the new packages (pnpm install)');
-      const done = await run('pnpm', ['install'], root);
-      if (done.ok) s.stop('Packages installed');
-      else {
-        s.error('pnpm install failed: run it again in the project');
-        p.log.message(tail(done.output));
-      }
-      installed = done.ok;
-    }
+    const installed = o.install !== false && (await install(root));
     p.note(
       [
         ...(installed ? [] : ['pnpm install']),
@@ -234,9 +266,124 @@ async function add(
   }
 }
 
+/** `create-rawasi use <engine>`: a project moved to another database. */
+async function use(
+  names: string[],
+  o: {
+    dir?: string;
+    /** `--db`, as typed. */
+    db?: string;
+    databaseUrl?: string;
+    install?: boolean;
+    interactive: boolean;
+  },
+): Promise<number> {
+  const root = resolve(o.dir ?? '.');
+  try {
+    if (names.length !== 1)
+      throw new CreateAppError('Name the database to move the project to: mysql or mariadb');
+    const engine = parseEngine(names[0]!);
+    const manifest = readManifest(root);
+    const place = placeOf(o.db, o.databaseUrl);
+    const usual = checkUse(manifest, { engine, database: place, databaseUrl: o.databaseUrl });
+    const [from, to] = [ENGINES[manifest.engine!].label, ENGINES[engine].label];
+    p.intro(`Moving ${basename(root)} from ${from} to ${to}`);
+    const uncommitted = (path: string) => {
+      const args = ['status', '--porcelain', '--', path];
+      const r = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+      return r.status !== 0 || r.stdout.trim() !== '';
+    };
+    if (uncommitted('apps/api/prisma'))
+      throw new CreateAppError(
+        'Commit apps/api/prisma first: its migrations are replaced, and git is what keeps them',
+      );
+    if (uncommitted('.'))
+      p.log.warn('Uncommitted changes: commit them first, and git diff shows the move alone');
+
+    // What cannot move says so now, before anything is asked, stopped or written.
+    const tables = mysqlTables(root);
+
+    const { database, databaseUrl } =
+      o.interactive && !place
+        ? await askDatabase(engine, { name: basename(root), dockerFound: has('docker') })
+        : { database: usual, databaseUrl: o.databaseUrl };
+    if (o.interactive) {
+      const go = answer(
+        await p.confirm({
+          message: `Move it? Your changes stay, no data is moved (${from} keeps it), and git diff shows everything after`,
+        }),
+      );
+      if (!go) return 0;
+    }
+
+    // Its own scripts will not know the old database: it stops while they do. Its data stays.
+    if (manifest.database !== 'local') {
+      const stopped = await (manifest.database === 'embedded'
+        ? run('pnpm', ['db:stop'], root)
+        : run('docker', ['compose', 'down'], root));
+      if (!stopped.ok) p.log.warn(`${from} was not stopped: ${tail(stopped.output, 1)}`);
+    }
+    const ports = await choosePorts(
+      engine,
+      database,
+      manifest.database === 'docker' ? { ...DEFAULT_PORTS, ...manifest.ports } : undefined,
+    );
+
+    const s = progress();
+    s.start(`Making the starter on ${from} and on ${to}, and merging the difference in`);
+    const r = useEngine({ root, engine, database, databaseUrl, ports, tables });
+    s.stop(`On ${to}: ${r.written.length} files written, ${r.merged.length} merged`);
+    reportMerge(r);
+    if (r.migration)
+      p.log.info(`One migration makes every table, the old ones are in git:\n${r.migration}`);
+    if (r.env)
+      p.log.info(`apps/api/.env: DATABASE_URL is ${to}'s, the old address in a comment above it`);
+    if (r.byHand.length) p.log.warn(`Yours to move, written for ${from}:\n${r.byHand.join('\n')}`);
+
+    const installed = o.install !== false && (await install(root));
+    // What AI coding tools read is written from the texts that just changed.
+    if (installed && manifest.ai?.length) {
+      const updated = await run('pnpm', ['exec', 'rawasi', 'ai:update'], root);
+      if (!updated.ok) p.log.warn('The AI tools’ rules were not updated: pnpm rawasi ai:update');
+    }
+    p.note(
+      [
+        ...(installed ? [] : ['pnpm install']),
+        `pnpm db:setup   # ${to}, with the tables and the first records`,
+        'pnpm verify     # everything, on it',
+      ].join('\n'),
+      'Next',
+    );
+    const kept = {
+      embedded: existsSync(join(root, '.data')) ? 'in .data/postgres' : '',
+      docker: 'in its Docker volume',
+      local: 'on its server',
+    }[manifest.database];
+    p.log.info(`No data was moved${kept ? `: ${from}'s is ${kept}` : ''}`);
+    p.outro('Review the change: git diff');
+    return r.conflicts.length ? 1 : 0;
+  } catch (e) {
+    if (e instanceof CreateAppError) {
+      p.log.error(e.message);
+      return 1;
+    }
+    throw e;
+  }
+}
+
 function emptyOrMissing(dir: string): boolean {
   const path = resolve(dir);
   return !existsSync(path) || readdirSync(path).length === 0;
+}
+
+/** `--db` as typed: where the database runs; an address is a server of one's own. */
+function placeOf(db: string | undefined, url: string | undefined): Database | undefined {
+  if (db !== undefined && !(DATABASES as readonly string[]).includes(db))
+    throw new CreateAppError(
+      `--db says where the database runs: ${DATABASES.join(', ')} (which one: --engine ${ENGINE_NAMES.join('|')})`,
+    );
+  if (db && db !== 'local' && url) throw new CreateAppError('--database-url is for --db local');
+  return url ? 'local' : (db as Database | undefined);
 }
 
 /** The answer, or the end on Ctrl+C. */
@@ -329,6 +476,7 @@ interface Answers {
   title?: string;
   apps: AppName[];
   features: FeatureName[];
+  engine: Engine;
   database: Database;
   databaseUrl?: string;
   install: boolean;
@@ -336,10 +484,66 @@ interface Answers {
   git: boolean;
 }
 
+/** What each database brings, as the question shows it. */
+const ENGINE_HINTS: Record<Engine, string> = {
+  postgresql: 'recommended: it comes inside the project, no Docker and nothing to install',
+  mysql: '8.0.21 or newer: in Docker, or yours',
+  mariadb: '10.6 or newer: in Docker, or yours',
+};
+
 /** Whether Docker answers (installed is not enough: Docker Desktop may be closed). */
 const dockerRunning = () =>
   spawnSync('docker', ['info'], { stdio: 'ignore', shell: process.platform === 'win32' }).status ===
   0;
+
+/** Where the database runs while the project is developed, and the address of one of its own. */
+async function askDatabase(
+  engine: Engine,
+  given: { database?: Database; databaseUrl?: string; name: string; dockerFound: boolean },
+): Promise<{ database: Database; databaseUrl?: string }> {
+  const { label, databases } = ENGINES[engine];
+  const choices: { value: Database; label: string; hint: string }[] = [
+    {
+      value: 'embedded',
+      label: 'Inside the project',
+      hint: 'recommended: no Docker, nothing to install, its data in .data/',
+    },
+    {
+      value: 'docker',
+      label: 'In Docker',
+      hint: given.dockerFound
+        ? `${label}, and Mailpit to read the emails`
+        : 'Docker is not installed yet: https://docs.docker.com/get-docker/',
+    },
+    {
+      value: 'local',
+      label: `My own ${label}`,
+      hint: 'installed on this machine, or a server: you give its address',
+    },
+  ];
+  const database =
+    given.database ??
+    answer(
+      await p.select<Database>({
+        message: `Where does ${label} run?`,
+        options: choices.filter((c) => databases.includes(c.value)),
+        initialValue: databases[0],
+      }),
+    );
+  if (database !== 'local' || given.databaseUrl)
+    return { database, databaseUrl: given.databaseUrl };
+  const fallback = defaultDatabaseUrl(given.name, engine);
+  const v = answer(
+    await p.text({
+      message: 'Its address (DATABASE_URL)',
+      placeholder: fallback,
+      defaultValue: fallback,
+      validate: (value) =>
+        !value?.trim() || isDatabaseUrl(value, engine) ? undefined : `Like ${fallback}`,
+    }),
+  );
+  return { database, databaseUrl: v.trim() || fallback };
+}
 
 async function ask(given: {
   dir?: string;
@@ -347,6 +551,7 @@ async function ask(given: {
   title?: string;
   apps?: AppName[];
   features?: FeatureName[];
+  engine?: Engine;
   database?: Database;
   databaseUrl?: string;
   install?: boolean;
@@ -437,50 +642,28 @@ async function ask(given: {
     features = FEATURE_NAMES.filter((f) => f === needs || features!.includes(f));
   }
 
-  let database = given.database;
-  if (!database) {
-    database = answer(
-      await p.select<Database>({
-        message: 'Where does the database (PostgreSQL) run?',
-        options: [
-          {
-            value: 'embedded',
-            label: 'Inside the project',
-            hint: 'recommended: no Docker, nothing to install, its data in .data/',
-          },
-          {
-            value: 'docker',
-            label: 'In Docker',
-            hint: given.dockerFound
-              ? 'PostgreSQL, and Mailpit to read the emails'
-              : 'Docker is not installed yet: https://docs.docker.com/get-docker/',
-          },
-          {
-            value: 'local',
-            label: 'My own PostgreSQL',
-            hint: 'installed on this machine, or a server: you give its address',
-          },
-        ],
-        initialValue: 'embedded',
-      }),
-    );
-  }
-  let databaseUrl = given.databaseUrl;
-  if (database === 'local' && !databaseUrl) {
-    const fallback = defaultDatabaseUrl(given.name ?? basename(resolve(dir)));
-    const v = answer(
-      await p.text({
-        message: 'Its address (DATABASE_URL)',
-        placeholder: fallback,
-        defaultValue: fallback,
-        validate: (value) =>
-          !value?.trim() || isDatabaseUrl(value)
-            ? undefined
-            : 'postgresql://user:password@host:5432/database',
-      }),
-    );
-    databaseUrl = v.trim() || fallback;
-  }
+  // Only PostgreSQL comes inside a project: asked for that, there is nothing to choose.
+  const engine =
+    given.engine ??
+    (given.database === 'embedded'
+      ? 'postgresql'
+      : answer(
+          await p.select<Engine>({
+            message: 'Which database?',
+            options: ENGINE_NAMES.map((e) => ({
+              value: e,
+              label: ENGINES[e].label,
+              hint: ENGINE_HINTS[e],
+            })),
+            initialValue: 'postgresql',
+          }),
+        ));
+  const { database, databaseUrl } = await askDatabase(engine, {
+    database: given.database && databaseOf(engine, given.database),
+    databaseUrl: given.databaseUrl,
+    name: given.name ?? basename(resolve(dir)),
+    dockerFound: given.dockerFound,
+  });
 
   let install = given.install;
   if (install === undefined) {
@@ -546,7 +729,7 @@ async function ask(given: {
       git = v;
     } else git = false;
   }
-  return { dir, title, apps, features, database, databaseUrl, install, setup, git, ai };
+  return { dir, title, apps, features, engine, database, databaseUrl, install, setup, git, ai };
 }
 
 /** pnpm is missing: offer to install it (npm install -g); returns whether it is there now. */
@@ -569,8 +752,12 @@ async function offerPnpm(): Promise<boolean> {
   return false;
 }
 
-/** Free ports for the database's services, the starter's when nothing holds them. */
-async function choosePorts(database: Database): Promise<Ports> {
+/** Free ports for the database's services, the starter's when nothing holds them; `mail`'s stay. */
+async function choosePorts(
+  engine: Engine,
+  database: Database,
+  mail?: Required<Pick<Ports, 'smtp' | 'mailpit'>>,
+): Promise<Ports> {
   const pick = async (what: string, starter: number): Promise<number> => {
     const port = await freePort(starter);
     if (port === undefined) return starter;
@@ -579,11 +766,12 @@ async function choosePorts(database: Database): Promise<Ports> {
   };
   if (database === 'embedded')
     return { embedded: await pick('the database', DEFAULT_PORTS.embedded) };
+  const { label, port, portKey } = ENGINES[engine];
   if (database === 'docker')
     return {
-      postgres: await pick("Docker's PostgreSQL", DEFAULT_PORTS.postgres),
-      smtp: await pick("Mailpit's SMTP", DEFAULT_PORTS.smtp),
-      mailpit: await pick("Mailpit's page", DEFAULT_PORTS.mailpit),
+      [portKey]: await pick(`Docker's ${label}`, port),
+      smtp: mail?.smtp ?? (await pick("Mailpit's SMTP", DEFAULT_PORTS.smtp)),
+      mailpit: mail?.mailpit ?? (await pick("Mailpit's page", DEFAULT_PORTS.mailpit)),
     };
   return {};
 }
@@ -653,6 +841,7 @@ async function main(): Promise<number> {
       features: { type: 'string' },
       ai: { type: 'string' },
       env: { type: 'boolean' },
+      engine: { type: 'string' },
       db: { type: 'string' },
       'database-url': { type: 'string' },
       install: { type: 'boolean' },
@@ -680,6 +869,16 @@ async function main(): Promise<number> {
     process.stdout.write(`${banner({ color, version: ownVersion() })}\n`);
     return add(positionals.slice(1), { dir: values.dir, install: values.install, interactive });
   }
+  if (positionals[0] === 'use') {
+    process.stdout.write(`${banner({ color, version: ownVersion() })}\n`);
+    return use(positionals.slice(1), {
+      dir: values.dir,
+      db: values.db,
+      databaseUrl: values['database-url'],
+      install: values.install,
+      interactive,
+    });
+  }
   const dirArg = positionals[0];
   if (!interactive && !dirArg) {
     process.stdout.write(`${HELP}\n`);
@@ -694,13 +893,18 @@ async function main(): Promise<number> {
     const ai =
       values.ai === undefined ? undefined : values.ai === 'none' ? [] : parseAgents(values.ai);
     const urlArg = values['database-url'];
-    if (urlArg !== undefined && !isDatabaseUrl(urlArg))
-      throw new CreateAppError(`--database-url: "${urlArg}" is not a postgresql:// address`);
-    if (values.db !== undefined && !(DATABASES as readonly string[]).includes(values.db))
-      throw new CreateAppError(`--db is ${DATABASES.join(', ')}`);
-    if (values.db && values.db !== 'local' && urlArg)
-      throw new CreateAppError('--database-url is for --db local');
-    const dbArg = (urlArg ? 'local' : values.db) as Database | undefined;
+    const urlEngine = urlArg === undefined ? undefined : engineOf(urlArg);
+    if (urlArg !== undefined && !urlEngine)
+      throw new CreateAppError(
+        `--database-url: "${urlArg}" is not a postgresql:// or mysql:// address`,
+      );
+    const engineArg = values.engine === undefined ? urlEngine : parseEngine(values.engine);
+    if (urlArg !== undefined && engineArg && !isDatabaseUrl(urlArg, engineArg))
+      throw new CreateAppError(
+        `--database-url: "${urlArg}" is not an address of ${ENGINES[engineArg].label}`,
+      );
+    const dbArg = placeOf(values.db, urlArg);
+    if (engineArg) databaseOf(engineArg, dbArg);
     const dockerFound = has('docker');
     const flagDefault = (v: boolean | undefined) => v ?? (values.yes ? true : false);
 
@@ -715,6 +919,7 @@ async function main(): Promise<number> {
         title: values.title,
         apps,
         features,
+        engine: engineArg,
         database: dbArg,
         databaseUrl: urlArg,
         install: values.install,
@@ -726,6 +931,7 @@ async function main(): Promise<number> {
         dockerFound,
       });
     } else {
+      const engine = engineArg ?? 'postgresql';
       a = {
         dir: dirArg!,
         title: values.title,
@@ -733,10 +939,11 @@ async function main(): Promise<number> {
         apps:
           apps ?? APP_NAMES.filter((x) => x !== 'site' || !features || features.includes('cms')),
         features: features ?? [...FEATURE_NAMES],
-        database: dbArg ?? 'embedded',
+        engine,
+        database: databaseOf(engine, dbArg),
         databaseUrl:
           dbArg === 'local'
-            ? (urlArg ?? defaultDatabaseUrl(values.name ?? basename(resolve(dirArg!))))
+            ? (urlArg ?? defaultDatabaseUrl(values.name ?? basename(resolve(dirArg!)), engine))
             : undefined,
         install: flagDefault(values.install) && pnpm,
         setup: flagDefault(values.setup) && flagDefault(values.install) && pnpm,
@@ -747,15 +954,8 @@ async function main(): Promise<number> {
         p.log.warn('pnpm is not installed, so the packages wait: npm install -g pnpm');
     }
 
-    // A spinner draws over its own line: in a pipe or a CI log, plain lines instead.
-    const s = process.stdout.isTTY
-      ? p.spinner()
-      : {
-          start: (m: string) => p.log.step(m),
-          stop: (m: string) => p.log.success(m),
-          error: (m: string) => p.log.error(m),
-        };
-    const ports = await choosePorts(a.database);
+    const s = progress();
+    const ports = await choosePorts(a.engine, a.database);
     await warnBusy(a.apps);
     s.start('Copying the starter');
     const target = createApp({
@@ -764,6 +964,7 @@ async function main(): Promise<number> {
       title: a.title,
       apps: a.apps,
       features: a.features,
+      engine: a.engine,
       database: a.database,
       ports,
     });
@@ -775,7 +976,9 @@ async function main(): Promise<number> {
         : left.length
           ? `, without ${left.join(' and ')}`
           : '';
-    s.stop(`Created ${relative(process.cwd(), target) || '.'} (${a.apps.join(' + ')}${kept})`);
+    s.stop(
+      `Created ${relative(process.cwd(), target) || '.'} (${a.apps.join(' + ')} on ${ENGINES[a.engine].label}${kept})`,
+    );
 
     // The database's address in .env (the example already names the project's own or Docker's).
     const env =
@@ -838,7 +1041,7 @@ async function main(): Promise<number> {
         a.database === 'embedded'
           ? `Starting the project's PostgreSQL, ${seeded}`
           : a.database === 'docker'
-            ? `Starting the database in Docker, ${seeded}`
+            ? `Starting ${ENGINES[a.engine].label} in Docker, ${seeded}`
             : `The database: ${seeded}`,
       );
       const r = await run('pnpm', ['db:setup'], target);
@@ -864,6 +1067,7 @@ async function main(): Promise<number> {
     const steps = nextSteps({
       dir: relative(process.cwd(), target) || '.',
       apps: a.apps,
+      engine: a.engine,
       database: a.database,
       installed,
       formatted,

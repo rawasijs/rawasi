@@ -8,7 +8,8 @@ description: Create a whole project with an API, a web app, a phone app and a pu
 - Node 22.12 or newer (24 recommended) and pnpm 10: when pnpm is missing, the CLI offers to install
   it.
 - A database: nothing. PostgreSQL comes inside the project with `pnpm install`, no Docker. If you
-  prefer: Docker, or a PostgreSQL installed on your machine.
+  prefer: Docker, or a server installed on your machine, and [MySQL or MariaDB](../databases/) in
+  place of PostgreSQL.
 - For the phone app: Expo Go on your phone (on the same Wi-Fi), or an iOS or Android simulator.
 
 ## Create the project
@@ -40,11 +41,13 @@ In a terminal it asks, one question at a time:
   `make:module` waits for accounts to be added. Organizations and the site's content need accounts,
   subscriptions need organizations (each one pays for itself) and the public site needs the site's
   content: each stays with what it needs.
-- **Where the database runs:** **inside the project** (the default: a real PostgreSQL that comes
-  with `pnpm install`, with no Docker and nothing installed on your machine, its data in
-  `.data/postgres`), **in Docker** (PostgreSQL, and Mailpit to read the emails), or **your own
-  PostgreSQL** (on your machine or a server: it asks for its address,
-  `postgresql://user:password@host:5432/acme`).
+- **Which database:** **PostgreSQL** (the default), **MySQL** or **MariaDB**. The project's tables
+  and migrations are written for it, and it is the one in CI and production
+  ([how](../databases/)).
+- **Where it runs:** **inside the project** (for PostgreSQL, the default: a real one that comes with
+  `pnpm install`, with no Docker and nothing installed on your machine, its data in
+  `.data/postgres`), **in Docker** (with Mailpit to read the emails), or **your own** (on your
+  machine or a server: it asks for its address, `postgresql://user:password@host:5432/acme`).
 - **Install the packages now** (`pnpm install`, then Prettier lays the code out for your
   project's name), then **set up the database now**: it starts it (inside the project or in
   Docker), then makes the tables and the first administrator. With Docker stopped, it waits for
@@ -60,6 +63,7 @@ Every answer has an option, so a script or CI asks nothing:
 
 ```bash
 npm create rawasi@latest acme -- --apps api,web --title "Acme" --yes
+npm create rawasi@latest acme -- --engine mysql --yes
 npm create rawasi@latest acme -- --database-url postgresql://postgres:postgres@localhost:5432/acme --yes
 ```
 
@@ -68,9 +72,10 @@ npm create rawasi@latest acme -- --database-url postgresql://postgres:postgres@l
 (`accounts,organizations,billing,cms,audit,attachments,spreadsheets,invoicing,notifications,assistant,whatsapp`); `--features accounts` makes accounts only: no
 organizations, subscriptions or site content, and no public site, which shows that content;
 `--features accounts,cms`, accounts and the site's content; `--features none`, the structure only.
-`--db embedded` (inside the project) is the default, `--db docker` uses Docker, and
-`--database-url` means your own PostgreSQL. `--name` sets the root
-package's name instead of the folder's. The phone app's store identifier (`sa.acme.app`) comes
+`--engine` picks the database (`postgresql` by default, `mysql` or `mariadb`), and `--db` where it
+runs: `embedded` (inside the project, PostgreSQL's default) or `docker` (the default for MySQL and
+MariaDB); `--database-url` means your own. `--name` sets the root package's name instead of the
+folder's. The phone app's store identifier (`sa.acme.app`) comes
 from the name: change it in `apps/mobile/app.json` before your first store build, it never
 changes after that.
 
@@ -86,8 +91,8 @@ pnpm db:stop         # the project's database, when you are done (its data stays
 
 `pnpm db:setup` is safe to run again: it skips what is done. The project's own database runs in
 the background after its first start; `pnpm dev` starts it when it is stopped, and it runs until
-`pnpm db:stop` or a restart of the computer. With Docker it starts PostgreSQL and Mailpit (emails
-at http://localhost:8025). With your own PostgreSQL it uses `DATABASE_URL` in `apps/api/.env`, and
+`pnpm db:stop` or a restart of the computer. With Docker it starts the database and Mailpit (emails
+at http://localhost:8025). With your own server it uses `DATABASE_URL` in `apps/api/.env`, and
 makes the database if it is not there.
 
 Sign in to the web app with the administrator's email and password: your organization, its people,
@@ -121,7 +126,7 @@ address on the network. The phone only needs the same Wi-Fi. For a store build, 
 ## When something does not start
 
 ```bash
-pnpm doctor
+pnpm rawasi doctor
 ```
 
 It checks what the project needs, in the order to fix it: Node and pnpm, the packages,

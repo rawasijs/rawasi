@@ -14,12 +14,15 @@ export const uniqueViolationFields = (e: unknown): string =>
     ? JSON.stringify((e as Prisma.PrismaClientKnownRequestError).meta?.target ?? '')
     : '';
 
+/** What the database itself calls a refused null, copy, reference or check: PostgreSQL's class 23, MySQL's numbers. */
+const REFUSED = /^(23\w{3}|1048|1062|1216|1217|1451|1452|1557|1761|1762|3819|4025)$/;
+
 /**
  * A constraint refused a raw statement (`$executeRaw`): a record there already, or one pointed at
- * that is gone. Prisma gives those Postgres's own code (class 23).
+ * that is gone. Prisma gives those the database's own code.
  */
 export const isRawConstraintViolation = (e: unknown): boolean =>
   e instanceof Prisma.PrismaClientKnownRequestError &&
   e.code === 'P2010' &&
   typeof e.meta?.code === 'string' &&
-  e.meta.code.startsWith('23');
+  REFUSED.test(e.meta.code);

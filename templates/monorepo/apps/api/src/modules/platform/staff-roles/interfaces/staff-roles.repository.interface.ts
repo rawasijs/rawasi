@@ -3,7 +3,8 @@ import type { Db } from '../../../../database/prisma.service';
 
 export const STAFF_ROLES_REPOSITORY = Symbol('STAFF_ROLES_REPOSITORY');
 
-export interface StaffRoleWithCount extends Omit<Role, 'searchText'> {
+export interface StaffRoleWithCount extends Omit<Role, 'searchText' | 'permissions'> {
+  permissions: string[];
   usersCount: number;
 }
 
@@ -24,8 +25,8 @@ export interface IStaffRolesRepository {
     db?: Db,
   ): Promise<{ rows: { id: string; name: string }[]; total: number }>;
   findById(id: string, db?: Db): Promise<StaffRoleWithCount | null>;
-  findByName(name: string, db?: Db): Promise<Role | null>;
-  create(data: StaffRoleData, db?: Db): Promise<Role>;
-  update(id: string, data: Partial<StaffRoleData>, db?: Db): Promise<Role>;
+  findByName(name: string, db?: Db): Promise<{ id: string } | null>;
+  create(data: StaffRoleData, db?: Db): Promise<{ id: string }>;
+  update(id: string, data: Partial<StaffRoleData>, db?: Db): Promise<void>;
   delete(id: string, db?: Db): Promise<void>;
 }

@@ -6,6 +6,7 @@ import type { StorageDriver } from '@rawasi/storage';
 import { CLOCK, type Clock } from '../../../common/clock';
 import { ENV, type Env } from '../../../config/env';
 import { AppError, ERROR_CODES } from '../../../common/error-codes';
+import { textList } from '../../../database/engine';
 import type { Prisma } from '../../../generated/prisma';
 import { FEED_POSTS, HOME_POSTS, RELATED_POSTS, SITEMAP_MAX } from '../common/cms.constants';
 import { blocksOf, searchKey } from '../common/content';
@@ -350,12 +351,12 @@ export class CmsSiteService implements ICmsSiteService {
   private async publicPost(post: PublicPostRow): Promise<PublicPostDto> {
     const [page, related] = await Promise.all([
       this.publicPage({ ...post, cover: post.cover }),
-      this.site.related(post, RELATED_POSTS, this.now()),
+      this.site.related({ ...post, tags: textList(post.tags) }, RELATED_POSTS, this.now()),
     ]);
     return {
       ...page,
       category: post.category,
-      tags: post.tags,
+      tags: textList(post.tags),
       author: post.author,
       readingMinutes: post.readingMinutes,
       related: related.map((p) => this.card(p)),
@@ -371,7 +372,7 @@ export class CmsSiteService implements ICmsSiteService {
       excerpt: post.excerpt,
       cover: this.urls.refOrNull(post.cover),
       category: post.category,
-      tags: post.tags,
+      tags: textList(post.tags),
       author: post.author,
       publishedAt: post.publishedAt!,
       readingMinutes: post.readingMinutes,

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma';
+import { textList, upserting } from '../../database/engine';
 import { PrismaService, type Db } from '../../database/prisma.service';
 import type {
   IInvitationsRepository,
@@ -24,6 +25,8 @@ const select = {
 } as const satisfies Prisma.InvitationSelect;
 
 const roleSelect = { id: true, isOwner: true, permissions: true } as const;
+type RoleRow = Prisma.OrganizationRoleGetPayload<{ select: typeof roleSelect }>;
+const toRole = (r: RoleRow): InvitedRole => ({ ...r, permissions: textList(r.permissions) });
 
 @Injectable()
 export class InvitationsRepository implements IInvitationsRepository {
@@ -32,7 +35,8 @@ export class InvitationsRepository implements IInvitationsRepository {
   async findPage(organizationId: string, q: { search?: string; skip: number; take: number }) {
     const where: Prisma.InvitationWhereInput = {
       organizationId,
-      ...(q.search ? { email: { contains: q.search, mode: 'insensitive' } } : {}),
+      // Emails are stored lowercase.
+      ...(q.search ? { email: { contains: q.search.trim().toLowerCase() } } : {}),
     };
     const [rows, total] = await Promise.all([
       this.prisma.invitation.findMany({
@@ -60,12 +64,14 @@ export class InvitationsRepository implements IInvitationsRepository {
 
   upsert(data: NewInvitation): Promise<InvitationRow> {
     const fields = { ...data, sentAt: null };
-    return this.prisma.invitation.upsert({
-      where: { organizationId_email: { organizationId: data.organizationId, email: data.email } },
-      create: fields,
-      update: fields,
-      select,
-    });
+    return upserting(() =>
+      this.prisma.invitation.upsert({
+        where: { organizationId_email: { organizationId: data.organizationId, email: data.email } },
+        create: fields,
+        update: fields,
+        select,
+      }),
+    );
   }
 
   renew(id: string, data: Pick<NewInvitation, 'tokenHash' | 'invitedById' | 'expiresAt'>) {
@@ -98,18 +104,20 @@ export class InvitationsRepository implements IInvitationsRepository {
     return members + invitations;
   }
 
-  findRole(organizationId: string, roleId: string): Promise<InvitedRole | null> {
-    return this.prisma.organizationRole.findFirst({
+  async findRole(organizationId: string, roleId: string): Promise<InvitedRole | null> {
+    const role = await this.prisma.organizationRole.findFirst({
       where: { id: roleId, organizationId },
       select: roleSelect,
     });
+    return role && toRole(role);
   }
 
-  defaultRole(organizationId: string, db: Db = this.prisma): Promise<InvitedRole | null> {
-    return db.organizationRole.findFirst({
+  async defaultRole(organizationId: string, db: Db = this.prisma): Promise<InvitedRole | null> {
+    const role = await db.organizationRole.findFirst({
       where: { organizationId, isDefault: true },
       select: roleSelect,
     });
+    return role && toRole(role);
   }
 
   findAccount(email: string, db: Db = this.prisma) {

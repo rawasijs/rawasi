@@ -2,8 +2,10 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { addCommand } from './add';
+import { addCommand, useCommand } from './add';
+import { apiRoot } from './ask';
 import { FIELD_TYPES } from './fields';
+import { prismaReadOnly } from './dev-mcp';
 import { serveDevMcp } from './dev-mcp-server';
 import { menu } from './menu';
 import { checkProject, formatChecks } from './doctor';
@@ -30,22 +32,23 @@ import {
   vendorOff,
 } from './index';
 
-const HELP = `rawasi (in a terminal: a menu that asks) | rawasi make:module <resource> … | rawasi make:job <name> --module <module> … | rawasi remove:module <resource> | rawasi add <feature> | rawasi ai:install | rawasi ai:update | rawasi db start|stop|status | rawasi doctor
+const HELP = `rawasi (in a terminal: a menu that asks) | rawasi make:module <resource> … | rawasi make:job <name> --module <module> … | rawasi remove:module <resource> | rawasi add <feature> | rawasi ai:install | rawasi ai:update | rawasi db start|stop|status | rawasi db use <mysql|mariadb> | rawasi doctor
 
 rawasi make:module <resource> [--fields "<name:type[?]> …"] [--singular <word>] [--label-ar <text>]
                    [--labels-ar "<field>=<label>, …"]
 
 Writes a whole feature into this project, in the shape of the users module: Prisma model and
-migration, repository, service, controller, DTOs, permissions (<resource>:view|create|update|delete),
-a service spec and an e2e spec. With the spreadsheets feature, also <module>.sheet.ts: the list
-exported as Excel or CSV (GET /<resource>/export) and imported from a file.
+migration (in the SQL of the project's database: PostgreSQL, MySQL or MariaDB), repository,
+service, controller, DTOs, permissions (<resource>:view|create|update|delete), a service spec and
+an e2e spec. With the spreadsheets feature, also <module>.sheet.ts: the list exported as Excel or
+CSV (GET /<resource>/export) and imported from a file.
 
   <resource>   plural, kebab-case: invoices, invoice-items
   --fields     default "name:string"; types: ${FIELD_TYPES.join(', ')}; "?" makes it optional
                a reference: <name>Id:ref:<module> (propertyId:ref:properties): a foreign key,
                checked on create and update, and parents made in the e2e spec
-               a fixed list: <name>:enum:a|b|c (kind:enum:apartment|shop|office): a Postgres
-               enum, the values in <module>.enums.ts, @IsIn on input, filterable
+               a fixed list: <name>:enum:a|b|c (kind:enum:apartment|shop|office): an enum in
+               the database, the values in <module>.enums.ts, @IsIn on input, filterable
                a Saudi mobile: <name>:mobile (phone:mobile): any local form stored as
                +966551234567, anything else a 400, searched by its digits
   --singular   for irregular plurals (people → person)
@@ -126,7 +129,7 @@ rawasi mcp
 
 An MCP server on stdio for the AI coding tools working on this project, read only: the project's
 features and package versions, the API's routes (apps/api/openapi.json), the database's models and
-read-only queries on the development database (PostgreSQL refuses writes), the permission keys,
+read-only queries on the development database (which refuses writes itself), the permission keys,
 the error codes, and the @rawasi packages' docs at the installed versions. ai:install registers it
 for the tools chosen (.mcp.json, .cursor/mcp.json, .vscode/mcp.json).
 
@@ -150,7 +153,19 @@ installed on the computer. Its binaries come with the embedded-postgres package,
 .data/postgres, and its port, user, password and database are DATABASE_URL in apps/api/.env.
 start runs it in the background (creating it the first time) and returns once it takes
 connections, on 127.0.0.1 only; it runs until stop or a restart of the computer. pnpm dev starts
-it first.`;
+it first.
+
+rawasi db use <mysql|mariadb> [--db docker|local] [--database-url <address>] [--from <checkout>] [--yes]
+
+Moves this project to another database, from PostgreSQL to MySQL or MariaDB or between those two:
+its schema converted (its own models too), its migrations made one again in that database's SQL,
+and Docker, CI, production, the scripts and apps/api/.env changed for it, the project's own changes
+kept as rawasi add keeps them. Commit first. It lists what was written by hand for PostgreSQL. No
+data is moved. After it: pnpm db:setup, pnpm verify, and git diff to review.
+
+  --db            where it runs while you develop: docker or local (default: docker, or local for a
+                  project whose database is)
+  --database-url  the address of a server of your own (--db local): mysql://user:password@host/app`;
 
 /** This package's version (beside the running dist/cli.js). */
 function ownVersion(): string {
@@ -174,6 +189,8 @@ async function main(): Promise<number> {
       data: { type: 'string' },
       cron: { type: 'string' },
       from: { type: 'string' },
+      db: { type: 'string' },
+      'database-url': { type: 'string' },
       off: { type: 'boolean' },
       agents: { type: 'string' },
       check: { type: 'boolean' },
@@ -185,12 +202,17 @@ async function main(): Promise<number> {
   // No command in a terminal: a menu and questions instead of options to remember.
   if (!command && !values.help && process.stdin.isTTY && process.stdout.isTTY)
     return menu(process.cwd());
-  if (command === 'add' && !values.help) {
+  const moves = command === 'db' && resource === 'use';
+  if ((command === 'add' || moves) && !values.help) {
     try {
-      const { command: cmd, args } = addCommand(monorepoRoot(process.cwd()), positionals.slice(1), {
-        from: values.from,
-        yes: values.yes,
-      });
+      const root = monorepoRoot(process.cwd());
+      const { from, yes } = values;
+      const { command: cmd, args } = moves
+        ? useCommand(root, positionals[2], {
+            ...{ from, yes, db: values.db },
+            databaseUrl: values['database-url'],
+          })
+        : addCommand(root, positionals.slice(1), { from, yes });
       const r = spawnSync(cmd, args, { stdio: 'inherit', shell: process.platform === 'win32' });
       return r.status ?? 1;
     } catch (e) {
@@ -262,6 +284,7 @@ async function main(): Promise<number> {
         if (/not yet been applied|No migration found in prisma/i.test(out)) return false;
         return undefined;
       },
+      query: (api, url, sql) => prismaReadOnly(api)(url, sql),
     });
     process.stdout.write(`${formatChecks(checks)}\n`);
     return checks.some((c) => c.status === 'fail') ? 1 : 0;
@@ -359,10 +382,12 @@ async function main(): Promise<number> {
     process.stdout.write(`${HELP}\n`);
     return values.help ? 0 : 1;
   }
+  // The API's folder, from it or from anywhere in the project.
+  const api = apiRoot(process.cwd()) ?? process.cwd();
   try {
     if (command === 'remove:module') {
       const done = await removeModule({
-        root: process.cwd(),
+        root: api,
         resource,
         singular: values.singular,
         now: new Date(),
@@ -382,7 +407,7 @@ async function main(): Promise<number> {
     }
     if (command === 'make:job') {
       const written = await makeJob({
-        root: process.cwd(),
+        root: api,
         name: resource,
         module: values.module!,
         data: values.data,
@@ -401,7 +426,7 @@ async function main(): Promise<number> {
       return 0;
     }
     const written = await makeModule({
-      root: process.cwd(),
+      root: api,
       resource,
       fields: values.fields,
       singular: values.singular,
@@ -411,11 +436,11 @@ async function main(): Promise<number> {
     });
     // In a monorepo (the starter's apps/api), the web and phone apps type their calls from the
     // API's document: the new routes reach them through the root's api:types.
-    const monorepo = existsSync(join(process.cwd(), '../../pnpm-workspace.yaml'));
+    const monorepo = existsSync(join(api, '../../pnpm-workspace.yaml'));
     const screens =
       monorepo &&
-      (existsSync(join(process.cwd(), '../web/src/app/router.tsx')) ||
-        existsSync(join(process.cwd(), '../mobile/src/app/_layout.tsx')));
+      (existsSync(join(api, '../web/src/app/router.tsx')) ||
+        existsSync(join(api, '../mobile/src/app/_layout.tsx')));
     process.stdout.write(
       [
         ...written.map((f) => `  ${f}`),

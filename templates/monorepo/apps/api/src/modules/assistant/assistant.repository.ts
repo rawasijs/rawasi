@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { upserting } from '../../database/engine';
 import { PrismaService } from '../../database/prisma.service';
 import { Prisma } from '../../generated/prisma';
 import type {
@@ -83,10 +84,12 @@ export class AssistantRepository implements IAssistantRepository {
   }
 
   async spend(scopeId: string, month: string, input: number, output: number): Promise<void> {
-    await this.prisma.assistantUsage.upsert({
-      where: { scopeId_month: { scopeId, month } },
-      create: { scopeId, month, inputTokens: input, outputTokens: output },
-      update: { inputTokens: { increment: input }, outputTokens: { increment: output } },
-    });
+    await upserting(() =>
+      this.prisma.assistantUsage.upsert({
+        where: { scopeId_month: { scopeId, month } },
+        create: { scopeId, month, inputTokens: input, outputTokens: output },
+        update: { inputTokens: { increment: input }, outputTokens: { increment: output } },
+      }),
+    );
   }
 }

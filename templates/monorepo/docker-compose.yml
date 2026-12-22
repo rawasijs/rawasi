@@ -1,6 +1,7 @@
-# Local Postgres for the API (development and tests), and Mailpit: every email the API sends in
+# The database for the API (development and tests), and Mailpit: every email the API sends in
 # development lands at http://localhost:8025 (EMAIL_DRIVER=smtp, SMTP_HOST=localhost, SMTP_PORT=1025)
 services:
+  # rawasi:engine postgresql
   postgres:
     image: postgres:16
     environment:
@@ -15,8 +16,51 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+  # rawasi:engine-end postgresql
+  # rawasi:engine mysql
+  # mysql:
+  #   image: mysql:8.4
+  #   # A transaction that waited for another sees what it wrote, as the app expects.
+  #   command: ['--transaction-isolation=READ-COMMITTED']
+  #   environment:
+  #     MYSQL_ROOT_PASSWORD: app
+  #     MYSQL_DATABASE: app
+  #   ports: ['3306:3306']
+  #   volumes: [mysqldata:/var/lib/mysql]
+  #   # `docker compose up --wait` (pnpm db:setup, pnpm dev) returns once it takes connections.
+  #   healthcheck:
+  #     test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 --silent']
+  #     interval: 2s
+  #     timeout: 3s
+  #     retries: 60
+  # rawasi:engine-end mysql
+  # rawasi:engine mariadb
+  # mariadb:
+  #   image: mariadb:11.8
+  #   # A transaction that waited for another sees what it wrote, as the app expects.
+  #   command: ['--transaction-isolation=READ-COMMITTED']
+  #   environment:
+  #     MARIADB_ROOT_PASSWORD: app
+  #     MARIADB_DATABASE: app
+  #   ports: ['3306:3306']
+  #   volumes: [mariadbdata:/var/lib/mysql]
+  #   # `docker compose up --wait` (pnpm db:setup, pnpm dev) returns once it takes connections.
+  #   healthcheck:
+  #     test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+  #     interval: 2s
+  #     timeout: 3s
+  #     retries: 60
+  # rawasi:engine-end mariadb
   mailpit:
     image: axllent/mailpit
     ports: ['1025:1025', '8025:8025']
 volumes:
+  # rawasi:engine postgresql
   pgdata:
+  # rawasi:engine-end postgresql
+  # rawasi:engine mysql
+  # mysqldata:
+  # rawasi:engine-end mysql
+  # rawasi:engine mariadb
+  # mariadbdata:
+  # rawasi:engine-end mariadb

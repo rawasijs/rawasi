@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { Localized } from '@rawasi/shared';
 import { ENV, type Env } from '../../../config/env';
 import { Prisma } from '../../../generated/prisma';
+import { upserting } from '../../../database/engine';
 import { PrismaService, type Db } from '../../../database/prisma.service';
 import type {
   ICmsSettingsRepository,
@@ -43,11 +44,13 @@ export class CmsSettingsRepository implements ICmsSettingsRepository {
       description: json(data.description),
       address: json(data.address),
     };
-    await db.cmsSettings.upsert({
-      where: { id: SETTINGS_ID },
-      create: { id: SETTINGS_ID, ...row },
-      update: row,
-    });
+    await upserting(() =>
+      db.cmsSettings.upsert({
+        where: { id: SETTINGS_ID },
+        create: { id: SETTINGS_ID, ...row },
+        update: row,
+      }),
+    );
   }
 
   saveLook(data: LookData, db: Db = this.prisma) {
@@ -60,11 +63,13 @@ export class CmsSettingsRepository implements ICmsSettingsRepository {
 
   /** A part of the row; before the settings are first saved, the row is made with the app's name. */
   private async patch(data: LookData | { seo: Prisma.InputJsonValue }, db: Db): Promise<void> {
-    await db.cmsSettings.upsert({
-      where: { id: SETTINGS_ID },
-      create: { id: SETTINGS_ID, name: { ar: this.env.APP_NAME }, ...data },
-      update: data,
-    });
+    await upserting(() =>
+      db.cmsSettings.upsert({
+        where: { id: SETTINGS_ID },
+        create: { id: SETTINGS_ID, name: { ar: this.env.APP_NAME }, ...data },
+        update: data,
+      }),
+    );
   }
 
   async mediaMime(id: string, db: Db = this.prisma) {

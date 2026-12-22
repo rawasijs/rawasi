@@ -5,8 +5,8 @@ description: The API's Docker image, migrations, the web app's files, and the ph
 
 ## On one server, in three commands
 
-The project carries a production stack in `deploy/`: PostgreSQL, Redis, the API (its migrations
-and seed run before it starts, every time, both safe to repeat), the web app, the public site,
+The project carries a production stack in `deploy/`: the database you chose, Redis, the API (its
+migrations and seed run before it starts, every time, both safe to repeat), the web app, the public site,
 and [Caddy](https://caddyserver.com) in front with HTTPS certificates from Let's Encrypt, renewed
 on their own. On a server with Docker (any VPS: 2 GB of memory is enough to build), in the
 project's folder:
@@ -36,7 +36,7 @@ docker build -f apps/api/Dockerfile -t acme-api .
 Before a new version starts, apply the migrations to the production database as a separate step:
 
 ```bash
-DATABASE_URL=postgresql://… pnpm --filter @acme/api db:deploy
+DATABASE_URL=… pnpm --filter @acme/api db:deploy   # postgresql://… or mysql://…
 ```
 
 Then run it:
@@ -108,4 +108,5 @@ address only.
 ## CI
 
 The project's `.github/workflows/ci.yml` runs `pnpm verify` and the web app's browser tests on a
-fresh PostgreSQL every time. It needs no token: the Rawasi packages are on the public npm.
+fresh database every time, of the kind the project is on. It needs no token: the Rawasi packages are
+on the public npm.

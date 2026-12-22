@@ -12,8 +12,33 @@ import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:net';
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { settleBlocks } from './blocks';
+import {
+  type Database,
+  databaseOf,
+  defaultDatabaseUrl,
+  type Engine,
+  ENGINE_NAMES,
+  ENGINES,
+  settleDatabase,
+} from './engines';
+import { CreateAppError } from './errors';
 import { FEATURE_NAMES, FEATURES, type FeatureName, settleProject } from './features';
 
+export { CreateAppError } from './errors';
+export {
+  type Database,
+  databaseOf,
+  DATABASES,
+  defaultDatabaseUrl,
+  type Engine,
+  ENGINE_NAMES,
+  engineOf,
+  ENGINES,
+  isDatabaseUrl,
+  parseEngine,
+  settleEngine,
+} from './engines';
 export {
   cutOpenApi,
   cutTypes,
@@ -35,30 +60,24 @@ export {
 export type AppName = 'api' | 'web' | 'mobile' | 'site';
 export const APP_NAMES: readonly AppName[] = ['api', 'web', 'mobile', 'site'];
 
-/**
- * Where the project's PostgreSQL runs in development: `embedded` (the project's own, from the
- * `embedded-postgres` package: no Docker, nothing installed; `rawasi db start`), `docker` (the
- * starter's docker-compose.yml, with Mailpit for emails) or `local` (one the developer runs, at
- * their `DATABASE_URL`).
- */
-export type Database = 'embedded' | 'docker' | 'local';
-export const DATABASES: readonly Database[] = ['embedded', 'docker', 'local'];
-
 /** The ports a project's database services take on this computer, as the starter has them. */
 export const DEFAULT_PORTS = {
   embedded: 54329,
   postgres: 5432,
+  mysql: 3306,
   smtp: 1025,
   mailpit: 8025,
 } as const;
 
 /**
  * The ports to give the project's database services (free ones, picked by the CLI): the project's
- * own PostgreSQL, or Docker's PostgreSQL and Mailpit (its SMTP and its page).
+ * own PostgreSQL, or Docker's database (PostgreSQL's port, or MySQL's and MariaDB's) and Mailpit
+ * (its SMTP and its page).
  */
 export interface Ports {
   embedded?: number;
   postgres?: number;
+  mysql?: number;
   smtp?: number;
   mailpit?: number;
 }
@@ -84,8 +103,14 @@ export interface CreateAppOptions {
    */
   apps?: readonly AppName[];
   /**
-   * Where PostgreSQL runs (default `embedded`): it decides what `pnpm db:setup` and `pnpm dev`
-   * start, and what `DATABASE_URL` the API's `.env.example` names.
+   * The database the project is on (default `postgresql`): the API's schema and migrations are
+   * written for it, and its image runs in Docker, in CI and in production.
+   */
+  engine?: Engine;
+  /**
+   * Where it runs in development (default `embedded` for PostgreSQL, `docker` for the others): it
+   * decides what `pnpm db:setup` and `pnpm dev` start, and what `DATABASE_URL` the API's
+   * `.env.example` names.
    */
   database?: Database;
   /** Ports other than the starter's, when something on this computer holds those. */
@@ -150,8 +175,6 @@ const TEXT = new Set([
   '.sql',
   '',
 ]);
-
-export class CreateAppError extends Error {}
 
 /** Whether the starter's file at `path` is text it may change (code, settings, docs, schema). */
 const isText = (path: string) =>
@@ -248,22 +271,27 @@ export function createApp(options: CreateAppOptions): string {
     throw new CreateAppError(
       "The public site shows the CMS's content: keep cms, or leave the site out",
     );
+  const engine = options.engine ?? 'postgresql';
+  if (!ENGINE_NAMES.includes(engine))
+    throw new CreateAppError(`"${engine as string}" is not a database: ${ENGINE_NAMES.join(', ')}`);
+  const database = databaseOf(engine, options.database);
   const scope = `${scopeOf(name)}/`;
 
   cpSync(template, target, { recursive: true, filter: (src) => !skipped(src) });
   trimApps(target, apps);
   settleDeploy(target, apps);
+  // Before the features: what one left out takes with it is in the project's own migrations.
+  settleDatabase(
+    target,
+    engine,
+    [...files(target)].filter((f) => isText(f)),
+  );
   settleProject(
     target,
     features,
     [...files(target)].filter((f) => isText(f)),
   );
-  setDatabase(target, {
-    apps,
-    database: options.database ?? 'embedded',
-    name,
-    ports: options.ports ?? {},
-  });
+  setDatabase(target, { apps, engine, database, name, ports: options.ports ?? {} });
   for (const [from, to] of Object.entries(RENAMES)) {
     if (existsSync(join(target, from))) renameSync(join(target, from), join(target, to));
   }
@@ -295,7 +323,8 @@ export function createApp(options: CreateAppOptions): string {
         version,
         apps,
         features,
-        database: options.database ?? 'embedded',
+        engine,
+        database,
         ...(options.title ? { title: options.title } : {}),
         ...(options.ports && Object.keys(options.ports).length ? { ports: options.ports } : {}),
       };
@@ -489,39 +518,18 @@ function trimApps(target: string, apps: readonly AppName[]) {
   }
 }
 
-const APP_START = /rawasi:app ([a-z]+)\s*$/;
-const APP_END = /rawasi:app-end ([a-z]+)\s*$/;
-
 /**
  * A file's text with its app blocks settled: the lines between `rawasi:app <app>` and
  * `rawasi:app-end <app>` (in any comment) stay when the project has the app and go when it does
  * not; the marker lines go either way. Blocks do not nest.
  */
-export function settleApps(text: string, apps: readonly AppName[], file = 'the file'): string {
-  const out: string[] = [];
-  let open: { app: string; line: number } | undefined;
-  text.split('\n').forEach((line, i) => {
-    const start = APP_START.exec(line)?.[1];
-    const end = APP_END.exec(line)?.[1];
-    if (start) {
-      if (open)
-        throw new CreateAppError(`${file}:${i + 1}: rawasi:app ${start} inside ${open.app}`);
-      if (!(APP_NAMES as readonly string[]).includes(start))
-        throw new CreateAppError(`${file}:${i + 1}: ${start} is not an app`);
-      open = { app: start, line: i + 1 };
-      return;
-    }
-    if (end) {
-      if (open?.app !== end)
-        throw new CreateAppError(`${file}:${i + 1}: rawasi:app-end ${end} without its start`);
-      open = undefined;
-      return;
-    }
-    if (!open || apps.includes(open.app as AppName)) out.push(line);
+export const settleApps = (text: string, apps: readonly AppName[], file?: string): string =>
+  settleBlocks(text, {
+    word: 'app',
+    names: APP_NAMES,
+    keep: (names) => names.some((n) => (apps as readonly string[]).includes(n)),
+    file,
   });
-  if (open) throw new CreateAppError(`${file}:${open.line}: rawasi:app ${open.app} never ends`);
-  return out.join('\n').replace(/\n{3,}/g, '\n\n');
-}
 
 /** The production stack (deploy/) for the apps kept: their services, domains and routes. */
 function settleDeploy(target: string, apps: readonly AppName[]) {
@@ -623,14 +631,21 @@ function setEnvLines(text: string, values: Record<string, string>): string {
 }
 
 /**
- * Where the project's PostgreSQL runs: the root's `db:setup`, `db:start`, `db:stop` and `dev`, the
+ * Where the project's database runs: the root's `db:setup`, `db:start`, `db:stop` and `dev`, the
  * `embedded-postgres` devDependency (only for the project's own), docker-compose.yml (only with
  * Docker, on the ports given) and the `DATABASE_URL` (and emails) in the API's `.env.example`.
  */
 function setDatabase(
   target: string,
-  o: { apps: readonly AppName[]; database: Database; name: string; ports: Ports },
+  o: {
+    apps: readonly AppName[];
+    engine: Engine;
+    database: Database;
+    name: string;
+    ports: Ports;
+  },
 ) {
+  const { port, portKey, docker } = ENGINES[o.engine];
   const root = join(target, '_package.json');
   if (existsSync(root)) {
     const pkg = readJson<{
@@ -678,7 +693,7 @@ function setDatabase(
     writeFileSync(
       compose,
       readFileSync(compose, 'utf8')
-        .replace(`ports: ['5432:5432']`, `ports: [${host(o.ports.postgres, 5432)}]`)
+        .replace(`ports: ['${port}:${port}']`, `ports: [${host(o.ports[portKey], port)}]`)
         .replace(
           `ports: ['1025:1025', '8025:8025']`,
           `ports: [${host(o.ports.smtp, 1025)}, ${host(o.ports.mailpit, 8025)}]`,
@@ -695,11 +710,11 @@ function setDatabase(
           }
         : o.database === 'docker'
           ? {
-              DATABASE_URL: `postgresql://app:app@127.0.0.1:${o.ports.postgres ?? DEFAULT_PORTS.postgres}/app`,
+              DATABASE_URL: `${docker.replace(`:${port}/`, `:${o.ports[portKey] ?? port}/`)}app`,
               EMAIL_DRIVER: 'smtp',
               SMTP_PORT: String(o.ports.smtp ?? DEFAULT_PORTS.smtp),
             }
-          : { DATABASE_URL: defaultDatabaseUrl(o.name) };
+          : { DATABASE_URL: defaultDatabaseUrl(o.name, o.engine) };
     writeFileSync(example, setEnvLines(readFileSync(example, 'utf8'), values));
   }
 }
@@ -729,27 +744,11 @@ export async function freePort(from: number, to = from + 70): Promise<number | u
   return undefined;
 }
 
-/** Whether `text` is a PostgreSQL address Prisma takes: `postgresql://user:pass@host:5432/db`. */
-export function isDatabaseUrl(text: string): boolean {
-  try {
-    const url = new URL(text.trim());
-    return /^postgres(ql)?:$/.test(url.protocol) && url.hostname !== '' && url.pathname.length > 1;
-  } catch {
-    return false;
-  }
-}
-
-/** A database of the project's own name on a local PostgreSQL: `acme-app` → `acme_app`. */
-export function defaultDatabaseUrl(name: string): string {
-  const bare = name.includes('/') ? name.slice(name.indexOf('/') + 1) : name;
-  const db = bare.replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'app';
-  return `postgresql://postgres:postgres@localhost:5432/${db}`;
-}
-
 /** The commands that start the project, for the apps it has and where its database runs. */
 export function nextSteps(o: {
   dir: string;
   apps: readonly AppName[];
+  engine?: Engine;
   database?: Database;
   installed?: boolean;
   /** Prettier already laid out the code for the project's name (it comes with the install). */
@@ -761,7 +760,8 @@ export function nextSteps(o: {
   accounts?: boolean;
 }): string[] {
   const has = (a: AppName) => o.apps.includes(a);
-  const database = o.database ?? 'embedded';
+  const engine = o.engine ?? 'postgresql';
+  const database = databaseOf(engine, o.database);
   const steps: [command: string, note?: string][] = [];
   if (o.dir !== '.') steps.push([`cd ${o.dir}`]);
   if (o.vendored) steps.push(['# the @rawasi packages are in vendor/']);
@@ -774,7 +774,7 @@ export function nextSteps(o: {
       database === 'embedded'
         ? `PostgreSQL in the project (no Docker), ${seeded}`
         : database === 'docker'
-          ? `Docker: PostgreSQL, Mailpit, ${seeded}`
+          ? `Docker: ${ENGINES[engine].label}, Mailpit, ${seeded}`
           : seeded,
     ]);
   const urls = [

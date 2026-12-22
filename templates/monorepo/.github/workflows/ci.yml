@@ -12,15 +12,37 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     services:
+      # rawasi:engine postgresql
       postgres:
         image: postgres:16
         env: { POSTGRES_USER: app, POSTGRES_PASSWORD: app, POSTGRES_DB: app_test }
         ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U app" --health-interval 5s --health-timeout 5s --health-retries 10
+      # rawasi:engine-end postgresql
+      # rawasi:engine mysql
+      # mysql:
+      #   image: mysql:8.4
+      #   env: { MYSQL_ROOT_PASSWORD: app, MYSQL_DATABASE: app_test }
+      #   ports: ['3306:3306']
+      #   options: >-
+      #     --health-cmd "mysqladmin ping -h 127.0.0.1 --silent" --health-interval 5s --health-timeout 5s --health-retries 20
+      # rawasi:engine-end mysql
+      # rawasi:engine mariadb
+      # mariadb:
+      #   image: mariadb:11.8
+      #   env: { MARIADB_ROOT_PASSWORD: app, MARIADB_DATABASE: app_test }
+      #   ports: ['3306:3306']
+      #   options: >-
+      #     --health-cmd "healthcheck.sh --connect --innodb_initialized" --health-interval 5s --health-timeout 5s --health-retries 20
+      # rawasi:engine-end mariadb
     env:
       DATABASE_URL: postgresql://app:app@127.0.0.1:5432/app_test
     steps:
+      # rawasi:engine mariadb
+      # # A write waits for the one before it instead of failing, as docker-compose.yml has it.
+      # - run: docker exec ${{ job.services.mariadb.id }} mariadb -uroot -papp -e 'SET GLOBAL TRANSACTION ISOLATION LEVEL READ COMMITTED'
+      # rawasi:engine-end mariadb
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
@@ -39,12 +61,30 @@ jobs:
     # emails caught by Mailpit (the invitation journey reads the link from there).
     runs-on: ubuntu-latest
     services:
+      # rawasi:engine postgresql
       postgres:
         image: postgres:16
         env: { POSTGRES_USER: app, POSTGRES_PASSWORD: app, POSTGRES_DB: app_e2e }
         ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U app" --health-interval 5s --health-timeout 5s --health-retries 10
+      # rawasi:engine-end postgresql
+      # rawasi:engine mysql
+      # mysql:
+      #   image: mysql:8.4
+      #   env: { MYSQL_ROOT_PASSWORD: app, MYSQL_DATABASE: app_e2e }
+      #   ports: ['3306:3306']
+      #   options: >-
+      #     --health-cmd "mysqladmin ping -h 127.0.0.1 --silent" --health-interval 5s --health-timeout 5s --health-retries 20
+      # rawasi:engine-end mysql
+      # rawasi:engine mariadb
+      # mariadb:
+      #   image: mariadb:11.8
+      #   env: { MARIADB_ROOT_PASSWORD: app, MARIADB_DATABASE: app_e2e }
+      #   ports: ['3306:3306']
+      #   options: >-
+      #     --health-cmd "healthcheck.sh --connect --innodb_initialized" --health-interval 5s --health-timeout 5s --health-retries 20
+      # rawasi:engine-end mariadb
       mailpit:
         image: axllent/mailpit
         ports: ['1025:1025', '8025:8025']
@@ -60,6 +100,10 @@ jobs:
       ADMIN_EMAIL: admin@example.com
       ADMIN_PASSWORD: only-for-the-browser-tests
     steps:
+      # rawasi:engine mariadb
+      # # A write waits for the one before it instead of failing, as docker-compose.yml has it.
+      # - run: docker exec ${{ job.services.mariadb.id }} mariadb -uroot -papp -e 'SET GLOBAL TRANSACTION ISOLATION LEVEL READ COMMITTED'
+      # rawasi:engine-end mariadb
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4

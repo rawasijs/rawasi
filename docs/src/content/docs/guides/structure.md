@@ -4,7 +4,7 @@ description: ما في المشروع، وكيف تمر البيانات من ق
 ---
 
 ```
-apps/api        الواجهة البرمجية: NestJS وPrisma وPostgreSQL، على /api/v1
+apps/api        الواجهة البرمجية: NestJS وPrisma، على /api/v1، وقاعدتها PostgreSQL أو MySQL أو MariaDB
 apps/web        تطبيق الويب: React وVite وTailwind
 apps/mobile     تطبيق الجوال: Expo (iOS وAndroid)
 apps/site       الموقع العام: صفحات المحتوى ومقالاته، يُعرض من الخادم (React Router)

@@ -24,16 +24,17 @@ description: بحث يجد الكلمة بأي كتابة لها، ومدخلا�
 1. **دالة في قاعدة البيانات:** `rawasi_search_key(text)`. توحّد الهمزات (أ إ آ ٱ ← ا)، والتاء المربوطة
    (ة ← ه)، والألف المقصورة والياء الفارسية (ى ی ← ي)، والكاف الفارسية (ک ← ك)، وتحذف التشكيل والتطويل
    والعلامات الخفية، وتحوّل الأرقام العربية لاتينية، وتجعل الحروف اللاتينية صغيرة، وتجعل الترقيم مسافة.
-2. **عمود يبنيه Postgres:** لكل جدول يُبحث فيه عمود `search_text`
+2. **عمود تبنيه القاعدة:** لكل جدول يُبحث فيه عمود `search_text`
    (`GENERATED ALWAYS AS (rawasi_search_key(…)) STORED`). لا يكتبه الكود أبداً، فلا يُنسى في أي مكان
    يُعدَّل فيه السجل.
 3. **نفس الدالة في الكود:** المستودع يطابق `{ searchText: { contains: searchKey(search) } }`، و`searchKey`
    من `@rawasi/shared`.
 
 الدالتان مبنيتان من نفس قوائم الحروف، بلا اعتماد على إعدادات قاعدة البيانات (الـ collation)، واختبار
-`search-key.e2e-spec.ts` يتأكد أنهما تعطيان نفس النتيجة حرفاً بحرف.
+`search-key.e2e-spec.ts` يتأكد أنهما تعطيان نفس النتيجة حرفاً بحرف. و[MySQL وMariaDB](../databases/) لا
+تقبلان دالة في عمود مولّد، فالعمود فيهما يحمل نفس الخطوات في تعبير واحد يكتبه `mysqlSearchKey`.
 
-**جدول جديد تبحث فيه:** الـ module المولّد يأخذ هذا وحده. ولجدول تكتبه بيدك:
+**جدول جديد تبحث فيه:** الـ module المولّد يأخذ هذا وحده. ولجدول تكتبه بيدك في PostgreSQL:
 
 ```sql
 ALTER TABLE "customers"
@@ -44,6 +45,13 @@ ALTER TABLE "customers"
 
 ```prisma
 searchText String? @default(dbgenerated("rawasi_search_key(((name || ' '::text) || COALESCE(email, ''::text)))")) @map("search_text")
+```
+
+وفي MySQL وMariaDB يطبع هذا تعبير العمود في الـ migration (`LONGTEXT GENERATED ALWAYS AS (…) STORED`)،
+والحقل في `schema.prisma` هو `searchText String? @map("search_text") @db.LongText`:
+
+```bash
+node -p "require('@rawasi/shared').mysqlSearchKey('CONCAT(name, \' \', COALESCE(email, \'\'))')"
 ```
 
 ## المدخلات
@@ -72,6 +80,8 @@ searchText String? @default(dbgenerated("rawasi_search_key(((name || ' '::text) 
 - **في قاعدة البيانات:** ترتيب `rawasi_ar` (العربية من ICU، والأرقام بقيمتها) على أعمدة الأسماء التي ترتب
   بها القوائم: الحسابات والأدوار والمنشآت والفرق والتصنيفات وعناوين الصفحات والمقالات، وكل حقل `string`
   في module يولّده `make:module`. المقارنة تبقى دقيقة («أحمد» ≠ «احمد»)، فالفهارس الفريدة كما هي.
+  وفي MySQL وMariaDB ليس لهما هذا الترتيب: القوائم ترتب بنص البحث، فـ«أحمد» بجوار «احمد»، لكن «10» قبل
+  «9» واللاتينية قبل العربية. و`byName()` في `src/database/engine.ts` يكتب ترتيب كل قاعدة.
 - **في الكود:** `compareArabic` من `@rawasi/shared`: `names.sort(compareArabic)`.
 
 ## أدوات أخرى

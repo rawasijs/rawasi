@@ -37,6 +37,9 @@ const DRAFT: SaveTaxInvoiceDto = {
   lines: [{ name: 'كتاب', quantity: 2, unitPrice: 5_000 }],
 };
 
+/** The transaction `issuing` runs in. */
+const TX = {} as Db;
+
 /** The repository in memory: enough to see what the service writes. */
 function memoryRepo() {
   const rows = new Map<string, InvoiceRow>();
@@ -53,8 +56,8 @@ function memoryRepo() {
       .map(({ id, number, status, grandTotal }) => ({ id, number, status, grandTotal })),
   });
   const repo: IInvoicingRepository = {
-    issuing: (_s, work) => work({} as Db),
-    seller: () => Promise.resolve(seller),
+    issuing: (_s, work) => work(TX),
+    seller: vi.fn(() => Promise.resolve(seller)),
     saveSeller: () => Promise.resolve(SELLER),
     list: () => Promise.resolve({ rows: [...rows.values()].map(shape), total: rows.size }),
     find: (_s, id) => Promise.resolve(rows.has(id) ? shape(rows.get(id)!) : null),
@@ -115,6 +118,7 @@ function memoryRepo() {
 describe('TaxInvoicesService', () => {
   let memory: ReturnType<typeof memoryRepo>;
   let unit: { isLive: ReturnType<typeof vi.fn>; sign: ReturnType<typeof vi.fn> };
+  let units: ReturnType<typeof vi.fn>;
   let jobs: { enqueue: ReturnType<typeof vi.fn> };
   let pdf: { render: ReturnType<typeof vi.fn> } | null;
   let service: TaxInvoicesService;
@@ -134,6 +138,7 @@ describe('TaxInvoicesService', () => {
         }),
       ),
     };
+    units = vi.fn(() => unit);
     jobs = { enqueue: vi.fn() };
     pdf = { render: vi.fn().mockResolvedValue(new Uint8Array([37, 80, 68, 70])) };
     // rawasi:feature audit
@@ -141,7 +146,7 @@ describe('TaxInvoicesService', () => {
     // rawasi:end audit
     service = new TaxInvoicesService(
       memory.repo,
-      (() => unit) as unknown as ZatcaUnits,
+      units as unknown as ZatcaUnits,
       jobs as unknown as JobQueue,
       () => NOW,
       pdf as unknown as HtmlToPdf,
@@ -168,6 +173,15 @@ describe('TaxInvoicesService', () => {
     expect(issued.zatca.status).toBe('off');
     expect(unit.sign).not.toHaveBeenCalled();
     expect(jobs.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('reads the seller and its unit in the transaction it issues in', async () => {
+    unit.isLive.mockResolvedValue(true);
+    const draft = await service.create('s1', DRAFT);
+    await service.issue('s1', draft.id, null);
+    // A second connection, asked for while holding the seller's lock, may never come.
+    expect(memory.repo.seller).toHaveBeenCalledWith('s1', TX);
+    expect(units.mock.calls).toEqual([['s1', TX]]);
   });
 
   it('refuses to issue while the seller’s details miss a part', async () => {

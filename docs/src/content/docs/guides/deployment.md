@@ -5,7 +5,7 @@ description: صورة Docker للواجهة البرمجية، والهجرات�
 
 ## على سيرفر واحد، بثلاثة أوامر
 
-في المشروع نظام إنتاج جاهز داخل `deploy/`: PostgreSQL وRedis، والواجهة البرمجية (وقبل أن تبدأ تعمل
+في المشروع نظام إنتاج جاهز داخل `deploy/`: القاعدة التي اخترتها وRedis، والواجهة البرمجية (وقبل أن تبدأ تعمل
 الـ migrations والـ seed في كل مرة، وتكرارهما آمن)، وتطبيق الويب، والموقع العام، و[Caddy](https://caddyserver.com)
 أمامها كلها بشهادات HTTPS من Let's Encrypt تتجدد وحدها. على سيرفر فيه Docker (أي VPS، وذاكرة 2
 جيجا تكفي للبناء)، داخل مجلد المشروع:
@@ -35,7 +35,7 @@ docker build -f apps/api/Dockerfile -t acme-api .
 قبل تشغيل أي نسخة جديدة، طبّق الهجرات على قاعدة الإنتاج كخطوة منفصلة:
 
 ```bash
-DATABASE_URL=postgresql://… pnpm --filter @acme/api db:deploy
+DATABASE_URL=… pnpm --filter @acme/api db:deploy   # postgresql://… أو mysql://…
 ```
 
 ثم شغّلها:
@@ -103,4 +103,4 @@ CDN أو ذاكرة تخزين: صفحاته تقول `s-maxage=60`. و`SITE_URL
 ## الـ CI
 
 `.github/workflows/ci.yml` في المشروع يشغّل `pnpm verify` واختبارات المتصفح لتطبيق الويب على قاعدة
-PostgreSQL جديدة في كل مرة. لا يحتاج أي توكن: حزم رواسي على npm العام.
+جديدة في كل مرة، من نوع قاعدة المشروع. لا يحتاج أي توكن: حزم رواسي على npm العام.

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { textList } from '../../../database/engine';
 import { PrismaService, type Db } from '../../../database/prisma.service';
 import type { ICmsSeoRepository } from './interfaces/seo.repository.interface';
 
@@ -33,7 +34,8 @@ export class CmsSeoRepository implements ICmsSeoRepository {
       db.cmsPage.findMany(query),
       db.cmsPost.findMany(query),
     ]);
-    return { pages, posts };
+    const toRow = (e: (typeof pages)[number]) => ({ ...e, mediaIds: textList(e.mediaIds) });
+    return { pages: pages.map(toRow), posts: posts.map(toRow) };
   }
 
   async withoutAlt(ids: readonly string[], db: Db = this.prisma) {

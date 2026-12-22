@@ -4,8 +4,10 @@ dist
 coverage
 *.tsbuildinfo
 
+# rawasi:engine postgresql
 # The project's own PostgreSQL in development (pnpm db:start): its data and log
 .data
+# rawasi:engine-end postgresql
 
 # The API (and the media library's files in development: STORAGE_DIR)
 apps/api/src/generated

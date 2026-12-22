@@ -18,7 +18,10 @@ Never write a module by hand: generate it, then add its business rules.
    Types: `string text int money boolean date datetime uuid mobile`, `<name>Id:ref:<module>`,
    `<name>:enum:a|b|c`; `?` makes a field optional. Money is integer halalas.
 
-3. **Apply and type it:** `pnpm db:migrate`, then `pnpm api:types`.
+3. **Apply and type it:** `pnpm db:migrate`, then `pnpm api:types`. A field added later: change the
+   model in `apps/api/prisma/schema.prisma`, and `pnpm db:migrate` writes its migration in the
+   project's own database's SQL (what each database does its own way: «The database» in
+   `apps/api/CLAUDE.md`).
 4. **Generate the screens:** `pnpm rawasi make:page invoices` (the labels above are used; the rest
    are listed to write). With the `spreadsheets` feature the list exports and imports already: a
    field added later gets its line in `<module>.sheet.ts`, and a rule of `create()` that is not in

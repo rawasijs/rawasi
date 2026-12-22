@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { addCommand, makeModule, makePage, removeModule } from '../index';
+import { addCommand, makeModule, makePage, removeModule, useCommand } from '../index';
 import { MakeError, NO_ACCOUNTS, requireAccounts, writeAll } from '../write';
 
 describe('writeAll', () => {
@@ -66,7 +66,7 @@ describe('a project without accounts (its structure only)', () => {
   });
 });
 
-describe('rawasi add', () => {
+describe('rawasi add and rawasi db use', () => {
   const dirs: string[] = [];
   afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
   const project = (manifest?: object) => {
@@ -98,5 +98,23 @@ describe('rawasi add', () => {
   it('refuses a project made before manifests, and an empty list', () => {
     expect(() => addCommand(project(), ['accounts'])).toThrow(/older create-rawasi/);
     expect(() => addCommand(project({ version: '1.0.0' }), [])).toThrow(/Name a feature/);
+  });
+
+  it('moves the project with the same create-rawasi, saying where the database runs', () => {
+    const d = project({ version: '1.2.3', engine: 'postgresql' });
+    expect(useCommand(d, 'mysql')).toEqual({
+      command: 'pnpm',
+      args: ['dlx', 'create-rawasi@1.2.3', 'use', 'mysql', '--dir', d],
+    });
+    const databaseUrl = 'mysql://me@db/acme';
+    expect(useCommand(d, 'mariadb', { db: 'local', databaseUrl, yes: true }).args.slice(3)).toEqual(
+      ['mariadb', '--dir', d, '--db', 'local', '--database-url', databaseUrl, '--yes'],
+    );
+  });
+
+  it('refuses to move one made before there was a choice: its create-rawasi would make another', () => {
+    const d = project({ version: '0.32.1' });
+    expect(() => useCommand(d, 'mysql')).toThrow(/0\.32\.1.*PostgreSQL alone/);
+    expect(() => useCommand(d, undefined)).toThrow(/mysql or mariadb/);
   });
 });

@@ -1,7 +1,7 @@
 import { MakeError } from './write';
 
 /** One field line of a Prisma model, as far as fixtures need it. */
-interface ModelField {
+export interface ModelField {
   name: string;
   type: string;
   list: boolean;

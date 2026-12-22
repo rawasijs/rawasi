@@ -32,10 +32,10 @@ npm create rawasi@latest
 
 <p align="center"><img src="brand/demo.gif" alt="npm create rawasi@latest: the wizard asks the folder, the name, the apps, the features and the database, then installs" width="684"></p>
 
-It asks where the project goes, its name, which apps (API + web + phone + site, or fewer), and
-where the database runs (in Docker, or your own PostgreSQL); then it writes `apps/api/.env` with
-fresh secrets, and offers to install the packages, set up the database and start a git
-repository. Then:
+It asks where the project goes, its name, which apps (API + web + phone + site, or fewer), which
+database (PostgreSQL, MySQL or MariaDB) and where it runs (PostgreSQL inside the project, any of
+them in Docker, or your own); then it writes `apps/api/.env` with fresh secrets, and offers to
+install the packages, set up the database and start a git repository. Then:
 
 ```bash
 cd acme
@@ -70,9 +70,12 @@ pnpm -w rawasi make:page invoices        # its list and form, on the web and the
   Hijri dates, Saudi mobiles and national addresses, Saudi SMS providers, WhatsApp.
 - **One contract everywhere:** the same error body, list shape, permission keys
   (`resource:action`) and dates (read in Asia/Riyadh) in every project built on it.
-- **Your database, your ORM:** no package imports Prisma or TypeORM. Anything that stores data
-  takes a small store interface; [`templates/`](templates) has the tables and repositories ready
-  for both.
+- **PostgreSQL, MySQL or MariaDB:** chosen when the project is made. A table is described once in
+  `schema.prisma`, its migration is written in that database's SQL, and the code is the same on each
+  ([how](https://rawasijs.github.io/rawasi/en/guides/databases/)).
+- **Your ORM too:** no package imports Prisma or TypeORM. Anything that stores data takes a small
+  store interface; [`templates/`](templates) has the tables and repositories ready for both, on
+  PostgreSQL.
 
 ## Packages
 

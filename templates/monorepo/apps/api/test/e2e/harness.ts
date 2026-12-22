@@ -23,6 +23,7 @@ import { PERMISSION_KEYS, PLATFORM_KEYS } from '../../src/common/permissions';
 import { ORGANIZATION_KEYS } from '../../src/common/permissions';
 // rawasi:end organizations
 import { ENV, type Env } from '../../src/config/env';
+import { engine } from '../../src/database/engine';
 // rawasi:feature accounts
 import { AccessTokens } from '../../src/modules/auth/access-tokens';
 // rawasi:end accounts
@@ -88,6 +89,34 @@ export const addOrganization = (prisma: PrismaClient, name: string) =>
 // rawasi:end organizations
 
 /**
+ * Empties every table the migrations made in the database DATABASE_URL names, so a new module's
+ * table starts empty too.
+ */
+async function emptyTables(prisma: PrismaClient) {
+  if (engine() === 'mysql') {
+    const tables = await prisma.$queryRaw<{ name: string }[]>`
+      SELECT table_name AS name FROM information_schema.tables
+      WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
+        AND table_name <> '_prisma_migrations'`;
+    // One transaction, so one connection: the foreign keys are let go there and nowhere else.
+    await prisma.$transaction([
+      prisma.$executeRaw`SET FOREIGN_KEY_CHECKS = 0`,
+      ...tables.map((t) => prisma.$executeRawUnsafe(`DELETE FROM \`${t.name}\``)),
+      prisma.$executeRaw`SET FOREIGN_KEY_CHECKS = 1`,
+    ]);
+    return;
+  }
+  // The schema DATABASE_URL names: public unless `?schema=`.
+  const tables = await prisma.$queryRaw<{ name: string }[]>`
+    SELECT tablename AS name FROM pg_tables
+    WHERE schemaname = current_schema() AND tablename <> '_prisma_migrations'`;
+  if (tables.length > 0)
+    await prisma.$executeRawUnsafe(
+      `TRUNCATE ${tables.map((t) => `"${t.name}"`).join(', ')} CASCADE`,
+    );
+}
+
+/**
  * A clean database: every table emptied.
  * rawasi:feature accounts
  * With four people: `admin` (the app's administrator), `viewer` (on the app's staff, with the
@@ -99,15 +128,7 @@ export const addOrganization = (prisma: PrismaClient, name: string) =>
  * rawasi:end accounts
  */
 export async function resetDatabase(prisma: PrismaClient) {
-  // Every table the migrations made, so a new module's table starts empty too (in the schema
-  // DATABASE_URL names: public unless `?schema=`).
-  const tables = await prisma.$queryRaw<{ name: string }[]>`
-    SELECT tablename AS name FROM pg_tables
-    WHERE schemaname = current_schema() AND tablename <> '_prisma_migrations'`;
-  if (tables.length > 0)
-    await prisma.$executeRawUnsafe(
-      `TRUNCATE ${tables.map((t) => `"${t.name}"`).join(', ')} CASCADE`,
-    );
+  await emptyTables(prisma);
   // rawasi:feature accounts
   const staffAdmin = await prisma.role.create({
     data: { name: 'Administrator', permissions: [...PERMISSION_KEYS] },

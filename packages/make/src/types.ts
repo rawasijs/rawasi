@@ -1,12 +1,18 @@
+import { mysqlSearchColumn, type SqlEngine } from './engine';
 import type { Field, FieldType } from './fields';
+
+/** A column's type: Prisma's scalar with its native type attribute, and the SQL one. */
+interface ColumnType {
+  prisma: string;
+  sql: string;
+}
 
 /** How one field type looks in every layer of a generated module. */
 interface TypeSpec {
   /** The value in the API and in services. */
   ts: string;
-  /** The Prisma scalar and its native type attribute. */
-  prisma: string;
-  sql: string;
+  /** Its column on each engine. */
+  column: Record<SqlEngine, ColumnType>;
   /** class-validator (and class-transformer) decorators for the create DTO. */
   validators: string[];
   /** Swagger extras for the field. */
@@ -20,11 +26,21 @@ interface TypeSpec {
   toDb?: (v: string) => string;
 }
 
+const both = (type: ColumnType) => ({ postgresql: type, mysql: type });
+
+/** A record's id, its own or another's. */
+export const ID: Record<SqlEngine, ColumnType> = {
+  postgresql: { prisma: 'String @db.Uuid', sql: 'UUID' },
+  mysql: { prisma: 'String @db.Char(36)', sql: 'CHAR(36)' },
+};
+
 export const TYPE_SPECS: Record<Exclude<FieldType, 'enum'>, TypeSpec> = {
   string: {
     ts: 'string',
-    prisma: 'String',
-    sql: 'TEXT',
+    column: {
+      postgresql: { prisma: 'String', sql: 'TEXT' },
+      mysql: { prisma: 'String @db.VarChar(255)', sql: 'VARCHAR(255)' },
+    },
     validators: ['@Transform(trim)', '@IsString()', '@MinLength(1)', '@MaxLength(200)'],
     // An explicit type: Swagger reads an optional field's `string | null` as an object.
     api: "type: String, maxLength: 200, example: 'A name'",
@@ -33,8 +49,10 @@ export const TYPE_SPECS: Record<Exclude<FieldType, 'enum'>, TypeSpec> = {
   },
   text: {
     ts: 'string',
-    prisma: 'String',
-    sql: 'TEXT',
+    column: {
+      postgresql: { prisma: 'String', sql: 'TEXT' },
+      mysql: { prisma: 'String @db.Text', sql: 'TEXT' },
+    },
     validators: ['@IsString()', '@MaxLength(5000)'],
     api: 'type: String, maxLength: 5000',
     sample: "'Some longer text'",
@@ -42,8 +60,7 @@ export const TYPE_SPECS: Record<Exclude<FieldType, 'enum'>, TypeSpec> = {
   },
   int: {
     ts: 'number',
-    prisma: 'Int',
-    sql: 'INTEGER',
+    column: both({ prisma: 'Int', sql: 'INTEGER' }),
     validators: ['@IsInt()'],
     api: "type: 'integer', example: 3",
     sample: '3',
@@ -51,8 +68,7 @@ export const TYPE_SPECS: Record<Exclude<FieldType, 'enum'>, TypeSpec> = {
   },
   money: {
     ts: 'number',
-    prisma: 'BigInt',
-    sql: 'BIGINT',
+    column: both({ prisma: 'BigInt', sql: 'BIGINT' }),
     validators: ['@IsInt()', '@Min(0)'],
     api: "type: 'integer', minimum: 0, example: 14950, description: 'Halalas (14950 = 149.50 SAR)'",
     sample: '12_345',
@@ -62,8 +78,7 @@ export const TYPE_SPECS: Record<Exclude<FieldType, 'enum'>, TypeSpec> = {
   },
   boolean: {
     ts: 'boolean',
-    prisma: 'Boolean',
-    sql: 'BOOLEAN',
+    column: both({ prisma: 'Boolean', sql: 'BOOLEAN' }),
     validators: ['@IsBoolean()'],
     api: 'type: Boolean',
     sample: 'true',
@@ -71,8 +86,7 @@ export const TYPE_SPECS: Record<Exclude<FieldType, 'enum'>, TypeSpec> = {
   },
   date: {
     ts: 'string',
-    prisma: 'DateTime @db.Date',
-    sql: 'DATE',
+    column: both({ prisma: 'DateTime @db.Date', sql: 'DATE' }),
     validators: ['@Matches(CIVIL_DATE)', '@IsISO8601({ strict: true })'],
     api: "type: String, format: 'date', example: '2026-01-15'",
     sample: "'2026-01-15'",
@@ -82,8 +96,10 @@ export const TYPE_SPECS: Record<Exclude<FieldType, 'enum'>, TypeSpec> = {
   },
   datetime: {
     ts: 'Date',
-    prisma: 'DateTime @db.Timestamptz(3)',
-    sql: 'TIMESTAMPTZ(3)',
+    column: {
+      postgresql: { prisma: 'DateTime @db.Timestamptz(3)', sql: 'TIMESTAMPTZ(3)' },
+      mysql: { prisma: 'DateTime @db.DateTime(3)', sql: 'DATETIME(3)' },
+    },
     validators: ['@Type(() => Date)', '@IsDate()'],
     api: "type: String, format: 'date-time'",
     sample: "'2026-01-15T09:00:00.000Z'",
@@ -91,8 +107,7 @@ export const TYPE_SPECS: Record<Exclude<FieldType, 'enum'>, TypeSpec> = {
   },
   uuid: {
     ts: 'string',
-    prisma: 'String @db.Uuid',
-    sql: 'UUID',
+    column: ID,
     validators: ['@IsUUID()'],
     api: "type: String, format: 'uuid'",
     sample: "'7d2c1a40-3e8b-4f6a-9c1d-2b5e8f0a1c33'",
@@ -100,8 +115,10 @@ export const TYPE_SPECS: Record<Exclude<FieldType, 'enum'>, TypeSpec> = {
   },
   mobile: {
     ts: 'string',
-    prisma: 'String',
-    sql: 'TEXT',
+    column: {
+      postgresql: { prisma: 'String', sql: 'TEXT' },
+      mysql: { prisma: 'String @db.VarChar(20)', sql: 'VARCHAR(20)' },
+    },
     validators: ['@IsSaudiMobile()'],
     api: "type: String, example: '+966551234567', description: 'A Saudi mobile; 0551234567 and other local forms are stored as +966551234567'",
     sample: "'+966551234567'",
@@ -109,8 +126,7 @@ export const TYPE_SPECS: Record<Exclude<FieldType, 'enum'>, TypeSpec> = {
   },
   ref: {
     ts: 'string',
-    prisma: 'String @db.Uuid',
-    sql: 'UUID',
+    column: ID,
     validators: ['@IsUUID()'],
     api: "type: String, format: 'uuid'",
     sample: "'7d2c1a40-3e8b-4f6a-9c1d-2b5e8f0a1c33'",
@@ -124,8 +140,10 @@ export function spec(f: Field): TypeSpec {
     throw new Error(`Enum field ${f.name} has no type name yet`);
   return {
     ts: f.enumName,
-    prisma: f.enumName,
-    sql: `"${f.enumName}"`,
+    column: {
+      postgresql: { prisma: f.enumName, sql: `"${f.enumName}"` },
+      mysql: { prisma: f.enumName, sql: `ENUM(${f.values.map((v) => `'${v}'`).join(', ')})` },
+    },
     validators: [`@IsIn(${f.enumConst})`],
     // Swagger wants a mutable array.
     api: `enum: [...${f.enumConst}]`,
@@ -144,23 +162,34 @@ export const tsType = (f: Field) => `${spec(f).ts}${f.optional ? ' | null' : ''}
 export const searchable = (fields: Field[]) =>
   fields.filter((f) => f.type === 'string' || f.type === 'mobile');
 
-/** The text fields `search_text` is kept from (Postgres's `rawasi_search_key`). */
+/** The text fields `search_text` is kept from (by the database, as `searchKey` writes them). */
 export const searchedText = (fields: Field[]) => fields.filter((f) => f.type === 'string');
 
 /**
- * `search_text`'s expression: `sql` as a migration writes it, `prisma` as Postgres prints it back
- * (and Prisma reads it), so the schema and the database agree.
+ * The `search_text` column a module's texts are searched in: `prisma`, its line in the schema
+ * after the type, and `sql`, its column in the migration. PostgreSQL's schema has the expression
+ * as the database prints it back, so the two agree; none in a module without texts.
  */
-export function searchExpression(fields: Field[]): { sql: string; prisma: string } | null {
+export function searchColumn(fields: Field[], engine: SqlEngine): ColumnType | null {
   const texts = searchedText(fields);
   if (!texts.length) return null;
+  if (engine === 'mysql') {
+    const parts = texts.map((f) =>
+      f.optional ? `COALESCE(\`${f.column}\`, '')` : `\`${f.column}\``,
+    );
+    const source = parts.length > 1 ? `CONCAT(${parts.join(", ' ', ")})` : parts[0]!;
+    return { prisma: '@map("search_text") @db.LongText', sql: mysqlSearchColumn(source) };
+  }
   const sql = texts
     .map((f) => (f.optional ? `coalesce("${f.column}", '')` : `"${f.column}"`))
     .join(` || ' ' || `);
   const printed = texts
     .map((f) => (f.optional ? `COALESCE(${f.column}, ''::text)` : f.column))
     .reduce((all, next) => `((${all} || ' '::text) || ${next})`);
-  return { sql: `rawasi_search_key(${sql})`, prisma: `rawasi_search_key(${printed})` };
+  return {
+    prisma: `@default(dbgenerated("rawasi_search_key(${printed})")) @map("search_text")`,
+    sql: `TEXT GENERATED ALWAYS AS (rawasi_search_key(${sql})) STORED`,
+  };
 }
 
 /** Fields the list filters on exactly. */

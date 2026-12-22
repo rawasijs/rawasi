@@ -4,6 +4,7 @@ import { paginated } from '@rawasi/shared';
 import { IndexNow } from '../seo/indexnow/indexnow';
 import { CLOCK, type Clock } from '../../../common/clock';
 import { AppError, ERROR_CODES } from '../../../common/error-codes';
+import { textList } from '../../../database/engine';
 import { uniqueViolationFields } from '../../../database/prisma-errors';
 import { PrismaService } from '../../../database/prisma.service';
 import {
@@ -156,7 +157,7 @@ export class CmsPostsService implements ICmsPostsService {
         ? await this.entries.slug(this.posts, 'post', post.locale, dto.slug, title, id)
         : post.slug;
     const summary = dto.summary !== undefined ? dto.summary : post.summary;
-    const tags = dto.tags !== undefined ? cleanTags(dto.tags) : post.tags;
+    const tags = dto.tags !== undefined ? cleanTags(dto.tags) : textList(post.tags);
     const data = {
       title,
       slug,
@@ -298,7 +299,7 @@ export class CmsPostsService implements ICmsPostsService {
       noindex: post.noindex,
       coverId: post.coverId,
       categoryId: post.categoryId,
-      tags: post.tags,
+      tags: textList(post.tags),
       featured: post.featured,
     };
   }
@@ -313,7 +314,7 @@ export class CmsPostsService implements ICmsPostsService {
       state: this.entries.state(post),
       publishedAt: post.publishedAt,
       category: post.category,
-      tags: post.tags,
+      tags: textList(post.tags),
       featured: post.featured,
       cover: this.urls.refOrNull(post.cover),
       author: post.author,

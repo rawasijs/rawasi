@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { insertBefore, MakeError, names, parseFields, singularize } from '../index';
+import {
+  insertBefore,
+  MakeError,
+  mysqlSearchColumn,
+  names,
+  parseFields,
+  singularize,
+} from '../index';
 import { migrationSql, prismaModel, repository } from '../render';
-import { searchExpression } from '../types';
+import { searchColumn } from '../types';
 
 describe('names', () => {
   it('spells a resource every way the files need', () => {
@@ -139,11 +146,21 @@ describe('Arabic search', () => {
     'title:string code:string? ownerName:string amount:money phone:mobile',
   );
   it('keeps search_text from the text fields, written as Postgres prints it back', () => {
-    expect(searchExpression(fields)).toEqual({
-      sql: `rawasi_search_key("title" || ' ' || coalesce("code", '') || ' ' || "owner_name")`,
-      prisma: `rawasi_search_key(((((title || ' '::text) || COALESCE(code, ''::text)) || ' '::text) || owner_name))`,
+    expect(searchColumn(fields, 'postgresql')).toEqual({
+      sql: `TEXT GENERATED ALWAYS AS (rawasi_search_key("title" || ' ' || coalesce("code", '') || ' ' || "owner_name")) STORED`,
+      prisma: `@default(dbgenerated("rawasi_search_key(((((title || ' '::text) || COALESCE(code, ''::text)) || ' '::text) || owner_name))")) @map("search_text")`,
     });
-    expect(searchExpression(parseFields('amount:money'))).toBeNull();
+    expect(searchColumn(parseFields('amount:money'), 'postgresql')).toBeNull();
+  });
+  it('keeps it from the same fields on MySQL, which has no function of ours', () => {
+    expect(searchColumn(fields, 'mysql')).toEqual({
+      sql: mysqlSearchColumn("CONCAT(`title`, ' ', COALESCE(`code`, ''), ' ', `owner_name`)"),
+      prisma: '@map("search_text") @db.LongText',
+    });
+    expect(searchColumn(parseFields('title:string'), 'mysql')?.sql).toBe(
+      mysqlSearchColumn('`title`'),
+    );
+    expect(searchColumn(parseFields('amount:money'), 'mysql')).toBeNull();
   });
   it('puts the column in the table and the model, and searches it with searchKey', () => {
     const n = names('deals');
@@ -166,6 +183,39 @@ describe('Arabic search', () => {
     expect(sql).toContain('CREATE OR REPLACE FUNCTION rawasi_search_key');
     expect(sql.indexOf('CREATE COLLATION')).toBeLessThan(sql.indexOf('CREATE TABLE'));
     expect(migrationSql(names('payments'), parseFields('amount:money'))).not.toContain('COLLATE');
+  });
+  it('sorts the picker as names are read, by the starter’s helper when the project has it', () => {
+    const picker = (spec: string, ordered: boolean) =>
+      /orderBy: (\[.*'asc' \}\]),/.exec(
+        repository(names('deals'), parseFields(spec), [], false, false, ordered),
+      )?.[1];
+    expect(picker('title:string', true)).toBe("[...byName('title'), { id: 'asc' }]");
+    expect(picker('name:string', true)).toBe("[...byName(), { id: 'asc' }]");
+    // A mobile has no search text to sort by, and an older project has no helper.
+    expect(picker('phone:mobile', true)).toBe("[{ phone: 'asc' }, { id: 'asc' }]");
+    expect(picker('title:string', false)).toBe("[{ title: 'asc' }, { id: 'asc' }]");
+    const older = repository(names('deals'), parseFields('title:string'));
+    expect(older).not.toContain('database/engine');
+  });
+});
+
+describe('names longer than the database takes', () => {
+  it('are cut as Prisma cuts them, so the schema and the database agree', () => {
+    const n = names('rent-installment-payment-reminders');
+    const fields = parseFields('organizationIdentifierOfTheOwnerId:uuid');
+    const found = (engine: 'postgresql' | 'mysql') =>
+      [...migrationSql(n, fields, [], true, engine).matchAll(/["`](\w+_(?:idx|fkey))["`]/g)].map(
+        (m) => m[1]!,
+      );
+    // Checked against `prisma migrate diff`: 63 characters in PostgreSQL, 64 in MySQL.
+    expect(found('postgresql')).toContain(
+      'rent_installment_payment_reminders_organization_identifier__idx',
+    );
+    expect(found('mysql')).toContain(
+      'rent_installment_payment_reminders_organization_identifier_o_idx',
+    );
+    expect(Math.max(...found('postgresql').map((name) => name.length))).toBe(63);
+    expect(Math.max(...found('mysql').map((name) => name.length))).toBe(64);
   });
 });
 

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { OrganizationAccessRecord } from '@rawasi/nest-organizations';
 import type { Prisma } from '../../generated/prisma';
+import { textList } from '../../database/engine';
 import { lockOrganization } from '../../database/organization-lock';
 import { PrismaService, type Db } from '../../database/prisma.service';
 import type {
@@ -44,7 +45,7 @@ export class OrganizationsRepository implements IOrganizationsRepository {
         ? {
             roleId: member.roleId,
             isOwner: member.role.isOwner,
-            permissions: member.role.permissions,
+            permissions: textList(member.role.permissions),
           }
         : null,
     };

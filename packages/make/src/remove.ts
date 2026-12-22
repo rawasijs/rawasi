@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
+import { schemaEngine, type SqlEngine } from './engine';
 import { names, type Names } from './names';
 import { nextMigrationStamp, nextSecond, prismaFormat } from './project';
 import { parseEnums, parseModels, type Model } from './schema';
@@ -72,32 +73,32 @@ export async function removeModule(o: RemoveModuleOptions): Promise<Removed> {
     const edited = withoutSchedules(schedules, n);
     if (edited !== schedules) out[SCHEDULES] = edited;
   }
-  const enums = ownEnums(schema, models, model);
+  const engine = schemaEngine(schema);
+  // MySQL keeps an enum's values on its column: they go with the table.
+  const enums = engine === 'mysql' ? [] : ownEnums(schema, models, model);
   const drop = nextMigrationStamp(o.root, o.now);
   const dropMigration = `prisma/migrations/${drop}_drop_${n.table}/migration.sql`;
   out[dropMigration] = [
     `-- The ${n.kebab} module was removed (rawasi remove:module): its table, and its data, go.`,
-    `DROP TABLE "${n.table}";`,
+    `DROP TABLE ${engine === 'mysql' ? `\`${n.table}\`` : `"${n.table}"`};`,
     ...enums.map((e) => `DROP TYPE "${e}";`),
     '',
   ].join('\n');
   // The app's roles, and each organization's own (in a project with organizations).
-  const roleTables = models
+  const roles = models
     .filter((m) => ['roles', 'organization_roles'].includes(m.table))
-    .filter((m) => m.fields.some((f) => f.name === 'permissions' && f.list))
-    .map((m) => m.table);
-  if (roleTables.length)
+    .flatMap((m) => {
+      const keys = m.fields.find((f) => f.name === 'permissions');
+      return keys?.list || keys?.type === 'Json'
+        ? [withoutKeys(engine, m.table, n.kebab, keys.list)]
+        : [];
+    });
+  if (roles.length)
     out[`prisma/migrations/${nextSecond(drop)}_roles_without_${n.table}/migration.sql`] = [
       `-- The ${n.kebab} permissions went with the module: no role keeps them.`,
-      ...roleTables.flatMap((table) => [
-        `UPDATE "${table}"`,
-        'SET "permissions" = ARRAY(',
-        '  SELECT p FROM unnest("permissions") WITH ORDINALITY AS t(p, i)',
-        `  WHERE split_part(p, ':', 1) <> '${n.kebab}'`,
-        '  ORDER BY i',
-        ')',
-        `WHERE EXISTS (SELECT 1 FROM unnest("permissions") AS p WHERE split_part(p, ':', 1) = '${n.kebab}');`,
-      ]),
+      // MySQL cuts a joined text at 1024 characters unless told otherwise.
+      ...(engine === 'mysql' ? ['SET SESSION group_concat_max_len = 1000000;'] : []),
+      ...roles.flat(),
       '',
     ].join('\n');
 
@@ -110,6 +111,38 @@ export async function removeModule(o: RemoveModuleOptions): Promise<Removed> {
   for (const p of removed) rmSync(join(o.root, p), { recursive: true, force: true });
   prismaFormat(o.root);
   return { changed: Object.keys(out), removed, dropMigration };
+}
+
+/**
+ * The statement that takes a module's keys (`units:view`, …) off every role of a table, the others
+ * kept in their order. `list`: a project from before the permissions were JSON (a `text[]`).
+ */
+function withoutKeys(engine: SqlEngine, table: string, resource: string, list: boolean): string[] {
+  if (engine === 'mysql')
+    return [
+      `UPDATE \`${table}\``,
+      'SET `permissions` = (',
+      "  SELECT CONCAT('[', COALESCE(GROUP_CONCAT(JSON_QUOTE(k.p) ORDER BY k.i SEPARATOR ', '), ''), ']')",
+      `  FROM JSON_TABLE(\`${table}\`.\`permissions\`, '$[*]' COLUMNS (i FOR ORDINALITY, p VARCHAR(255) PATH '$')) k`,
+      `  WHERE SUBSTRING_INDEX(k.p, ':', 1) <> '${resource}'`,
+      ')',
+      `WHERE JSON_SEARCH(\`permissions\`, 'one', '${resource}:%') IS NOT NULL;`,
+    ];
+  const each = list ? 'unnest("permissions")' : 'jsonb_array_elements_text("permissions")';
+  return [
+    `UPDATE "${table}"`,
+    ...(list
+      ? ['SET "permissions" = ARRAY(', `  SELECT p FROM ${each} WITH ORDINALITY AS t(p, i)`]
+      : [
+          'SET "permissions" = (',
+          "  SELECT coalesce(jsonb_agg(p ORDER BY i), '[]')",
+          `  FROM ${each} WITH ORDINALITY AS t(p, i)`,
+        ]),
+    `  WHERE split_part(p, ':', 1) <> '${resource}'`,
+    ...(list ? ['  ORDER BY i'] : []),
+    ')',
+    `WHERE EXISTS (SELECT 1 FROM ${each} AS p WHERE split_part(p, ':', 1) = '${resource}');`,
+  ];
 }
 
 /** The schema without the model (and its doc comment), its own enums, and the reverse lists other models keep of it. */
@@ -241,7 +274,7 @@ function usersOf(root: string, dir: string, n: Names): string[] {
   );
   const client = new RegExp(`\\b(?:prisma|tx|db)\\.${n.modelCamel}\\.\\w`);
   // Raw SQL naming the table (a row lock, a report): the compiler cannot see those.
-  const sql = new RegExp(`\\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\\s+"?${n.table}"?\\b`);
+  const sql = new RegExp(`\\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\\s+["\`]?${n.table}\\b`);
   const found: string[] = [];
   const walk = (folder: string) => {
     if (!existsSync(folder)) return;

@@ -1,8 +1,9 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { compareArabic } from '@rawasi/shared';
+import { compareArabic, searchKey } from '@rawasi/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { engine } from '../../src/database/engine';
 import { PrismaClient } from '../../src/generated/prisma';
 import {
   bearer,
@@ -75,7 +76,7 @@ describe('Arabic search and input', () => {
     expect((res.body as ErrorBody).errors[0]?.code).toBe('USER_EMAIL_TAKEN');
   });
 
-  it('lists names in Arabic order, from the database (rawasi_ar)', async () => {
+  it('lists names in Arabic order, from the database', async () => {
     for (const [i, name] of [
       'إبراهيم',
       'ابراهيم',
@@ -95,9 +96,15 @@ describe('Arabic search and input', () => {
       (await http().get(`${URL}/lookup`).query({ limit: 100 }).set(bearer(admin)).expect(200))
         .body as Page<{ name: string }>
     ).data.map((u) => u.name);
-    expect(names).toEqual([...names].sort(compareArabic));
-    // The alef forms together, and 9 before 10: what a plain sort gets wrong.
+    // The alef forms together: what a plain sort gets wrong.
     expect(Math.abs(names.indexOf('احمد') - names.indexOf('أحمد العُتَيْبي'))).toBe(1);
+    if (engine() === 'mysql') {
+      // By the letters (`byName`): no numbers read as numbers, and Latin names first.
+      expect(names.map(searchKey)).toEqual(names.map(searchKey).sort());
+      return;
+    }
+    // PostgreSQL's rawasi_ar is an Arabic reader's order: 9 before 10, Arabic before Latin.
+    expect(names).toEqual([...names].sort(compareArabic));
     expect(names.indexOf('فريق 9')).toBeLessThan(names.indexOf('فريق 10'));
   });
 

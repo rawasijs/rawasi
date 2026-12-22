@@ -16,9 +16,10 @@ organizations, subscriptions and the site's content; a project without one has n
 tables, screens, words or settings; without organizations it is accounts only, a person's keys
 their staff role's; the structure only has no accounts, its routes open; organizations and the
 site's content need accounts, subscriptions need organizations, the public site the site's
-content), **where
-the database runs** (inside the project, the default: PostgreSQL with no Docker and nothing to
-install; in Docker with Mailpit; or your own PostgreSQL at the address you give), whether to install the
+content), **which database** (PostgreSQL by default, MySQL or MariaDB: the tables and their
+migrations are written for it, and it is the one in CI and production), **where it runs** (inside
+the project, PostgreSQL's default: no Docker and nothing to install; in Docker with Mailpit; or
+your own at the address you give), whether to install the
 packages, to set up the database now and to start a git repository. It writes `apps/api/.env`
 (with accounts, with fresh secrets and the first administrator's password), gives the database a port nothing else
 holds, and once the database is set up offers to start the project and open the web app. Then:
@@ -28,7 +29,7 @@ cd acme
 pnpm db:setup                            # once: the database, its tables, the first administrator
 pnpm dev                                 # the database, the API (:3000/docs), web (:5173) and site (:5174)
 pnpm dev:mobile                          # Expo, in a second terminal: a phone on the same Wi-Fi finds the API
-pnpm db:stop                             # the project's PostgreSQL, when you are done (its data stays)
+pnpm db:stop                             # the project's database, when you are done (its data stays)
 ```
 
 The project's own PostgreSQL comes with `pnpm install` (the `embedded-postgres` package: about
@@ -42,6 +43,7 @@ Every question has an option, for scripts and CI (`--yes` asks nothing):
 ```bash
 npm create rawasi@latest acme -- --apps api,web --title "أكمي" --yes
 npm create rawasi@latest acme -- --features accounts --yes
+npm create rawasi@latest acme -- --engine mysql --yes
 npm create rawasi@latest acme -- --database-url postgresql://postgres:postgres@localhost:5432/acme --yes
 ```
 
@@ -50,8 +52,9 @@ npm create rawasi@latest acme -- --database-url postgresql://postgres:postgres@l
 | `--apps`               | `all` (default), or some of `api,web,mobile,site`; the API always comes                                                                            |
 | `--features`           | `all` (default), `none`, or some of `accounts,organizations,billing,cms,audit,attachments,spreadsheets,invoicing,notifications,assistant,whatsapp` |
 | `--ai`                 | the AI coding tools to write rules and skills for: some of `claude,agents,cursor,copilot` (default `claude,agents`), or `none`                     |
-| `--db`                 | `embedded` (default: in the project), `docker` (with Mailpit) or `local`                                                                           |
-| `--database-url <url>` | your own PostgreSQL's address (means `--db local`)                                                                                                 |
+| `--engine`             | the database: `postgresql` (default), `mysql` (8.0.21 or newer) or `mariadb` (10.6 or newer)                                                       |
+| `--db`                 | where it runs: `embedded` (in the project: PostgreSQL's default), `docker` (with Mailpit: the default for the others) or `local`                   |
+| `--database-url <url>` | your own database's address (means `--db local`; a `mysql://` one, `--engine mysql`)                                                               |
 | `--name`               | the root package's name (default: the folder's)                                                                                                    |
 | `--title`              | the name the apps show                                                                                                                             |
 | `--install`            | run `pnpm install`, then Prettier on the code renamed for the project                                                                              |
@@ -119,6 +122,23 @@ manifests are joined key by key, the types made again from the document, the new
 renamed to run after the project's own, and `apps/api/.env` given the settings it lacks (fresh
 secrets, the first administrator's password). Then `pnpm install`; after it, `pnpm db:setup`,
 `pnpm verify`, and `git diff` to review.
+
+## Another database later
+
+A project on PostgreSQL moves to MySQL or MariaDB, and between those two (`create-rawasi use`, run
+by `pnpm rawasi db use` with the version the project was made with). Commit first:
+
+```bash
+pnpm rawasi db use mysql        # in the project; --db docker|local, --database-url mysql://…
+```
+
+The starter is made twice the way the project was, on each database, and the difference merged in as
+above: Docker, CI, production, the scripts, the texts, and the address in `apps/api/.env` (the old
+one stays in a comment). `schema.prisma` is converted, the project's own models with the starter's,
+and its migrations become one that makes every table. What it cannot move it says: a field only
+PostgreSQL has stops it before anything is written; SQL in the project's code, and what its
+migrations did besides tables, are listed with their lines. No data is moved, and the old database
+is left as it is. A project made before `--engine` stays on PostgreSQL.
 
 ## Packages in the repository instead of npm
 

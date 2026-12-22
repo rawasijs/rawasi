@@ -30,7 +30,7 @@ The site's pages and posts are written in the web app («الموقع»).
 
 ```
 apps/
-├── api/       NestJS + Prisma + PostgreSQL: every rule and every write, /api/v1
+├── api/       NestJS + Prisma: every rule and every write, /api/v1
 ├── web/       the web app (React, Vite, Tailwind): the admin, the CMS under «الموقع»
 ├── mobile/    the phone app (Expo, iOS and Android)
 └── site/      the public site (React Router, server-rendered): pages, the blog, contact
@@ -54,15 +54,32 @@ pnpm dev:mobile      # Expo: scan with Expo Go on the same Wi-Fi, in a second te
 pnpm db:stop         # the database, when you are done (its data stays)
 ```
 
-`pnpm db:setup` writes `apps/api/.env` when there is none (with fresh secrets). The project's own
-PostgreSQL (the default) needs no Docker and nothing installed: it comes with `pnpm install`
-(`embedded-postgres`), keeps its data in `.data/postgres`, listens on 127.0.0.1 at the port in
-`DATABASE_URL`, and runs in the background until `pnpm db:stop` (`pnpm db:start` starts it; `pnpm
-dev` does first). Emails and SMS codes print in the API's terminal (`EMAIL_DRIVER=console`). A
-project made with Docker has `docker-compose.yml` instead: PostgreSQL and Mailpit (emails at
-http://localhost:8025), started the same way. Each app alone: `pnpm dev:api`, `pnpm dev:web`,
-`pnpm dev:site`. The phone app reaches the API on the computer running Expo, at its address on the
-network: set `EXPO_PUBLIC_API_URL` only for a store build.
+`pnpm db:setup` writes `apps/api/.env` when there is none (with fresh secrets).
+
+<!-- rawasi:engine postgresql -->
+
+The project's own PostgreSQL (the default) needs no Docker and nothing installed: it comes with
+`pnpm install` (`embedded-postgres`), keeps its data in `.data/postgres`, listens on 127.0.0.1 at
+the port in `DATABASE_URL`, and runs in the background until `pnpm db:stop` (`pnpm db:start` starts
+it; `pnpm dev` does first). Emails and SMS codes print in the API's terminal
+(`EMAIL_DRIVER=console`). A project made with Docker has `docker-compose.yml` instead: PostgreSQL
+and Mailpit (emails at http://localhost:8025), started the same way.
+
+<!-- rawasi:engine-end postgresql -->
+<!-- rawasi:engine mysql|mariadb -->
+
+A project made with Docker has `docker-compose.yml`: the database and Mailpit (emails at
+http://localhost:8025), started by `pnpm db:setup`, `pnpm db:start` and `pnpm dev`, and stopped by
+`pnpm db:stop`. With a server of your own, `DATABASE_URL` names it, emails and SMS codes print in
+the API's terminal, and two things are set on it: in development its user may create databases
+(`pnpm db:migrate` tries each new migration on one of its own), and `transaction-isolation` is
+`READ-COMMITTED`, as `docker-compose.yml` has it.
+
+<!-- rawasi:engine-end mysql|mariadb -->
+
+Each app alone: `pnpm dev:api`, `pnpm dev:web`, `pnpm dev:site`. The phone app reaches the API on
+the computer running Expo, at its address on the network: set `EXPO_PUBLIC_API_URL` only for a
+store build.
 
 <!-- rawasi:feature accounts -->
 
@@ -116,7 +133,7 @@ pnpm verify                                # formatting, then every app and pack
 
 The API's e2e tests use `DATABASE_URL` (or `APP_TEMPLATE_DATABASE_URL`): a database of their own,
 emptied before every test file. CI (`.github/workflows/ci.yml`) runs `pnpm verify` on a fresh
-PostgreSQL database.
+database.
 
 <!-- rawasi:feature accounts -->
 
@@ -141,6 +158,13 @@ and with the feature, and merges the difference into the project's files, keepin
 lines you and the feature both changed are marked `<<<<<<<` for you. Its migrations run after the
 project's own, `apps/api/.env` gets the settings it lacks, then it installs the packages. After it:
 `pnpm db:setup`, `pnpm verify`, and `git diff` to review.
+
+## Another database
+
+`pnpm rawasi db use` says which databases the project can move to; `pnpm rawasi db use <database>`
+moves it, merged in the same way: the tables, yours too, with one migration that makes them all,
+and Docker, CI and production. Commit first. It lists what you wrote by hand for the old one, and
+moves no data.
 
 ## The @rawasi packages
 

@@ -1,4 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
+import { PrismaService } from '../../src/database/prisma.service';
 import { PrismaClient } from '../../src/generated/prisma';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -328,5 +329,48 @@ describe('invoicing', () => {
         await http().post(`${URL}/zatca/connect`).set(bearer(owner)).send({ otp: '1' }).expect(422),
       ),
     ).toBe('ZATCA_UNIT_INCOMPLETE');
+  });
+});
+
+/**
+ * Issuing holds the seller's lock in a transaction, so all it reads must come through that
+ * transaction. With one connection to the database, anything asking for a second waits for itself
+ * until it fails: the same as many people issuing at once on a busy server.
+ */
+describe('invoicing at the same moment', () => {
+  const prisma = new PrismaClient();
+  let app: INestApplication<App>;
+
+  beforeAll(async () => {
+    await resetDatabase(prisma);
+    const url = new globalThis.URL(process.env.DATABASE_URL!);
+    url.searchParams.set('connection_limit', '1');
+    app = await createTestApp((b) =>
+      b.overrideProvider(PrismaService).useValue(new PrismaService({ datasourceUrl: url.href })),
+    );
+    await app.listen(0);
+  });
+  afterAll(async () => {
+    await app.close();
+    await prisma.$disconnect();
+  });
+
+  it('issues every one, with the next numbers, each once', async () => {
+    const http = () => request(app.getHttpServer());
+    const owner = bearer((await signIn(app, 'admin@example.com')).accessToken);
+    await http().put(`${URL}/seller`).set(owner).send(SELLER).expect(200);
+    const drafts: string[] = [];
+    for (let i = 0; i < 8; i++)
+      drafts.push(
+        ((await http().post(`${URL}/invoices`).set(owner).send(DRAFT).expect(201)).body as Invoice)
+          .id,
+      );
+
+    const answers = await Promise.all(
+      drafts.map((id) => http().post(`${URL}/invoices/${id}/issue`).set(owner)),
+    );
+    expect(answers.map((a) => a.status)).toEqual(drafts.map(() => 200));
+    const numbers = answers.map((a) => Number((a.body as Invoice).number!.split('-')[2]));
+    expect(numbers.sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   });
 });

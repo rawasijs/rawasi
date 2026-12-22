@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { searchKey } from '@rawasi/shared';
+import { upserting } from '../../database/engine';
 import { PrismaService, type Db } from '../../database/prisma.service';
 import type { Prisma } from '../../generated/prisma';
 import type { ListTaxInvoicesDto } from './dto/invoice.dto';
@@ -25,21 +26,23 @@ export class InvoicingRepository implements IInvoicingRepository {
 
   issuing<T>(sellerId: string, work: (tx: Db) => Promise<T>): Promise<T> {
     return this.prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`invoicing:${sellerId}`}))`;
+      await tx.$queryRaw`SELECT id FROM invoicing_sellers WHERE id = ${sellerId} FOR UPDATE`;
       return work(tx);
     });
   }
 
-  seller(sellerId: string): Promise<SellerRow | null> {
-    return this.prisma.invoicingSeller.findUnique({ where: { id: sellerId } });
+  seller(sellerId: string, tx: Db = this.prisma): Promise<SellerRow | null> {
+    return tx.invoicingSeller.findUnique({ where: { id: sellerId } });
   }
 
   saveSeller(sellerId: string, changes: SellerChanges): Promise<SellerRow> {
-    return this.prisma.invoicingSeller.upsert({
-      where: { id: sellerId },
-      create: { id: sellerId, ...changes },
-      update: changes,
-    });
+    return upserting(() =>
+      this.prisma.invoicingSeller.upsert({
+        where: { id: sellerId },
+        create: { id: sellerId, ...changes },
+        update: changes,
+      }),
+    );
   }
 
   async list(
@@ -91,11 +94,13 @@ export class InvoicingRepository implements IInvoicingRepository {
   }
 
   async nextNumber(sellerId: string, series: string, period: string, tx: Db): Promise<number> {
-    const row = await tx.invoicingCounter.upsert({
-      where: { sellerId_name_period: { sellerId, name: series, period } },
-      create: { sellerId, name: series, period, value: 1 },
-      update: { value: { increment: 1 } },
-    });
+    const row = await upserting(() =>
+      tx.invoicingCounter.upsert({
+        where: { sellerId_name_period: { sellerId, name: series, period } },
+        create: { sellerId, name: series, period, value: 1 },
+        update: { value: { increment: 1 } },
+      }),
+    );
     return row.value;
   }
 

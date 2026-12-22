@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../../generated/prisma';
+import { ignoringCase } from '../../../database/engine';
 import { PrismaService, type Db } from '../../../database/prisma.service';
 import type { ICmsRedirectsRepository } from './interfaces/redirects.repository.interface';
 
@@ -11,8 +12,8 @@ export class CmsRedirectsRepository implements ICmsRedirectsRepository {
     const where: Prisma.CmsRedirectWhereInput = q.search
       ? {
           OR: [
-            { fromPath: { contains: q.search, mode: 'insensitive' } },
-            { toPath: { contains: q.search, mode: 'insensitive' } },
+            { fromPath: ignoringCase({ contains: q.search }) },
+            { toPath: ignoringCase({ contains: q.search }) },
           ],
         }
       : {};

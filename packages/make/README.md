@@ -20,7 +20,7 @@ the apps' types and write its screens in one go. The options below do the same i
 ## When something does not start
 
 ```bash
-pnpm rawasi doctor    # pnpm doctor in a project made by create-rawasi
+pnpm rawasi doctor    # (pnpm doctor is pnpm's own)
 ```
 
 Checks Node and pnpm, the packages, `apps/api/.env` and its secrets, the database (answering, its
@@ -40,7 +40,9 @@ pnpm -w api:types    # openapi.json and the types the web and phone apps call it
 
 Model and migration, repository, service, controller, DTOs, permissions, module registration, a
 picker route when the module has a name to show (`/lookup`: 15 at a time, search, the chosen ones
-first), a service spec and an e2e spec.
+first), a service spec and an e2e spec. The model's types and the migration are in the project's own
+database's SQL, as `prisma/schema.prisma` says: PostgreSQL's, or MySQL's (`provider = "mysql"`, for
+MariaDB too), the Arabic search column included. Every other file is the same on each.
 
 In a project with the `spreadsheets` feature, also `<module>.sheet.ts`: the list goes out as an Excel
 or CSV file (`GET /<module>/export`, with its filters) and records come in from one, every row
@@ -142,6 +144,22 @@ pnpm rawasi db start    # in the background, created the first time; pnpm dev ru
 pnpm rawasi db status
 pnpm rawasi db stop     # its data stays
 ```
+
+## Another database
+
+A project on PostgreSQL moves to MySQL or MariaDB, and between those two, with one command. Commit
+first:
+
+```bash
+pnpm rawasi db use mysql   # or mariadb; --db docker|local, --database-url mysql://… for your own
+pnpm db:setup              # the new database, with the tables and the first records
+```
+
+It converts `schema.prisma`, your own models with the starter's, and makes the migrations one, in
+that database's SQL. Docker, CI, production, the scripts and `apps/api/.env` follow, your changes
+kept as `rawasi add` keeps them. What was written by hand for PostgreSQL (SQL in the code, a
+trigger, rows a migration inserted) is listed for you, and fields only PostgreSQL has stop it before
+anything is written. No data is moved.
 
 ## Packages in the repository
 

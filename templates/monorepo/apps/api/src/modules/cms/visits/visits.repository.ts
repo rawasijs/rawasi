@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { upserting } from '../../../database/engine';
 import { PrismaService, type Db } from '../../../database/prisma.service';
 import type { ICmsVisitsRepository } from './interfaces/visits.repository.interface';
 
@@ -10,12 +11,14 @@ export class CmsVisitsRepository implements ICmsVisitsRepository {
 
   async add(day: string, isNew: boolean, db: Db = this.prisma) {
     const visits = isNew ? 1 : 0;
-    // One statement (ON CONFLICT): two visitors at once are both counted.
-    await db.cmsVisit.upsert({
-      where: { day: date(day) },
-      create: { day: date(day), visits, views: 1 },
-      update: { visits: { increment: visits }, views: { increment: 1 } },
-    });
+    // Two visitors at once are both counted.
+    await upserting(() =>
+      db.cmsVisit.upsert({
+        where: { day: date(day) },
+        create: { day: date(day), visits, views: 1 },
+        update: { visits: { increment: visits }, views: { increment: 1 } },
+      }),
+    );
   }
 
   async between(from: string, to: string, db: Db = this.prisma) {

@@ -1,7 +1,7 @@
 import type { Db } from '../../../database/prisma.service';
 import type { CheckedRow, FoundRef, RowProblem } from '../row-checker';
 import type { Sheet, SheetColumn } from '../sheet';
-import type { RefMatch } from '../sheet-sql';
+import type { CheckProgress, RefMatch } from '../sheet-sql';
 
 export const SPREADSHEETS_REPOSITORY = Symbol('SPREADSHEETS_REPOSITORY');
 
@@ -93,11 +93,7 @@ export interface ISpreadsheetsRepository {
   writeFile(id: string, path: string, size: number): Promise<boolean>;
   clearRows(id: string): Promise<void>;
   /** Stages checked rows and how far the check is; false once the import is gone or stopped. */
-  addRows(
-    id: string,
-    rows: readonly StagedRow[],
-    so: { progress: number; validRows: number; invalidRows: number },
-  ): Promise<boolean>;
+  addRows(id: string, rows: readonly StagedRow[], so: CheckProgress): Promise<boolean>;
   findRefs(
     // rawasi:feature organizations
     organizationId: string,

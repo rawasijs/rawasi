@@ -58,7 +58,7 @@ pnpm db:setup                        # the database (the project's own, Docker o
 pnpm db:start / pnpm db:stop         # that database, in the background (its data stays)
 pnpm dev                             # the database, the API (:3000/api/v1, Swagger at /docs), web (:5173), site (:5174)
 pnpm dev:mobile                      # Expo: the phone app, on the same Wi-Fi as this computer
-pnpm doctor                          # what is missing to run (Node, packages, .env, database, ports), with each fix
+pnpm rawasi doctor                   # what is missing to run (Node, packages, .env, database, ports), with each fix
 pnpm ai:update                       # after upgrading the @rawasi packages: the AI tools' rules and skills again
 pnpm prod:init && pnpm prod:up       # production on one server with Docker (deploy/): HTTPS, migrations, seed
 pnpm db:migrate                      # after changing prisma/schema.prisma: a new migration

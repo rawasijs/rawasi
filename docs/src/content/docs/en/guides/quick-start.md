@@ -126,7 +126,7 @@ address on the network. The phone only needs the same Wi-Fi. For a store build, 
 ## When something does not start
 
 ```bash
-pnpm doctor
+pnpm rawasi doctor
 ```
 
 It checks what the project needs, in the order to fix it: Node and pnpm, the packages,

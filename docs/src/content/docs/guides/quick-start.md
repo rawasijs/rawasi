@@ -112,7 +112,7 @@ http://localhost:8025. وللإرسال الحقيقي: SMTP أو Resend للب�
 ## إذا ما اشتغل شيء
 
 ```bash
-pnpm doctor
+pnpm rawasi doctor
 ```
 
 يفحص ما يحتاجه المشروع بالترتيب الذي تصلحه به: Node وpnpm، والحزم، و`apps/api/.env` وأسراره، وقاعدة

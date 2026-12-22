@@ -20,7 +20,7 @@ the apps' types and write its screens in one go. The options below do the same i
 ## When something does not start
 
 ```bash
-pnpm rawasi doctor    # pnpm doctor in a project made by create-rawasi
+pnpm rawasi doctor    # (pnpm doctor is pnpm's own)
 ```
 
 Checks Node and pnpm, the packages, `apps/api/.env` and its secrets, the database (answering, its

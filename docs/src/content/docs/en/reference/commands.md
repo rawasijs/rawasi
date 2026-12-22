@@ -14,7 +14,7 @@ Every command runs at the project's root.
 | `pnpm db:setup`            | Once: the database, its tables and the first administrator; safe again   |
 | `pnpm dev`                 | The API, the web app and the site together (and the database if needed)  |
 | `pnpm dev:mobile`          | The phone app (Expo), in a second terminal                               |
-| `pnpm doctor`              | When something does not start: checks everything, and says how to fix it |
+| `pnpm rawasi doctor`       | When something does not start: checks everything, and says how to fix it |
 
 ## The database
 

@@ -3,6 +3,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { addCommand } from './add';
+import { apiRoot } from './ask';
 import { FIELD_TYPES } from './fields';
 import { prismaReadOnly } from './dev-mcp';
 import { serveDevMcp } from './dev-mcp-server';
@@ -362,10 +363,12 @@ async function main(): Promise<number> {
     process.stdout.write(`${HELP}\n`);
     return values.help ? 0 : 1;
   }
+  // The API's folder, from it or from anywhere in the project.
+  const api = apiRoot(process.cwd()) ?? process.cwd();
   try {
     if (command === 'remove:module') {
       const done = await removeModule({
-        root: process.cwd(),
+        root: api,
         resource,
         singular: values.singular,
         now: new Date(),
@@ -385,7 +388,7 @@ async function main(): Promise<number> {
     }
     if (command === 'make:job') {
       const written = await makeJob({
-        root: process.cwd(),
+        root: api,
         name: resource,
         module: values.module!,
         data: values.data,
@@ -404,7 +407,7 @@ async function main(): Promise<number> {
       return 0;
     }
     const written = await makeModule({
-      root: process.cwd(),
+      root: api,
       resource,
       fields: values.fields,
       singular: values.singular,
@@ -414,11 +417,11 @@ async function main(): Promise<number> {
     });
     // In a monorepo (the starter's apps/api), the web and phone apps type their calls from the
     // API's document: the new routes reach them through the root's api:types.
-    const monorepo = existsSync(join(process.cwd(), '../../pnpm-workspace.yaml'));
+    const monorepo = existsSync(join(api, '../../pnpm-workspace.yaml'));
     const screens =
       monorepo &&
-      (existsSync(join(process.cwd(), '../web/src/app/router.tsx')) ||
-        existsSync(join(process.cwd(), '../mobile/src/app/_layout.tsx')));
+      (existsSync(join(api, '../web/src/app/router.tsx')) ||
+        existsSync(join(api, '../mobile/src/app/_layout.tsx')));
     process.stdout.write(
       [
         ...written.map((f) => `  ${f}`),

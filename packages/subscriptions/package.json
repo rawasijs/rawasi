@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/subscriptions",
-  "version": "0.32.1",
+  "version": "0.33.0",
   "description": "Subscriptions for a SaaS, in halalas: plans with monthly and yearly prices, trials, renewals on a fixed day of the month, upgrades charged for the days left, downgrades at the period's end, failed payments retried then canceled, discounts, features and limits; pure, the project stores the subscription.",
   "license": "MIT",
   "type": "module",

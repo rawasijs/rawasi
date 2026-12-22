@@ -1,5 +1,15 @@
 # @rawasi/nest-subscriptions
 
+## 0.32.1
+
+### Patch Changes
+
+- @rawasi/nest-auth@0.32.1
+  - @rawasi/nest-common@0.32.1
+  - @rawasi/payments@0.32.1
+  - @rawasi/shared@0.32.1
+  - @rawasi/subscriptions@0.32.1
+
 ## 0.32.0
 
 ### Patch Changes

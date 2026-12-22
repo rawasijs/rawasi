@@ -1,5 +1,14 @@
 # @rawasi/nest-whatsapp
 
+## 0.32.1
+
+### Patch Changes
+
+- @rawasi/nest-auth@0.32.1
+  - @rawasi/nest-common@0.32.1
+  - @rawasi/shared@0.32.1
+  - @rawasi/whatsapp@0.32.1
+
 ## 0.32.0
 
 ### Patch Changes

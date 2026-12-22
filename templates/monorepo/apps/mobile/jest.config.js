@@ -9,6 +9,9 @@ const transformed = [
   '@expo-google-fonts',
   'expo-router',
   'react-native-svg',
+  // What its `react-native-svg/css` reads styles with: ES modules alone.
+  ...['css-(select|what)', 'dom(handler|utils|elementtype|-serializer)', 'entities'],
+  ...['nth-check', 'boolbase'],
   '@rawasi',
   '@formatjs',
   'i18next',

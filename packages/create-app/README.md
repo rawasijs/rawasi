@@ -123,6 +123,23 @@ renamed to run after the project's own, and `apps/api/.env` given the settings i
 secrets, the first administrator's password). Then `pnpm install`; after it, `pnpm db:setup`,
 `pnpm verify`, and `git diff` to review.
 
+## Another database later
+
+A project on PostgreSQL moves to MySQL or MariaDB, and between those two (`create-rawasi use`, run
+by `pnpm rawasi db use` with the version the project was made with). Commit first:
+
+```bash
+pnpm rawasi db use mysql        # in the project; --db docker|local, --database-url mysql://…
+```
+
+The starter is made twice the way the project was, on each database, and the difference merged in as
+above: Docker, CI, production, the scripts, the texts, and the address in `apps/api/.env` (the old
+one stays in a comment). `schema.prisma` is converted, the project's own models with the starter's,
+and its migrations become one that makes every table. What it cannot move it says: a field only
+PostgreSQL has stops it before anything is written; SQL in the project's code, and what its
+migrations did besides tables, are listed with their lines. No data is moved, and the old database
+is left as it is. A project made before `--engine` stays on PostgreSQL.
+
 ## Packages in the repository instead of npm
 
 To keep the `@rawasi` packages in the project (a fork of Rawasi, or no network for them), pack

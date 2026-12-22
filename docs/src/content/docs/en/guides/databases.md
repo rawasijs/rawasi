@@ -109,9 +109,40 @@ With Docker it is all set. With a server you run:
 
 The production stack in `deploy/` runs the database you chose, and so does the project's CI.
 
+## Move a project you have
+
+On PostgreSQL, and you want MySQL or MariaDB? Commit your work first, then:
+
+```bash
+pnpm rawasi db use mysql      # or mariadb
+pnpm db:setup                 # the new one, with its tables
+pnpm verify                   # every check, on it
+```
+
+It asks where the database runs (or say it: `--db docker`, or `--database-url mysql://…` for a
+server of your own), then:
+
+- **It converts all your tables**, the starter's and your own. The old migrations become one, in the
+  new database's SQL, that makes every table; the old ones are in git.
+- **It changes what is around them:** Docker, `deploy/`, CI, `apps/api/.env` and the instructions.
+  Your changes there stay; a line both you and it changed is marked `<<<<<<<` for you to choose.
+- **It lists what you wrote by hand for PostgreSQL**, with the place of each line, for you to move:
+  SQL in the code, `mode: 'insensitive'`, and what a migration did besides tables (a function, a
+  trigger, rows it inserted).
+
+When your tables use what only PostgreSQL has, such as `String[]` (`Json @default("[]")` takes its
+place), it stops before it changes anything, and names the field.
+
+**Data does not move:** the new database starts empty, in development and in production, and the old
+one stays as it is where it is. If the project has data you need, moving it is yours to do.
+
+It moves from PostgreSQL to MySQL or MariaDB, and between those two, never to PostgreSQL. It refuses
+a project made before the database was a choice: its code is written for PostgreSQL alone.
+
 ## What is not here
 
-- **Moving data** from one database to another: choose before there is data in it.
+- **Moving data** from one database to another: `rawasi db use` moves the tables and the code, not
+  the records.
 - **MongoDB:** the starter is built on related tables: foreign keys, transactions that write several
   tables or nothing, invoice numbers without gaps. No one migration describes that and MongoDB both.
   The `@rawasi` packages themselves know no database: each one that stores something takes it

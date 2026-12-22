@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { addCommand } from './add';
+import { addCommand, useCommand } from './add';
 import { apiRoot } from './ask';
 import { FIELD_TYPES } from './fields';
 import { prismaReadOnly } from './dev-mcp';
@@ -32,7 +32,7 @@ import {
   vendorOff,
 } from './index';
 
-const HELP = `rawasi (in a terminal: a menu that asks) | rawasi make:module <resource> … | rawasi make:job <name> --module <module> … | rawasi remove:module <resource> | rawasi add <feature> | rawasi ai:install | rawasi ai:update | rawasi db start|stop|status | rawasi doctor
+const HELP = `rawasi (in a terminal: a menu that asks) | rawasi make:module <resource> … | rawasi make:job <name> --module <module> … | rawasi remove:module <resource> | rawasi add <feature> | rawasi ai:install | rawasi ai:update | rawasi db start|stop|status | rawasi db use <mysql|mariadb> | rawasi doctor
 
 rawasi make:module <resource> [--fields "<name:type[?]> …"] [--singular <word>] [--label-ar <text>]
                    [--labels-ar "<field>=<label>, …"]
@@ -153,7 +153,19 @@ installed on the computer. Its binaries come with the embedded-postgres package,
 .data/postgres, and its port, user, password and database are DATABASE_URL in apps/api/.env.
 start runs it in the background (creating it the first time) and returns once it takes
 connections, on 127.0.0.1 only; it runs until stop or a restart of the computer. pnpm dev starts
-it first.`;
+it first.
+
+rawasi db use <mysql|mariadb> [--db docker|local] [--database-url <address>] [--from <checkout>] [--yes]
+
+Moves this project to another database, from PostgreSQL to MySQL or MariaDB or between those two:
+its schema converted (its own models too), its migrations made one again in that database's SQL,
+and Docker, CI, production, the scripts and apps/api/.env changed for it, the project's own changes
+kept as rawasi add keeps them. Commit first. It lists what was written by hand for PostgreSQL. No
+data is moved. After it: pnpm db:setup, pnpm verify, and git diff to review.
+
+  --db            where it runs while you develop: docker or local (default: docker, or local for a
+                  project whose database is)
+  --database-url  the address of a server of your own (--db local): mysql://user:password@host/app`;
 
 /** This package's version (beside the running dist/cli.js). */
 function ownVersion(): string {
@@ -177,6 +189,8 @@ async function main(): Promise<number> {
       data: { type: 'string' },
       cron: { type: 'string' },
       from: { type: 'string' },
+      db: { type: 'string' },
+      'database-url': { type: 'string' },
       off: { type: 'boolean' },
       agents: { type: 'string' },
       check: { type: 'boolean' },
@@ -188,12 +202,17 @@ async function main(): Promise<number> {
   // No command in a terminal: a menu and questions instead of options to remember.
   if (!command && !values.help && process.stdin.isTTY && process.stdout.isTTY)
     return menu(process.cwd());
-  if (command === 'add' && !values.help) {
+  const moves = command === 'db' && resource === 'use';
+  if ((command === 'add' || moves) && !values.help) {
     try {
-      const { command: cmd, args } = addCommand(monorepoRoot(process.cwd()), positionals.slice(1), {
-        from: values.from,
-        yes: values.yes,
-      });
+      const root = monorepoRoot(process.cwd());
+      const { from, yes } = values;
+      const { command: cmd, args } = moves
+        ? useCommand(root, positionals[2], {
+            ...{ from, yes, db: values.db },
+            databaseUrl: values['database-url'],
+          })
+        : addCommand(root, positionals.slice(1), { from, yes });
       const r = spawnSync(cmd, args, { stdio: 'inherit', shell: process.platform === 'win32' });
       return r.status ?? 1;
     } catch (e) {

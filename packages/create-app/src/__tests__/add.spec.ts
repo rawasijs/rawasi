@@ -12,9 +12,10 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { addFeatures, parseAddFeatures, readManifest, withNeeds } from '../add';
+import { addFeatures, parseAddFeatures, withNeeds } from '../add';
 import type { FeatureName } from '../features';
 import { createApp, CreateAppError } from '../index';
+import { readManifest } from '../merge';
 
 const STARTER = resolve(__dirname, '../../../../templates/monorepo');
 const PRETTIER = resolve(STARTER, '../../node_modules/.bin/prettier');
@@ -131,6 +132,22 @@ describe('rawasi add', () => {
     expect(r.env).toEqual(expect.arrayContaining(['JWT_SECRET', 'ADMIN_PASSWORD', 'SIGN_UP']));
     expect(r.admin?.email).toBe('admin@example.com');
     expect(env).toContain(`ADMIN_PASSWORD=${r.admin!.password}`);
+  }, 300_000);
+
+  it('keeps what package.json says of the project: its AI tools, a script it changed', () => {
+    const root = project([]);
+    const file = join(root, 'package.json');
+    const pkg = JSON.parse(readFileSync(file, 'utf8')) as {
+      scripts: Record<string, string>;
+      rawasi: Record<string, unknown>;
+    };
+    pkg.rawasi.ai = ['claude', 'cursor'];
+    pkg.scripts.verify = 'pnpm lint';
+    writeFileSync(file, JSON.stringify(pkg, null, 2));
+    add(root, ['accounts']);
+    const after = JSON.parse(readFileSync(file, 'utf8')) as typeof pkg;
+    expect(after.rawasi).toMatchObject({ features: ['accounts'], ai: ['claude', 'cursor'] });
+    expect(after.scripts.verify).toBe('pnpm lint');
   }, 300_000);
 
   it('marks the lines both changed, and brings what a feature needs', () => {

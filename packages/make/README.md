@@ -145,6 +145,22 @@ pnpm rawasi db status
 pnpm rawasi db stop     # its data stays
 ```
 
+## Another database
+
+A project on PostgreSQL moves to MySQL or MariaDB, and between those two, with one command. Commit
+first:
+
+```bash
+pnpm rawasi db use mysql   # or mariadb; --db docker|local, --database-url mysql://… for your own
+pnpm db:setup              # the new database, with the tables and the first records
+```
+
+It converts `schema.prisma`, your own models with the starter's, and makes the migrations one, in
+that database's SQL. Docker, CI, production, the scripts and `apps/api/.env` follow, your changes
+kept as `rawasi add` keeps them. What was written by hand for PostgreSQL (SQL in the code, a
+trigger, rows a migration inserted) is listed for you, and fields only PostgreSQL has stop it before
+anything is written. No data is moved.
+
 ## Packages in the repository
 
 `pnpm rawasi vendor --from ../rawasi` packs the `@rawasi` packages the project uses from a built

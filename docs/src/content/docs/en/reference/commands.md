@@ -18,11 +18,12 @@ Every command runs at the project's root.
 
 ## The database
 
-| Command                     | What it does                                                                |
-| --------------------------- | --------------------------------------------------------------------------- |
-| `pnpm db:start` / `db:stop` | The project's database: inside it (`.data/postgres`) or Docker's containers |
-| `pnpm db:migrate`           | After changing `prisma/schema.prisma`: a new migration, applied             |
-| `pnpm db:seed`              | The roles and the first administrator (safe again)                          |
+| Command                     | What it does                                                                    |
+| --------------------------- | ------------------------------------------------------------------------------- |
+| `pnpm db:start` / `db:stop` | The project's database: inside it (`.data/postgres`) or Docker's containers     |
+| `pnpm db:migrate`           | After changing `prisma/schema.prisma`: a new migration, applied                 |
+| `pnpm db:seed`              | The roles and the first administrator (safe again)                              |
+| `pnpm rawasi db use mysql`  | Moves the project to MySQL or MariaDB ([not its data](../../guides/databases/)) |
 
 ## Building features
 

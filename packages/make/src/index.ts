@@ -25,7 +25,7 @@ export {
 export { parseLabels } from './labels';
 export { names, singularize, type Names } from './names';
 export { insertBefore, MakeError } from './write';
-export { addCommand, type AddCommandOptions } from './add';
+export { addCommand, type AddCommandOptions, useCommand, type UseCommandOptions } from './add';
 export {
   atLeast,
   checkProject,

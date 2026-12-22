@@ -68,5 +68,6 @@ pnpm rawasi make:page invoices        # a module's screens in both apps, from op
 # rawasi:end accounts
 pnpm verify                          # everything (the API's e2e tests need DATABASE_URL)
 pnpm rawasi add accounts             # a feature it was made without (and what it needs), merged in
+pnpm rawasi db use <database>        # the project moved to another database (commit first; no data moves)
 pnpm rawasi vendor --from ../platform # the @rawasi packages in vendor/, no registry token
 ```

@@ -159,6 +159,13 @@ lines you and the feature both changed are marked `<<<<<<<` for you. Its migrati
 project's own, `apps/api/.env` gets the settings it lacks, then it installs the packages. After it:
 `pnpm db:setup`, `pnpm verify`, and `git diff` to review.
 
+## Another database
+
+`pnpm rawasi db use` says which databases the project can move to; `pnpm rawasi db use <database>`
+moves it, merged in the same way: the tables, yours too, with one migration that makes them all,
+and Docker, CI and production. Commit first. It lists what you wrote by hand for the old one, and
+moves no data.
+
 ## The @rawasi packages
 
 They come from npm, like every other dependency. To keep them in the repository instead (no

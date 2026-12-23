@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/tsconfig",
-  "version": "0.33.0",
+  "version": "0.34.0",
   "description": "Shared tsconfig presets: base, library, nest, react (Vite), next.",
   "license": "MIT",
   "files": [

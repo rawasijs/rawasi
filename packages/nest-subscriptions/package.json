@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/nest-subscriptions",
-  "version": "0.33.0",
+  "version": "0.34.0",
   "description": "Subscriptions as a ready NestJS module: plans and my subscription routes, the first payment on the gateway's page with the card kept, renewals charged to the kept card each day (or a payment link), failed charges tried again then canceled, webhooks, and @RequiresFeature for what each plan opens.",
   "license": "MIT",
   "type": "module",

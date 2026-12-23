@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/nest-approvals",
-  "version": "0.33.0",
+  "version": "0.34.0",
   "description": "Approvals as a ready NestJS module: one call to request approval for anything, an inbox of what each person may decide, decide/cancel/history routes, safe concurrent decisions, delegation, and hooks for what happens after.",
   "license": "MIT",
   "type": "module",

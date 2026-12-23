@@ -1,5 +1,11 @@
 # @rawasi/storage
 
+## 0.34.0
+
+### Patch Changes
+
+- @rawasi/server@0.34.0
+
 ## 0.33.0
 
 ### Patch Changes

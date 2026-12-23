@@ -1,5 +1,12 @@
 # @rawasi/subscriptions
 
+## 0.34.0
+
+### Patch Changes
+
+- Updated dependencies [73f426c]
+  - @rawasi/shared@0.34.0
+
 ## 0.33.0
 
 ### Patch Changes

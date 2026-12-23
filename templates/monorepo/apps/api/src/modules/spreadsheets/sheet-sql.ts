@@ -17,7 +17,7 @@ export interface CheckProgress {
 }
 
 /**
- * What an import asks the database for in bulk, a million rows in a minute or so: each engine has
+ * What an import asks the database for in bulk, a million rows in a few minutes: each engine has
  * its own way of saying it (`sheet-sql.postgresql.ts`, `sheet-sql.mysql.ts`).
  */
 export interface SheetSql {

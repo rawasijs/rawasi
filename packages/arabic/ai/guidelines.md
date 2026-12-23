@@ -3,11 +3,13 @@ hand, and never add a search engine for it.
 
 - **A name found in either language** («محمد العتيبي» from "Mohammed Alotaibi" and back): a
   `sound_text` column the database generates, with `rawasi_sound_key(…)` in Postgres (`SOUND_KEY_SQL`,
-  in a migration) or the expression `mysqlSoundKey(sql, 'mysql' | 'mariadb')` writes. Search it with
+  in a migration) or the expression `mysqlSoundKey(sql)` writes for MySQL and MariaDB. Search it with
   `soundTerms(search)`: a list of keys for each word, a row must contain any key of **every** list
   (`AND: terms.map((keys) => ({ OR: keys.map((key) => ({ soundText: { contains: key } })) }))`), beside
   `searchText: { contains: searchKey(search) }`, not in its place. Never trim a key: its spaces say
-  where a word starts and ends. On a big Postgres table, a `gin_trgm_ops` index.
+  where a word starts and ends. On a big Postgres table, a `gin_trgm_ops` index. When the project has
+  `apps/api/src/database/name-search.ts`, both are there: `OR: [...nameSearch(search)]`, and
+  `make:module` writes the column for a field that is a name.
 - `soundTerms(search, { wide: true })` only as a second try, when the first found nothing.
 - `SOUND_KEY_SQL` goes in a migration as it is. A new version of it needs a migration that replaces
   the function and makes the column again.

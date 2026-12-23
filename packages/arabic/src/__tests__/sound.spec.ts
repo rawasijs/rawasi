@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { searchKey } from '@rawasi/shared';
 import { describe, expect, it } from 'vitest';
 import { mysqlSoundKey, SOUND_KEY_SQL, soundKey } from '../sound';
 import { soundsLike, soundTerms } from '../sound-search';
@@ -68,10 +69,8 @@ describe('the steps', () => {
   it('are the ones the columns in use were made with', () => {
     // Another hash means every project's column is out of step with its code until a migration
     // replaces the function and makes the column again: say so in the changeset, then change it here.
-    const sql = [SOUND_KEY_SQL, mysqlSoundKey('t', 'mysql'), mysqlSoundKey('t', 'mariadb')];
-    expect(createHash('sha256').update(sql.join('\n')).digest('hex').slice(0, 16)).toBe(
-      '125a899ec589c1c6',
-    );
+    const sql = `${SOUND_KEY_SQL}\n${mysqlSoundKey('t')}`;
+    expect(createHash('sha256').update(sql).digest('hex').slice(0, 16)).toBe('d2fd8635511aae03');
   });
 
   it('stay under the patterns Postgres keeps compiled, with room for the ones a project has', () => {
@@ -200,12 +199,27 @@ describe('soundTerms', () => {
         }
   });
 
-  it('gives no list for nothing, and a key no row has for letters it does not read', () => {
-    expect(soundTerms('')).toEqual([]);
-    expect(soundTerms(' - ')).toEqual([]);
-    expect(soundsLike('محمد', '')).toBe(true);
-    expect(soundTerms('Иван')).toEqual([['?']]);
-    expect(soundsLike('محمد', 'Иван')).toBe(false);
+  it('gives no list for nothing, and a key no row has for what it does not read', () => {
+    // What `searchKey` takes for nothing typed is every row there, and here.
+    for (const search of ['', ' - ', '@', '%', "'"]) {
+      expect(searchKey(search), search).toBe('');
+      expect(soundTerms(search), search).toEqual([]);
+      expect(soundsLike('محمد', search), search).toBe(true);
+    }
+    for (const search of ['Иван', '你好', '😀']) {
+      expect(soundTerms(search), search).toEqual([['?']]);
+      expect(soundsLike('محمد', search), search).toBe(false);
+    }
+  });
+
+  it('gives a list for whatever has a letter or a digit, however short or repeated', () => {
+    const letters = [...'ابتثجحخدذرزسشصضطظعغفقكلمنهوياabcdefghijklmnopqrstuvwxyz07'];
+    const short = letters.flatMap((a) => [a, ...letters.map((b) => a + b)]);
+    const typed = short.flatMap((w) => [w, `${w} ${w}`, `${w} ${w} ${w}`, `${w} بن ${w}`]);
+    expect(typed.filter((text) => !soundTerms(text).length)).toEqual([]);
+    // Typed twice is one condition.
+    expect(soundTerms('نو نو')).toEqual(soundTerms('نو'));
+    expect(soundTerms('محمد محمد')).toEqual(soundTerms('محمد'));
   });
 
   it('looks wider when asked: every way a word can be read', () => {

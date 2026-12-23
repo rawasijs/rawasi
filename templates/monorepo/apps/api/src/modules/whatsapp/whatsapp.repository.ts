@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { soundTerms } from '@rawasi/arabic';
 import { searchKey } from '@rawasi/shared';
 import { Prisma } from '../../generated/prisma';
 import { searchKeySql, upserting, uuid } from '../../database/engine';
@@ -22,6 +23,21 @@ type InboxRow = {
 
 /** A search term used inside LIKE: its own % and _ match themselves. */
 const escapeLike = (term: string) => term.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+/** Whose name sounds as what is typed, in Arabic or in English: `nameSearch`, in raw SQL. */
+function bySound(search: string): Prisma.Sql {
+  const words = soundTerms(search).map((keys) =>
+    Prisma.join(
+      keys.map((key) => Prisma.sql`m.sound_text LIKE ${`%${key}%`}`),
+      ' OR ',
+      '(',
+      ')',
+    ),
+  );
+  return words.length
+    ? Prisma.sql`OR l.contact IN (SELECT m.contact FROM m WHERE ${Prisma.join(words, ' AND ')})`
+    : Prisma.empty;
+}
 
 const toConversation = (r: InboxRow): ConversationRow => ({
   contact: r.contact,
@@ -77,11 +93,12 @@ export class WhatsAppRepository implements IWhatsAppRepository {
   }
 
   async conversations(organizationId: string, q: { search?: string; skip: number; take: number }) {
-    const like = q.search ? escapeLike(q.search.trim()) : null;
-    // The customer's number by its start; the name however it is spelled (أحمد = احمد).
-    const where = like
-      ? Prisma.sql`WHERE l.contact LIKE ${`${like.replace(/^\+/, '')}%`}
-          OR ${searchKeySql('n.contact_name')} LIKE ${`%${escapeLike(searchKey(q.search ?? ''))}%`}`
+    const search = q.search?.trim();
+    // The customer's number by its start; the name however it is spelled (أحمد = احمد), or written.
+    const where = search
+      ? Prisma.sql`WHERE l.contact LIKE ${`${escapeLike(search).replace(/^\+/, '')}%`}
+          OR ${searchKeySql('n.contact_name')} LIKE ${`%${escapeLike(searchKey(search))}%`}
+          ${bySound(search)}`
       : Prisma.empty;
     const base = this.inbox(organizationId, where);
     const [rows, count] = await Promise.all([

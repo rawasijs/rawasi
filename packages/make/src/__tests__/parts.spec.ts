@@ -76,8 +76,26 @@ describe('parseFields', () => {
       { name: 'dueDate', column: 'due_date', type: 'date', optional: true },
     ]);
     expect(parseFields(undefined)).toEqual([
-      { name: 'name', column: 'name', type: 'string', optional: false },
+      { name: 'name', column: 'name', type: 'string', optional: false, named: true },
     ]);
+  });
+
+  it('knows a name by what it is called, or by its type', () => {
+    const named = (spec: string) =>
+      parseFields(spec)
+        .filter((f) => f.named)
+        .map((f) => f.name);
+    const names = ['name', 'nameAr', 'nameEn', 'fullName', 'customerName', 'companyNameEn'];
+    expect(named(names.map((n) => `${n}:string`).join(' '))).toEqual(names);
+    expect(named('title:string number:string names:string rename:string nameless:string')).toEqual(
+      [],
+    );
+    // A long text is not a name, whatever it is called.
+    expect(named('name:text')).toEqual([]);
+    expect(parseFields('driver:name?')).toEqual([
+      { name: 'driver', column: 'driver', type: 'string', optional: true, named: true },
+    ]);
+    expect(() => parseFields('driver:name:ar')).toThrow(/only ref and enum take a value/);
   });
 
   it('refuses unknown types, reserved, repeated and badly named fields', () => {
@@ -170,10 +188,40 @@ describe('Arabic search', () => {
     expect(prismaModel(n, fields)).toMatch(
       /searchText +String\? +@default\(dbgenerated\("rawasi_search_key/,
     );
-    const repo = repository(n, fields);
+    const texts = parseFields('title:string phone:mobile');
+    const repo = repository(n, texts);
     expect(repo).toContain("import { mobileSearchDigits, searchKey } from '@rawasi/shared';");
     expect(repo).toContain('{ searchText: { contains: searchKey(search) } },');
     expect(repo).not.toContain("mode: 'insensitive'");
+    // No name in it, so nothing kept or searched by its sound.
+    expect(repo + migrationSql(n, texts) + prismaModel(n, texts)).not.toMatch(/sound|nameSearch/);
+  });
+  it('keeps the names as they sound too, and finds them in either language', () => {
+    const n = names('deals');
+    const two = parseFields('nameAr:string nameEn:string? title:string phone:mobile');
+    expect(searchColumn(two, 'postgresql', 'sound')).toEqual({
+      sql: `TEXT GENERATED ALWAYS AS (rawasi_sound_key("name_ar" || ' ' || coalesce("name_en", ''))) STORED`,
+      prisma: `@default(dbgenerated("rawasi_sound_key(((name_ar || ' '::text) || COALESCE(name_en, ''::text)))")) @map("sound_text")`,
+    });
+    expect(searchColumn(two, 'mysql', 'sound')).toEqual({
+      sql: mysqlSearchColumn("CONCAT(`name_ar`, ' ', COALESCE(`name_en`, ''))", 'sound'),
+      prisma: '@map("sound_text") @db.LongText',
+    });
+    expect(searchColumn(parseFields('title:string'), 'postgresql', 'sound')).toBeNull();
+
+    const sql = migrationSql(n, fields);
+    expect(sql).toContain(
+      `"sound_text" TEXT GENERATED ALWAYS AS (rawasi_sound_key("owner_name")) STORED,`,
+    );
+    // Its function is the project's: made again here, it could leave the older columns behind it.
+    expect(sql).not.toContain('FUNCTION rawasi_sound_key');
+    expect(prismaModel(n, fields)).toMatch(
+      /\n {2}soundText +String\? +@default\(dbgenerated\("rawasi_sound_key\(owner_name\)"\)\) @map\("sound_text"\)\n/,
+    );
+    const repo = repository(n, fields);
+    expect(repo).toContain("import { nameSearch } from '../../database/name-search';");
+    expect(repo).toContain("import { mobileSearchDigits } from '@rawasi/shared';");
+    expect(repo).toContain('      ...nameSearch(search),\n      ...(digits');
   });
   it('sorts the text columns as Arabic reads, and brings what they need for an older project', () => {
     const sql = migrationSql(names('deals'), fields);

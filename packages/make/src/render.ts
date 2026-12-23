@@ -8,6 +8,7 @@ import {
   ID,
   isId,
   labelField,
+  nameFields,
   relationName,
   searchable,
   searchColumn,
@@ -85,6 +86,7 @@ export function prismaModel(
   engine: SqlEngine = 'postgresql',
 ): string {
   const search = searchColumn(fields, engine);
+  const sound = searchColumn(fields, engine, 'sound');
   const id = written(ID[engine]).attrs.join(' ');
   const instant = INSTANT(engine).attr;
   // Aligned the way `prisma format` aligns: names, then types, then attributes.
@@ -129,8 +131,10 @@ export function prismaModel(
         ]
       : null,
     fields.flatMap(row),
-    // What `search` matches (Arabic spellings meeting), kept by the database: never written.
+    // What `search` matches, kept by the database and never written: the texts, Arabic spellings
+    // meeting, and the names as they sound, in either language.
     search ? `  ${pad('searchText')} ${'String?'.padEnd(typeWidth)} ${search.prisma}` : null,
+    sound ? `  ${pad('soundText')} ${'String?'.padEnd(typeWidth)} ${sound.prisma}` : null,
     `  ${pad('createdAt')} ${'DateTime'.padEnd(typeWidth)} @default(now()) @map("created_at") ${instant}`,
     `  ${pad('updatedAt')} ${'DateTime'.padEnd(typeWidth)} @updatedAt @map("updated_at") ${instant}`,
     // A model pointing at itself keeps the reverse list too.
@@ -163,6 +167,7 @@ export function migrationSql(
   const id = ID[engine].sql;
   const instant = INSTANT(engine);
   const search = searchColumn(fields, engine);
+  const sound = searchColumn(fields, engine, 'sound');
   const cols = [
     `    ${q('id')} ${id} NOT NULL,`,
     ...(scoped ? [`    ${q('organization_id')} ${id} NOT NULL,`] : []),
@@ -172,6 +177,7 @@ export function migrationSql(
         `    ${q(f.column)} ${spec(f).column[engine].sql}${f.type === 'string' && !mysql ? ' COLLATE rawasi_ar' : ''}${f.optional ? (mysql ? ' NULL' : '') : ' NOT NULL'},`,
     ),
     ...(search ? [`    ${q('search_text')} ${search.sql},`] : []),
+    ...(sound ? [`    ${q('sound_text')} ${sound.sql},`] : []),
     `    ${q('created_at')} ${instant.sql} NOT NULL DEFAULT ${instant.now},`,
     `    ${q('updated_at')} ${instant.sql} NOT NULL,`,
   ];
@@ -188,7 +194,8 @@ export function migrationSql(
   return lines(
     `-- One table: ${n.table}`,
     // What its text columns need in PostgreSQL, made here too (both are safe to repeat), so a
-    // project started before them still migrates: the Arabic order, and the search function.
+    // project started before them still migrates: the Arabic order, and the search function. Not
+    // the one names are kept by: the project's own migration has it, in step with its columns.
     texts && !mysql ? [ARABIC_COLLATION_SQL, SEARCH_KEY_SQL, ''] : null,
     // MySQL keeps an enum's values on its column.
     mysql
@@ -381,6 +388,8 @@ export function repository(
   const search = searchable(fields);
   const mobiles = search.filter((f) => f.type === 'mobile');
   const texts = search.filter((f) => f.type === 'string');
+  // The starter's `nameSearch`, for a module with a name: its texts and how the names sound.
+  const sounds = nameFields(fields).length > 0;
   const filters = filterable(fields);
   const label = labelField(fields);
   // The starter's `byName`, over the search text a string label begins.
@@ -395,6 +404,10 @@ export function repository(
     filters.map((f) => `      ...(q.${f.name} !== undefined ? { ${f.name}: q.${f.name} } : {}),`),
   ];
   const asked = search.length > 0 || filters.length > 0;
+  const shared = [
+    mobiles.length ? 'mobileSearchDigits' : null,
+    texts.length && !sounds ? 'searchKey' : null,
+  ].filter(Boolean);
   const named = refs.filter((r) => r.known.length);
   const exists = (r: Ref) =>
     r.scope === 'member'
@@ -402,11 +415,10 @@ export function repository(
       : `    return (await db.${r.modelCamel}.count({ where: ${r.scope === 'organization' ? '{ id, organizationId }' : '{ id }'} })) > 0;`;
   return lines(
     `import { Injectable } from '@nestjs/common';`,
-    search.length
-      ? `import { ${[mobiles.length ? 'mobileSearchDigits' : null, texts.length ? 'searchKey' : null].filter(Boolean).join(', ')} } from '@rawasi/shared';`
-      : null,
+    shared.length ? `import { ${shared.join(', ')} } from '@rawasi/shared';` : null,
     `import type { Prisma } from '../../generated/prisma';`,
     byName ? "import { byName } from '../../database/engine';" : null,
+    sounds ? "import { nameSearch } from '../../database/name-search';" : null,
     sheets ? "import { newestFirst } from '../../database/newest-first';" : null,
     `import { PrismaService, type Db } from '../../database/prisma.service';`,
     'import type {',
@@ -459,7 +471,12 @@ export function repository(
           '  return {',
           '    OR: [',
           // The text fields through search_text, kept as searchKey writes them: «احمد» finds «أحمد».
-          texts.length ? `      { searchText: { contains: searchKey(search) } },` : null,
+          // The names through sound_text too: "Khalid" finds «خالد».
+          sounds
+            ? '      ...nameSearch(search),'
+            : texts.length
+              ? '      { searchText: { contains: searchKey(search) } },'
+              : null,
           mobiles.map((f) => `      ...(digits ? [{ ${f.name}: { contains: digits } }] : []),`),
           '    ],',
           '  };',
@@ -1288,6 +1305,7 @@ export function e2eSpec(
   const first = fields.find((f) => !isId(f)) ?? fields[0]!;
   const search = searchable(fields).find((f) => f.type === 'string');
   const mobile = fields.find((f) => f.type === 'mobile');
+  const [name] = nameFields(fields);
   // A ref to its own module is optional: records start without one, and a test links two.
   const self = refs.find((r) => r.self);
   const parents = refs.filter((r) => !r.self);
@@ -1476,6 +1494,16 @@ export function e2eSpec(
           `    await http().post(URL).set(bearer(admin)).send({ ...body, ${search.name}: 'Zebra' }).expect(201);`,
           '    const found = (await http().get(`${URL}?search=zeb`).set(bearer(viewer)).expect(200)).body as Page;',
           `    expect(found.data.map((r) => r.${search.name})).toEqual(['Zebra']);`,
+          '  });',
+          '',
+        ]
+      : null,
+    name
+      ? [
+          "  it('finds a name written in the other language', async () => {",
+          `    const made = (await http().post(URL).set(bearer(admin)).send({ ...body, ${name.name}: 'خالد العتيبي' }).expect(201)).body as Row;`,
+          "    const found = (await http().get(URL).query({ search: 'Khaled Alotaibi' }).set(bearer(viewer)).expect(200)).body as Page;",
+          '    expect(found.data.map((r) => r.id)).toEqual([made.id]);',
           '  });',
           '',
         ]

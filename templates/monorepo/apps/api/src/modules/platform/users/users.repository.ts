@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { mobileSearchDigits, searchKey } from '@rawasi/shared';
+import { mobileSearchDigits } from '@rawasi/shared';
 import type { Prisma } from '../../../generated/prisma';
 import { byName } from '../../../database/engine';
+import { nameSearch } from '../../../database/name-search';
 import { PrismaService, type Db } from '../../../database/prisma.service';
 import {
   USER_INCLUDE as include,
@@ -40,10 +41,7 @@ const searchWhere = (search?: string): Prisma.UserWhereInput => {
   if (!search) return {};
   const digits = mobileSearchDigits(search);
   return {
-    OR: [
-      { searchText: { contains: searchKey(search) } },
-      ...(digits ? [{ mobile: { contains: digits } }] : []),
-    ],
+    OR: [...nameSearch(search), ...(digits ? [{ mobile: { contains: digits } }] : [])],
   };
 };
 

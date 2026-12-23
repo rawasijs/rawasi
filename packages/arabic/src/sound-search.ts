@@ -1,3 +1,4 @@
+import { searchKey } from '@rawasi/shared';
 import { knownNames } from './known-names';
 import { openWord, readWords, soundKey } from './sound';
 
@@ -51,8 +52,8 @@ function starts(keys: Iterable<string>): string[] {
 }
 
 /**
- * What no `soundKey` holds, for letters that are not read. Not an empty list: Prisma reads
- * `AND: [{ OR: [] }]` as every row.
+ * What no `soundKey` holds, for what is not read (Cyrillic, an emoji). Not an empty list: Prisma
+ * reads `AND: [{ OR: [] }]` as every row.
  */
 const NOT_THERE = '?';
 
@@ -76,12 +77,13 @@ export interface SoundTermsOptions {
  *
  * A name in the list the package has is looked up as that name, in all its spellings: "Ali" finds
  * «علي», not «إلياس». Any other word is looked up by its sound from its start, so it finds while it
- * is still being typed. Nothing typed gives no list (every row); letters it does not read (Cyrillic)
- * give a key that no row has.
+ * is still being typed. Nothing typed gives no list (every row), as `searchKey` gives an empty text;
+ * what it does not read (Cyrillic, an emoji) gives a key that no row has.
  */
 export function soundTerms(search: string, { wide = false }: SoundTermsOptions = {}): string[][] {
-  const words = meantWords(search).slice(0, MAX_WORDS);
-  if (!words.length) return /[\p{L}\p{N}]/u.test(search) ? [[NOT_THERE]] : [];
+  // A word typed twice is one condition, and one word: «نو نو» is not a name and the start of another.
+  const words = [...new Set(meantWords(search))].slice(0, MAX_WORDS);
+  if (!words.length) return searchKey(search) ? [[NOT_THERE]] : [];
   const alone = words.length === 1;
   const last = readWords(search).at(-1);
   const typed = lastLetters(search).length;
@@ -109,6 +111,8 @@ export function soundTerms(search: string, { wide = false }: SoundTermsOptions =
  */
 export function nameTerms(search: string): string[][] {
   const names = meantWords(search).map((word) => knownNames().keys.get(word));
+  // No word at all (Cyrillic, an emoji) is no row too: one list, with nothing to find in it.
+  if (!names.length) return [[]];
   return names.map((name) => (name ? [...name].map((key) => ` ${key} `) : []));
 }
 

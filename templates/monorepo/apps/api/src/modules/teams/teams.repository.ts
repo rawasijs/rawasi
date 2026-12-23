@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { searchKey } from '@rawasi/shared';
 import type { Prisma } from '../../generated/prisma';
 import { byName, ignoringCase } from '../../database/engine';
+import { nameSearch } from '../../database/name-search';
 import { PrismaService, type Db } from '../../database/prisma.service';
 import type {
   ITeamsRepository,
@@ -125,13 +126,7 @@ export class TeamsRepository implements ITeamsRepository {
   ) {
     const where: Prisma.TeamMemberWhereInput = {
       teamId,
-      ...(q.search
-        ? {
-            membership: {
-              user: { searchText: { contains: searchKey(q.search) } },
-            },
-          }
-        : {}),
+      ...(q.search ? { membership: { user: { OR: nameSearch(q.search) } } } : {}),
     };
     const [rows, total] = await Promise.all([
       db.teamMember.findMany({

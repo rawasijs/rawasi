@@ -62,6 +62,8 @@ describe('listSearch', () => {
     expect(find('-')).toEqual(people);
     expect(find('', 2)).toEqual(people.slice(0, 2));
     expect(find('سيارة')).toEqual([]);
+    expect(find('😀')).toEqual([]);
+    expect(find('Иван')).toEqual([]);
     expect(listSearch([], () => '')('محمد')).toEqual([]);
   });
 

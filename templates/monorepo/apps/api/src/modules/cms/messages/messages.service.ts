@@ -4,7 +4,6 @@ import { JOB_QUEUE, type JobQueue } from '@rawasi/nest-jobs';
 import { paginated } from '@rawasi/shared';
 import { CLOCK, type Clock } from '../../../common/clock';
 import { AppError, ERROR_CODES } from '../../../common/error-codes';
-import type { CmsMessage } from '../../../generated/prisma';
 import type {
   CmsMessageDto,
   CmsMessageFilterDto,
@@ -13,6 +12,7 @@ import type {
 } from './dto/message.dto';
 import {
   CMS_MESSAGES_REPOSITORY,
+  type CmsMessageRow,
   type ICmsMessagesRepository,
 } from './interfaces/messages.repository.interface';
 import type { ICmsMessagesService } from './interfaces/messages.service.interface';
@@ -73,7 +73,7 @@ export class CmsMessagesService implements ICmsMessagesService {
     await this.jobs.enqueue(CMS_MESSAGE_RECEIVED, { messageId: message.id });
   }
 
-  private async row(id: string): Promise<CmsMessage> {
+  private async row(id: string): Promise<CmsMessageRow> {
     const message = await this.messages.findById(id);
     if (!message) throw AppError.notFound(ERROR_CODES.NOT_FOUND, 'Message not found');
     return message;

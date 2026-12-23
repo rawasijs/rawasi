@@ -23,7 +23,7 @@ const MODULES: [string, string][] = [
     'number:string notes:text? quantity:int amount:money dueDate:date paidAt:datetime? isPaid:boolean customerId:uuid? discount:money? startsOn:date?',
   ],
   ['customers', 'name:string phone:mobile? isActive:boolean'],
-  ['properties', 'name:string city:string?'],
+  ['properties', 'name:string city:string? owner:name?'],
   [
     'units',
     'propertyId:ref:properties label:string kind:enum:apartment|shop|office isCommercial:boolean',
@@ -97,6 +97,7 @@ describe('modules of a project on MySQL', () => {
       'searchText String? @map("search_text") @db.LongText',
     );
     expect(line('Customer', 'phone')).toBe('phone String? @db.VarChar(20)');
+    expect(line('Customer', 'soundText')).toBe('soundText String? @map("sound_text") @db.LongText');
     // As the starter's own: Prisma's layout leaves nothing to change.
     expect(schema).not.toMatch(/@db\.(Uuid|Timestamptz)|dbgenerated/);
   });
@@ -118,9 +119,13 @@ ALTER TABLE \`units\` ADD CONSTRAINT \`units_organization_id_fkey\` FOREIGN KEY 
 ALTER TABLE \`units\` ADD CONSTRAINT \`units_property_id_fkey\` FOREIGN KEY (\`property_id\`) REFERENCES \`properties\`(\`id\`) ON DELETE RESTRICT ON UPDATE CASCADE;
 `);
     expect(units).not.toMatch(/"|rawasi_|COLLATION|CREATE TYPE/);
-    // An optional text is searched as an empty one.
-    expect(migration('20270102030407_properties')).toContain(
-      "CONCAT(`name`, ' ', COALESCE(`city`, ''))",
+    // An optional text is searched as an empty one, and the names among them as they sound too.
+    const properties = migration('20270102030407_properties');
+    expect(properties).toContain(
+      "CONCAT(`name`, ' ', COALESCE(`city`, ''), ' ', COALESCE(`owner`, ''))",
+    );
+    expect(properties).toMatch(
+      /\n {4}`sound_text` LONGTEXT GENERATED ALWAYS AS \(.*CONCAT\(`name`, ' ', COALESCE\(`owner`, ''\)\).*\) STORED,\n/,
     );
   });
 

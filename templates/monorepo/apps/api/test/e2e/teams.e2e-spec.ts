@@ -118,6 +118,15 @@ describe('teams', () => {
       ['viewer', true],
       ['admin', false],
     ]);
+    // Its members are found by name, in the other language too («فيور» for "viewer").
+    const found = (
+      await http()
+        .get(`${URL}/${team.id}/members`)
+        .query({ search: 'فيور' })
+        .set(bearer(viewer))
+        .expect(200)
+    ).body as Page<TeamMember>;
+    expect(found.data.map((m) => m.name)).toEqual(['viewer']);
     const shown = (await http().get(`${URL}/${team.id}`).set(bearer(viewer)).expect(200))
       .body as Team;
     expect(shown).toMatchObject({ membersCount: 2, leads: [{ name: 'viewer' }] });

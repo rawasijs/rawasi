@@ -70,6 +70,21 @@ describe('members', () => {
     await http().get(URL).expect(401);
   });
 
+  it('finds a member by a name written in the other language', async () => {
+    const { id } = await addPerson(prisma, 'k@example.com', { roleId: seed.roles.member.id });
+    await prisma.user.update({ where: { id }, data: { name: 'خالد العتيبي' } });
+    for (const path of [URL, `${URL}/lookup`])
+      for (const search of ['Khaled', 'khalid alotaibi', 'خالد']) {
+        const found = (await http().get(path).query({ search }).set(bearer(viewer)).expect(200))
+          .body as Page<{ name: string }>;
+        expect(
+          found.data.map((m) => m.name),
+          `${path} ${search}`,
+        ).toEqual(['خالد العتيبي']);
+      }
+    await prisma.user.delete({ where: { id } });
+  });
+
   it('serves a picker of active members by the person’s id, the chosen first', async () => {
     const res = (
       await http()

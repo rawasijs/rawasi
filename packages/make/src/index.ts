@@ -10,7 +10,7 @@ import { fixtures, parseEnums, parseModels, type Model } from './schema';
 import { relationName } from './types';
 import { insertBefore, MakeError, requireAccounts, writeAll } from './write';
 
-export { FIELD_TYPES, parseFields, type Field, type FieldType } from './fields';
+export { FIELD_TYPES, parseFields, type Field, type FieldType, type FieldTypeName } from './fields';
 export {
   apiModules,
   apiRoot,
@@ -46,6 +46,7 @@ export {
   mysqlSearchSource,
   schemaEngine,
   STARTER_LENGTHS,
+  type SearchKind,
   type SqlEngine,
 } from './engine';
 export { nextMigrationStamp } from './project';
@@ -112,15 +113,17 @@ export async function makeModule(o: MakeModuleOptions): Promise<string[]> {
   const n = names(o.resource, o.singular);
   // An enum is named after its model and field: Unit + kind → UnitKind, UNIT_KIND_VALUES.
   const modelConstant = n.model.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase();
-  const fields = parseFields(o.fields).map((f) =>
-    f.type === 'enum'
-      ? {
-          ...f,
-          enumName: n.model + f.name.charAt(0).toUpperCase() + f.name.slice(1),
-          enumConst: `${modelConstant}_${f.column.toUpperCase()}_VALUES`,
-        }
-      : f,
-  );
+  // Names found in either language: by the starter's own helper, and the function its migrations
+  // made. In a project started before them, a name is a text like the others.
+  const sounds = existsSync(join(o.root, 'src/database/name-search.ts'));
+  const fields = parseFields(o.fields).map(({ named, ...f }): Field => {
+    if (f.type !== 'enum') return named && sounds ? { ...f, named } : f;
+    return {
+      ...f,
+      enumName: n.model + f.name.charAt(0).toUpperCase() + f.name.slice(1),
+      enumConst: `${modelConstant}_${f.column.toUpperCase()}_VALUES`,
+    };
+  });
   const path = (...p: string[]) => join(o.root, ...p);
 
   const files = {
@@ -369,7 +372,7 @@ const textFields = (model: Model): TextField[] =>
         f.type === 'String' &&
         !f.list &&
         !/@id\b|@db\.(Uuid|Char\(36\))|dbgenerated/.test(f.attrs) &&
-        !/^searchText$|password|secret|hash|token/i.test(f.name),
+        !/^(?:search|sound)Text$|password|secret|hash|token/i.test(f.name),
     )
     .map((f) => ({
       field: f.name,

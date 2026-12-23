@@ -1,11 +1,11 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { parseFields, type FieldType } from './fields';
+import { parseFields, type FieldTypeName } from './fields';
 
 /** One field as the questions collect it, before it becomes `--fields` text. */
 export interface FieldAnswer {
   name: string;
-  type: FieldType;
+  type: FieldTypeName;
   optional: boolean;
   /** For `ref`: the module it points at (`properties`). */
   ref?: string;
@@ -14,8 +14,9 @@ export interface FieldAnswer {
 }
 
 /** What each type means, in a few words, for the type question. */
-export const FIELD_TYPE_HINTS: Record<FieldType, string> = {
+export const FIELD_TYPE_HINTS: Record<FieldTypeName, string> = {
   string: 'short text, searched',
+  name: "a person's or a company's, found in Arabic and in English",
   text: 'long text',
   int: 'a whole number',
   money: 'riyals, kept in halalas',

@@ -104,21 +104,29 @@ export const SOUND_KEY_SQL: string = /* @__PURE__ */ postgresFunction();
 const mysqlQuoted = (text: string) => quoted(text.replaceAll('\\', '\\\\'));
 
 /**
- * `soundKey` as one expression, for MySQL 8 or for MariaDB 10.6 or newer (their generated columns
- * cannot call a function of one's own, and each writes a pattern's group its own way). `sql` is
- * the text it is made from: a column, a CONCAT of several.
+ * What takes a pattern's place. MySQL writes a group `$1` and MariaDB `\1`, so one with a group is
+ * written both ways, each in a comment only its own database reads.
+ */
+const mysqlReplacement = (to: string) =>
+  /\$\d/.test(to)
+    ? `/*!80000 ${mysqlQuoted(to)} *//*M! ${mysqlQuoted(to.replace(/\$(\d)/g, '\\$1'))} */`
+    : mysqlQuoted(to);
+
+/**
+ * `soundKey` as one expression, the same for MySQL 8 and for MariaDB 10.6 or newer (their generated
+ * columns cannot call a function of one's own). `sql` is the text it is made from: a column, a
+ * CONCAT of several.
  *
- *   `sound_text` TEXT GENERATED ALWAYS AS (${mysqlSoundKey('`name`', 'mysql')}) STORED
+ *   `sound_text` TEXT GENERATED ALWAYS AS (${mysqlSoundKey('`name`')}) STORED
  *
  * These databases have no NFKC, so a letter shape copied from a PDF («ﻻ») is not read: clean what
  * is saved with `cleanText` (@rawasi/shared).
  */
-export function mysqlSoundKey(sql: string, engine: 'mysql' | 'mariadb'): string {
+export function mysqlSoundKey(sql: string): string {
   const replaced = (text: string, [from, to]: Step): string => {
     if (typeof from === 'string') return `REPLACE(${text}, ${quoted(from)}, ${quoted(to)})`;
     const source = from.source.replace(/\\u([0-9a-f]{4})/g, '\\x{$1}');
-    const replacement = engine === 'mariadb' ? to.replace(/\$(\d)/g, '\\$1') : to;
-    return `REGEXP_REPLACE(${text}, ${mysqlQuoted(source)}, ${mysqlQuoted(replacement)})`;
+    return `REGEXP_REPLACE(${text}, ${mysqlQuoted(source)}, ${mysqlReplacement(to)})`;
   };
   return [...steps().read, ...steps().open].reduce(
     (text, stage) => {

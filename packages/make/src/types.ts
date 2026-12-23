@@ -1,4 +1,4 @@
-import { mysqlSearchColumn, type SqlEngine } from './engine';
+import { mysqlSearchColumn, type SearchKind, type SqlEngine } from './engine';
 import type { Field, FieldType } from './fields';
 
 /** A column's type: Prisma's scalar with its native type attribute, and the SQL one. */
@@ -162,23 +162,34 @@ export const tsType = (f: Field) => `${spec(f).ts}${f.optional ? ' | null' : ''}
 export const searchable = (fields: Field[]) =>
   fields.filter((f) => f.type === 'string' || f.type === 'mobile');
 
-/** The text fields `search_text` is kept from (by the database, as `searchKey` writes them). */
-export const searchedText = (fields: Field[]) => fields.filter((f) => f.type === 'string');
+/** The fields each search column is kept from: every text, and the names among them. */
+const SEARCHED: Record<SearchKind, (f: Field) => boolean> = {
+  search: (f) => f.type === 'string',
+  sound: (f) => f.named === true,
+};
+
+/** The fields `search` finds in either language. */
+export const nameFields = (fields: Field[]) => fields.filter(SEARCHED.sound);
 
 /**
- * The `search_text` column a module's texts are searched in: `prisma`, its line in the schema
- * after the type, and `sql`, its column in the migration. PostgreSQL's schema has the expression
- * as the database prints it back, so the two agree; none in a module without texts.
+ * A column the database keeps to search a module by: `search_text`, its texts however they are
+ * spelled, or `sound_text`, its names as they sound. `prisma` is its line in the schema after the
+ * type, and `sql` its column in the migration. PostgreSQL's schema has the expression as the
+ * database prints it back, so the two agree; none in a module with nothing to keep in it.
  */
-export function searchColumn(fields: Field[], engine: SqlEngine): ColumnType | null {
-  const texts = searchedText(fields);
+export function searchColumn(
+  fields: Field[],
+  engine: SqlEngine,
+  kind: SearchKind = 'search',
+): ColumnType | null {
+  const texts = fields.filter(SEARCHED[kind]);
   if (!texts.length) return null;
   if (engine === 'mysql') {
     const parts = texts.map((f) =>
       f.optional ? `COALESCE(\`${f.column}\`, '')` : `\`${f.column}\``,
     );
     const source = parts.length > 1 ? `CONCAT(${parts.join(", ' ', ")})` : parts[0]!;
-    return { prisma: '@map("search_text") @db.LongText', sql: mysqlSearchColumn(source) };
+    return { prisma: `@map("${kind}_text") @db.LongText`, sql: mysqlSearchColumn(source, kind) };
   }
   const sql = texts
     .map((f) => (f.optional ? `coalesce("${f.column}", '')` : `"${f.column}"`))
@@ -187,8 +198,8 @@ export function searchColumn(fields: Field[], engine: SqlEngine): ColumnType | n
     .map((f) => (f.optional ? `COALESCE(${f.column}, ''::text)` : f.column))
     .reduce((all, next) => `((${all} || ' '::text) || ${next})`);
   return {
-    prisma: `@default(dbgenerated("rawasi_search_key(${printed})")) @map("search_text")`,
-    sql: `TEXT GENERATED ALWAYS AS (rawasi_search_key(${sql})) STORED`,
+    prisma: `@default(dbgenerated("rawasi_${kind}_key(${printed})")) @map("${kind}_text")`,
+    sql: `TEXT GENERATED ALWAYS AS (rawasi_${kind}_key(${sql})) STORED`,
   };
 }
 

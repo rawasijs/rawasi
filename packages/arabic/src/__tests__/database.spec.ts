@@ -126,9 +126,9 @@ describe.skipIf(!POSTGRES)('Postgres', () => {
   });
 });
 
-for (const [title, engine, url] of [
-  ['MySQL', 'mysql', process.env.ARABIC_TEST_MYSQL_URL],
-  ['MariaDB', 'mariadb', process.env.ARABIC_TEST_MARIADB_URL],
+for (const [title, url] of [
+  ['MySQL', process.env.ARABIC_TEST_MYSQL_URL],
+  ['MariaDB', process.env.ARABIC_TEST_MARIADB_URL],
 ] as const)
   describe.skipIf(!url)(title, () => {
     let db: Connection;
@@ -146,7 +146,7 @@ for (const [title, engine, url] of [
         await db.query(`CREATE TEMPORARY TABLE sound_names (
           id int AUTO_INCREMENT PRIMARY KEY,
           name text,
-          sound_text text GENERATED ALWAYS AS (${mysqlSoundKey('`name`', engine)}) STORED
+          sound_text text GENERATED ALWAYS AS (${mysqlSoundKey('`name`')}) STORED
         ) CHARACTER SET utf8mb4`);
         await db.batch(
           'INSERT INTO sound_names (name) VALUES (?)',

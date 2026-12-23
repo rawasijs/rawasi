@@ -56,9 +56,8 @@ node -p "require('@rawasi/shared').mysqlSearchKey('CONCAT(name, \' \', COALESCE(
 
 ## الاسم بأي لغة
 
-البحث السابق يطابق الحروف، فمن يكتب `Mohammed Alotaibi` لا يجد «محمد العتيبي»، ولا العكس. حزمة
-[`@rawasi/arabic`](https://github.com/rawasijs/rawasi/tree/main/packages/arabic) تجدهما: عمود آخر تحفظ
-فيه القاعدة نطق الاسم، بلا محرك بحث بجانبها.
+كتابة الكلمة وحدها لا تكفي لاسم مكتوب باللغة الأخرى: لا حرف مشترك بين `Mohammed Alotaibi` و«محمد
+العتيبي». لذلك تحفظ القاعدة بجانب كل اسم كيف يُنطق، فيجده البحث نفسه بأي لغة، بلا محرك بحث بجانبها:
 
 | يكتب الشخص          | يجد                                 |
 | ------------------- | ----------------------------------- |
@@ -67,54 +66,64 @@ node -p "require('@rawasi/shared').mysqlSearchKey('CONCAT(name, \' \', COALESCE(
 | `abdulrahman`       | عبد الرحمن، عبدالرحمن، Abdul Rahman |
 | `alhar`             | الحربي، Alharbi (وهو ما زال يكتب)   |
 
-القالب لا يضيف هذا وحده. لجدول تريده فيه، العملاء مثلاً:
+**أين:** في كل قائمة فيها أسماء ناس أو جهات: الحسابات، والأعضاء، وأعضاء الفرق، والمنشآت، ورسائل
+الموقع، والمشتري في الفواتير، وعملاء واتساب، وكل module يولّده `make:module` وفيه اسم.
 
-**1. الحزمة، وملف migration فارغ:**
-
-```bash
-pnpm --filter ./apps/api add @rawasi/arabic
-pnpm --filter ./apps/api db:migrate --create-only --name customers_sound_text
-```
-
-**2. الدالة والعمود في ذلك الملف.** الدالة مرة واحدة في المشروع، ويطبعها هذا الأمر من `apps/api`:
+**كيف يعرف المولّد الاسم؟** هو كل `string` اسمه `name` أو آخره `Name`، بلغة أو بدونها (`customerName`،
+`nameAr`، `companyNameEn`). وإذا كان الحقل اسماً ولا يدل عليه ما سمّيته، فاكتب نوعه `name`:
 
 ```bash
-node -p "require('@rawasi/arabic').SOUND_KEY_SQL"
+pnpm rawasi make:module trips --fields "driver:name plate:string startsAt:datetime"
 ```
 
-وبعدها العمود، من الحقول التي فيها الاسم:
+**كيف يعمل:** كالبحث السابق: دالة في القاعدة (`rawasi_sound_key`) تكتب الاسم كما يُنطق، وعمود
+(`sound_text`) تبنيه القاعدة بها، و`nameSearch(search)` من `src/database/name-search.ts` يبحث في العمودين
+معاً. والخطوات من حزمة [`@rawasi/arabic`](https://github.com/rawasijs/rawasi/tree/main/packages/arabic)،
+واختبار `sound-key.e2e-spec.ts` يتأكد أن القاعدة والكود يعطيان النتيجة نفسها.
+
+**جدول تكتبه بيدك** في PostgreSQL: العمود في الـ migration من الحقول التي فيها الاسم:
 
 ```sql
 ALTER TABLE "customers"
     ADD COLUMN "sound_text" TEXT GENERATED ALWAYS AS (rawasi_sound_key("name" || ' ' || coalesce("name_en", ''))) STORED;
 ```
 
-**3. الحقل في `schema.prisma`،** ثم `pnpm db:migrate`:
+والحقل في `schema.prisma` (وبجانبه `searchText` كما سبق):
 
 ```prisma
 soundText String? @default(dbgenerated("rawasi_sound_key(((name || ' '::text) || COALESCE(name_en, ''::text)))")) @map("sound_text")
 ```
 
-**4. البحث في المستودع،** بالعمودين معاً: `searchText` لجزء من كلمة أو جوال أو بريد، و`soundText` للاسم:
+والبحث في المستودع، ومعه ما تبحث فيه غير الاسم:
 
 ```ts
-OR: [
-  { searchText: { contains: searchKey(search) } },
-  {
-    AND: soundTerms(search).map((keys) => ({
-      OR: keys.map((key) => ({ soundText: { contains: key } })),
-    })),
-  },
-],
+OR: [...nameSearch(search), { number: { contains: search } }],
 ```
 
-وفي MySQL وMariaDB لا حاجة للدالة: العمود يحمل الخطوات نفسها (`LONGTEXT GENERATED ALWAYS AS (…) STORED`)
-في تعبير يطبعه هذا، وآخره قاعدتك (`mysql` أو `mariadb`). والحقل في `schema.prisma` هو
+وفي MySQL وMariaDB يطبع هذا تعبير العمود (`LONGTEXT GENERATED ALWAYS AS (…) STORED`)، والحقل هو
 `soundText String? @map("sound_text") @db.LongText`:
 
 ```bash
-node -p "require('@rawasi/arabic').mysqlSoundKey('CONCAT(name, \' \', COALESCE(name_en, \'\'))', 'mysql')"
+node -p "require('@rawasi/arabic').mysqlSoundKey('CONCAT(name, \' \', COALESCE(name_en, \'\'))')"
 ```
+
+**مشروع أنشأته قبل هذا** يأخذه بثلاث خطوات، وبعدها يكتبه `make:module` وحده، والجداول القديمة كما فوق:
+
+1. الحزم على آخر إصدار، ومعها هذه:
+
+   ```bash
+   pnpm -r update --latest '@rawasi/*'
+   pnpm --filter ./apps/api add @rawasi/arabic
+   ```
+
+2. الدالة، في migration لها قبل أي عمود (وفي MySQL وMariaDB لا حاجة لها). يطبعها هذا من `apps/api`:
+
+   ```bash
+   node -p "require('@rawasi/arabic').SOUND_KEY_SQL"
+   ```
+
+3. ملف [`name-search.ts`](https://github.com/rawasijs/rawasi/blob/main/templates/monorepo/apps/api/src/database/name-search.ts)
+   في `apps/api/src/database`.
 
 **ما يهمك أن تعرفه:**
 
@@ -130,8 +139,11 @@ node -p "require('@rawasi/arabic').mysqlSoundKey('CONCAT(name, \' \', COALESCE(n
   CREATE INDEX "customers_sound_text_idx" ON "customers" USING gin ("sound_text" gin_trgm_ops);
   ```
 
-- **العمود مبني بالدالة التي في مشروعك.** إذا غيّرها إصدار جديد من الحزمة فسيقول ذلك في ملاحظاته: ضع
-  الدالة الجديدة في migration وابنِ العمود من جديد.
+- **الكلفة:** عُشر جزء من الألف من الثانية لكل سجل يُكتب. لا تُحَس إلا في استيراد ملف كبير: مليون صف يزيد
+  دقيقة إلى دقيقتين.
+
+- **العمود مبني بالخطوات التي في مشروعك.** إذا غيّرها إصدار جديد من الحزمة فسيقول ذلك في ملاحظاته، ويفشل
+  `sound-key.e2e-spec.ts` بعد التحديث: ضع الدالة الجديدة في migration وابنِ العمود من جديد.
 
 ## المدخلات
 

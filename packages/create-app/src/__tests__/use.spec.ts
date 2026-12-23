@@ -106,6 +106,15 @@ ALTER TABLE "customers" ADD CONSTRAINT "credit_ok" CHECK ("credit" >= 0);
 DO $$ BEGIN PERFORM 1; END $$;
 `,
     );
+    // The function names are kept by, as after an update of @rawasi/arabic: MySQL needs none.
+    write(
+      root,
+      `${MIGRATIONS}/20270402000000_sound_key_again/migration.sql`,
+      `${text(root, `${MIGRATIONS}/20261223000001_sound_key/migration.sql`)}
+ALTER TABLE "customers" DROP COLUMN "sound_text",
+    ADD COLUMN "sound_text" TEXT GENERATED ALWAYS AS (rawasi_sound_key("name")) STORED;
+`,
+    );
     const schema = 'apps/api/prisma/schema.prisma';
     write(root, schema, text(root, schema).replace('  credit ', '  city String?\n  credit '));
     write(
@@ -156,6 +165,7 @@ export const like = { name: { contains: 'x', mode: 'insensitive' } };
     const sql = text(root, `${r.migration}/migration.sql`);
     expect(sql).toMatch(/CREATE TABLE `customers` \([^;]*`city` LONGTEXT NULL,/);
     expect(sql).toMatch(/CREATE TABLE `customers` \([^;]*`search_text` LONGTEXT GENERATED ALWAYS/);
+    expect(sql).toMatch(/CREATE TABLE `customers` \([^;]*`sound_text` LONGTEXT GENERATED ALWAYS/);
 
     // MariaDB wherever it runs, on the port given; what the project wrote stays.
     expect(text(root, 'docker-compose.yml')).toContain('image: mariadb:11.8');

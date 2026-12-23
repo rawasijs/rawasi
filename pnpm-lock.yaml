@@ -325,6 +325,9 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.2
         version: 1.32.2(zod@4.6.7)
+      '@rawasi/arabic':
+        specifier: workspace:^
+        version: link:../arabic
       '@rawasi/shared':
         specifier: workspace:^
         version: link:../shared
@@ -1211,6 +1214,9 @@ importers:
       '@rawasi/ai':
         specifier: workspace:^
         version: link:../../../../packages/ai
+      '@rawasi/arabic':
+        specifier: workspace:^
+        version: link:../../../../packages/arabic
       '@rawasi/audit':
         specifier: workspace:^
         version: link:../../../../packages/audit
@@ -1762,6 +1768,9 @@ importers:
 
   templates/monorepo/packages/shared:
     dependencies:
+      '@rawasi/arabic':
+        specifier: workspace:^
+        version: link:../../../../packages/arabic
       '@rawasi/http':
         specifier: workspace:^
         version: link:../../../../packages/http

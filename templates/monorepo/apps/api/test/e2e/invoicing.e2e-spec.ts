@@ -192,6 +192,22 @@ describe('invoicing', () => {
     ).body as { data: { id: string; number: string }[]; meta: { total: number } };
     expect(list.meta.total).toBe(2);
     const invoice = list.data.find((i) => i.number.endsWith('000001'))!;
+    // By a part of its number, and by its buyer («شركة المثال») as people write the name.
+    for (const [search, total] of [
+      ['000001', 1],
+      ['شركه المثال', 2],
+      ['almithal', 2],
+      ['Alofoq', 0],
+    ] as const) {
+      const found = (
+        await http()
+          .get(`${URL}/invoices`)
+          .query({ status: 'issued', search })
+          .set(bearer(viewer))
+          .expect(200)
+      ).body as { meta: { total: number } };
+      expect(found.meta.total, search).toBe(total);
+    }
 
     const note = (
       await http()

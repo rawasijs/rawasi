@@ -61,9 +61,9 @@ node -p "require('@rawasi/shared').mysqlSearchKey('CONCAT(name, \' \', COALESCE(
 
 ## A name in either language
 
-The search above matches letters: `Mohammed Alotaibi` does not find «محمد العتيبي», nor the other way
-round. [`@rawasi/arabic`](https://github.com/rawasijs/rawasi/tree/main/packages/arabic) finds both,
-with another column where the database keeps how the name sounds, and no search engine beside it.
+Spelling alone does not find a name written in the other language: `Mohammed Alotaibi` and «محمد
+العتيبي» share no letter. So the database keeps how each name sounds beside it, and the same search
+finds it in either language, with no search engine beside the database:
 
 | Typed               | Finds                                           |
 | ------------------- | ----------------------------------------------- |
@@ -72,57 +72,70 @@ with another column where the database keeps how the name sounds, and no search 
 | `abdulrahman`       | عبد الرحمن, عبدالرحمن, Abdul Rahman             |
 | `alhar`             | الحربي, Alharbi (while it is still being typed) |
 
-The starter does not add this by itself. For a table you want it in, customers say:
+**Where:** in every list of people's or companies' names: accounts, members, a team's members,
+organizations, the site's messages, the buyer on an invoice, WhatsApp customers, and every module
+`make:module` writes with a name in it.
 
-**1. The package, and an empty migration:**
-
-```bash
-pnpm --filter ./apps/api add @rawasi/arabic
-pnpm --filter ./apps/api db:migrate --create-only --name customers_sound_text
-```
-
-**2. The function and the column, in that file.** The function once in a project: this prints it, from
-`apps/api`:
+**How the generator knows a name:** it is any `string` called `name` or ending in `Name`, with a
+language or without (`customerName`, `nameAr`, `companyNameEn`). When a field is a name and is not
+called one, give it the type `name`:
 
 ```bash
-node -p "require('@rawasi/arabic').SOUND_KEY_SQL"
+pnpm rawasi make:module trips --fields "driver:name plate:string startsAt:datetime"
 ```
 
-Then the column, from the fields that hold the name:
+**How it works:** as the search above: a database function (`rawasi_sound_key`) writes the name as it
+sounds, the database keeps a column with it (`sound_text`), and `nameSearch(search)` in
+`src/database/name-search.ts` looks in both columns. The steps come from
+[`@rawasi/arabic`](https://github.com/rawasijs/rawasi/tree/main/packages/arabic), and
+`sound-key.e2e-spec.ts` checks that the database and the code agree.
+
+**A table you write yourself,** in PostgreSQL: the column in the migration, from the fields that hold
+the name:
 
 ```sql
 ALTER TABLE "customers"
     ADD COLUMN "sound_text" TEXT GENERATED ALWAYS AS (rawasi_sound_key("name" || ' ' || coalesce("name_en", ''))) STORED;
 ```
 
-**3. The field in `schema.prisma`,** then `pnpm db:migrate`:
+The field in `schema.prisma` (with `searchText` beside it, as above):
 
 ```prisma
 soundText String? @default(dbgenerated("rawasi_sound_key(((name || ' '::text) || COALESCE(name_en, ''::text)))")) @map("sound_text")
 ```
 
-**4. The search in the repository,** by both columns: `searchText` for a part of a word, a mobile or an
-email, `soundText` for the name:
+And the search in the repository, with what else is looked in:
 
 ```ts
-OR: [
-  { searchText: { contains: searchKey(search) } },
-  {
-    AND: soundTerms(search).map((keys) => ({
-      OR: keys.map((key) => ({ soundText: { contains: key } })),
-    })),
-  },
-],
+OR: [...nameSearch(search), { number: { contains: search } }],
 ```
 
-MySQL and MariaDB need no function: the column carries the same steps
-(`LONGTEXT GENERATED ALWAYS AS (…) STORED`) as an expression this prints, with your database at its end
-(`mysql` or `mariadb`). The field in `schema.prisma` is
-`soundText String? @map("sound_text") @db.LongText`:
+In MySQL and MariaDB this prints the column's expression (`LONGTEXT GENERATED ALWAYS AS (…) STORED`),
+and the field is `soundText String? @map("sound_text") @db.LongText`:
 
 ```bash
-node -p "require('@rawasi/arabic').mysqlSoundKey('CONCAT(name, \' \', COALESCE(name_en, \'\'))', 'mysql')"
+node -p "require('@rawasi/arabic').mysqlSoundKey('CONCAT(name, \' \', COALESCE(name_en, \'\'))')"
 ```
+
+**A project made before this** takes it in three steps. After them `make:module` writes it by itself,
+and the tables it has already are as above:
+
+1. The packages at their newest version, and this one with them:
+
+   ```bash
+   pnpm -r update --latest '@rawasi/*'
+   pnpm --filter ./apps/api add @rawasi/arabic
+   ```
+
+2. The function, in a migration of its own before any column (MySQL and MariaDB need none). From
+   `apps/api`, this prints it:
+
+   ```bash
+   node -p "require('@rawasi/arabic').SOUND_KEY_SQL"
+   ```
+
+3. [`name-search.ts`](https://github.com/rawasijs/rawasi/blob/main/templates/monorepo/apps/api/src/database/name-search.ts),
+   in `apps/api/src/database`.
 
 **What to know:**
 
@@ -139,8 +152,12 @@ node -p "require('@rawasi/arabic').mysqlSoundKey('CONCAT(name, \' \', COALESCE(n
   CREATE INDEX "customers_sound_text_idx" ON "customers" USING gin ("sound_text" gin_trgm_ops);
   ```
 
-- **The column is made with the function in your project.** A release of the package that changes it
-  says so in its notes: put the new function in a migration and make the column again.
+- **What it costs:** about a tenth of a millisecond for each record written. It shows only when a big
+  file is imported: a million rows take one to two minutes longer.
+
+- **The column is made with the steps in your project.** A release of the package that changes them
+  says so in its notes, and `sound-key.e2e-spec.ts` fails after the update: put the new function in a
+  migration and make the column again.
 
 ## Input
 

@@ -23,7 +23,9 @@ pnpm add @rawasi/arabic
 | `alhar`             | الحربي, Alharbi, Al Harbi (found while it is still being typed) |
 
 The database keeps how a name sounds (`محمد العتيبي` is `MHMD ATYBY`, and "Mohammed Alotaibi" has
-those among its keys), and `soundTerms` says what to look for there.
+those among its keys), and `soundTerms` says what to look for there. A project from
+`npm create rawasi` has this in every list of names, and `rawasi make:module` writes it into a new
+one. By hand:
 
 **The column.** In a Postgres migration, put the function
 (`node -p "require('@rawasi/arabic').SOUND_KEY_SQL"` prints it), then:
@@ -40,7 +42,7 @@ CREATE INDEX customers_sound_text_idx ON customers USING gin (sound_text gin_trg
 MySQL 8 and MariaDB 10.6 take no function in a generated column, so there it is one expression:
 
 ```ts
-mysqlSoundKey("CONCAT(name, ' ', COALESCE(name_en, ''))", 'mysql'); // or 'mariadb'
+mysqlSoundKey("CONCAT(name, ' ', COALESCE(name_en, ''))"); // the same one for both
 // ALTER TABLE customers ADD COLUMN sound_text LONGTEXT GENERATED ALWAYS AS (…) STORED
 ```
 

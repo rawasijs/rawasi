@@ -20,11 +20,12 @@ export const PLACES = {
  */
 export async function seedPlaces(prisma: PrismaClient): Promise<void> {
   const country = await sync(
-    PLACES.countries.map(({ code, name, nameEn, nationality, dialCode }) => ({
+    PLACES.countries.map(({ code, name, nameEn, nationality, nationalityEn, dialCode }) => ({
       code,
       name,
       nameEn,
       nationality,
+      nationalityEn,
       dialCode,
     })),
     {

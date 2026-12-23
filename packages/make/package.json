@@ -44,6 +44,7 @@
     "test": "vitest run"
   },
   "devDependencies": {
+    "@rawasi/seed": "workspace:^",
     "@rawasi/tsconfig": "workspace:*",
     "@types/node": "^24.0.0",
     "embedded-postgres": "16.16.0-beta.19",

@@ -20904,6 +20904,11 @@
             "example": "سعودي",
             "description": "None for a territory whose people hold another country’s nationality"
           },
+          "nationalityEn": {
+            "type": "string",
+            "nullable": true,
+            "example": "Saudi"
+          },
           "dialCode": {
             "type": "string",
             "nullable": true,
@@ -20916,6 +20921,7 @@
           "name",
           "nameEn",
           "nationality",
+          "nationalityEn",
           "dialCode"
         ]
       },

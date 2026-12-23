@@ -1089,17 +1089,19 @@ model WhatsAppMessage {
 /// `code`; the rows a project adds are its own.
 model Country {
   /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
-  searchText  String?  @default(dbgenerated("rawasi_search_key(((((name || ' '::text) || name_en) || ' '::text) || COALESCE(nationality, ''::text)))")) @map("search_text")
-  id          String   @id @default(uuid()) @db.Uuid
+  searchText    String?  @default(dbgenerated("rawasi_search_key(((((((name || ' '::text) || name_en) || ' '::text) || COALESCE(nationality, ''::text)) || ' '::text) || COALESCE(nationality_en, ''::text)))")) @map("search_text")
+  id            String   @id @default(uuid()) @db.Uuid
   /// `SA`
-  code        String   @unique
-  name        String
-  nameEn      String   @map("name_en")
+  code          String   @unique
+  name          String
+  nameEn        String   @map("name_en")
   /// «سعودي»; none for a territory whose people hold another country's nationality.
-  nationality String?
+  nationality   String?
+  /// `Saudi`
+  nationalityEn String?  @map("nationality_en")
   /// `+966`
-  dialCode    String?  @map("dial_code")
-  regions     Region[]
+  dialCode      String?  @map("dial_code")
+  regions       Region[]
 
   @@map("countries")
 }

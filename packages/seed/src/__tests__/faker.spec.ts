@@ -5,17 +5,37 @@ import {
   toBusinessParts,
   validateNationalAddress,
 } from '@rawasi/shared';
-import { describe, expect, it } from 'vitest';
-import { ArabicFaker } from '../faker';
-import { COUNTRIES, SAUDI_CITIES, SAUDI_REGIONS } from '../places';
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import { englishOf } from '../english';
+import { ArabicFaker, type Person } from '../faker';
+import { COUNTRIES, SAUDI_CITIES, SAUDI_GOVERNORATES, SAUDI_REGIONS } from '../places';
+import { BANKS } from '../words/banks';
 import { COMPANY_FIRST, COMPANY_SECOND } from '../words/companies';
+import { COURSES } from '../words/courses';
+import { DISHES } from '../words/dishes';
 import { FEMALE_NAMES, MALE_NAMES } from '../words/names';
+import { MAJORS, QUALIFICATIONS, RELATIONS, SPECIALTIES } from '../words/people';
 import { PRODUCTS } from '../words/products';
-import { NOTES, SENTENCES, TITLES } from '../words/texts';
-import { DEPARTMENTS } from '../words/work';
+import { PROPERTIES } from '../words/properties';
+import { SERVICES } from '../words/services';
+import {
+  DESCRIPTIONS,
+  EVENTS,
+  HEADLINES,
+  MESSAGES,
+  NOTES,
+  REVIEWS,
+  SENTENCES,
+  TITLES,
+} from '../words/texts';
+import { COLORS, TAGS, UNITS } from '../words/things';
+import { PLATE_LETTERS, VEHICLES } from '../words/vehicles';
+import { DEPARTMENTS, JOBS } from '../words/work';
 
 const TODAY = '2027-03-10';
 const NOW = new Date('2027-03-10T09:00:00.000Z');
+
+const first = (list: readonly (readonly [string, ...unknown[]])[]) => list.map(([ar]) => ar);
 
 describe('ArabicFaker', () => {
   it('makes the same data for the same seed', () => {
@@ -26,6 +46,9 @@ describe('ArabicFaker', () => {
         fake.company(),
         fake.address(),
         fake.product(),
+        fake.vehicle(TODAY),
+        fake.property(),
+        fake.uuid(),
         fake.paragraph(),
         fake.date(TODAY, -30, 30),
         fake.instant(NOW, -30, 30),
@@ -47,7 +70,29 @@ describe('ArabicFaker', () => {
       expect(father).not.toBe(first);
       expect(family.join(' ')).toBe(person.familyName);
       expect(person.firstName).toBe(first);
+      expect(person.fatherName).toBe(father);
+      expect(men).toContain(person.grandfatherName);
+      expect([first, father]).not.toContain(person.grandfatherName);
+      expect(person.fullName.split(' ')).toEqual([
+        first,
+        father,
+        person.grandfatherName,
+        person.familyName,
+      ]);
       expect(person.nameEn).toMatch(/^[A-Z][a-z]+ Al[a-z]+$/);
+      expect(person.nameEn).toBe(`${person.firstNameEn} ${person.familyNameEn}`);
+      // As the Arabic is, each of the four the English of its own.
+      const inEnglish = (name: string) => MALE_NAMES.find(([ar]) => ar === name)?.[1];
+      expect(person.fatherNameEn).toBe(inEnglish(person.fatherName));
+      expect(person.grandfatherNameEn).toBe(inEnglish(person.grandfatherName));
+      expect(person.fullNameEn.split(' ')).toEqual([
+        person.firstNameEn,
+        person.fatherNameEn,
+        person.grandfatherNameEn,
+        person.familyNameEn,
+      ]);
+      expect(person.email).toBe(`${person.username}@example.com`);
+      expect(person.username.startsWith(person.firstNameEn.toLowerCase())).toBe(true);
     }
     expect(fake.person('female').gender).toBe('female');
     expect(women).toContain(fake.personName('female').split(' ')[0]);
@@ -85,9 +130,41 @@ describe('ArabicFaker', () => {
     const fake = new ArabicFaker();
     expect(fake.email('Noura Alqahtani')).toBe('noura.alqahtani@example.com');
     expect(fake.email('Noura Alqahtani')).toBe('noura.alqahtani2@example.com');
-    expect(fake.email('Noura Alqahtani')).toBe('noura.alqahtani3@example.com');
+    expect(fake.username('Noura Alqahtani')).toBe('noura.alqahtani3');
     expect(fake.email('نورة')).toBe('user@example.com');
     expect(fake.email()).toMatch(/^[a-z]+\.[a-z]+@example\.com$/);
+    expect(fake.username()).toMatch(/^[a-z]+\.[a-z]+$/);
+    expect(fake.website('Wahat Alnada')).toBe('https://wahat-alnada.example.com');
+    expect(fake.website('Wahat Alnada')).toBe('https://wahat-alnada2.example.com');
+    expect(fake.website('واحة الندى')).toBe('https://www.example.com');
+    expect(fake.website()).toMatch(/^https:\/\/[a-z]+-al[a-z]+\.example\.com$/);
+  });
+
+  it('gives a column no two rows share what no other row has', () => {
+    const fake = new ArabicFaker('أكواد');
+    const make = () => `SKU-${fake.digits(2)}`;
+    expect(new Set(fake.times(100, () => fake.unique('sku', make))).size).toBe(100);
+    expect(() => fake.unique('sku', make)).toThrow('No sku is left');
+    // Another column starts over.
+    expect(fake.unique('code', make)).toMatch(/^SKU-\d\d$/);
+    expect(fake.unique('table', () => fake.int(1, 1))).toBe(1);
+  });
+
+  it('is as old as it is asked, on the day it is asked', () => {
+    const fake = new ArabicFaker('أعمار');
+    /** How old someone born on `date` is on `today`. */
+    const age = (date: string, today: string) =>
+      Number(today.slice(0, 4)) -
+      Number(date.slice(0, 4)) -
+      (date.slice(5) > today.slice(5) ? 1 : 0);
+    for (const today of [TODAY, '2028-02-29', '2027-12-31', '2027-01-01']) {
+      const ages = fake.times(800, () => age(fake.birthDate(today, 6, 9), today));
+      expect([...new Set(ages)].sort()).toEqual([6, 7, 8, 9]);
+      for (const date of fake.times(200, () => fake.birthDate(today))) {
+        expect(age(date, today)).toBeGreaterThanOrEqual(18);
+        expect(age(date, today)).toBeLessThanOrEqual(60);
+      }
+    }
   });
 
   it('makes companies, none twice, with numbers written as theirs are', () => {
@@ -106,7 +183,26 @@ describe('ArabicFaker', () => {
       expect(c.name.endsWith(` ${does}`)).toBe(true);
       expect(c.crNumber).toMatch(/^\d{10}$/);
       expect(c.vatNumber).toMatch(/^3\d{13}3$/);
+      expect(c.name).toContain(` ${c.brand} `);
+      expect(c.nameEn.startsWith(`${c.brandEn} `)).toBe(true);
+      expect(c.website).toMatch(/^https:\/\/[a-z]+-al[a-z]+\d*\.example\.com$/);
+      expect(c.email).toBe(`info@${c.website.slice(8)}`);
+      expect(c.phone).toMatch(/^\+96610\d{7}$/);
     }
+    for (const field of ['email', 'website', 'phone'] as const)
+      expect(new Set(companies.map((c) => c[field])).size).toBe(900);
+    expect(fake.landline()).toMatch(/^\+96610\d{7}$/);
+  });
+
+  it('knows the banks, and gives none of them an account', () => {
+    const fake = new ArabicFaker('بنوك');
+    const banks = fake.times(300, () => fake.bank());
+    expect(new Set(banks.map((b) => b.name)).size).toBe(BANKS.length);
+    expect(banks).toContainEqual({
+      name: 'مصرف الراجحي',
+      nameEn: 'Al Rajhi Bank',
+      swift: 'RJHISARI',
+    });
   });
 
   it('makes national addresses in real cities, the postal code of their zone', () => {
@@ -115,9 +211,22 @@ describe('ArabicFaker', () => {
       expect(validateNationalAddress(address)).toEqual({});
       const region = SAUDI_REGIONS.find((r) => r.name === address.region)!;
       const city = SAUDI_CITIES.find((c) => c.name === address.city && c.region === region.code)!;
+      const governorate = SAUDI_GOVERNORATES.find((g) => g.code === city.governorate)!;
+      expect(address.governorate).toBe(governorate.name);
+      expect(address).toMatchObject({
+        streetEn: englishOf(address.street),
+        districtEn: englishOf(address.district),
+        cityEn: city.nameEn,
+        governorateEn: governorate.nameEn,
+        regionEn: region.nameEn,
+      });
       expect(Math.abs(address.lat - city.lat)).toBeLessThanOrEqual(0.031);
       expect(Math.abs(address.lng - city.lng)).toBeLessThanOrEqual(0.031);
+      // The short address ends with the building's number, and is in no region.
+      expect(address.shortAddress).toMatch(/^X[A-Z]{3}\d{4}$/);
+      expect(address.shortAddress.slice(4)).toBe(address.buildingNumber);
     }
+    expect(SAUDI_REGIONS.filter((r) => r.nameEn.startsWith('X'))).toEqual([]);
     const city = (code: string) => SAUDI_CITIES.find((c) => c.code === code)!;
     expect(fake.address(city('riyadh'))).toMatchObject({ city: 'الرياض', region: 'منطقة الرياض' });
     expect(fake.address(city('riyadh')).postalCode[0]).toBe('1');
@@ -176,9 +285,17 @@ describe('ArabicFaker', () => {
     expect(men).toContain('سعودي');
     expect(men).toContain('مصري');
     expect(new Set(fake.times(200, () => fake.nationality('female')))).toContain('سعودية');
+    const said = COUNTRIES.map((c) => c.nationalityEn);
+    for (const gender of ['male', 'female'] as const)
+      for (const nationality of fake.times(100, () => fake.nationality(gender)))
+        expect(said).toContain(englishOf(nationality));
     expect(fake.jobTitle()).not.toBe('');
     expect(new Set(fake.times(300, () => fake.jobTitle('female')))).toContain('محاسبة');
     expect(new Set(fake.times(300, () => fake.jobTitle('male')))).toContain('محاسب');
+    for (const job of fake.times(100, () => fake.job('female'))) {
+      const [, , titleEn, department] = JOBS.find(([, female]) => female === job.title)!;
+      expect(job).toMatchObject({ titleEn, department, departmentEn: englishOf(department) });
+    }
     expect(fake.department()).not.toBe('');
     expect(fake.brand()).toMatch(/^[ء-ي]+ ال[ء-ي]+$/);
     expect(fake.title()).not.toBe('');
@@ -193,11 +310,190 @@ describe('ArabicFaker', () => {
     }
   });
 
+  it('gives what a school, a clinic and a personnel file ask for', () => {
+    const fake = new ArabicFaker('ملفات');
+    const men = RELATIONS.map(([male]) => male);
+    const women = RELATIONS.map(([, female]) => female);
+    expect(new Set(fake.times(200, () => fake.relation()))).toEqual(new Set(men));
+    expect(new Set(fake.times(200, () => fake.relation('female')))).toEqual(new Set(women));
+    // A child's guardian: a parent mostly, never a wife, a son or a friend.
+    const guardians = fake.times(400, () => fake.relation('female', 'child'));
+    expect(new Set(guardians)).toEqual(new Set(['أم', 'أخت', 'عمة', 'خالة', 'جدة']));
+    expect(guardians.filter((relation) => relation === 'أم').length).toBeGreaterThan(240);
+    expect(fake.times(50, () => fake.relation('male', 'child'))).toContain('أب');
+    expect(first(QUALIFICATIONS)).toContain(fake.qualification());
+    expect(first(MAJORS)).toContain(fake.major());
+    expect(first(SPECIALTIES)).toContain(fake.specialty());
+  });
+
+  it('gives things sold, served, taught and let, at what each costs', () => {
+    const fake = new ArabicFaker('أسعار');
+    const between = (price: number, from: number, to: number) => {
+      expect(price % 100).toBe(0);
+      expect(price).toBeGreaterThanOrEqual(from * 100);
+      expect(price).toBeLessThanOrEqual(to * 100);
+    };
+    for (const service of fake.times(100, () => fake.service())) {
+      const [, nameEn, category, from, to, minutes] = SERVICES.find(
+        ([name]) => name === service.name,
+      )!;
+      const categoryEn = englishOf(category);
+      expect(service).toMatchObject({ nameEn, category, categoryEn, minutes });
+      between(service.price, from, to);
+    }
+    for (const dish of fake.times(100, () => fake.dish())) {
+      const [, nameEn, category, from, to] = DISHES.find(([name]) => name === dish.name)!;
+      expect(dish).toMatchObject({ nameEn, category, categoryEn: englishOf(category) });
+      between(dish.price, from, to);
+    }
+    for (const course of fake.times(100, () => fake.course())) {
+      const [, nameEn, category, hours, price] = COURSES.find(([name]) => name === course.name)!;
+      expect(course).toMatchObject({ nameEn, category, categoryEn: englishOf(category) });
+      between(course.price, ...price);
+      expect(course.hours).toBeGreaterThanOrEqual(hours[0]);
+      expect(course.hours).toBeLessThanOrEqual(hours[1]);
+    }
+    for (const property of fake.times(300, () => fake.property())) {
+      const [, kindEn, area, rooms, metre] = PROPERTIES.find(([kind]) => kind === property.kind)!;
+      expect(property.name).toBe(`${property.kind} في ${property.district}`);
+      expect(property).toMatchObject({ kindEn, districtEn: englishOf(property.district) });
+      expect(property.nameEn).toBe(`${kindEn} in ${property.districtEn}`);
+      expect(property.area).toBeGreaterThanOrEqual(area[0]);
+      expect(property.area).toBeLessThanOrEqual(area[1]);
+      expect(property.rooms).toBeGreaterThanOrEqual(rooms[0]);
+      expect(property.rooms).toBeLessThanOrEqual(rooms[1]);
+      expect(property.bathrooms > 0).toBe(property.rooms > 0);
+      // Whole thousands of riyals, so a little to either side of the metres' price.
+      between(property.price, property.area * metre[0] - 1000, property.area * metre[1] + 1000);
+      expect(property.rent % 10_000).toBe(0);
+      expect(property.rent / property.price).toBeGreaterThan(0.04);
+      expect(property.rent / property.price).toBeLessThan(0.09);
+    }
+    // Where an address is, in both languages.
+    const address = fake.address();
+    expect(fake.property(address).name.endsWith(` في ${address.district}`)).toBe(true);
+    expect(fake.property(address).nameEn.endsWith(` in ${address.districtEn}`)).toBe(true);
+  });
+
+  it('gives cars that are there, each with a plate of its own', () => {
+    const fake = new ArabicFaker('سيارات');
+    const cars = fake.times(500, () => fake.vehicle(TODAY));
+    expect(new Set(cars.map((c) => c.plate)).size).toBe(500);
+    for (const car of cars) {
+      const [, , , , kind] = VEHICLES.find(
+        ([make, makeEn, model, modelEn]) =>
+          [make, makeEn, model, modelEn].join() ===
+          [car.make, car.makeEn, car.model, car.modelEn].join(),
+      )!;
+      expect(car.kind).toBe(kind);
+      expect(car).toMatchObject({ kindEn: englishOf(kind), colorEn: englishOf(car.color) });
+      expect(car.year).toBeGreaterThanOrEqual(2017);
+      expect(car.year).toBeLessThanOrEqual(2027);
+      expect(car.plate).toMatch(/^\S \S \S [1-9]\d{3}$/);
+      const [first, second, third, number] = car.plate.split(' ') as [
+        string,
+        string,
+        string,
+        string,
+      ];
+      // The first letter, read from the right, stands over the last Latin one.
+      const latin = [third, second, first].map((letter) => PLATE_LETTERS[letter]).join('');
+      expect(car.plateEn).toBe(`${number} ${latin}`);
+    }
+    expect(fake.plate()).toMatch(/^\S \S \S \d{4}$/);
+  });
+
+  it('gives colours, units, tags and files a program can read', () => {
+    const fake = new ArabicFaker('أشياء');
+    const color = fake.color();
+    expect(COLORS).toContainEqual([color.name, color.nameEn, color.hex]);
+    expect(first(UNITS)).toContain(fake.unit());
+    expect(first(TAGS)).toContain(fake.tag());
+    for (const file of fake.times(60, () => fake.file())) {
+      expect(file.name).toMatch(/^[ء-ي ]+\.(pdf|xlsx|docx|jpg|png)$/);
+      if (file.name.endsWith('.pdf')) expect(file.type).toBe('application/pdf');
+      if (file.name.endsWith('.jpg')) expect(file.type).toBe('image/jpeg');
+      expect(Number.isSafeInteger(file.size)).toBe(true);
+    }
+  });
+
+  it('draws a picture of a name’s first letter, in an address that asks nobody for it', () => {
+    const fake = new ArabicFaker('صور');
+    const drawn = (address: string) => {
+      expect(address.startsWith('data:image/svg+xml,')).toBe(true);
+      return decodeURIComponent(address.slice('data:image/svg+xml,'.length));
+    };
+    expect(drawn(fake.image('نورة القحطاني'))).toMatch(
+      /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" .* fill="#[0-9a-f]{6}" .*>ن<\/text><\/svg>$/,
+    );
+    // Nothing of the name is read as markup.
+    expect(drawn(fake.image('<b>'))).toMatch(/><\/text><\/svg>$/);
+    expect(drawn(fake.image(' '))).toMatch(/><\/text><\/svg>$/);
+    expect(drawn(fake.image())).toMatch(/>[ء-ي]<\/text><\/svg>$/);
+  });
+
+  it('writes what customers do, the words of a review as happy as its stars', () => {
+    const fake = new ArabicFaker('آراء');
+    const reviews = fake.times(600, () => fake.review());
+    for (const { rating, comment } of reviews) expect(REVIEWS[rating - 1]).toContain(comment);
+    const stars = (n: number) => reviews.filter((r) => r.rating === n).length;
+    expect(stars(5)).toBeGreaterThan(stars(4));
+    expect(stars(4)).toBeGreaterThan(stars(3));
+    expect(stars(1)).toBeGreaterThan(5);
+    const { question, answer, questionEn, answerEn } = fake.question();
+    expect(question).toMatch(/؟$/);
+    expect(answer).toMatch(/\.$/);
+    expect([questionEn, answerEn]).toEqual([englishOf(question), englishOf(answer)]);
+    expect(MESSAGES).toContain(fake.message());
+    expect(first(HEADLINES)).toContain(fake.headline());
+    expect(first(EVENTS)).toContain(fake.event());
+  });
+
+  it('describes what is sold in sentences that are not said twice', () => {
+    const fake = new ArabicFaker('أوصاف');
+    expect(first(DESCRIPTIONS)).toContain(fake.description(1));
+    for (const description of fake.times(100, () => fake.description(4))) {
+      const said = description.match(/[^.]+\./g)!.map((sentence) => sentence.trim());
+      expect(new Set(said).size).toBe(4);
+      for (const sentence of said) expect(first(DESCRIPTIONS)).toContain(sentence);
+    }
+    expect(fake.description().match(/\./g)).toHaveLength(2);
+  });
+
+  it('makes codes as each is written, none twice, and none that is a shop’s or a person’s', () => {
+    const fake = new ArabicFaker('رموز');
+    const codes = fake.times(500, () => fake.code());
+    expect(new Set(codes).size).toBe(500);
+    for (const code of codes) expect(code).toMatch(/^[B-DF-HJ-NP-TV-XZ2-9]{6}$/);
+    expect(fake.code(10)).toHaveLength(10);
+    expect(fake.letters(3)).toMatch(/^[B-DF-HJ-NP-TV-XZ]{3}$/);
+
+    const ids = fake.times(500, () => fake.uuid());
+    expect(new Set(ids).size).toBe(500);
+    for (const id of ids)
+      expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+
+    for (const barcode of fake.times(200, () => fake.barcode())) {
+      expect(barcode).toMatch(/^2\d{12}$/);
+      const sum = [...barcode].reduce((all, digit, i) => all + Number(digit) * (i % 2 ? 3 : 1), 0);
+      expect(sum % 10).toBe(0);
+    }
+    for (const ip of fake.times(100, () => fake.ip()))
+      expect(ip).toMatch(
+        /^(192\.0\.2|198\.51\.100|203\.0\.113)\.([1-9]\d?|1\d\d|2[0-4]\d|25[0-4])$/,
+      );
+    for (const mac of fake.times(100, () => fake.mac()))
+      expect(mac).toMatch(/^00:00:5e:00:53:[0-9a-f]{2}$/);
+    expect(fake.userAgent()).toMatch(/^Mozilla\/5\.0 \(/);
+  });
+
   it('repeats a product, a title or a brand only once all have been given', () => {
     const fake = new ArabicFaker('المنتجات');
     const once = (count: number, make: () => string) =>
       expect(new Set(fake.times(count, make)).size).toBe(count);
     once(PRODUCTS.length, () => fake.product().name);
+    once(SERVICES.length, () => fake.service().name);
+    once(DISHES.length, () => fake.dish().name);
     once(TITLES.length, () => fake.title());
     once(NOTES.length, () => fake.note());
     once(SENTENCES.length, () => fake.sentence());
@@ -221,6 +517,33 @@ describe('ArabicFaker', () => {
       expect(at.getTime()).toBeGreaterThanOrEqual(NOW.getTime() - 86_400_000);
       expect(at.getTime()).toBeLessThanOrEqual(NOW.getTime());
     }
+  });
+
+  it('tells the time on a quarter of an hour, between the two it is given', () => {
+    const fake = new ArabicFaker(15);
+    const all = new Set(fake.times(200, () => fake.time('16:10', '17:00')));
+    expect([...all].sort()).toEqual(['16:15', '16:30', '16:45', '17:00']);
+    for (const time of fake.times(200, () => fake.time())) {
+      expect(time).toMatch(/^\d\d:(00|15|30|45)$/);
+      expect(time >= '08:00' && time <= '21:00').toBe(true);
+    }
+    expect(fake.time('00:00', '00:00')).toBe('00:00');
+    expect(() => fake.time('8:00')).toThrow('Not a time of the day: 8:00');
+    expect(() => fake.time('08:00', '24:00')).toThrow(RangeError);
+    expect(() => fake.time('09:05', '09:10')).toThrow(RangeError);
+  });
+
+  it('tells a story in order', () => {
+    const fake = new ArabicFaker(16);
+    const [placed, ...later] = fake.timeline(NOW, 5, -10, 0);
+    expect(later).toHaveLength(4);
+    let last = placed;
+    expect(last.getTime()).toBeGreaterThanOrEqual(NOW.getTime() - 10 * 86_400_000);
+    for (const at of later) {
+      expect(at.getTime()).toBeGreaterThanOrEqual(last.getTime());
+      last = at;
+    }
+    expect(last.getTime()).toBeLessThanOrEqual(NOW.getTime());
   });
 
   it('makes appointments at hours people meet at, in Riyadh, each ending after it starts', () => {
@@ -254,5 +577,52 @@ describe('ArabicFaker', () => {
     const fake = new ArabicFaker();
     expect(fake.times(3, (i) => i)).toEqual([0, 1, 2]);
     expect(fake.times(0, (i) => i)).toEqual([]);
+  });
+
+  it('names a few it is told the count of, each of them there', () => {
+    const fake = new ArabicFaker('اثنان');
+    const [sender, receiver] = fake.times(2, () => fake.person());
+    expectTypeOf(sender).toEqualTypeOf<Person>();
+    expect(sender.name).not.toBe(receiver.name);
+    const [first, second, third] = fake.distinct(3, () => fake.department());
+    expectTypeOf(third).toEqualTypeOf<string>();
+    expect(new Set([first, second, third]).size).toBe(3);
+    const [placedAt, paidAt] = fake.timeline(NOW, 2, -10, 0);
+    expectTypeOf(paidAt).toEqualTypeOf<Date>();
+    expect(paidAt.getTime()).toBeGreaterThanOrEqual(placedAt.getTime());
+    // Any other count is a list, as long as it turns out.
+    expectTypeOf(fake.times(7, () => fake.person())).toEqualTypeOf<Person[]>();
+    const count: number = fake.int(1, 5);
+    expectTypeOf(fake.times(count, () => fake.person())).toEqualTypeOf<Person[]>();
+  });
+});
+
+describe('englishOf', () => {
+  it('says in English what a faker gave: a word, a title, a text', () => {
+    const fake = new ArabicFaker('لغتان');
+    expect(englishOf('المالية')).toBe('Finance');
+    expect(englishOf('محاسبة')).toBe('Accountant');
+    expect(englishOf('أثاث مكتبي')).toBe('Office Furniture');
+    expect(englishOf('حي النرجس')).toBe('An Narjis District');
+    expect(englishOf('سعودية')).toBe('Saudi');
+    expect(englishOf('كورية جنوبية')).toBe('South Korean');
+    const given = fake.times(40, () => [
+      ...[fake.jobTitle(), fake.jobTitle('female'), fake.department(), fake.qualification()],
+      ...[fake.major(), fake.specialty(), fake.relation(), fake.relation('female', 'child')],
+      ...[fake.brand(), fake.company().activity, fake.unit(), fake.tag(), fake.color().name],
+      ...[fake.title(), fake.event(), fake.headline(), fake.sentence()],
+      ...[fake.paragraph(), fake.description(), fake.question().answer],
+    ]);
+    for (const text of given.flat()) expect(englishOf(text)).toMatch(/^[A-Z][A-Za-z' ,.:;?-]+$/);
+  });
+
+  it('keeps the sentences of a text, each after the one it came after', () => {
+    expect(englishOf('إضافة جديدة هذا الشهر. سعر شامل ضريبة القيمة المضافة.')).toBe(
+      'New this month. The price includes VAT.',
+    );
+  });
+
+  it('says so when it is asked for what it does not have', () => {
+    expect(() => englishOf('نورة')).toThrow('No English is kept for «نورة»');
   });
 });

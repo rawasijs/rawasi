@@ -64,7 +64,7 @@ const STARTER: Readonly<Record<string, string>> = {
   AssistantMessage: 'role',
   WhatsAppNumber: 'displayPhone',
   WhatsAppMessage: 'direction type status',
-  Country: 'name nameEn nationality dialCode',
+  Country: 'name nameEn nationality nationalityEn dialCode',
   Region: 'name nameEn',
   Governorate: 'name nameEn',
   City: 'name nameEn',

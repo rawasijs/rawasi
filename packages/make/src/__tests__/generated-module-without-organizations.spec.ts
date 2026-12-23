@@ -14,14 +14,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // The starter's features as create-rawasi leaves them out (its source: a test-only import).
 import { settleProject } from '../../../create-app/src/features';
 import { makeModule } from '../index';
-import { filled } from './filled';
+import { emptyOf, everyFactory, filled } from './filled';
 
 /**
  * The generator in a project made without organizations (`create-rawasi --features
  * accounts,cms`): each module's records are the app's, and its keys the staff's (their roles hold
  * them). A chain of refs and a ref to the users must compile, lint and pass their specs; with
  * MAKE_TEST_DATABASE_URL (an empty database), migrate without drift, fill themselves with made-up
- * rows and pass their e2e specs.
+ * rows (and every table that project has) and pass their e2e specs.
  */
 const STARTER = resolve(__dirname, '../../../../templates/monorepo/apps/api');
 /**
@@ -80,6 +80,7 @@ describe('a generated module, in a project without organizations', () => {
       [...files(project)].filter((f) => TEXT.has(extname(f))),
     );
     run('prettier', ['--write', 'apps/api', '--log-level', 'warn']);
+    await everyFactory(root);
     await makeModule({
       root,
       resource: 'properties',
@@ -157,7 +158,9 @@ describe('a generated module, in a project without organizations', () => {
       ],
       env,
     );
-    expect(filled(root, DB!)).toMatchObject({ Property: 25, Unit: 25, Lease: 25 });
+    const rows = filled(root, DB!);
+    expect(rows).toMatchObject({ Property: 25, Unit: 25, Lease: 25 });
+    expect(emptyOf(rows)).toEqual([]);
     const out = run(
       'vitest',
       [

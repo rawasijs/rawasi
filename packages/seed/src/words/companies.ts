@@ -79,3 +79,11 @@ export const ACTIVITIES: readonly Pair[] = [
   ['الخدمات الزراعية', 'Agricultural Services'],
   ['الأمن والسلامة', 'Safety and Security'],
 ];
+
+/** Every two words a company, a brand or a building can be called by: «واحة الندى». */
+export const BRANDS: readonly Pair[] = COMPANY_FIRST.flatMap(([first, firstEn]) =>
+  COMPANY_SECOND.map(([second, secondEn]): Pair => [
+    `${first} ${second}`,
+    `${firstEn} ${secondEn}`,
+  ]),
+);

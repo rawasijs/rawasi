@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { DEMO_INDEX, DEMO_MARKERS, demoCall, demoFile, demoImport, demoPath } from './demo';
+import { DEMO_INDEX, demoFile, demoPath, withDemo } from './demo';
 import { schemaEngine } from './engine';
 import { parseFields, type Field } from './fields';
 import { names, type Names } from './names';
@@ -37,6 +37,13 @@ export {
   type DatabaseMode,
   type DoctorProbes,
 } from './doctor';
+export {
+  factoryNotes,
+  makeFactory,
+  tableProblem,
+  type MadeFactory,
+  type MakeFactoryOptions,
+} from './factory';
 export { makeJob, type MakeJobOptions } from './job';
 export { vendor, vendorOff, workspaceMembers, type VendorOptions } from './vendor';
 export {
@@ -218,19 +225,11 @@ export async function makeModule(o: MakeModuleOptions): Promise<string[]> {
     'src/common/permissions.ts',
   );
 
-  const demoIndex = demo
-    ? insertBefore(
-        insertBefore(
-          readFileSync(path(DEMO_INDEX), 'utf8'),
-          DEMO_MARKERS.imports,
-          demoImport(n),
-          DEMO_INDEX,
-        ),
-        DEMO_MARKERS.parts,
-        demoCall(n),
-        DEMO_INDEX,
-      )
-    : undefined;
+  const enums = `../../../src/modules/${n.kebab}/${n.kebab}.enums`;
+  const made = demoFile(
+    { names: n, columns: fields, refs, scoped, dated: true, unique: false, enums },
+    { places },
+  );
 
   const sf = r.singularFile(n);
   const out: Record<string, string> = {
@@ -286,7 +285,7 @@ export async function makeModule(o: MakeModuleOptions): Promise<string[]> {
       sheets,
     ),
     [`test/e2e/${n.kebab}.e2e-spec.ts`]: r.e2eSpec(n, fields, refs, setup, scoped, sheets),
-    ...(demo ? { [demoPath(n)]: demoFile(n, fields, refs, { scoped, places }) } : {}),
+    ...(demo ? { [demoPath(n)]: made.file } : {}),
     [`prisma/migrations/${nextMigrationStamp(o.root, o.now)}_${n.table}/migration.sql`]:
       r.migrationSql(n, fields, refs, scoped, engine),
   };
@@ -294,7 +293,7 @@ export async function makeModule(o: MakeModuleOptions): Promise<string[]> {
     withBackRelations.trimEnd() + '\n' + r.prismaModel(n, fields, refs, scoped, engine);
   out['src/app.module.ts'] = appModule;
   out['src/common/permissions.ts'] = perms;
-  if (demoIndex !== undefined) out[DEMO_INDEX] = demoIndex;
+  if (demo) out[DEMO_INDEX] = withDemo(readFileSync(path(DEMO_INDEX), 'utf8'), n);
   await writeAll(o.root, out);
   prismaFormat(o.root);
   return Object.keys(out);

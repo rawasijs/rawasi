@@ -11,8 +11,8 @@ feature from its table to its phone screen, in the same shape as the starter's o
 pnpm rawasi
 ```
 
-In a terminal, `rawasi` alone asks: a module, screens for a module, a background job, or taking a
-module out. For a module it asks its name, its Arabic name, then each field (its name, its type
+In a terminal, `rawasi` alone asks: a module, screens for a module, a background job, made-up records
+for a table, or taking a module out. For a module it asks its name, its Arabic name, then each field (its name, its type
 from a list with what each means, its Arabic label, whether it may be empty; a ref's module, an
 enum's values), shows the same as a command, writes it, and offers to apply its migration, update
 the apps' types and write its screens in one go. The options below do the same in scripts.
@@ -40,7 +40,7 @@ pnpm -w api:types    # openapi.json and the types the web and phone apps call it
 
 Model and migration, repository, service, controller, DTOs, permissions, module registration, a
 picker route when the module has a name to show (`/lookup`: 15 at a time, search, the chosen ones
-first), a service spec, an e2e spec and made-up rows in Arabic (below). The model's types and the migration are in the project's own
+first), a service spec, an e2e spec and a factory of made-up rows in Arabic (below). The model's types and the migration are in the project's own
 database's SQL, as `prisma/schema.prisma` says: PostgreSQL's, or MySQL's (`provider = "mysql"`, for
 MariaDB too), the Arabic search column included. Every other file is the same on each.
 
@@ -57,7 +57,8 @@ listed, read, changed or deleted. A ref is checked inside the same organization 
 In a project without them (`create-rawasi --features` leaving out `organizations`), the records are
 the app's, its keys are the staff's (`platform`, held through their roles), and a person is picked
 among every account (`/platform/users/lookup`). A project with its structure only (no accounts) has
-no permissions to name: `make:module`, `make:page` and `remove:module` say so and change nothing.
+no permissions to name: `make:module`, `make:page`, `make:factory` and `remove:module` say so and
+change nothing.
 
 Field types: `string` (searched), `text`, `int`, `money` (halalas), `boolean`, `date`
 (`YYYY-MM-DD`), `datetime`, `uuid`, `mobile` (a Saudi mobile, stored as `+966…`),
@@ -72,27 +73,54 @@ pnpm -w db:demo    # 25 rows of each module where it has none (in every organiza
 ```
 
 `make:module` also writes `prisma/demo/modules/<module>.ts`, with
-[`@rawasi/seed`](https://github.com/rawasijs/rawasi/tree/main/packages/seed): each value is chosen
-by its field's name and type, and fields that tell of one person, company, product or place tell of
-the same one. A thing there is one of (a branch in a city, a department, a category) gets 8 rows.
+[`@rawasi/seed`](https://github.com/rawasijs/rawasi/tree/main/packages/seed): the module's factory,
+which says what one of its records looks like, and what adds some of them. Each value is chosen by
+its field's name and type:
 
 ```ts
-data: faker.times(25, (i) => {
-  const person = faker.person();
-  const city = places.city(faker);
-  return {
-    organizationId,
-    name: person.name, // «نورة عبدالله القحطاني»
-    phone: person.mobile,
-    cityId: city.id, // and regionId: city.regionId, an address in it…
-    notes: faker.maybe(() => faker.note()),
-    createdAt: faker.instant(now, i - 25, i - 24),
-  };
-}),
+export const customerFactory = ({ places }: Pick<Demo, 'places'>) =>
+  defineFactory('customers', (faker) => {
+    const person = faker.person();
+    return {
+      name: person.name, // «نورة عبدالله القحطاني»
+      phone: person.mobile,
+      email: faker.maybe(() => person.email),
+      isActive: faker.boolean(0.9),
+      cityId: faker.maybe(() => places.city(faker).id),
+      notes: faker.maybe(() => faker.note()),
+    };
+  });
+```
+
+The values of a record agree with each other. Fields that tell of one person, company, product or
+place tell of the same one; `nameEn` and `descriptionEn` are the English of `nameAr` and
+`descriptionAr`; a total is the price times the quantity, less the discount, with its VAT;
+a net salary is what was earned less what was taken off; never more seats are booked than there are;
+what was delivered had been shipped, and shipped after it was paid for. A thing there is one of (a
+branch in a city, a department, a category) gets 8 rows.
+
+Your tests take their records from the same factory, and say only what they are about:
+
+```ts
+const customers = customerFactory({ places: await demoPlaces(prisma) });
+
+await prisma.customer.createMany({ data: customers.many(30, { organizationId }) });
+await prisma.customer.create({ data: customers.make({ organizationId, isActive: false }) });
 ```
 
 It is the project's from then on: change it with the module, so the screens show what people will
 see.
+
+For a table the project has already, written by hand or before this, `make:factory` reads it from
+`prisma/schema.prisma`, writes the same file and adds it to `pnpm db:demo`:
+
+```bash
+pnpm rawasi make:factory lease_items
+```
+
+A row it points at is taken from the rows there are, so those are made first, and an optional column
+whose name says nothing is left empty and listed for you to fill. A table of the starter's own can
+have one too.
 
 ## Its screens
 

@@ -35,7 +35,7 @@ export class PlacesRepository implements IPlacesRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   countries(q: PlacesPick, db: Db = this.prisma) {
-    const select = { ...named, nationality: true, dialCode: true } as const;
+    const select = { ...named, nationality: true, nationalityEn: true, dialCode: true } as const;
     const where = matching(q.search);
     return pick(
       q,

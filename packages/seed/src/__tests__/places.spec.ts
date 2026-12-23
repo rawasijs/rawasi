@@ -33,7 +33,10 @@ describe('COUNTRIES', () => {
     for (const c of COUNTRIES) {
       expect(c.name).toMatch(ARABIC);
       expect(c.nameEn).toMatch(LATIN);
+      // What its people are called, in both or in neither.
+      expect(c.nationalityEn === null).toBe(c.nationality === null);
       if (c.nationality !== null) expect(c.nationality).toMatch(ARABIC);
+      if (c.nationalityEn !== null) expect(c.nationalityEn).toMatch(LATIN);
       if (c.dialCode !== null) expect(c.dialCode).toMatch(/^\+[1-9]\d{0,2}$/);
     }
     expect(repeated(COUNTRIES.map((c) => c.name))).toEqual([]);
@@ -48,12 +51,20 @@ describe('COUNTRIES', () => {
       name: 'المملكة العربية السعودية',
       nameEn: 'Saudi Arabia',
       nationality: 'سعودي',
+      nationalityEn: 'Saudi',
       dialCode: '+966',
     });
     expect(find('EG')).toMatchObject({ name: 'مصر', nationality: 'مصري', dialCode: '+20' });
     expect(find('PS')).toMatchObject({ name: 'فلسطين', nationality: 'فلسطيني' });
+    // Two that are easily taken for each other.
+    expect(find('NE')).toMatchObject({ nationality: 'نيجري', nationalityEn: 'Nigerien' });
+    expect(find('NG')).toMatchObject({ nationality: 'نيجيري', nationalityEn: 'Nigerian' });
     // A territory: its people hold another country's nationality.
-    expect(find('GL')).toMatchObject({ name: 'غرينلاند', nationality: null });
+    expect(find('GL')).toMatchObject({
+      name: 'غرينلاند',
+      nationality: null,
+      nationalityEn: null,
+    });
     // Nobody lives there to be called.
     expect(find('AQ')).toMatchObject({ name: 'أنتاركتيكا', nationality: null, dialCode: null });
   });

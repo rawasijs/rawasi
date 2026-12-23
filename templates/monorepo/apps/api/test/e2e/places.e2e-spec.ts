@@ -84,6 +84,13 @@ describe('places', () => {
       'المملكة العربية السعودية',
     ]);
     expect(names(await pick('countries', { search: 'كويتي' }))).toContain('الكويت');
+    const [dutch, ...others] = (await pick('countries', { search: 'dutch' })).data;
+    expect(others).toEqual([]);
+    expect(dutch).toMatchObject({
+      nationality: 'هولندي',
+      nationalityEn: 'Dutch',
+      nameEn: 'Netherlands',
+    });
     expect(names(await pick('cities', { search: 'jeddah' }))).toEqual(['جدة']);
     expect(names(await pick('cities', { search: 'جده' }))).toContain('جدة');
   });

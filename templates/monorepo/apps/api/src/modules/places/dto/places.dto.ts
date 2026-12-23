@@ -40,6 +40,7 @@ export class CountryLookupDto {
     description: 'None for a territory whose people hold another country’s nationality',
   })
   nationality: string | null;
+  @ApiProperty({ nullable: true, type: String, example: 'Saudi' }) nationalityEn: string | null;
   @ApiProperty({ nullable: true, type: String, example: '+966' }) dialCode: string | null;
 }
 

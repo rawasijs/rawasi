@@ -33,8 +33,11 @@ Never write a module by hand: generate it, then add its business rules.
    activity log entry if the project has one. Keep every query filtered by the organization when
    the project has organizations.
 6. **Test the rules:** a case in the service spec for each rule, and the e2e spec's routes (200,
-   401, 403, 400, 404, and another organization seeing nothing).
-7. **Look at it with data:** `pnpm db:demo` adds its made-up rows in Arabic. Each field's value was
-   chosen by its name in `apps/api/prisma/demo/modules/<module>.ts`: make them what these screens
-   should show (@rawasi/seed), and follow every change to the module's fields.
+   401, 403, 400, 404, and another organization seeing nothing). Records for a test come from the
+   module's factory (step 7), never written whole by hand: `invoices.make({ organizationId, status: 'paid' })`,
+   `invoices.many(30, { organizationId })`.
+7. **Look at it with data:** `pnpm db:demo` adds its made-up rows in Arabic, from the factory in
+   `apps/api/prisma/demo/modules/<module>.ts`. Each value was chosen by its field's name: make them
+   what these screens should show (@rawasi/seed), and follow every change to the module's fields. A
+   table written by hand gets its own with `pnpm rawasi make:factory <table>`.
 8. `pnpm verify` must pass. If the module was a mistake: `pnpm rawasi remove:module invoices`.

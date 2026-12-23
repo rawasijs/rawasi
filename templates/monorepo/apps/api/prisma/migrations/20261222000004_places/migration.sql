@@ -6,8 +6,9 @@ CREATE TABLE "countries" (
     "name" TEXT COLLATE rawasi_ar NOT NULL,
     "name_en" TEXT NOT NULL,
     "nationality" TEXT,
+    "nationality_en" TEXT,
     "dial_code" TEXT,
-    "search_text" TEXT GENERATED ALWAYS AS (rawasi_search_key("name" || ' ' || "name_en" || ' ' || coalesce("nationality", ''))) STORED,
+    "search_text" TEXT GENERATED ALWAYS AS (rawasi_search_key("name" || ' ' || "name_en" || ' ' || coalesce("nationality", '') || ' ' || coalesce("nationality_en", ''))) STORED,
 
     CONSTRAINT "countries_pkey" PRIMARY KEY ("id")
 );

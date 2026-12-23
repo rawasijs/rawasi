@@ -23,6 +23,8 @@ import {
   dbStart,
   dbStatus,
   dbStop,
+  factoryNotes,
+  makeFactory,
   makeJob,
   makeModule,
   MakeError,
@@ -32,7 +34,7 @@ import {
   vendorOff,
 } from './index';
 
-const HELP = `rawasi (in a terminal: a menu that asks) | rawasi make:module <resource> … | rawasi make:job <name> --module <module> … | rawasi remove:module <resource> | rawasi add <feature> | rawasi ai:install | rawasi ai:update | rawasi db start|stop|status | rawasi db use <mysql|mariadb> | rawasi doctor
+const HELP = `rawasi (in a terminal: a menu that asks) | rawasi make:module <resource> … | rawasi make:job <name> --module <module> … | rawasi make:factory <table> | rawasi remove:module <resource> | rawasi add <feature> | rawasi ai:install | rawasi ai:update | rawasi db start|stop|status | rawasi db use <mysql|mariadb> | rawasi doctor
 
 rawasi make:module <resource> [--fields "<name:type[?]> …"] [--singular <word>] [--label-ar <text>]
                    [--labels-ar "<field>=<label>, …"]
@@ -71,6 +73,18 @@ a spec; --cron also schedules it (Asia/Riyadh) in src/jobs/schedules.ts.
 Example:
   pnpm rawasi make:job send-receipt --module invoices --data "invoiceId:uuid"
   pnpm rawasi make:job release-deposits --module invoices --cron "0 * * * *"
+
+rawasi make:factory <table>
+
+Made-up records for a table this project has already (make:module writes a new module's with it),
+read from prisma/schema.prisma: prisma/demo/modules/<table>.ts says how one looks, each value
+chosen by its column's name and type. pnpm db:demo adds some where there are none, and your tests
+make theirs with it. A column nothing tells of is left empty, and listed.
+
+  <table>    the table, or its model: lease_items, LeaseItem
+
+Example:
+  pnpm rawasi make:factory lease_items
 
 rawasi remove:module <resource> [--singular <word>]
 
@@ -378,6 +392,7 @@ async function main(): Promise<number> {
   }
   const known =
     command === 'make:module' ||
+    command === 'make:factory' ||
     command === 'remove:module' ||
     (command === 'make:job' && values.module);
   if (values.help || !known || !resource) {
@@ -404,6 +419,15 @@ async function main(): Promise<number> {
           '  pnpm verify',
           '',
         ].join('\n'),
+      );
+      return 0;
+    }
+    if (command === 'make:factory') {
+      const made = await makeFactory({ root: api, table: resource });
+      process.stdout.write(
+        [...made.written.map((f) => `  ${f}`), '', ...factoryNotes(made), 'Next:']
+          .concat('  pnpm db:demo                # adds some where there are none', '')
+          .join('\n'),
       );
       return 0;
     }

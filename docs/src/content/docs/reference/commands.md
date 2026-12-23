@@ -35,6 +35,7 @@ description: كل أمر تحتاجه في مشروع رواسي، ومتى تس
 | `pnpm api:types`                                      | بعد تغيير مسار أو DTO: `openapi.json` والأنواع التي تستخدمها التطبيقات |
 | `pnpm rawasi make:page invoices`                      | شاشات الوحدة في الويب والجوال                                          |
 | `pnpm rawasi make:job send-receipt --module invoices` | مهمة خلفية، أو مجدولة بـ `--cron`                                      |
+| `pnpm rawasi make:factory lease_items`                | سجلات تجريبية [لجدول كتبته أنت](../../guides/seed/)                    |
 | `pnpm rawasi remove:module invoices`                  | إزالة وحدة مع migration تحذف جدولها                                    |
 | `pnpm rawasi add cms`                                 | ميزة لم يُنشأ المشروع بها (accounts أو organizations أو cms أو places…) |
 

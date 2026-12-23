@@ -15,6 +15,8 @@ export interface Country {
    * people hold another country's nationality.
    */
   nationality: string | null;
+  /** `Saudi` */
+  nationalityEn: string | null;
   /** Its calling code, `+966`; countries may share one (`+1`). Null where nobody has a number. */
   dialCode: string | null;
 }
@@ -68,12 +70,13 @@ export interface City {
 
 /** Every country and territory of ISO 3166-1, by code. Filter it for the ones an app works with. */
 export const COUNTRIES: readonly Country[] = COUNTRY_ROWS.map(
-  ([code, iso3, name, nameEn, nationality, dialCode]) => ({
+  ([code, iso3, name, nameEn, nationality, nationalityEn, dialCode]) => ({
     code,
     iso3,
     name,
     nameEn,
     nationality,
+    nationalityEn,
     dialCode,
   }),
 );

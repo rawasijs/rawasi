@@ -283,17 +283,19 @@ const SPECIFIER =
   /(?:\bfrom\s+|\bimport\s*\(\s*|\brequire\s*\(\s*|^\s*import\s+)['"](\.{1,2}\/[^'"]+)['"]/gm;
 
 /**
- * Other files that still need the module: an import from its folder, its table through the
- * Prisma client (`prisma.unit.create`, `tx.unit…`) or in raw SQL (`FROM units`). The app module,
- * the schedules and the module's own e2e spec and made-up data are handled by the removal, so they
- * are not counted.
+ * Other files that still need the module: an import from its folder or of its made-up data's
+ * factory (a test of another module's), its table through the Prisma client (`prisma.unit.create`,
+ * `tx.unit…`) or in raw SQL (`FROM units`). The app module, the schedules, the module's own e2e spec
+ * and made-up data and the list of them are handled by the removal, so they are not counted.
  */
 function usersOf(root: string, dir: string, n: Names): string[] {
-  const handled = new Set(
-    ['src/app.module.ts', SCHEDULES, `test/e2e/${n.kebab}.e2e-spec.ts`, demoPath(n)].map((f) =>
+  const demo = join(root, demoPath(n));
+  const handled = new Set([
+    ...['src/app.module.ts', SCHEDULES, DEMO_INDEX, `test/e2e/${n.kebab}.e2e-spec.ts`].map((f) =>
       join(root, f),
     ),
-  );
+    demo,
+  ]);
   const client = new RegExp(`\\b(?:prisma|tx|db)\\.${n.modelCamel}\\.\\w`);
   // Raw SQL naming the table (a row lock, a report): the compiler cannot see those.
   const sql = new RegExp(`\\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\\s+["\`]?${n.table}\\b`);
@@ -308,7 +310,7 @@ function usersOf(root: string, dir: string, n: Names): string[] {
         const text = readFileSync(p, 'utf8');
         const imports = [...text.matchAll(SPECIFIER)].some((m) => {
           const target = resolve(dirname(p), m[1]!);
-          return target === dir || target.startsWith(dir + sep);
+          return target === dir || target.startsWith(dir + sep) || `${target}.ts` === demo;
         });
         if (imports || client.test(text) || sql.test(text)) found.push(relative(root, p));
       }

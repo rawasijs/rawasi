@@ -309,6 +309,26 @@ module's part in `prisma/demo/modules/<module>.ts`, each value chosen by its fie
 so the screens show what people will see. It is the same data every time, running it again adds
 nothing twice, and it refuses to run in production. No email or mobile in it is a real person's.
 
+What a record looks like is said there once, in the module's **factory**, for the tests too. A test says
+only what it is about, never a whole record by hand, and never expects a name the factory gave:
+
+```ts
+const invoices = invoiceFactory({ today: '2026-10-01' });
+
+invoices.many(30); // for createMany: thirty of them
+invoices.make({ isPaid: true }); // for create: one that is paid
+```
+
+<!-- rawasi:feature organizations -->
+
+The organization is the test's to give: `invoices.many(30, { organizationId })`.
+
+<!-- rawasi:end organizations -->
+
+A table written by hand gets a factory, and its rows in `pnpm db:demo`, with
+`pnpm rawasi make:factory lease_items` (the table's name). It lists the columns it could not guess: say
+in the file what they hold.
+
 **Taking a module back out** (made by mistake, or no longer wanted):
 
 ```bash

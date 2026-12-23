@@ -35,6 +35,7 @@ Every command runs at the project's root.
 | `pnpm api:types`                                      | After changing a route or a DTO: `openapi.json` and the apps' types            |
 | `pnpm rawasi make:page invoices`                      | The module's screens on the web and the phone                                  |
 | `pnpm rawasi make:job send-receipt --module invoices` | A background job, or a scheduled one with `--cron`                             |
+| `pnpm rawasi make:factory lease_items`                | Made-up records for [a table you wrote yourself](../../guides/seed/)           |
 | `pnpm rawasi remove:module invoices`                  | Takes a module out, with a migration dropping its table                        |
 | `pnpm rawasi add cms`                                 | A feature the project was made without (accounts, organizations, cms, places…) |
 

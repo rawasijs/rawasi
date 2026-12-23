@@ -5475,6 +5475,8 @@ export interface components {
              * @example سعودي
              */
             nationality: string | null;
+            /** @example Saudi */
+            nationalityEn: string | null;
             /** @example +966 */
             dialCode: string | null;
         };

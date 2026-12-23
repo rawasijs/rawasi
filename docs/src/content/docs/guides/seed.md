@@ -1,6 +1,6 @@
 ---
 title: بيانات عربية جاهزة
-description: الدول والمناطق والمحافظات والمدن في قاعدة بياناتك، وبيانات تجريبية بأسماء عربية لكل وحدة تكتبها.
+description: الدول والمناطق والمحافظات والمدن في قاعدة بياناتك، وبيانات تجريبية بأسماء عربية لكل وحدة تكتبها ولاختباراتها.
 ---
 
 المشروع الجديد يأتي بنوعين من البيانات، كلاهما من
@@ -21,12 +21,12 @@ pnpm db:demo     # البيانات التجريبية: متى أردت، وفي
 ميزة `places` (مفعّلة افتراضياً، أو تضيفها لاحقاً بـ `pnpm rawasi add places`) تعطيك أربعة جداول
 يملؤها `pnpm db:seed`:
 
-| الجدول         | ما فيه                                                            | العدد |
-| -------------- | ----------------------------------------------------------------- | ----- |
-| `countries`    | دول العالم وأقاليمه (ISO 3166-1): الاسم، والجنسية، ومفتاح الاتصال | 249   |
-| `regions`      | مناطق المملكة                                                     | 13    |
-| `governorates` | المحافظات (141)، ومعها المدن التي هي مقار إمارات المناطق (13)     | 154   |
-| `cities`       | المدن والبلدات: المنطقة، والمحافظة، والموقع على الخريطة           | 331   |
+| الجدول         | ما فيه                                                                  | العدد |
+| -------------- | ----------------------------------------------------------------------- | ----- |
+| `countries`    | دول العالم وأقاليمه (ISO 3166-1): الاسم والجنسية بلغتين، ومفتاح الاتصال | 249   |
+| `regions`      | مناطق المملكة                                                           | 13    |
+| `governorates` | المحافظات (141)، ومعها المدن التي هي مقار إمارات المناطق (13)           | 154   |
+| `cities`       | المدن والبلدات: المنطقة، والمحافظة، والموقع على الخريطة                 | 331   |
 
 لكل سجل رمز (`code`) ثابت. فتكرار `pnpm db:seed` آمن: يضيف الناقص، ويصحّح ما صحّحته نسخة أحدث من
 الحزمة، ولا يمس ما أضفته أنت برمز من عندك.
@@ -91,51 +91,80 @@ export const PLACES = {
 ويطبع بريد واحد من كل نوع لتدخل به. كلمة مرور الجميع هي `ADMIN_PASSWORD` في `apps/api/.env`:
 
 ```text
-dalal.alahmadi@example.com     مشرف التشغيل
-budoor.alhuthali@example.com   الدعم الفني
-ghazi.almalki@example.com      محرر المحتوى
-omar.alhuthali@example.com     العضو، منشأتي
-joud.alfaifi@example.com       المالك، شركة غيمة الخزامى للخدمات الزراعية
+dalal.alomar@example.com            مشرف التشغيل
+fahad.alqarni@example.com           الدعم الفني
+abdulrahman.alibrahim@example.com   محرر المحتوى
+omar.alshehri@example.com           العضو، منشأتي
+raghad.alajmi@example.com           المالك، مؤسسة ركن الربيع للخدمات الطبية
 ```
 
 - **لا تتكرر:** شغّله بعد كل وحدة أو ميزة تضيفها: يضيف سجلاتها، ولا يكرر ما هو موجود.
 - **نفسها كل مرة:** الأسماء والأرقام نفسها على جهازك وجهاز زميلك، والتواريخ تُحسب من يوم تشغيله.
 - **ليست للإنتاج:** يرفض أن يعمل مع `NODE_ENV=production`.
-- **ليست لأحد:** البريد على `example.com` فلا تصله رسالة، والآيبان لبنك غير موجود، والهوية والسجل
-  التجاري صحيحا الشكل فقط.
+- **ليست لأحد:** البريد على `example.com` فلا تصله رسالة، والجوال يبدأ بـ 052 ولا مشغّل له، والآيبان
+  لبنك غير موجود، والهوية والسجل التجاري صحيحا الشكل فقط.
 
 ### سجلات وحدتك
 
-`make:module` يكتب مع كل وحدة ملفها في `prisma/demo/modules`، ويختار قيمة كل حقل من اسمه ونوعه.
-هذا ما كتبه للفروع في المثال أعلاه:
+`make:module` يكتب مع كل وحدة ملفها في `prisma/demo/modules`، وفيه مصنعها (factory): كيف يبدو السجل
+الواحد منها، وقيمة كل حقل مختارة من اسمه ونوعه. هذا ما كتبه للفروع في المثال أعلاه:
 
 ```ts
-data: faker
-  .distinct(8, () => places.city(faker))
-  .map((city, i) => {
-    const address = faker.address(city);
+export const branchFactory = ({ today, places }: Pick<Demo, 'today' | 'places'>) =>
+  defineFactory('branches', (faker) => {
+    const city = places.city(faker);
     return {
-      organizationId,
       name: `فرع ${city.name}`,
       cityId: city.id,
-      street: address.street,
+      street: faker.address(city).street,
       openedOn: new Date(`${faker.date(today, -120, -16)}T00:00:00.000Z`),
-      createdAt: faker.instant(now, i - 8, i - 7),
     };
-  }),
+  });
 ```
 
-| الحقول                                         | ما تأخذه                                           |
-| ---------------------------------------------- | -------------------------------------------------- |
-| `name` و`phone` و`email` في `customers`        | شخص واحد: بريده من اسمه                            |
-| `name` و`crNumber` و`vatNumber` في `suppliers` | شركة واحدة                                         |
-| `cityId` و`regionId` و`district` و`address`    | مكان واحد: المدينة في منطقتها، والعنوان فيها       |
-| `startsAt` و`endsAt`                           | موعد حول اليوم في ساعات الدوام، ونهايته بعد بدايته |
-| `price` و`salary` و`rent`                      | مبلغ معقول لما يُسمّى به                             |
-| `birthDate` و`paidAt` و`dueDate`               | تاريخ قديم، وماضٍ قريب، وحول اليوم                  |
-| `title` و`notes` و`description`                | نص عربي قصير                                       |
+وتحته ما يضيف منها إلى كل منشأة. وقيم السجل الواحد يوافق بعضها بعضاً:
+
+| الحقول                                                       | ما تأخذه                                               |
+| ------------------------------------------------------------ | ------------------------------------------------------ |
+| `name` و`phone` و`email` في `customers`                      | شخص واحد: بريده من اسمه                                |
+| `name` و`crNumber` و`vatNumber` في `suppliers`               | شركة واحدة                                             |
+| `nameAr` و`nameEn`، و`descriptionAr` و`descriptionEn`        | الاسم نفسه والوصف نفسه بالعربي والإنجليزي              |
+| `cityId` و`regionId` و`district` و`address`                  | مكان واحد: المدينة في منطقتها، والعنوان فيها           |
+| `quantity` و`unitPrice` و`discount` و`vat` و`total`          | مجموع صحيح: السعر في الكمية ناقص الخصم، والضريبة داخله |
+| `basicSalary` و`housingAllowance` و`deductions` و`netSalary` | الصافي ما استُحق ناقص ما حُسم                            |
+| `capacity` و`bookedSeats` و`availableSeats`                  | المحجوز لا يزيد على السعة، والباقي بقيتها              |
+| `startsAt` و`endsAt`                                         | موعد حول اليوم في ساعات الدوام، ونهايته بعد بدايته     |
+| `paidAt` و`shippedAt` و`deliveredAt`                         | واحد بعد الآخر: ما لم يُدفع لم يُشحن                     |
+| `price` و`salary` و`rent`                                    | مبلغ معقول لما يُسمّى به                                 |
+| `birthDate` و`dueDate`                                       | تاريخ قديم، وحول اليوم                                 |
+| `title` و`notes` و`description`                              | نص عربي قصير                                           |
 
 والحقل الذي لا يدل اسمه على شيء يأخذ قيمة عامة من نوعه. **الملف ملكك:** غيّره ليعرض ما سيراه عملاؤك.
+
+### في اختباراتك
+
+المصنع نفسه يعطي اختباراتك سجلاتها، فلا تكتب في الاختبار إلا ما يخصّه:
+
+```ts
+import { customerFactory } from '../../prisma/demo/modules/customers';
+
+const customers = customerFactory();
+
+await prisma.customer.createMany({ data: customers.many(30, { organizationId }) });
+await prisma.customer.create({ data: customers.make({ organizationId, isActive: false }) });
+```
+
+### لجدول عندك من قبل
+
+جدول كتبته أنت، لا `make:module`؟ هذا يقرؤه من `prisma/schema.prisma`، فيكتب مصنعه ويضيف سجلاته إلى
+`pnpm db:demo`:
+
+```bash
+cd apps/api
+pnpm rawasi make:factory lease_items
+```
+
+والعمود الذي يقبل الفراغ ولا يدل اسمه على شيء يبقى فارغاً، ويخبرك الأمر به لتكتب قيمته.
 
 ## في كودك أنت
 
@@ -146,15 +175,34 @@ import { ArabicFaker, SAUDI_CITIES } from '@rawasi/seed';
 
 const faker = new ArabicFaker('customers');
 
-faker.person(); // { name: 'رزان عبدالملك الجابري', email: 'razan.aljabri@example.com', mobile: '+966525769645', … }
-faker.company(); // { name: 'مؤسسة نخيل الصحراء لقطع الغيار', crNumber: '9382824161', … }
-faker.address(); // { street: 'شارع ابن خلدون', district: 'حي الملك فهد', city: 'ثار', postalCode: '64243', … }
+faker.person(); // { name: 'رزان عبدالملك الصاعدي', email: 'razan.alsaedi@example.com', mobile: '+966527696459', … }
+faker.company(); // { name: 'مؤسسة نخيل الجنوب للأغذية', crNumber: '9828241610', … }
+faker.address(); // { street: 'شارع عائشة أم المؤمنين', district: 'حي النزهة', city: 'الطائف', postalCode: '27101', … }
 
 SAUDI_CITIES.filter((city) => city.region === 'SA-02'); // مدن منطقة مكة المكرمة
 ```
 
-وبقيتها (أسماء الوظائف والأقسام والمنتجات، والهوية والآيبان، والمبالغ والتواريخ) في
-[صفحة الحزمة](https://github.com/rawasijs/rawasi/tree/main/packages/seed).
+ولكل اسم إنجليزيته بجانبه (`person.nameEn` و`product.nameEn` و`city.nameEn`). وللكلمات والنصوص
+`englishOf`: `englishOf(faker.department())`.
+
+والمصنع تكتبه مرة، وتأخذ منه بياناتك التجريبية واختباراتك، مع Prisma أو TypeORM أو بلا قاعدة بيانات:
+
+```ts
+import { defineFactory } from '@rawasi/seed';
+
+export const customers = defineFactory('customers', (faker) => {
+  const person = faker.person();
+  return { name: person.name, email: person.email, phone: person.mobile, isActive: true };
+});
+
+customers.many(25, { organizationId }); // خمسة وعشرون عميلاً في منشأة واحدة
+customers.make({ isActive: false }); // واحد موقوف
+customers.distinct(8, 'name'); // ثمانية لا يتكرر فيها اسم
+```
+
+وفي [صفحة الحزمة](https://github.com/rawasijs/rawasi/tree/main/packages/seed) بقية ما تعطيه: الوظائف
+والمؤهلات، والمنتجات والخدمات والأطباق والدورات، والعقارات والمركبات ولوحاتها، والهوية والسجل التجاري
+والآيبان والباركود، والأسئلة والتقييمات والرسائل، والصور والملفات، والمبالغ والتواريخ.
 
 ## في مشروع أُنشئ من قبل
 
@@ -166,7 +214,7 @@ npx create-rawasi@latest add places
 pnpm db:setup
 ```
 
-وحدّث الحزم ليعرف `make:module` المدن والسجلات التجريبية:
+وحدّث الحزم ليعرف `make:module` المدن والسجلات التجريبية ومصانعها:
 
 ```bash
 pnpm up -r --latest "@rawasi/*"

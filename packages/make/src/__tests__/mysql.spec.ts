@@ -5,14 +5,14 @@ import { basename, join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { prismaReadOnly } from '../dev-mcp';
 import { makeModule, removeModule } from '../index';
-import { filled } from './filled';
+import { emptyOf, everyFactory, filled } from './filled';
 
 /**
  * Modules made in a project on MySQL (a copy of the starter with its prisma/mysql in place, as
  * create-rawasi leaves it): every field type, refs, enums, then one taken back out. It must
  * compile; with MAKE_TEST_MYSQL_URL or MAKE_TEST_MARIADB_URL (an empty database each) its
- * migrations run there, say what the schema says, take the seed and the made-up rows, and the
- * modules pass their e2e specs.
+ * migrations run there, say what the schema says, take the seed and the made-up rows of every
+ * table, and the modules pass their e2e specs.
  */
 const STARTER = resolve(__dirname, '../../../../templates/monorepo/apps/api');
 const SERVERS = [
@@ -72,6 +72,7 @@ describe('modules of a project on MySQL', () => {
       rmSync(join(root, 'prisma', part), { recursive: true });
       renameSync(join(root, 'prisma/mysql', part), join(root, 'prisma', part));
     }
+    await everyFactory(root);
     for (const [i, [resource, fields]] of MODULES.entries())
       await makeModule({
         root,
@@ -157,6 +158,7 @@ ALTER TABLE \`units\` ADD CONSTRAINT \`units_property_id_fkey\` FOREIGN KEY (\`p
           Task: every(25),
           Branch: every(8),
         });
+        expect(emptyOf(rows)).toEqual([]);
         const specs = [...MODULES.map(([m]) => m), 'demo'].map((m) => `test/e2e/${m}.e2e-spec.ts`);
         const out = run('vitest', ['run', '--project', 'e2e', ...specs], env);
         expect(out).toMatch(/Test Files {2}9 passed/);

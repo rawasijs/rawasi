@@ -149,6 +149,16 @@ describe('rawasi remove:module', () => {
     expect(existsSync(join(root, 'src/modules/leases'))).toBe(true);
   });
 
+  it('refuses while a test of another module makes its records', async () => {
+    const spec = join(root, 'test/e2e/report.e2e-spec.ts');
+    writeFileSync(spec, "import { leaseFactory } from '../../prisma/demo/modules/leases';\n");
+    await expect(removeModule({ root, resource: 'leases', now: new Date(0) })).rejects.toThrow(
+      'Still used by test/e2e/report.e2e-spec.ts: change it first',
+    );
+    rmSync(spec);
+    expect(existsSync(join(root, 'prisma/demo/modules/leases.ts'))).toBe(true);
+  });
+
   it('refuses while the made-up data uses it some other way than it was added', async () => {
     const index = join(root, 'prisma/demo/index.ts');
     const before = readFileSync(index, 'utf8');

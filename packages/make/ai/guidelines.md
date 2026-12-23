@@ -1,8 +1,8 @@
 The project's generators (`pnpm rawasi …`). Start every feature with them, then write its rules.
 
 - `make:module <resource> --fields "name:type …"`: the model and migration, repository, service,
-  controller, DTOs, permissions, a service spec, an e2e spec and made-up rows in Arabic
-  (`prisma/demo/modules/<resource>.ts`, added by `pnpm db:demo`), in the starter's shape. Types:
+  controller, DTOs, permissions, a service spec, an e2e spec and a factory of made-up rows in Arabic
+  (`prisma/demo/modules/<resource>.ts`, for `pnpm db:demo` and the tests), in the starter's shape. Types:
   `string text int money boolean date datetime uuid mobile`, `ref:<module>`, `enum:a|b`; `?`
   optional. Then `pnpm db:migrate` and `pnpm api:types`. The migration is in the SQL of the
   database `prisma/schema.prisma` names (PostgreSQL, or MySQL and MariaDB): never write one by hand
@@ -10,6 +10,8 @@ The project's generators (`pnpm rawasi …`). Start every feature with them, the
 - With the `places` feature a city, a region, a governorate or a country is a ref to the seed's own
   (`cityId:ref:cities`, `nationalityId:ref:countries`), never a text or a new module.
 - `make:page <resource>`: its screens in the web and phone apps, from `apps/api/openapi.json`.
+- `make:factory <table>`: the same factory for a table that has none (one written by hand). It lists
+  the columns left empty: say in the file what they hold.
 - `make:job <name> --module <m> [--cron …]`, `remove:module <resource>`, `add <feature>`.
 - `db use mysql|mariadb`: the whole project moved to that database, without its data. Only when the
   person asks for it, and after a commit; then `pnpm db:setup`, what it listed to move by hand, and

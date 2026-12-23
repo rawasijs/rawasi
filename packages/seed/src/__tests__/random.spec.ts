@@ -65,4 +65,61 @@ describe('SeededRandom', () => {
     expect(random.sample(list, 9).sort()).toEqual(['أ', 'ب', 'ج', 'د']);
     expect(list).toEqual(['أ', 'ب', 'ج', 'د']);
   });
+
+  it('picks the heavier more often, and never what weighs nothing', () => {
+    const random = new SeededRandom(6);
+    const states = many(900, () =>
+      random.weighted([
+        ['paid', 6],
+        ['draft', 3],
+        ['lost', 0],
+      ]),
+    );
+    const paid = states.filter((state) => state === 'paid').length;
+    expect(paid).toBeGreaterThan(550);
+    expect(paid).toBeLessThan(650);
+    expect(new Set(states)).toEqual(new Set(['paid', 'draft']));
+    expect(random.weighted([['only', 0.1]])).toBe('only');
+    expect(() => random.weighted([['none', 0]])).toThrow(RangeError);
+    expect(() => random.weighted([])).toThrow(RangeError);
+  });
+
+  it('gives a fraction of the digits asked for, within what it is asked', () => {
+    const random = new SeededRandom(7);
+    const ratings = many(300, () => random.decimal(3, 5, 1));
+    for (const rating of ratings) {
+      expect(rating).toBeGreaterThanOrEqual(3);
+      expect(rating).toBeLessThanOrEqual(5);
+      expect(String(rating)).toMatch(/^\d(\.\d)?$/);
+    }
+    expect(new Set(ratings).size).toBe(21);
+    expect(String(random.decimal(0.01, 0.99))).toMatch(/^0\.\d{1,2}$/);
+  });
+
+  it('shuffles all of a list, and leaves the list as it was', () => {
+    const random = new SeededRandom(8);
+    const list = [1, 2, 3, 4, 5, 6, 7, 8];
+    const shuffled = random.shuffle(list);
+    expect(shuffled).not.toEqual(list);
+    expect([...shuffled].sort()).toEqual(list);
+    expect(list).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+
+  it('keeps the type of what it picks, so a status goes where one is wanted', () => {
+    type Status = 'draft' | 'paid' | 'canceled';
+    const random = new SeededRandom(9);
+    const of: Status[] = [
+      random.pick(['draft', 'paid']),
+      random.weighted([
+        ['paid', 2],
+        ['canceled', 1],
+      ]),
+      ...random.sample(['draft', 'paid'], 1),
+      ...random.shuffle(['draft', 'paid']),
+    ];
+    expect(of).toHaveLength(5);
+    // @ts-expect-error it may be one that is no status
+    const wrong: Status = random.pick(['draft', 'gone']);
+    expect(wrong).toBeDefined();
+  });
 });

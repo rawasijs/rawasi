@@ -1,5 +1,21 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { makeFactory } from '../index';
+import { parseModels } from '../schema';
+
+/** The one table of the starter with a column the made-up data has nothing for: a file's bytes. */
+const BYTES = 'SheetImportChunk';
+
+/** Writes how the made-up records of every table a project has look, but that one's. */
+export async function everyFactory(root: string): Promise<void> {
+  const models = parseModels(readFileSync(join(root, 'prisma/schema.prisma'), 'utf8'));
+  for (const { name, table } of models) if (name !== BYTES) await makeFactory({ root, table });
+}
+
+/** The tables left with nothing in them, once every one has its factory: none. */
+export const emptyOf = (rows: Record<string, number>) =>
+  Object.keys(rows).filter((model) => model !== BYTES && rows[model] === 0);
 
 /** Counts every model's rows with the project's own client, whatever database it is on. */
 const COUNT = `

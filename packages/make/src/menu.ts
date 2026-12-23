@@ -16,7 +16,15 @@ import {
   type FieldAnswer,
 } from './ask';
 import { FIELD_TYPES, type FieldType } from './fields';
-import { makeJob, makeModule, makePage, removeModule } from './index';
+import {
+  factoryNotes,
+  makeFactory,
+  makeJob,
+  makeModule,
+  makePage,
+  removeModule,
+  tableProblem,
+} from './index';
 
 /** The answer, or the end on Ctrl+C. */
 function answer<T>(value: T): Exclude<T, symbol> {
@@ -255,6 +263,20 @@ async function jobFlow(api: string) {
   p.log.success(`${name}: write its work in the handler`);
 }
 
+async function factoryFlow(api: string) {
+  const table = answer(
+    await p.text({
+      message: 'Made-up records for which table?',
+      placeholder: 'lease_items',
+      validate: (v) => tableProblem(api, v?.trim() ?? ''),
+    }),
+  ).trim();
+  const made = await makeFactory({ root: api, table });
+  listWritten(made.written);
+  for (const note of factoryNotes(made)) p.log.warn(note);
+  p.log.success('pnpm db:demo adds some, and your tests make theirs with it');
+}
+
 async function removeFlow(api: string) {
   const modules = apiModules(api);
   const resource = answer(
@@ -295,6 +317,11 @@ export async function menu(cwd: string): Promise<number> {
           hint: 'its list and form on the web and the phone',
         },
         { value: 'job', label: 'A background job', hint: 'work after a request, or on a schedule' },
+        {
+          value: 'factory',
+          label: 'Made-up records for a table',
+          hint: 'one you have already: for pnpm db:demo and your tests',
+        },
         { value: 'remove', label: 'Take a module out', hint: 'with a migration that drops it' },
       ],
     }),
@@ -303,6 +330,7 @@ export async function menu(cwd: string): Promise<number> {
     if (choice === 'module') await moduleFlow(api);
     if (choice === 'page') await pageFlow(api);
     if (choice === 'job') await jobFlow(api);
+    if (choice === 'factory') await factoryFlow(api);
     if (choice === 'remove') await removeFlow(api);
   } catch (e) {
     p.log.error(e instanceof Error ? e.message : String(e));

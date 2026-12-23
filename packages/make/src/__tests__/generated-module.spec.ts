@@ -12,13 +12,13 @@ import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeJob, makeModule } from '../index';
-import { filled } from './filled';
+import { emptyOf, everyFactory, filled } from './filled';
 
 /**
  * The real check: a module with every field type, generated into a copy of the starter, must
  * compile, lint and pass its own tests. With MAKE_TEST_DATABASE_URL (an empty database) it also
- * migrates, finds no drift between the migration and the model, fills itself with made-up rows and
- * runs the generated e2e spec.
+ * migrates, finds no drift between the migration and the model, fills itself with made-up rows (the
+ * starter's own tables too: `make:factory` writes each one's) and runs the generated e2e spec.
  */
 const STARTER = resolve(__dirname, '../../../../templates/monorepo/apps/api');
 const DB = process.env.MAKE_TEST_DATABASE_URL;
@@ -55,6 +55,7 @@ describe('a generated module', () => {
     for (const f of ['.prettierrc.json', '.prettierignore'])
       cpSync(join(STARTER, '../..', f), join(project, f));
     symlinkSync(join(STARTER, '../../../../node_modules'), join(project, 'node_modules'), 'dir');
+    await everyFactory(root);
     await makeModule({
       root,
       resource: 'invoice-items',
@@ -220,6 +221,7 @@ describe('a generated module', () => {
     );
     // Each field by its name and type, each ref one of the organization's own.
     const rows = (m: string) => readFileSync(join(root, `prisma/demo/modules/${m}.ts`), 'utf8');
+    expect(rows('customers')).toContain('export const customerFactory = () =>');
     expect(rows('customers')).toContain('name: person.name,');
     expect(rows('customers')).toContain('phone: faker.maybe(() => person.mobile),');
     expect(rows('leases')).toContain('status: faker.maybe(() => faker.pick(LEASE_STATUS_VALUES)),');
@@ -412,6 +414,7 @@ describe('a generated module', () => {
       Category: every(8),
       Branch: every(8),
     });
+    expect(emptyOf(rows)).toEqual([]);
     const out = run(
       'vitest',
       [

@@ -1,6 +1,6 @@
 ---
 title: Arabic seed data
-description: Countries, regions, governorates and cities in your database, and made-up records with Arabic names for every module you write.
+description: Countries, regions, governorates and cities in your database, and made-up records with Arabic names for every module you write and for its tests.
 ---
 
 A new project comes with two kinds of data, both from
@@ -21,12 +21,12 @@ pnpm db:demo     # the made-up data: whenever you like, in development only
 The `places` feature (on by default, or added later with `pnpm rawasi add places`) gives you four
 tables that `pnpm db:seed` fills:
 
-| Table          | What is in it                                                             | Rows |
-| -------------- | ------------------------------------------------------------------------- | ---- |
-| `countries`    | the world's countries (ISO 3166-1): name, nationality, calling code       | 249  |
-| `regions`      | Saudi Arabia's regions                                                    | 13   |
-| `governorates` | the governorates (141), and the cities the regions are governed from (13) | 154  |
-| `cities`       | cities and towns: their region, their governorate, their place on the map | 331  |
+| Table          | What is in it                                                                            | Rows |
+| -------------- | ---------------------------------------------------------------------------------------- | ---- |
+| `countries`    | the world's countries (ISO 3166-1): name and nationality in both languages, calling code | 249  |
+| `regions`      | Saudi Arabia's regions                                                                   | 13   |
+| `governorates` | the governorates (141), and the cities the regions are governed from (13)                | 154  |
+| `cities`       | cities and towns: their region, their governorate, their place on the map                | 331  |
 
 Every row has a `code` that never changes, so `pnpm db:seed` is safe to run again: it adds what is
 missing, corrects what a newer version of the package corrected, and never touches a row you added
@@ -95,11 +95,11 @@ It prints one person of each kind to sign in as. Everyone's password is `ADMIN_P
 `apps/api/.env`:
 
 ```text
-dalal.alahmadi@example.com     مشرف التشغيل
-budoor.alhuthali@example.com   الدعم الفني
-ghazi.almalki@example.com      محرر المحتوى
-omar.alhuthali@example.com     العضو، منشأتي
-joud.alfaifi@example.com       المالك، شركة غيمة الخزامى للخدمات الزراعية
+dalal.alomar@example.com            مشرف التشغيل
+fahad.alqarni@example.com           الدعم الفني
+abdulrahman.alibrahim@example.com   محرر المحتوى
+omar.alshehri@example.com           العضو، منشأتي
+raghad.alajmi@example.com           المالك، مؤسسة ركن الربيع للخدمات الطبية
 ```
 
 - **Never twice:** run it again after each module or feature you add: it adds theirs, and nothing
@@ -107,42 +107,74 @@ joud.alfaifi@example.com       المالك، شركة غيمة الخزامى �
 - **The same every time:** the same names and numbers on your computer and a colleague's, with dates
   counted from the day it runs.
 - **Not for production:** it refuses to run with `NODE_ENV=production`.
-- **Nobody's:** emails are at `example.com`, which no message reaches, IBANs name a bank that does
-  not exist, and national IDs and registration numbers only look right.
+- **Nobody's:** emails are at `example.com`, which no message reaches, mobiles start with 052, which
+  no operator has, IBANs name a bank that does not exist, and national IDs and registration numbers
+  only look right.
 
 ### Your module's records
 
-`make:module` writes each module's file in `prisma/demo/modules`, and chooses each field's value by
-its name and type. This is what it wrote for the branches above:
+`make:module` writes each module's file in `prisma/demo/modules`, and in it the module's factory: what
+one of its records looks like, each value chosen by its field's name and type. This is what it wrote
+for the branches above:
 
 ```ts
-data: faker
-  .distinct(8, () => places.city(faker))
-  .map((city, i) => {
-    const address = faker.address(city);
+export const branchFactory = ({ today, places }: Pick<Demo, 'today' | 'places'>) =>
+  defineFactory('branches', (faker) => {
+    const city = places.city(faker);
     return {
-      organizationId,
       name: `فرع ${city.name}`,
       cityId: city.id,
-      street: address.street,
+      street: faker.address(city).street,
       openedOn: new Date(`${faker.date(today, -120, -16)}T00:00:00.000Z`),
-      createdAt: faker.instant(now, i - 8, i - 7),
     };
-  }),
+  });
 ```
 
-| Fields                                         | What they are given                                        |
-| ---------------------------------------------- | ---------------------------------------------------------- |
-| `name`, `phone`, `email` in `customers`        | one person: the email is of the name                       |
-| `name`, `crNumber`, `vatNumber` in `suppliers` | one company                                                |
-| `cityId`, `regionId`, `district`, `address`    | one place: the city in its region, the address in the city |
-| `startsAt`, `endsAt`                           | an appointment around today, that ends after it starts     |
-| `price`, `salary`, `rent`                      | an amount such a thing costs                               |
-| `birthDate`, `paidAt`, `dueDate`               | long ago, lately, and around today                         |
-| `title`, `notes`, `description`                | a short text in Arabic                                     |
+Below it is what adds some to every organization. The values of a record agree with each other:
+
+| Fields                                                       | What they are given                                                                   |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `name`, `phone`, `email` in `customers`                      | one person: the email is of the name                                                  |
+| `name`, `crNumber`, `vatNumber` in `suppliers`               | one company                                                                           |
+| `nameAr`, `nameEn`, `descriptionAr`, `descriptionEn`         | the same name and the same text, in Arabic and in English                             |
+| `cityId`, `regionId`, `district`, `address`                  | one place: the city in its region, the address in the city                            |
+| `quantity`, `unitPrice`, `discount`, `vat`, `total`          | a sum that adds up: the price times the quantity less the discount, the VAT inside it |
+| `basicSalary`, `housingAllowance`, `deductions`, `netSalary` | the net is what was earned less what was taken off                                    |
+| `capacity`, `bookedSeats`, `availableSeats`                  | never more booked than there are, and what is left is the rest                        |
+| `startsAt`, `endsAt`                                         | an appointment around today, that ends after it starts                                |
+| `paidAt`, `shippedAt`, `deliveredAt`                         | one after the other: nothing is shipped before it is paid for                         |
+| `price`, `salary`, `rent`                                    | an amount such a thing costs                                                          |
+| `birthDate`, `dueDate`                                       | long ago, and around today                                                            |
+| `title`, `notes`, `description`                              | a short text in Arabic                                                                |
 
 A field whose name says nothing is given a plain value of its type. **The file is yours:** change it
 to show what your customers will see.
+
+### In your tests
+
+The same factory gives your tests their records, so a test says only what it is about:
+
+```ts
+import { customerFactory } from '../../prisma/demo/modules/customers';
+
+const customers = customerFactory();
+
+await prisma.customer.createMany({ data: customers.many(30, { organizationId }) });
+await prisma.customer.create({ data: customers.make({ organizationId, isActive: false }) });
+```
+
+### For a table you have already
+
+A table you wrote yourself, not `make:module`? This reads it from `prisma/schema.prisma`, writes its
+factory and adds its records to `pnpm db:demo`:
+
+```bash
+cd apps/api
+pnpm rawasi make:factory lease_items
+```
+
+A column that may be empty, and whose name says nothing, stays empty: the command lists it, for you to
+say what it holds.
 
 ## In your own code
 
@@ -153,15 +185,36 @@ import { ArabicFaker, SAUDI_CITIES } from '@rawasi/seed';
 
 const faker = new ArabicFaker('customers');
 
-faker.person(); // { name: 'رزان عبدالملك الجابري', email: 'razan.aljabri@example.com', mobile: '+966525769645', … }
-faker.company(); // { name: 'مؤسسة نخيل الصحراء لقطع الغيار', crNumber: '9382824161', … }
-faker.address(); // { street: 'شارع ابن خلدون', district: 'حي الملك فهد', city: 'ثار', postalCode: '64243', … }
+faker.person(); // { name: 'رزان عبدالملك الصاعدي', email: 'razan.alsaedi@example.com', mobile: '+966527696459', … }
+faker.company(); // { name: 'مؤسسة نخيل الجنوب للأغذية', crNumber: '9828241610', … }
+faker.address(); // { street: 'شارع عائشة أم المؤمنين', district: 'حي النزهة', city: 'الطائف', postalCode: '27101', … }
 
 SAUDI_CITIES.filter((city) => city.region === 'SA-02'); // the cities of the Makkah region
 ```
 
-The rest (job titles, departments and products, national IDs and IBANs, amounts and dates) is on
-[the package's page](https://github.com/rawasijs/rawasi/tree/main/packages/seed).
+Each name has its English beside it (`person.nameEn`, `product.nameEn`, `city.nameEn`), and
+`englishOf` gives it for a word or a text: `englishOf(faker.department())`.
+
+A factory is written once, for your made-up data and your tests, with Prisma, TypeORM or no database
+at all:
+
+```ts
+import { defineFactory } from '@rawasi/seed';
+
+export const customers = defineFactory('customers', (faker) => {
+  const person = faker.person();
+  return { name: person.name, email: person.email, phone: person.mobile, isActive: true };
+});
+
+customers.many(25, { organizationId }); // 25 customers of one organization
+customers.make({ isActive: false }); // one that was stopped
+customers.distinct(8, 'name'); // eight, no two with the same name
+```
+
+The rest is on [the package's page](https://github.com/rawasijs/rawasi/tree/main/packages/seed): jobs
+and qualifications, products, services, dishes and courses, homes, cars and their plates, national IDs,
+registration numbers, IBANs and barcodes, questions, reviews and messages, pictures and files, amounts
+and dates.
 
 ## In a project made before this
 
@@ -173,7 +226,7 @@ npx create-rawasi@latest add places
 pnpm db:setup
 ```
 
-Upgrade the packages, so `make:module` knows the cities and the made-up records:
+Upgrade the packages, so `make:module` knows the cities, the made-up records and their factories:
 
 ```bash
 pnpm up -r --latest "@rawasi/*"

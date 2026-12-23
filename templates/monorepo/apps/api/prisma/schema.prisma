@@ -1092,3 +1092,85 @@ model WhatsAppMessage {
   @@map("whatsapp_messages")
 }
 // rawasi:end whatsapp
+// rawasi:feature places
+
+/// A country (ISO 3166-1), for an address, a nationality or a phone number. This table and the
+/// three after it are filled by `pnpm db:seed` from @rawasi/seed, which finds its rows again by
+/// `code`; the rows a project adds are its own.
+model Country {
+  /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
+  searchText    String?  @default(dbgenerated("rawasi_search_key(((((((name || ' '::text) || name_en) || ' '::text) || COALESCE(nationality, ''::text)) || ' '::text) || COALESCE(nationality_en, ''::text)))")) @map("search_text")
+  id            String   @id @default(uuid()) @db.Uuid
+  /// `SA`
+  code          String   @unique
+  name          String
+  nameEn        String   @map("name_en")
+  /// «سعودي»; none for a territory whose people hold another country's nationality.
+  nationality   String?
+  /// `Saudi`
+  nationalityEn String?  @map("nationality_en")
+  /// `+966`
+  dialCode      String?  @map("dial_code")
+  regions       Region[]
+
+  @@map("countries")
+}
+
+/// A region (منطقة): the Kingdom's 13.
+model Region {
+  /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
+  searchText   String?       @default(dbgenerated("rawasi_search_key(((name || ' '::text) || name_en))")) @map("search_text")
+  id           String        @id @default(uuid()) @db.Uuid
+  /// Its ISO 3166-2 code: `SA-01`.
+  code         String        @unique
+  countryId    String        @map("country_id") @db.Uuid
+  country      Country       @relation(fields: [countryId], references: [id], onDelete: Restrict)
+  name         String
+  nameEn       String        @map("name_en")
+  governorates Governorate[]
+  cities       City[]
+
+  @@index([countryId])
+  @@map("regions")
+}
+
+/// A governorate (محافظة) of a region.
+model Governorate {
+  /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
+  searchText   String?  @default(dbgenerated("rawasi_search_key(((name || ' '::text) || name_en))")) @map("search_text")
+  id           String   @id @default(uuid()) @db.Uuid
+  code         String   @unique
+  regionId     String   @map("region_id") @db.Uuid
+  region       Region   @relation(fields: [regionId], references: [id], onDelete: Restrict)
+  name         String
+  nameEn       String   @map("name_en")
+  /// The city its region is governed from (مقر الإمارة): listed beside the governorates, not one.
+  isRegionSeat Boolean  @default(false) @map("is_region_seat")
+  cities       City[]
+
+  @@index([regionId])
+  @@map("governorates")
+}
+
+/// A city or a town.
+model City {
+  /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
+  searchText    String?      @default(dbgenerated("rawasi_search_key(((name || ' '::text) || name_en))")) @map("search_text")
+  id            String       @id @default(uuid()) @db.Uuid
+  code          String       @unique
+  regionId      String       @map("region_id") @db.Uuid
+  region        Region       @relation(fields: [regionId], references: [id], onDelete: Restrict)
+  /// None for a city outside the Kingdom.
+  governorateId String?      @map("governorate_id") @db.Uuid
+  governorate   Governorate? @relation(fields: [governorateId], references: [id], onDelete: Restrict)
+  name          String
+  nameEn        String       @map("name_en")
+  /// About its middle.
+  lat           Float?
+  lng           Float?
+
+  @@index([regionId])
+  @@index([governorateId])
+  @@map("cities")
+}
+// rawasi:end places

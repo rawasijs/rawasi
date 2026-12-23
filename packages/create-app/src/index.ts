@@ -200,7 +200,8 @@ function packageRoot(): string {
   return resolve(here, '..');
 }
 
-function ownVersion(): string {
+/** This create-rawasi's version: the @rawasi packages it was released with share it. */
+export function ownVersion(): string {
   const pkg = JSON.parse(readFileSync(join(packageRoot(), 'package.json'), 'utf8')) as {
     version: string;
   };
@@ -777,6 +778,8 @@ export function nextSteps(o: {
           ? `Docker: ${ENGINES[engine].label}, Mailpit, ${seeded}`
           : seeded,
     ]);
+  if (o.accounts ?? true)
+    steps.push(['pnpm db:demo', 'if you like: people and records in Arabic to look at']);
   const urls = [
     'API :3000/docs',
     has('web') ? 'web :5173' : null,

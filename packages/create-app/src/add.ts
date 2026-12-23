@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { FEATURE_NAMES, FEATURES, type FeatureName } from './features';
-import { CreateAppError, missingNeeds } from './index';
+import { CreateAppError, missingNeeds, ownVersion } from './index';
 import {
   DOCUMENT,
   type Merged,
@@ -23,6 +23,7 @@ import {
   readManifest,
   remake,
   type RemakeOptions,
+  sorted,
   stamp,
 } from './merge';
 
@@ -103,6 +104,9 @@ export function addFeatures(o: AddOptions): Added {
       result,
     );
 
+    for (const path of completeDependencies(o.root, after, added))
+      if (![...result.written, ...result.merged].includes(path)) result.merged.push(path);
+
     // The types: the starter's when the document is, else made from the joined document.
     const typesAfter = read(join(after, TYPES));
     const typesBefore = read(join(before, TYPES));
@@ -121,6 +125,39 @@ export function addFeatures(o: AddOptions): Added {
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
+}
+
+/**
+ * Adds the packages the added features are written with that the project still lacks. Both of the
+ * starter's trees have one that the project's own features use too; a project made before that
+ * package was there does not, and no version of the project's own has it: this one is asked for.
+ * Answers with the manifests it changed.
+ */
+function completeDependencies(
+  root: string,
+  after: string,
+  added: readonly FeatureName[],
+): string[] {
+  type Pkg = Record<'dependencies' | 'devDependencies', Record<string, string> | undefined>;
+  const changed = new Set<string>();
+  for (const [path, names] of added.flatMap((f) => Object.entries(FEATURES[f].dependencies))) {
+    if (!existsSync(join(root, path)) || !existsSync(join(after, path))) continue;
+    const [mine, starter] = [root, after].map(
+      (dir) => JSON.parse(readFileSync(join(dir, path), 'utf8')) as Pkg,
+    ) as [Pkg, Pkg];
+    for (const name of names) {
+      const field = starter.dependencies?.[name] ? 'dependencies' : 'devDependencies';
+      const range = starter[field]?.[name];
+      if (!range || mine.dependencies?.[name] || mine.devDependencies?.[name]) continue;
+      mine[field] = sorted({
+        ...mine[field],
+        [name]: name.startsWith('@rawasi/') ? `^${ownVersion()}` : range,
+      });
+      changed.add(path);
+      writeFileSync(join(root, path), `${JSON.stringify(mine, null, 2)}\n`);
+    }
+  }
+  return [...changed];
 }
 
 /** packages/api-types from the API's document, with the project's openapi-typescript. */

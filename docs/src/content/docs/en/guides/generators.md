@@ -30,7 +30,9 @@ pnpm -w api:types
 
 It writes the Prisma model and its migration, the repository, service and controller, the DTOs,
 the permissions (`invoices:view|create|update|delete`), the module registration, a picker route
-(`/lookup`: 15 a page, with search), a service spec and an end-to-end spec.
+(`/lookup`: 15 a page, with search), a service spec, an end-to-end spec, and a factory
+of [made-up records in Arabic](../seed/) for `pnpm db:demo` and your tests. For a table you wrote
+yourself: `pnpm rawasi make:factory lease_items`.
 
 With [Excel and CSV](../spreadsheets/) it also writes `invoices.sheet.ts`: the list goes out as a
 file, and records come in from one. `--labels-ar "number=رقم الفاتورة, status.draft=مسودة"` names the
@@ -58,7 +60,9 @@ sees none of it.
 
 A `?` after the type makes the field optional. Make the module a ref points at first (`customers`
 before `invoices`). Any `string` called `name` or ending in `Name` (`customerName`, `nameEn`) is a
-name too: `Khalid` [finds «خالد»](../arabic/#a-name-in-either-language).
+name too: `Khalid` [finds «خالد»](../arabic/#a-name-in-either-language). With
+[countries and cities](../seed/), `cityId:ref:cities` points a record at a city that is already in
+your database.
 
 ## Its screens: `make:page`
 

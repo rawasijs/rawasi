@@ -504,6 +504,7 @@ describe('nextSteps', () => {
       'pnpm install',
       expect.stringMatching(/^pnpm format +# the code laid out for the project's name$/),
       expect.stringMatching(/^pnpm db:setup +# PostgreSQL in the project \(no Docker\)/),
+      expect.stringMatching(/^pnpm db:demo +# if you like: people and records in Arabic/),
       expect.stringMatching(/^pnpm dev +# API :3000\/docs, web :5173, site :5174$/),
       expect.stringMatching(/^pnpm dev:mobile +# Expo/),
     ]);
@@ -513,10 +514,10 @@ describe('nextSteps', () => {
     expect(nextSteps({ dir: 'a', apps: ['api'], database: 'local' })[3]).toMatch(
       /^pnpm db:setup +# tables, first admin$/,
     );
-    // Without accounts there is no administrator to make.
-    expect(nextSteps({ dir: 'a', apps: ['api'], database: 'local', accounts: false })[3]).toMatch(
-      /^pnpm db:setup +# tables$/,
-    );
+    // Without accounts there is no administrator to make, and no one to make up.
+    const bare = nextSteps({ dir: 'a', apps: ['api'], database: 'local', accounts: false });
+    expect(bare[3]).toMatch(/^pnpm db:setup +# tables$/);
+    expect(bare[4]).toMatch(/^pnpm dev /);
     // Installed, but Prettier did not run: the layout is still to do.
     expect(nextSteps({ dir: '.', apps: ['api'], installed: true })[0]).toMatch(/^pnpm format /);
     const done = nextSteps({
@@ -526,7 +527,10 @@ describe('nextSteps', () => {
       formatted: true,
       ready: true,
     });
-    expect(done).toEqual(['pnpm dev  # API :3000/docs']);
+    expect(done).toEqual([
+      'pnpm db:demo  # if you like: people and records in Arabic to look at',
+      'pnpm dev      # API :3000/docs',
+    ]);
     expect(nextSteps({ dir: 'a', apps: ['api'], vendored: true })[1]).toMatch(/vendor\//);
   });
 });
@@ -575,6 +579,11 @@ describe('the features kept', () => {
       'apps/api/src/modules/cms',
       'apps/api/src/modules/organizations',
       'apps/api/src/modules/members',
+      'apps/api/src/modules/places',
+      'apps/api/prisma/places.ts',
+      'apps/api/prisma/demo/organizations.ts',
+      'apps/api/prisma/demo/places.ts',
+      'apps/api/prisma/demo/site.ts',
       'apps/api/src/payments',
       'apps/web/src/features/cms',
       'apps/web/src/features/subscription',
@@ -586,9 +595,12 @@ describe('the features kept', () => {
       expect(existsSync(join(target, path)), path).toBe(false);
     expect(
       readdirSync(join(target, 'apps/api/prisma/migrations')).filter((m) =>
-        /cms|subscription|organization|membership|team|invitation/.test(m),
+        /cms|subscription|organization|membership|team|invitation|places/.test(m),
       ),
     ).toEqual([]);
+    // The made-up people are the accounts': they stay.
+    expect(existsSync(join(target, 'apps/api/prisma/demo/people.ts'))).toBe(true);
+    expect(readPkg(join(target, 'package.json')).scripts).toHaveProperty(['db:demo']);
     const api = readPkg(join(target, 'apps/api/package.json'));
     for (const d of [
       '@rawasi/cms',
@@ -609,7 +621,7 @@ describe('the features kept', () => {
     );
     expect(
       paths.filter((p) =>
-        /\/(cms|site|subscriptions|organizations?|members|roles|teams|invitations)(\/|$)/.test(
+        /\/(cms|site|subscriptions|organizations?|members|roles|teams|invitations|countries|regions|governorates|cities)(\/|$)/.test(
           p.replace('/platform/roles', ''),
         ),
       ),
@@ -624,7 +636,7 @@ describe('the features kept', () => {
       expect(text, f).not.toMatch(/rawasi:(feature|end) [a-z]/);
       if (!f.endsWith('openapi.json'))
         expect(text, f).not.toMatch(
-          /modules\/(billing|cms|organizations|members)\/|@rawasi\/(payments|cms|nest-organizations)'|features\/(cms|subscription|organization)\/|x-organization-id/,
+          /modules\/(billing|cms|organizations|members|places)\/|@rawasi\/(payments|cms|nest-organizations)'|features\/(cms|subscription|organization)\/|x-organization-id/,
         );
     }
     expect(readFileSync(join(target, 'packages/strings/src/ar.ts'), 'utf8')).not.toMatch(
@@ -644,6 +656,7 @@ describe('the features kept', () => {
       'apps/api/src/modules/auth',
       'apps/api/src/modules/platform',
       'apps/api/src/common/permissions.ts',
+      'apps/api/prisma/demo',
       'apps/api/test/e2e/auth.e2e-spec.ts',
       'apps/web/src/features/auth',
       'apps/web/src/features/account',
@@ -680,6 +693,11 @@ describe('the features kept', () => {
     for (const d of ['@rawasi/nest-auth', '@rawasi/server', 'jose', 'qrcode'])
       expect(api.dependencies?.[d], d).toBeUndefined();
     expect(api.dependencies?.['@rawasi/nest-common']).toBeDefined();
+    // Nor anyone to make up: `pnpm db:demo` is the accounts'.
+    expect(api.devDependencies?.['@rawasi/seed']).toBeUndefined();
+    expect(api.scripts).not.toHaveProperty(['db:demo']);
+    expect(api.scripts).toHaveProperty(['db:seed']);
+    expect(readPkg(join(target, 'package.json')).scripts).not.toHaveProperty(['db:demo']);
     const document = JSON.parse(readFileSync(join(target, 'apps/api/openapi.json'), 'utf8')) as {
       paths: object;
       components: { schemas: object };
@@ -749,6 +767,7 @@ describe('the features kept', () => {
       'organizations',
       'billing',
       'cms',
+      'places',
       'audit',
       'attachments',
       'spreadsheets',

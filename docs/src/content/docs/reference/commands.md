@@ -22,7 +22,8 @@ description: كل أمر تحتاجه في مشروع رواسي، ومتى تس
 | --------------------------- | ------------------------------------------------------------------------- |
 | `pnpm db:start` / `db:stop` | قاعدة المشروع: المدمجة فيه (`.data/postgres`) أو حاويات Docker            |
 | `pnpm db:migrate`           | بعد تعديل `prisma/schema.prisma`: migration جديدة وتطبيقها                |
-| `pnpm db:seed`              | الأدوار وأول مدير (تكراره آمن)                                            |
+| `pnpm db:seed`              | الأدوار وأول مدير، والدول والمدن (تكراره آمن)                             |
+| `pnpm db:demo`              | [بيانات تجريبية بالعربي](../../guides/seed/) للتطوير (تكراره آمن)         |
 | `pnpm rawasi db use mysql`  | نقل المشروع إلى MySQL أو MariaDB ([بلا بياناته](../../guides/databases/)) |
 
 ## بناء الميزات
@@ -34,8 +35,9 @@ description: كل أمر تحتاجه في مشروع رواسي، ومتى تس
 | `pnpm api:types`                                      | بعد تغيير مسار أو DTO: `openapi.json` والأنواع التي تستخدمها التطبيقات |
 | `pnpm rawasi make:page invoices`                      | شاشات الوحدة في الويب والجوال                                          |
 | `pnpm rawasi make:job send-receipt --module invoices` | مهمة خلفية، أو مجدولة بـ `--cron`                                      |
+| `pnpm rawasi make:factory lease_items`                | سجلات تجريبية [لجدول كتبته أنت](../../guides/seed/)                    |
 | `pnpm rawasi remove:module invoices`                  | إزالة وحدة مع migration تحذف جدولها                                    |
-| `pnpm rawasi add cms`                                 | ميزة لم يُنشأ المشروع بها (accounts أو organizations أو billing أو cms) |
+| `pnpm rawasi add cms`                                 | ميزة لم يُنشأ المشروع بها (accounts أو organizations أو cms أو places…) |
 
 ## الفحص
 

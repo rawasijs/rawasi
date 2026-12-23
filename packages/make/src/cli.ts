@@ -23,6 +23,8 @@ import {
   dbStart,
   dbStatus,
   dbStop,
+  factoryNotes,
+  makeFactory,
   makeJob,
   makeModule,
   MakeError,
@@ -32,16 +34,17 @@ import {
   vendorOff,
 } from './index';
 
-const HELP = `rawasi (in a terminal: a menu that asks) | rawasi make:module <resource> … | rawasi make:job <name> --module <module> … | rawasi remove:module <resource> | rawasi add <feature> | rawasi ai:install | rawasi ai:update | rawasi db start|stop|status | rawasi db use <mysql|mariadb> | rawasi doctor
+const HELP = `rawasi (in a terminal: a menu that asks) | rawasi make:module <resource> … | rawasi make:job <name> --module <module> … | rawasi make:factory <table> | rawasi remove:module <resource> | rawasi add <feature> | rawasi ai:install | rawasi ai:update | rawasi db start|stop|status | rawasi db use <mysql|mariadb> | rawasi doctor
 
 rawasi make:module <resource> [--fields "<name:type[?]> …"] [--singular <word>] [--label-ar <text>]
                    [--labels-ar "<field>=<label>, …"]
 
 Writes a whole feature into this project, in the shape of the users module: Prisma model and
 migration (in the SQL of the project's database: PostgreSQL, MySQL or MariaDB), repository,
-service, controller, DTOs, permissions (<resource>:view|create|update|delete), a service spec and
-an e2e spec. With the spreadsheets feature, also <module>.sheet.ts: the list exported as Excel or
-CSV (GET /<resource>/export) and imported from a file.
+service, controller, DTOs, permissions (<resource>:view|create|update|delete), a service spec, an
+e2e spec and made-up rows in Arabic (prisma/demo/modules/<module>.ts, for pnpm db:demo: each value
+chosen by its field's name). With the spreadsheets feature, also <module>.sheet.ts: the list
+exported as Excel or CSV (GET /<resource>/export) and imported from a file.
 
   <resource>   plural, kebab-case: invoices, invoice-items
   --fields     default "name:string"; types: ${FIELD_TYPES.join(', ')}; "?" makes it optional
@@ -71,12 +74,24 @@ Example:
   pnpm rawasi make:job send-receipt --module invoices --data "invoiceId:uuid"
   pnpm rawasi make:job release-deposits --module invoices --cron "0 * * * *"
 
+rawasi make:factory <table>
+
+Made-up records for a table this project has already (make:module writes a new module's with it),
+read from prisma/schema.prisma: prisma/demo/modules/<table>.ts says how one looks, each value
+chosen by its column's name and type. pnpm db:demo adds some where there are none, and your tests
+make theirs with it. A column nothing tells of is left empty, and listed.
+
+  <table>    the table, or its model: lease_items, LeaseItem
+
+Example:
+  pnpm rawasi make:factory lease_items
+
 rawasi remove:module <resource> [--singular <word>]
 
-Takes a module make:module wrote back out: its folder, e2e spec, registration, permissions,
-schedules and model (with its enums), and adds two migrations: one drops its table and data, one
-takes its permission keys off every role. Committed migrations are never edited. Refuses while
-another model points at it or other code still uses it. Read the drop migration before
+Takes a module make:module wrote back out: its folder, e2e spec, made-up data, registration,
+permissions, schedules and model (with its enums), and adds two migrations: one drops its table and
+data, one takes its permission keys off every role. Committed migrations are never edited. Refuses
+while another model points at it or other code still uses it. Read the drop migration before
 pnpm db:migrate.
 
 rawasi make:page <resource> [--label-ar <title>] [--labels-ar "<field>=<label>, …"] [--singular <word>]
@@ -97,11 +112,12 @@ Example:
 
 rawasi add <feature…> [--from <rawasi checkout>] [--yes]
 
-Adds features this project was made without: accounts, organizations, billing, cms, audit, attachments, spreadsheets, invoicing, notifications, assistant or whatsapp (the ones
-they need come with them), from the create-rawasi it was made with. The starter is made twice the
-way the project was, without and with them, and the difference is merged into the project's files,
-its own changes kept (git merge-file; lines both changed are marked <<<<<<<). New migrations run
-after the project's own; apps/api/.env gets the settings it lacks; then pnpm install. After it:
+Adds features this project was made without: accounts, organizations, billing, cms, places, audit,
+attachments, spreadsheets, invoicing, notifications, assistant or whatsapp (the ones they need come
+with them), from the create-rawasi it was made with. The starter is made twice the way the project
+was, without and with them, and the difference is merged into the project's files, its own changes
+kept (git merge-file; lines both changed are marked <<<<<<<). New migrations run after the
+project's own; apps/api/.env gets the settings it lacks; then pnpm install. After it:
 pnpm db:setup, pnpm verify, and git diff to review. --from takes create-rawasi from a built
 checkout of rawasijs/rawasi instead of the registry.
 
@@ -376,6 +392,7 @@ async function main(): Promise<number> {
   }
   const known =
     command === 'make:module' ||
+    command === 'make:factory' ||
     command === 'remove:module' ||
     (command === 'make:job' && values.module);
   if (values.help || !known || !resource) {
@@ -402,6 +419,15 @@ async function main(): Promise<number> {
           '  pnpm verify',
           '',
         ].join('\n'),
+      );
+      return 0;
+    }
+    if (command === 'make:factory') {
+      const made = await makeFactory({ root: api, table: resource });
+      process.stdout.write(
+        [...made.written.map((f) => `  ${f}`), '', ...factoryNotes(made), 'Next:']
+          .concat('  pnpm db:demo                # adds some where there are none', '')
+          .join('\n'),
       );
       return 0;
     }
@@ -447,6 +473,9 @@ async function main(): Promise<number> {
         '',
         'Next:',
         '  pnpm db:migrate             # applies the new migration and regenerates the client',
+        written.some((f) => f.startsWith('prisma/demo/'))
+          ? '  pnpm db:demo                # if you like: made-up rows in it, in Arabic'
+          : null,
         monorepo
           ? '  pnpm -w api:types           # openapi.json and the types the web and phone apps use'
           : null,

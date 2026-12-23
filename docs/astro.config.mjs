@@ -40,6 +40,7 @@ export default defineConfig({
           items: [
             { slug: 'guides/organizations' },
             { slug: 'guides/generators' },
+            { slug: 'guides/seed' },
             { slug: 'guides/databases' },
             { slug: 'guides/ai-tools' },
             { slug: 'guides/cms' },

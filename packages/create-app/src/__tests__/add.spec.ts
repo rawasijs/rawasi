@@ -14,7 +14,7 @@ import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { addFeatures, parseAddFeatures, withNeeds } from '../add';
 import type { FeatureName } from '../features';
-import { createApp, CreateAppError } from '../index';
+import { createApp, CreateAppError, ownVersion } from '../index';
 import { readManifest } from '../merge';
 
 const STARTER = resolve(__dirname, '../../../../templates/monorepo');
@@ -65,21 +65,53 @@ describe('rawasi add', () => {
   const add = (root: string, features: FeatureName[], now = new Date('2030-01-02T03:04:05Z')) =>
     addFeatures({ root, features, templateDir: STARTER, format, now });
 
+  /** The project is, file by file, what create-rawasi makes with these features. */
+  const expectMadeWith = (root: string, features: FeatureName[]) => {
+    const fresh = project(features);
+    const files = walk(fresh);
+    expect(walk(root).sort()).toEqual(files.sort());
+    for (const f of files)
+      expect(readFileSync(join(root, f), 'utf8'), f).toBe(readFileSync(join(fresh, f), 'utf8'));
+    expect(migrations(root)).toEqual(migrations(fresh));
+  };
+
   it('makes a project of the structure only what it would be made with accounts', () => {
     const root = project([]);
     const r = add(root, ['accounts']);
     expect(r).toMatchObject({ added: ['accounts'], features: ['accounts'], conflicts: [] });
     expect(r.merged).toEqual([]);
-    const fresh = project(['accounts']);
-    const files = walk(fresh);
-    expect(walk(root).sort()).toEqual(files.sort());
-    for (const f of files)
-      expect(readFileSync(join(root, f), 'utf8'), f).toBe(readFileSync(join(fresh, f), 'utf8'));
+    expectMadeWith(root, ['accounts']);
     // Its migrations, in their order, after the project's own (none): named for now.
-    expect(migrations(root)).toEqual(migrations(fresh));
     expect(r.migrations[0]).toBe(`${MIGRATIONS}/20300102030405_roles`);
     expect(r.migrations[1]).toBe(`${MIGRATIONS}/20300102030406_users`);
     expect(readManifest(root).features).toEqual(['accounts']);
+  }, 300_000);
+
+  it('makes a project with accounts what it would be made with the places', () => {
+    const root = project(['accounts']);
+    const r = add(root, ['places']);
+    expect(r).toMatchObject({ added: ['places'], features: ['accounts', 'places'], conflicts: [] });
+    expect(r.migrations.map((m) => m.slice(-7))).toEqual(['_places']);
+    expectMadeWith(root, ['accounts', 'places']);
+  }, 300_000);
+
+  it('brings a package newer than the project, which its features use too', () => {
+    const root = project(['accounts']);
+    const file = join(root, 'apps/api/package.json');
+    type Pkg = { dependencies: Record<string, string>; devDependencies: Record<string, string> };
+    const read = () => JSON.parse(readFileSync(file, 'utf8')) as Pkg;
+    // As create-rawasi made it before @rawasi/seed was there.
+    const old = read();
+    delete old.devDependencies['@rawasi/seed'];
+    writeFileSync(file, JSON.stringify(old, null, 2));
+    const r = add(root, ['places']);
+    expect(r.merged).toContain('apps/api/package.json');
+    const { dependencies, devDependencies } = read();
+    // At this version: the project's own had none.
+    expect(devDependencies['@rawasi/seed']).toBe(`^${ownVersion()}`);
+    expect(Object.keys(devDependencies)).toEqual(Object.keys(devDependencies).sort());
+    expect(dependencies).toEqual(old.dependencies);
+    expect({ ...devDependencies, '@rawasi/seed': undefined }).toEqual(old.devDependencies);
   }, 300_000);
 
   it('keeps the project’s own changes: its modules, migrations, routes and settings', () => {

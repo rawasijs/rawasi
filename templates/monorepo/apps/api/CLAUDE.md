@@ -22,7 +22,7 @@ src/
     ├── dto/          # Create/Update/Filter + <Feature>ResponseDto
     └── tests/        # <feature>.service.spec.ts (repository mocked through its interface)
 test/e2e/          # <feature>.e2e-spec.ts: the real app on a real database
-prisma/            # schema.prisma, one migration per table, seed.ts (idempotent)
+prisma/            # schema.prisma, one migration per table, seed.ts (idempotent; with accounts, demo/)
 ```
 
 <!-- rawasi:feature accounts -->
@@ -105,6 +105,19 @@ films up to `FILM_MAX_MB` with their still, served at `/site/media/<key>` in the
 prefixed: a generated module never collides with them.
 
 <!-- rawasi:end cms -->
+<!-- rawasi:feature places -->
+
+`places` is what an address is made of: the world's countries (with their nationality and calling
+code) and the Kingdom's regions, governorates and cities, in Arabic and in English. The seed adds
+them from `@rawasi/seed` (`PLACES` in `prisma/places.ts`: filter a list for fewer, or add a row with
+a code of your own): each by its `code`, so what the package corrects arrives with the next
+`pnpm db:seed` and a row the app added stays. Anyone signed in reads them, as pickers that search in
+either language (`GET /cities/lookup?regionId=&search=`, `/countries`, `/regions`, `/governorates`;
+`api.places` in the apps). **A module points at one as at any other module:** `cityId:ref:cities`,
+`nationalityId:ref:countries`; never a list of cities in the code.
+
+<!-- rawasi:end places -->
+
 <!-- rawasi:feature audit -->
 
 `audit` is the activity log (@rawasi/audit): `audit_logs`, written through `AUDIT`
@@ -231,8 +244,9 @@ pnpm db:migrate
 It writes the Prisma model and its migration, repository, service, controller, DTOs, the
 permissions (`invoices:view|create|update|delete`), the module registration, a picker route
 (`GET /invoices/lookup`: 15 a page, `search`, `includeIds` first, labelled by the first `string`
-field, else the first `mobile`) when it has one, a service spec and an e2e spec. Then
-`pnpm api:types`, and `pnpm rawasi make:page invoices` writes its screens in both apps.
+field, else the first `mobile`) when it has one, a service spec, an e2e spec and made-up rows for
+`pnpm db:demo` (below). Then `pnpm api:types`, and `pnpm rawasi make:page invoices` writes its
+screens in both apps.
 
 Its records are the app's, and its keys are held through staff roles (`/platform/roles`).
 
@@ -290,14 +304,42 @@ throw `PermanentJobError` when retrying cannot help. Production runs `JOBS_DRIVE
 
 <!-- rawasi:feature accounts -->
 
+**Made-up data, in Arabic.** `pnpm db:demo` fills the development database with people to sign in
+as and records to look at (`prisma/demo`, made with `@rawasi/seed`'s `ArabicFaker`): what the
+project's features keep, then 25 rows of each module where it has none. `make:module` writes a
+module's part in `prisma/demo/modules/<module>.ts`, each value chosen by its field's name and type
+(`customerName` is a person, `city` a city, `dueDate` a day near today): **change it with the module**,
+so the screens show what people will see. It is the same data every time, running it again adds
+nothing twice, and it refuses to run in production. No email or mobile in it is a real person's.
+
+What a record looks like is said there once, in the module's **factory**, for the tests too. A test says
+only what it is about, never a whole record by hand, and never expects a name the factory gave:
+
+```ts
+const invoices = invoiceFactory({ today: '2026-10-01' });
+
+invoices.many(30); // for createMany: thirty of them
+invoices.make({ isPaid: true }); // for create: one that is paid
+```
+
+<!-- rawasi:feature organizations -->
+
+The organization is the test's to give: `invoices.many(30, { organizationId })`.
+
+<!-- rawasi:end organizations -->
+
+A table written by hand gets a factory, and its rows in `pnpm db:demo`, with
+`pnpm rawasi make:factory lease_items` (the table's name). It lists the columns it could not guess: say
+in the file what they hold.
+
 **Taking a module back out** (made by mistake, or no longer wanted):
 
 ```bash
 pnpm rawasi remove:module invoices
 ```
 
-It removes the folder, the e2e spec, the registration, the permissions, the module's schedules
-and its model (with its enums and the reverse lists on other models), and adds two migrations: one
+It removes the folder, the e2e spec, the made-up data, the registration, the permissions, the
+module's schedules and its model (with its enums and the reverse lists on other models), and adds two migrations: one
 drops the table and its data, one takes its keys off every role. Committed migrations are never
 edited. It refuses while another model points at it or other code still uses it. Read the drop
 migration before `pnpm db:migrate`.
@@ -406,6 +448,9 @@ A name's other column (`sound_text`: how it sounds, in either language) is the s
 ```bash
 cp .env.example .env              # then set DATABASE_URL (with accounts, JWT_SECRET, ADMIN_*)
 pnpm db:migrate && pnpm db:seed   # the tables, and what every installation starts with
+# rawasi:feature accounts
+pnpm db:demo                      # made-up people and records in Arabic, to work with
+# rawasi:end accounts
 pnpm dev                          # http://localhost:3000/api/v1, Swagger at /docs
 pnpm verify                       # typecheck, lint, unit + e2e tests (needs DATABASE_URL)
 pnpm -w api:types                 # after changing a route or a DTO: openapi.json and the apps' types

@@ -19,6 +19,8 @@ Never write a module by hand: generate it, then add its business rules.
    `<name>:enum:a|b|c`; `?` makes a field optional. Money is integer halalas. `name` is for a
    person's or a company's, so the search finds it in either language; a `string` called `name`,
    `nameEn` or `customerName` is one already (`driver:name` is not known by what it is called).
+   With the `places` feature, where something is or someone comes from points at the seed's own:
+   `cityId:ref:cities`, `regionId:ref:regions`, `nationalityId:ref:countries`.
 
 3. **Apply and type it:** `pnpm db:migrate`, then `pnpm api:types`. A field added later: change the
    model in `apps/api/prisma/schema.prisma`, and `pnpm db:migrate` writes its migration in the
@@ -33,5 +35,11 @@ Never write a module by hand: generate it, then add its business rules.
    activity log entry if the project has one. Keep every query filtered by the organization when
    the project has organizations.
 6. **Test the rules:** a case in the service spec for each rule, and the e2e spec's routes (200,
-   401, 403, 400, 404, and another organization seeing nothing).
-7. `pnpm verify` must pass. If the module was a mistake: `pnpm rawasi remove:module invoices`.
+   401, 403, 400, 404, and another organization seeing nothing). Records for a test come from the
+   module's factory (step 7), never written whole by hand: `invoices.make({ organizationId, status: 'paid' })`,
+   `invoices.many(30, { organizationId })`.
+7. **Look at it with data:** `pnpm db:demo` adds its made-up rows in Arabic, from the factory in
+   `apps/api/prisma/demo/modules/<module>.ts`. Each value was chosen by its field's name: make them
+   what these screens should show (@rawasi/seed), and follow every change to the module's fields. A
+   table written by hand gets its own with `pnpm rawasi make:factory <table>`.
+8. `pnpm verify` must pass. If the module was a mistake: `pnpm rawasi remove:module invoices`.

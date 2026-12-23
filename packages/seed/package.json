@@ -1,0 +1,49 @@
+{
+  "name": "@rawasi/seed",
+  "version": "0.33.0",
+  "description": "Arabic seed data and factories: Saudi regions, governorates and cities, the world's countries with their nationalities, and made-up Arabic people, companies, addresses, products, numbers and texts, the same on every run.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "ai"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rawasijs/rawasi.git",
+    "directory": "packages/seed"
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm,cjs --dts --clean",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@rawasi/shared": "workspace:^"
+  },
+  "devDependencies": {
+    "@rawasi/tsconfig": "workspace:*",
+    "tsup": "^9.0.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

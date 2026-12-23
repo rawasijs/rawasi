@@ -268,6 +268,12 @@ describe('createClient', () => {
     });
     expect(urls[1]!.pathname).toBe('/api/v1/platform/roles/lookup');
     expect(urls[1]!.searchParams.get('includeIds')).toBe('r1,r2');
+    // rawasi:feature places
+
+    await api.places.cities({ regionId: 'r1', search: 'الدمام' });
+    expect(urls[2]!.pathname).toBe('/api/v1/cities/lookup');
+    expect(Object.fromEntries(urls[2]!.searchParams)).toEqual({ regionId: 'r1', search: 'الدمام' });
+    // rawasi:end places
   });
 
   it('sends the public account routes without a token, and a 401 there never signs out', async () => {

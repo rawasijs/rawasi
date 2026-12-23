@@ -149,16 +149,44 @@ describe('rawasi remove:module', () => {
     expect(existsSync(join(root, 'src/modules/leases'))).toBe(true);
   });
 
+  it('refuses while a test of another module makes its records', async () => {
+    const spec = join(root, 'test/e2e/report.e2e-spec.ts');
+    writeFileSync(spec, "import { leaseFactory } from '../../prisma/demo/modules/leases';\n");
+    await expect(removeModule({ root, resource: 'leases', now: new Date(0) })).rejects.toThrow(
+      'Still used by test/e2e/report.e2e-spec.ts: change it first',
+    );
+    rmSync(spec);
+    expect(existsSync(join(root, 'prisma/demo/modules/leases.ts'))).toBe(true);
+  });
+
+  it('refuses while the made-up data uses it some other way than it was added', async () => {
+    const index = join(root, 'prisma/demo/index.ts');
+    const before = readFileSync(index, 'utf8');
+    writeFileSync(index, before.replace('await demoLeases(demo);', 'void demoLeases(demo);'));
+    await expect(removeModule({ root, resource: 'leases', now: new Date(0) })).rejects.toThrow(
+      'prisma/demo/index.ts still uses the leases module: take it out by hand',
+    );
+    writeFileSync(index, before);
+    expect(existsSync(join(root, 'src/modules/leases'))).toBe(true);
+  });
+
   it('takes a module out: code, registration, permissions, model, enum, reverse lists', async () => {
     const done = await removeModule({
       root,
       resource: 'leases',
       now: new Date('2027-03-02T00:00:00Z'),
     });
-    expect(done.removed).toEqual(['src/modules/leases', 'test/e2e/leases.e2e-spec.ts']);
+    expect(done.removed).toEqual([
+      'src/modules/leases',
+      'test/e2e/leases.e2e-spec.ts',
+      'prisma/demo/modules/leases.ts',
+    ]);
     expect(done.dropMigration).toBe('prisma/migrations/20270302000000_drop_leases/migration.sql');
     expect(existsSync(join(root, 'src/modules/leases'))).toBe(false);
     expect(existsSync(join(root, 'test/e2e/leases.e2e-spec.ts'))).toBe(false);
+    expect(existsSync(join(root, 'prisma/demo/modules/leases.ts'))).toBe(false);
+    expect(read('prisma/demo/index.ts')).not.toMatch(/leases/i);
+    expect(read('prisma/demo/index.ts')).toContain('await demoUnits(demo);');
     expect(read('src/app.module.ts')).not.toContain('Leases');
     const perms = read('src/common/permissions.ts');
     expect(perms).not.toContain('leases');
@@ -200,8 +228,10 @@ describe('rawasi remove:module', () => {
   it('leaves a project that compiles and lints', () => {
     run('prisma', ['generate'], { DATABASE_URL: DB ?? 'postgresql://x@localhost/x' });
     expect(() => run('tsc', ['--noEmit'])).not.toThrow();
-    expect(() => run('eslint', ['src', 'test'])).not.toThrow();
-    expect(() => run('prettier', ['--check', 'apps/api/src', 'apps/api/test'])).not.toThrow();
+    expect(() => run('eslint', ['src', 'test', 'prisma'])).not.toThrow();
+    expect(() =>
+      run('prettier', ['--check', 'apps/api/src', 'apps/api/test', 'apps/api/prisma/demo']),
+    ).not.toThrow();
   });
 
   it.runIf(DB)('drops the table and its enum, and takes its keys off every role', () => {

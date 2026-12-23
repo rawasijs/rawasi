@@ -23,6 +23,10 @@ pnpm add @rawasi/shared
   [The guide](../../guides/arabic/).
 - [`@rawasi/server`](https://github.com/rawasijs/rawasi/tree/main/packages/server): safe outgoing
   URLs, encrypted secrets, tokens, TOTP codes and file type checks.
+- [`@rawasi/seed`](https://github.com/rawasijs/rawasi/tree/main/packages/seed): the world's countries
+  with their nationalities, Saudi Arabia's regions, governorates and cities, and made-up data in
+  Arabic: people, companies, addresses, products, numbers and texts, the same on every run, with
+  factories for your seed and your tests. [Guide](../../guides/seed/).
 
 ## NestJS
 

@@ -185,6 +185,16 @@ export type SiteLocaleQuery = QueryOf<'/api/v1/site'>;
 export type SitePostsQuery = QueryOf<'/api/v1/site/posts'>;
 export type SiteSearchQuery = QueryOf<'/api/v1/site/search'>;
 // rawasi:end cms
+// rawasi:feature places
+/** What an address is made of: countries, and the Kingdom's regions, governorates and cities. */
+export type CountryOption = Schemas['CountryLookupDto'];
+export type RegionOption = Schemas['RegionLookupDto'];
+export type GovernorateOption = Schemas['GovernorateLookupDto'];
+export type CityOption = Schemas['CityLookupDto'];
+export type RegionLookupQuery = QueryOf<'/api/v1/regions/lookup'>;
+export type GovernorateLookupQuery = QueryOf<'/api/v1/governorates/lookup'>;
+export type CityLookupQuery = QueryOf<'/api/v1/cities/lookup'>;
+// rawasi:end places
 // rawasi:feature audit
 /** The activity log: an entry, and the list's filters. */
 export type AuditEntry = Schemas['AuditEntryDto'];

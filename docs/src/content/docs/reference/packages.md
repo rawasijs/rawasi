@@ -22,6 +22,10 @@ pnpm add @rawasi/shared
   في كل مكان. [الدليل](../../guides/arabic/).
 - [`@rawasi/server`](https://github.com/rawasijs/rawasi/tree/main/packages/server): روابط خارجية آمنة،
   وأسرار مشفّرة، وتوكنات، ورموز TOTP، وفحص أنواع الملفات.
+- [`@rawasi/seed`](https://github.com/rawasijs/rawasi/tree/main/packages/seed): دول العالم بجنسياتها،
+  ومناطق المملكة ومحافظاتها ومدنها، وبيانات تجريبية بالعربي: أشخاص وشركات وعناوين ومنتجات وأرقام
+  ونصوص، نفسها في كل تشغيل، ومصانع (factories) تأخذ منها بياناتك التجريبية واختباراتك.
+  [الدليل](../../guides/seed/).
 
 ## NestJS
 

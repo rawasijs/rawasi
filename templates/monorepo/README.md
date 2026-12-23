@@ -48,6 +48,9 @@ packages/
 pnpm install
 pnpm db:setup        # the database (the project's own, Docker's, or yours at DATABASE_URL in
                      # apps/api/.env), its tables and what the app starts with; again any time
+# rawasi:feature accounts
+pnpm db:demo         # when you want something to look at: made-up people and records in Arabic
+# rawasi:end accounts
 pnpm dev             # the database, the API (:3000/api/v1, Swagger at /docs), the web app (:5173),
                      # the site (:5174)
 pnpm dev:mobile      # Expo: scan with Expo Go on the same Wi-Fi, in a second terminal
@@ -109,7 +112,8 @@ purpose: restyle `apps/site/app/components` freely.
 ## Adding a feature
 
 1. **The API:** `cd apps/api && pnpm rawasi make:module invoices --fields "…"` writes the whole
-   module (model, migration, layers, permissions, tests); `pnpm db:migrate`, then its rules.
+   module (model, migration, layers, permissions, tests, made-up rows in Arabic for `pnpm db:demo`);
+   `pnpm db:migrate`, then its rules.
 2. **The contract:** `pnpm api:types` (needs the database) writes `apps/api/openapi.json` and the
    types both apps use. `pnpm verify` fails until it is run after a change to a route.
 3. **The screens:** `pnpm rawasi make:page invoices --labels-ar "number=رقم الفاتورة, …"` reads

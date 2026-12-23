@@ -6,6 +6,9 @@
 // With organizations, the administrator's first organization too (named APP_NAME: a one-company
 // app needs no other).
 // rawasi:end organizations
+// rawasi:feature places
+// The countries, and the Kingdom's regions, governorates and cities (places.ts, from @rawasi/seed).
+// rawasi:end places
 // rawasi:feature cms
 // Once, the site's first pages and menus (the CMS), so the public site shows something at once.
 // rawasi:end cms
@@ -34,13 +37,18 @@ import {
 import { searchKey } from '@rawasi/shared';
 import type { Prisma } from '../src/generated/prisma';
 // rawasi:end cms
+// rawasi:feature places
+import { seedPlaces } from './places';
+// rawasi:end places
 // rawasi:feature accounts
+
+const ADMINISTRATOR = 'مدير النظام';
 
 /** The app's own staff roles. */
 const STAFF_ROLES = [
   {
-    name: 'Administrator',
-    description: 'Everything',
+    name: ADMINISTRATOR,
+    description: 'كل الصلاحيات',
     permissions: [...PERMISSION_KEYS],
   },
 ];
@@ -61,12 +69,12 @@ async function seedAccounts(prisma: PrismaClient) {
     new Logger('Seed').warn('ADMIN_EMAIL / ADMIN_PASSWORD not set: no administrator created');
     return;
   }
-  const admin = await prisma.role.findUniqueOrThrow({ where: { name: 'Administrator' } });
+  const admin = await prisma.role.findUniqueOrThrow({ where: { name: ADMINISTRATOR } });
   await prisma.user.upsert({
     where: { email },
     create: {
       email,
-      name: 'Administrator',
+      name: ADMINISTRATOR,
       passwordHash: await hashPassword(password),
       isAdmin: true,
       roleId: admin.id,
@@ -252,6 +260,9 @@ async function main() {
     // rawasi:feature accounts
     await seedAccounts(prisma);
     // rawasi:end accounts
+    // rawasi:feature places
+    await seedPlaces(prisma);
+    // rawasi:end places
     // rawasi:feature cms
     await seedSite(prisma);
     // rawasi:end cms

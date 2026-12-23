@@ -114,8 +114,9 @@ export interface Merged {
   /** Files merged with conflicts: both changed the same lines, marked `<<<<<<<` for you. */
   conflicts: string[];
   /**
-   * What the starter changes and the project removed, wrote its own way or keeps as binary: left
-   * as it is. A script of a package.json is named with it: `package.json: scripts.dev`.
+   * What the starter changes and the project removed, never had (it was made before), wrote its own
+   * way or keeps as binary: left as it is. A script of a package.json is named with it:
+   * `package.json: scripts.dev`.
    */
   kept: string[];
 }
@@ -329,15 +330,17 @@ function joinManifests(file: string, was: Buffer, mine: Buffer, will: Buffer): s
         else if (k in b) out[k] = b[k];
         else delete out[k];
       }
-      result[key] = /ependencies$/.test(key)
-        ? Object.fromEntries(Object.entries(out).sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0)))
-        : out;
+      result[key] = /ependencies$/.test(key) ? sorted(out) : out;
     } else if (b === undefined) delete result[key];
     else result[key] = b;
   }
   writeFileSync(file, `${JSON.stringify(result, null, 2)}\n`);
   return kept;
 }
+
+/** In name order, as pnpm keeps a manifest's dependencies. */
+export const sorted = <T>(record: Record<string, T>): Record<string, T> =>
+  Object.fromEntries(Object.entries(record).sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0)));
 
 /** `mine`, without what `was` → `will` takes away and with what it adds. */
 const joinLists = (was: unknown[], will: unknown[], mine: unknown[]) => [

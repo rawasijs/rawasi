@@ -70,6 +70,7 @@ finds it in either language, with no search engine beside the database:
 | `Mohammed Alotaibi` | محمد العتيبي, Mohamed Al-Otaibi                 |
 | `خالد`              | Khalid, Khaled                                  |
 | `abdulrahman`       | عبد الرحمن, عبدالرحمن, Abdul Rahman             |
+| `Wahat Alnada`      | شركة واحة الندى للمقاولات                       |
 | `alhar`             | الحربي, Alharbi (while it is still being typed) |
 
 **Where:** in every list of people's or companies' names: accounts, members, a team's members,

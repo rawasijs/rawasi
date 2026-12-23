@@ -36,6 +36,8 @@ export type Stage =
 /** The parts of the patterns: what may stand between two words, Latin consonants, a short vowel. */
 const GAP = '(?:  )?';
 const C = 'b-df-hj-np-tv-z';
+/** Two consonants a word ends in (Aladl), a y being a vowel there. */
+const CC = '[b-df-hj-np-tv-xz]{2} ';
 const V = '(?:ou|oo|a|e|i|o|u)';
 /** The end of الدين: -din, -deen, -dine, -dyn. */
 const DIN = '(?:ee|ea|ie|i|y)ne? ';
@@ -119,6 +121,9 @@ const arabic = (): readonly Step[] => [
   ...each([' ال  ', ' آل  ', ' أل  '], ' '),
   ...['هام', 'ياس', 'ماس', 'اء', 'ينا'].map((name): Step => [` ال${name} `, ` ءل${name} `]),
   [/ ال(?=[\u0621-\u064a]{3})/gu, ' '],
+  // two letters after it are a name (البر، العز) or the rest of one (الين)
+  [/ ال(?=[\u0621-\u064a]{2} )/gu, ' {AL|}'],
+  [' {AL|}ع', ' A{L|}'],
   [' عبدال', ' عبدل'],
   ['الدين ', 'لدين '],
   ...each(['عبدلاله ', 'عبدلإله ', 'عبدلأله '], 'عبدLALAH '),
@@ -129,6 +134,7 @@ const arabic = (): readonly Step[] => [
   ['ة ', 'E '],
   ['ه ', '{E|H} '],
   ...each(['اء ', 'ا ', 'أ ', 'آ '], 'E '),
+  ['اع ', '{A|E} '],
   ['ع ', '{|E|Y} '],
   // how it begins
   ...each([' عا', ' عآ'], ' AA'),
@@ -194,9 +200,14 @@ const latin = (): readonly Step[] => [
   [pattern(` ab(?:ou|oo|o|u)${GAP}(?=[${C}][a-z]{3})`), ' abu  '],
   // the article: apart (Al Otaibi, As-Sudais), then written with its name where the rest can be a
   // name of its own (Alotaibi, Elmasry, Assudais, but not Ali, Alaa or Elias)
-  ...['sh', 's', 'n', 'd', 'r', 'z', 't'].flatMap((c) =>
+  ...['sh', 'dh', 'th', 's', 'n', 'd', 'r', 'z', 't'].flatMap((c) =>
     each([` a${c}  ${c}`, ` u${c}  ${c}`], ` ${c}`),
   ),
+  // آل الشيخ: both go. In any other name an "al" after the article is the name's own, and is marked
+  // to stay: Al Alyani (العلياني)
+  ...each([' al  alsh', ' alalsh'], ' sh'),
+  ...each([' al  al', ' el  al'], ' -al'),
+  ...each([' al  el', ' el  el'], ' -el'),
   ...each([' aal  ', ' al  ', ' el  ', ' ul  '], ' '),
   [' alali ', ' ali '],
   [
@@ -204,12 +215,15 @@ const latin = (): readonly Step[] => [
       ' (?:a(?:sh(?=sh[a-z]{4})|' +
         ['s', 'n', 'd', 'r', 'z', 't'].map((c) => `${c}(?=${c}[a-z]{5})`).join('|') +
         ')|[ae]l(?=[bcdfghjkmnpqrstvwxyz][a-z]{3})' +
-        `|al(?=l[aeiou][${C}][a-z]{3}|[aou][${C}][a-z]{2}|[ao]u[${C}][a-z]` +
-        '|e(?:i|[b-df-hj-np-tv-wz])[a-z]{2}|i(?:ss|br|dr|sm))' +
-        `|el(?=[ao][${C}][a-z]{2}))`,
+        `|al(?=l[aeiou][${C}][a-z]{3}|l[ae]i[${C}][a-z]|[aou][${C}][a-z]{2}|[ao]u[${C}][a-z]` +
+        `|[aou]${CC}|e(?:i|[b-df-hj-np-tv-wz])[a-z]{2}|i(?:ss|br|dr|sm))` +
+        `|el(?=[ao](?:[${C}][a-z]{2}|${CC})))`,
     ),
     ' ',
   ],
+  // three letters after it are a name (Elbaz) or the rest of one (Elham)
+  [/ [ae]l(?=[bcdfghjkmnpqrstvwxyz][a-z]{2} )/gu, ' {AL|}'],
+  [' -', ' '],
 ];
 
 /** «الرحمن» finds «عبدالرحمن» too: its second part is kept as a word of its own. */
@@ -232,7 +246,7 @@ const latinSounds = (): readonly Step[] => [
   ['ch', 'C'],
   ['th', '{T|D|S|TH}'],
   ['dh', '{D|Z|DH}'],
-  ['zh', 'Z'],
+  ['zh', '{ZH|Z}'],
   ['ph', 'F'],
   ['dj', 'J'],
   ['ck', 'K'],
@@ -250,7 +264,9 @@ const latinSounds = (): readonly Step[] => [
   ['iya ', 'Ya '],
   ['iah ', 'Yah '],
   ['ia ', 'Ya '],
-  ...each(['aah ', 'ah ', 'eh '], '{E|H|AH} '),
+  // Wahat Alnada: the t of a ة before another word
+  ...each(['at ', 'At '], '{AT|T|E} '),
+  ...each(['aah ', 'ah ', 'Ah ', 'eh '], '{E|H|AH} '),
   ...each(['aa ', 'a '], 'E '),
   ...each(['iey ', 'iei ', 'iy ', 'ie ', 'ey ', 'ei ', 'ee ', 'ii ', 'i ', 'y '], 'Y '),
   ...each(['ou ', 'oo ', 'ow ', 'uw ', 'o ', 'u '], 'W '),

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { mysqlSoundKey, SOUND_KEY_SQL, soundKey } from '../sound';
 import { soundsLike, soundTerms } from '../sound-search';
 import { openStages, readStages, type Step } from '../sound-steps';
-import { LISTED, UNLISTED } from './spellings';
+import { COMPANIES, FAMILIES, LISTED, UNLISTED, type Spellings } from './spellings';
 
 describe('soundKey', () => {
   it('gives an Arabic word one key, with its long vowels', () => {
@@ -70,7 +70,7 @@ describe('the steps', () => {
     // Another hash means every project's column is out of step with its code until a migration
     // replaces the function and makes the column again: say so in the changeset, then change it here.
     const sql = `${SOUND_KEY_SQL}\n${mysqlSoundKey('t')}`;
-    expect(createHash('sha256').update(sql).digest('hex').slice(0, 16)).toBe('d2fd8635511aae03');
+    expect(createHash('sha256').update(sql).digest('hex').slice(0, 16)).toBe('da3d5715357df6be');
   });
 
   it('stay under the patterns Postgres keeps compiled, with room for the ones a project has', () => {
@@ -88,6 +88,17 @@ describe('the steps', () => {
   });
 });
 
+/** What a search in one language does not find of the other, both ways. */
+const lost = (names: readonly Spellings[]) =>
+  names.flatMap(({ arabic, english }) =>
+    arabic.flatMap((a) =>
+      english.flatMap((e) => [
+        ...(soundsLike(a, e) ? [] : [`${e} ↛ ${a}`]),
+        ...(soundsLike(e, a) ? [] : [`${a} ↛ ${e}`]),
+      ]),
+    ),
+  );
+
 describe('soundsLike', () => {
   it('finds every spelling of a listed name from every other one', () => {
     const missed = LISTED.flatMap(({ arabic, english }) => {
@@ -100,19 +111,30 @@ describe('soundsLike', () => {
   });
 
   it('finds most names that are not in the list by the rules alone', () => {
-    let asked = 0;
-    const missed: string[] = [];
-    for (const { arabic, english } of UNLISTED)
-      for (const a of arabic)
-        for (const e of english)
-          for (const [text, search] of [
-            [a, e],
-            [e, a],
-          ] as const) {
-            asked++;
-            if (!soundsLike(text, search)) missed.push(`${search} ↛ ${text}`);
-          }
-    expect(missed.length / asked, missed.join('\n')).toBeLessThan(0.03);
+    const asked = UNLISTED.reduce(
+      (n, { arabic, english }) => n + arabic.length * english.length,
+      0,
+    );
+    const missed = lost(UNLISTED);
+    expect(missed.length / (asked * 2), missed.join('\n')).toBeLessThan(0.03);
+  });
+
+  it('finds the words companies and places are called by', () => {
+    expect(lost(COMPANIES)).toEqual([]);
+    // Beside another word, as they are written.
+    for (const [text, search] of [
+      ['شركة واحة الندى للمقاولات', 'Wahat Al Nada'],
+      ['Wahat Alnada Contracting Company', 'واحة الندى'],
+      ['روضة سدير', 'Rawdat Sudair'],
+      ['وادي الدواسر', 'Wadi Aldawasir'],
+      ['جمعية البر الخيرية', 'Jameyat Al Birr'],
+      ['علي اليماني', 'Ali Alyamani'],
+    ] as const)
+      expect(soundsLike(text, search), `${search} → ${text}`).toBe(true);
+  });
+
+  it('finds a family however its article is written', () => {
+    expect(lost(FAMILIES)).toEqual([]);
   });
 
   it('keeps apart names that are close', () => {
@@ -138,6 +160,7 @@ describe('soundsLike', () => {
       ['خالد', 'خليل'],
       ['زيد', 'زياد'],
       ['العتيبي', 'الثبيتي'],
+      ['العلي', 'Al Alyani'],
     ])
       expect(soundsLike(a!, b!), `${b} should not find ${a}`).toBe(false);
   });

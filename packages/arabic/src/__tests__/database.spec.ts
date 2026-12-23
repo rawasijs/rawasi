@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { nameEntries } from '../name-list';
 import { mysqlSoundKey, SOUND_KEY_SQL, soundKey } from '../sound';
 import { soundsLike, soundTerms } from '../sound-search';
-import { LISTED, UNLISTED } from './spellings';
+import { COMPANIES, FAMILIES, LISTED, UNLISTED } from './spellings';
 
 /*
  * What a database keeps is what the code looks for: the same key for the same text, letter for
@@ -23,7 +23,7 @@ function randomTexts(count: number): string[] {
   const latin = [...'aeiouaeioubcdfghjklmnpqrstvwxyz'];
   const parts =
     'al el abd abdul abdel abu allah ullah uddin eddine eldin kh sh th dh gh oo ee ou ia iya ah ' +
-    'عبد عبدال ابو ال الله الدين آل اء ة ى اه';
+    'at zh alal adh ath عبد عبدال ابو ال الله الدين آل اء اع ة ى اه الع';
   return Array.from({ length: count }, () => {
     const letters = pick([arabic, latin]);
     return Array.from({ length: 2 + random(10) }, () => {
@@ -33,7 +33,10 @@ function randomTexts(count: number): string[] {
   });
 }
 
-const names = [...LISTED, ...UNLISTED].flatMap((n) => [...n.arabic, ...n.english]);
+const names = [...LISTED, ...UNLISTED, ...COMPANIES, ...FAMILIES].flatMap((n) => [
+  ...n.arabic,
+  ...n.english,
+]);
 const full = (i: number) => [i, i * 7, i * 13].map((at) => names[at % names.length]).join(' ');
 const texts = [
   ...new Set([

@@ -310,6 +310,7 @@ const MEN = `
 ناهض|Nahedh
 نهار|Nahar
 هزاع|Hazza
+مناع|Manna
 يزن|Yazan
 البراء|Albaraa
 أوس|Aws
@@ -777,12 +778,14 @@ const FAMILIES = `
 الشثري|Alshathri
 العبدالله|Alabdullah
 العمودي|Alamoudi
+العامودي|Alamoudi
 الغنام|Alghannam
 القاضي|Alqadi,Alkadi
 القصيبي|Algosaibi
 المحمدي|Almohammadi
 الموسى|Almousa
 الهلالي|Alhilali
+الجمل|Algamal,Aljamal
 الشلوي|Alshalawi
 العصيمي|Alosaimi
 النفيعي|Alnufaie
@@ -793,7 +796,8 @@ const FAMILIES = `
 السيد|Alsayed
 المصري|Almasri
 الشامي|Alshami
-اليمني|Alyamani
+اليماني|Alyamani
+اليمني|Alyemeni,Alyamani
 القرشي|Alqurashi
 الأنصاري|Alansari
 الهاشمي|Alhashimi,Alhashmi
@@ -832,6 +836,7 @@ const FAMILIES = `
 الشيباني|Alshaibani
 المسعودي|Almasoudi
 العلوي|Alalawi
+علاوي|Allawi
 البركاتي|Albarakati
 الطويرقي|Altuwairqi
 الحميدي|Alhumaidi
@@ -942,6 +947,8 @@ const PLACES = `
 رفحاء|Rafha
 طريف|Turaif
 القريات|Qurayyat
+بقيق|Abqaiq,Buqayq
+وادي|Wadi
 `;
 
 export interface NameEntry {

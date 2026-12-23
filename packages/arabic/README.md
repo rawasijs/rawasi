@@ -20,6 +20,7 @@ pnpm add @rawasi/arabic
 | `خالد`              | Khalid, Khaled, خالد                                            |
 | `abdulrahman`       | عبد الرحمن, عبدالرحمن, Abdul Rahman, Abdel-Rahman               |
 | `nour eldin`        | نور الدين, نورالدين, Noureddine                                 |
+| `Wahat Alnada`      | شركة واحة الندى للمقاولات                                       |
 | `alhar`             | الحربي, Alharbi, Al Harbi (found while it is still being typed) |
 
 The database keeps how a name sounds (`محمد العتيبي` is `MHMD ATYBY`, and "Mohammed Alotaibi" has

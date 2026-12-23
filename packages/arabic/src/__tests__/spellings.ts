@@ -565,3 +565,210 @@ export const UNLISTED = read(`
 بنده|Panda
 الشايع|Alshaya
 `);
+
+/**
+ * What companies and places are called by, as they are written in English: a ة is a t before
+ * another word (Wahat Alnada), and the ع of «إبداع» is only an a.
+ */
+export const COMPANIES = read(`
+واحة|Wahat,Waha,Wahah
+وادي|Wadi,Wady
+قمة|Qimmat,Qimma,Qimmah
+غيمة|Ghaymat,Ghaima,Ghaymah
+قافلة|Qafilat,Qafila,Qafelah
+بوابة|Bawabat,Bawaba,Bawabah
+روضة|Rawdat,Rawda,Rawdah
+مدينة|Madinat,Madina,Madinah
+مكتبة|Maktabat,Maktaba,Maktabah
+شركة|Sharikat,Sharika,Sharikah
+مؤسسة|Muassasat,Muassasa,Moassasah
+مجموعة|Majmouat,Majmoua,Majmouah
+جمعية|Jamiyat,Jameyah,Jamiyah
+نجمة|Najmat,Najma,Najmah
+زهرة|Zahrat,Zahra,Zahrah
+جوهرة|Jawharat,Jawhara,Jawharah
+لؤلؤة|Luluat,Loulouat,Luluah
+درة|Durrat,Durra,Durrah
+نخبة|Nukhbat,Nokhba,Nukhbah
+صفوة|Safwat,Safwa,Safwah
+هضبة|Hadabat,Hadaba,Hadabah
+أمانة|Amanat,Amana,Amanah
+ضيافة|Diyafat,Diyafa,Dhiyafah
+أصالة|Asalat,Asala,Asalah
+راحة|Rahat,Raha,Rahah
+ثقة|Thiqat,Thiqa,Theqah
+رؤية|Ruyat,Roya,Ruyah
+ريادة|Riyadat,Reyada,Riyadah
+سفينة|Safinat,Safina,Safinah
+تقنية|Taqniyat,Taqniya,Taqnia
+البر|Albirr,Al Birr,Al-Ber
+الرس|Alrass,Ar Rass,Al-Rass
+الحي|Alhay,Al Hayy
+الحق|Alhaq,Al Haqq
+السد|Alsadd,Al Sadd
+الفن|Alfann,Al Fan
+مهد الذهب|Mahd Adh Dhahab,Mahd Al Dhahab,Mahd Aldhahab
+الثمد|Ath Thamad,Al Thamad
+الظهران|Adh Dhahran,Al Dhahran,Dhahran
+الثقبة|Ath Thuqbah,Al Thuqbah
+إبداع|Ibdaa,Ebdaa,Ebda
+شراع|Shiraa,Shira,Sheraa
+إشعاع|Ishaa,Eshaa
+ارتفاع|Irtifaa,Ertifaa
+صناع|Sunnaa,Sonnaa
+مناع|Mannaa,Manna,Manaa
+فزاع|Fazza,Fazzaa
+قطاع|Qitaa,Qetaa
+إقلاع|Iqlaa,Eqlaa
+النزهة|An Nuzhah,Alnuzha,Al-Nuzhah
+أزهار|Azhar,Azhaar
+مزهر|Mizhir,Mezher
+ازدهار|Izdihar,Ezdehar
+بناء|Binaa,Bena,Benaa
+نماء|Namaa,Nama
+سماء|Samaa,Sama
+ارتقاء|Irtiqaa,Ertiqa
+إنجاز|Injaz,Enjaz
+إتقان|Itqan,Etqan
+تعمير|Taameer,Tameer
+عمران|Omran,Umran
+مسار|Masar
+مدار|Madar
+جسر|Jisr,Jesr
+برج|Burj,Borj
+قصر|Qasr
+بيت|Bayt,Bait
+دار|Dar
+أفق|Ofuq,Ufuq,Ofoq
+كنوز|Kunooz,Konoz,Kunouz
+ثمار|Thimar,Themar
+حصاد|Hasad,Hassad
+سنابل|Sanabel,Sanabil
+ينابيع|Yanabee,Yanabie
+غدير|Ghadeer,Ghadir
+أمواج|Amwaj
+ميناء|Mina,Minaa,Meena
+مرسى|Marsa
+روابي|Rawabi
+رواسي|Rawasi
+بساتين|Basateen,Basatin
+حدائق|Hadaeq,Hadaiq
+ورود|Wurood,Worood
+مسك|Misk,Mesk
+عود|Oud,Oudh
+تراث|Turath,Torath
+مجد|Majd
+شموخ|Shumukh,Shomoukh
+قمم|Qimam,Qemam
+حلول|Hulool,Holoul
+خدمات|Khadamat,Khadamaat
+تجارة|Tijarat,Tijara,Tejarah
+مقاولات|Muqawalat,Moqawalat
+مصنع|Masnaa,Masna
+مطبعة|Matbaat,Matbaa,Matbaah
+مزرعة|Mazraat,Mazraa,Mazraah
+صيدلية|Saydaliyat,Saydaliya,Saidaliyah
+عيادة|Iyadat,Eyada,Iyadah
+مستشفى|Mustashfa,Mostashfa
+مدارس|Madares,Madaris
+النخيل|Alnakheel,Al Nakhil,An Nakhil
+الندى|Alnada,Al Nada,An Nada
+الربيع|Alrabie,Al Rabee,Ar Rabi
+الصحراء|Alsahra,Al Sahraa,As Sahra
+الخليج|Alkhaleej,Al Khalij
+الجزيرة|Aljazeera,Al Jazirah
+الساحل|Alsahel,As Sahil
+العليا|Alulya,Olaya
+الياسمين|Alyasmin,Al Yasmeen
+القمة|Alqimma,Al Qimmah
+الدرعية|Diriyah,Addiriyah,Al Diriyah
+العلا|Alula,Al Ula
+`);
+
+/**
+ * The article in every way English writes it: apart, joined, before a name that begins with "al"
+ * itself (Al Alyani), and with a name of two or three letters (Albaz, Al Ezz).
+ */
+export const FAMILIES = read(`
+العلياني|Al Alyani,Al-Alyani,Alalyani,Al Elyani,Alelyani
+العلواني|Al Alwani,Al-Alwani,Alalwani
+العلوي|Al Alawi,Al-Alawi,Alalawi,Al Alwi
+العلي|Al Ali,Al-Ali,Alali
+الألباني|Al Albani,Al-Albani,Alalbani
+الألمعي|Al Almai,Al-Almai,Alalmai,Al Almaei
+العلمي|Al Alami,Al-Alami,Alalami
+العلاوي|Al Allawi,Al-Allawi
+العلاية|Al Alayah,Al-Alaya
+العلمين|Al Alamein,El Alamein,El-Alamain
+الألفي|El Alfy,El-Alfi,Al Alfi
+آل الشيخ|Al Alsheikh,Al AlShaikh,Alalshaikh,Alalsheikh,Al Sheikh,Al-Shaikh,Al Al-Sheikh,Al-Alsheikh
+آل سعود|Al Saud,Al-Saud,Alsaud,Al Saood
+آل ثاني|Al Thani,Al-Thani,Althani
+آل نهيان|Al Nahyan,Al-Nahyan,Alnahyan
+آل مكتوم|Al Maktoum,Al-Maktoum,Almaktoum
+آل زلفة|Al Zulfah,Al-Zulfa
+آل مبارك|Al Mubarak,Al-Mubarak,Almubarak
+العماري|Al Ammari,Al-Ammari,Alammari
+العمري|Al Omari,Al-Omari,Alomari,Al Amri,Alamri,Al-Amri
+العامودي|Al Amoudi,Al-Amoudi,Alamoudi
+العنزي|Al Enezi,Al-Enezi,Alenezi,Al Anazi,Alanazi,Al Anzi,Alanzi
+العسيري|Al Asiri,Al-Asiri,Alasiri,Al Aseeri,Alaseeri
+العجمي|Al Ajmi,Al-Ajmi,Alajmi
+العتيبي|Al Otaibi,Al-Otaibi,Alotaibi,Al Utaibi,Alotibi
+العيسى|Al Issa,Al-Issa,Alissa,Al Eissa,Al-Eisa,Aleisa
+العبيد|Al Obaid,Al-Obaid,Alobaid,Al Ubaid
+العبدالله|Al Abdullah,Al-Abdullah,Alabdullah,Al Abdulla
+العبدالكريم|Al Abdulkarim,Al-Abdulkareem,Alabdulkarim,Al Abdul Karim
+العبدالعزيز|Al Abdulaziz,Alabdulaziz,Al-Abdulaziz
+العبداللطيف|Al Abdullatif,Alabdullatif,Al-Abdullatif
+العبدالرحمن|Al Abdulrahman,Alabdulrahman
+العودة|Al Odah,Al-Odah,Alodah,Al Awdah,Alawdah,Al Oudah
+العواد|Al Awwad,Al-Awwad,Alawwad,Al Awad
+العصيمي|Al Osaimi,Al-Osaimi,Alosaimi
+العقيل|Al Aqeel,Al-Aqeel,Alaqeel,Al Aqil
+العريفي|Al Arifi,Al-Arifi,Alarifi,Al Oraifi
+العمار|Al Ammar,Al-Ammar,Alammar
+العثمان|Al Othman,Al-Othman,Alothman,Al Uthman
+العمودي|Al Amoodi,Alamoodi
+الأحمد|Al Ahmad,Al-Ahmad,Alahmad,Al Ahmed,Alahmed
+الأحمدي|Al Ahmadi,Al-Ahmadi,Alahmadi
+الأسمري|Al Asmari,Al-Asmari,Alasmari
+الأكلبي|Al Aklabi,Al-Aklabi,Alaklabi
+الأنصاري|Al Ansari,Al-Ansari,Alansari
+الإبراهيم|Al Ibrahim,Al-Ibrahim,Alibrahim,Al Ebrahim
+الأمير|Al Ameer,Al-Ameer,Alameer,Al Amir
+السديري|Al Sudairi,As Sudairi,Assudairi,Al-Sudairy,Alsudairi
+السديس|Al Sudais,As-Sudais,Alsudais,As Sudais
+الشهراني|Al Shahrani,Ash Shahrani,Alshahrani,Al-Shahrani
+الظاهري|Al Dhaheri,Al-Dhaheri,Aldhaheri,Adh Dhaheri
+الثبيتي|Al Thubaiti,Althubaiti,Ath Thubaiti
+الذيابي|Al Dhiyabi,Al-Dhiabi,Aldhiabi,Al Dhayabi,Al Thiyabi
+الطائفي|Al Taifi,Al-Taifi,Altaifi
+اللهيبي|Al Luhaibi,Al-Luhaibi,Alluhaibi,Al Lehaibi
+اللحيدان|Al Luhaidan,Al-Luhaidan,Alluhaidan
+الليثي|Al Laithi,Al-Laithi,Allaithi
+الياسين|Al Yaseen,Al-Yaseen,Alyaseen,Al Yasin
+اليامي|Al Yami,Al-Yami,Alyami
+اليوسف|Al Yousef,Al-Yousef,Alyousef
+الهذلي|Al Hudhali,Alhudhali,Al Huthali,Alhuthali,Al Hothali
+الرويلي|Al Ruwaili,Ar Ruwaili,Alruwaili,Alrowaili,Al Rowaily
+الجعيد|Al Juaid,Aljuaid,Al-Juaid
+الجوهر|Al Jawhar,Aljohar,Al Johar
+الزهراني|Al Zahrani,Az Zahrani,Alzahrani,Azzahrani
+النعيمي|Al Nuaimi,An Nuaimi,Alnuaimi,Al Naimi,Alnaimi
+الوادعي|Al Wadaei,Alwadai,Al-Wadei,Alwadaie
+الأسدي|Al Asadi,Alasadi,Al-Asadi
+الأزهري|Al Azhari,Alazhari,Al-Azhari
+الأهدل|Al Ahdal,Alahdal,Al-Ahdal
+الأغا|Al Agha,Alagha
+الباز|Elbaz,Albaz,El-Baz
+الحاج|Alhaj,Elhaj,Al Haj,Alhajj
+النور|Elnour,Alnour,Alnoor,Elnur
+السر|Elsir,Alsir,El Sir
+الكاف|Alkaf,Al Kaff
+الدار|Aldar,Al Dar
+العز|Alezz,Al Ezz
+العدل|Eladl,Aladl,Al Adl
+العظم|Alazm,Al Azem,Alazem
+الجمل|Algamal,Elgamal,Aljamal
+`);

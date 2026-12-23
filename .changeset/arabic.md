@@ -6,10 +6,11 @@
 New package `@rawasi/arabic`: Arabic names and text, for Node, the browser and React Native.
 
 - **A name found in either language, by the database itself:** «محمد العتيبي» from "Mohammed Alotaibi"
-  and back, «خالد» from "Khalid" and "Khaled", also while it is still being typed. One generated column
-  holds how the name sounds: `SOUND_KEY_SQL` (the function `rawasi_sound_key`) in Postgres,
-  `mysqlSoundKey(sql)` in MySQL 8 and MariaDB 10.6; `soundTerms(search)` says what to look for in it,
-  and `soundsLike(text, search)` answers the same without a database.
+  and back, «خالد» from "Khalid" and "Khaled", «واحة الندى» from "Wahat Alnada", also while it is still
+  being typed. One generated column holds how the name sounds: `SOUND_KEY_SQL` (the function
+  `rawasi_sound_key`) in Postgres, `mysqlSoundKey(sql)` in MySQL 8 and MariaDB 10.6;
+  `soundTerms(search)` says what to look for in it, and `soundsLike(text, search)` answers the same
+  without a database.
 - **A list in memory:** `listSearch(items, textOf)` puts the closest first in either language and
   understands a keyboard left on the other one; `highlight(text, search)` gives the parts to mark.
 - **People's names:** `splitName`, `firstName`, `shortName` and `nameInitials` know that «عبد الله» is

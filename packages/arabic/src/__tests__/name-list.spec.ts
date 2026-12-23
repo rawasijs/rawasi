@@ -37,7 +37,7 @@ describe('the names list', () => {
       return english.some((e) => !openWord(readWords(e)[0]!).some((key) => keys.has(key)));
     });
     expect(otherwise.map((e) => e.arabic).sort()).toEqual(
-      ['الأحساء', 'جازان', 'رابعة', 'مشاعل', 'هزاع', 'ينبع'].sort(),
+      ['الأحساء', 'بقيق', 'جازان', 'رابعة', 'مشاعل', 'ينبع'].sort(),
     );
   });
 });

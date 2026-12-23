@@ -64,6 +64,7 @@ node -p "require('@rawasi/shared').mysqlSearchKey('CONCAT(name, \' \', COALESCE(
 | `Mohammed Alotaibi` | محمد العتيبي، Mohamed Al-Otaibi     |
 | `خالد`              | Khalid، Khaled                      |
 | `abdulrahman`       | عبد الرحمن، عبدالرحمن، Abdul Rahman |
+| `Wahat Alnada`      | شركة واحة الندى للمقاولات           |
 | `alhar`             | الحربي، Alharbi (وهو ما زال يكتب)   |
 
 **أين:** في كل قائمة فيها أسماء ناس أو جهات: الحسابات، والأعضاء، وأعضاء الفرق، والمنشآت، ورسائل

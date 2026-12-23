@@ -66,9 +66,15 @@ describe('dates, mobiles and names', () => {
     expect(mobile(null)).toBe('—');
   });
 
-  it('takes two initials, skipping «ال»', () => {
-    expect(initialsOf('سارة أحمد')).toBe('سأ');
-    expect(initialsOf('نورة  السبيعي العتيبي')).toBe('نس');
+  it('takes the initials of the first name and the last', () => {
+    // Apart, so they do not join into a word.
+    expect(initialsOf('سارة أحمد')).toBe('س أ');
+    expect(initialsOf('نورة  السبيعي العتيبي')).toBe('ن ع');
+    // «عبد الله» is one name.
+    expect(initialsOf('عبد الله محمد')).toBe('ع م');
     expect(initialsOf('Sara')).toBe('S');
+    expect(initialsOf('Admin User')).toBe('AU');
+    // Never half a character.
+    expect(initialsOf('😀 محمد')).toBe('م');
   });
 });

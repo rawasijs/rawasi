@@ -43,23 +43,26 @@ repository filters every query by it, a ref is checked inside that same organiza
 `ref:users` must be one of its members), and the end-to-end spec checks that another organization
 sees none of it.
 
-| Type           | Becomes                                     |
-| -------------- | ------------------------------------------- |
-| `string`       | short text, searched (in Arabic too)        |
-| `text`         | long text                                   |
-| `int`          | a whole number                              |
-| `money`        | an amount in halalas (an integer, no float) |
-| `boolean`      | yes or no                                   |
-| `date`         | a civil date, `YYYY-MM-DD`                  |
-| `datetime`     | an instant, in UTC                          |
-| `uuid`         | an id you can filter by                     |
-| `mobile`       | a Saudi mobile, stored as `+966…`           |
-| `ref:<module>` | a relation to another module (foreign key)  |
-| `enum:a\|b\|c` | a fixed list of values                      |
+| Type           | Becomes                                             |
+| -------------- | --------------------------------------------------- |
+| `string`       | short text, searched (in Arabic too)                |
+| `name`         | a person's or a company's, found in either language |
+| `text`         | long text                                           |
+| `int`          | a whole number                                      |
+| `money`        | an amount in halalas (an integer, no float)         |
+| `boolean`      | yes or no                                           |
+| `date`         | a civil date, `YYYY-MM-DD`                          |
+| `datetime`     | an instant, in UTC                                  |
+| `uuid`         | an id you can filter by                             |
+| `mobile`       | a Saudi mobile, stored as `+966…`                   |
+| `ref:<module>` | a relation to another module (foreign key)          |
+| `enum:a\|b\|c` | a fixed list of values                              |
 
 A `?` after the type makes the field optional. Make the module a ref points at first (`customers`
-before `invoices`). With [countries and cities](../seed/), `cityId:ref:cities` points a record at a
-city that is already in your database.
+before `invoices`). Any `string` called `name` or ending in `Name` (`customerName`, `nameEn`) is a
+name too: `Khalid` [finds «خالد»](../arabic/#a-name-in-either-language). With
+[countries and cities](../seed/), `cityId:ref:cities` points a record at a city that is already in
+your database.
 
 ## Its screens: `make:page`
 

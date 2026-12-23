@@ -241,6 +241,7 @@ describe('organizations', () => {
           .expect(200)
       ).body as Page<Organization>;
       expect(found.data.map((o) => o.name)).toEqual(['Other Org']);
+      expect(JSON.stringify([all, found])).not.toMatch(/(?:search|sound)Text/);
       await http().get('/api/v1/platform/organizations').set(bearer(other)).expect(403);
       await http()
         .post('/api/v1/platform/organizations')

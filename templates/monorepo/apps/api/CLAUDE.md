@@ -13,6 +13,7 @@ src/
 ├── main.ts  app.module.ts  bootstrap.ts   # bootstrap.ts is shared by main.ts and the e2e tests
 ├── config/        # env.ts: every setting, validated at start (never process.env in a feature)
 ├── database/      # PrismaService (one client), engine.ts (what each database writes its own way), health
+│                  # (with accounts, name-search.ts: a name found in either language)
 ├── notify/        # Notifier (@rawasi/notify): EMAIL_DRIVER, SMS_DRIVER, every message's template (ar, en)
 ├── common/        # error-codes.ts, clock.ts (with accounts, permissions.ts: the catalog)
 └── modules/<feature>/
@@ -262,7 +263,9 @@ owner holds them at once, and gives them to its other roles from the roles scree
 
 <!-- rawasi:end organizations -->
 
-Types: `string` (searched, in Arabic too: its table keeps `search_text`), `text`, `int`, `money` (halalas), `boolean`, `date`
+Types: `string` (searched, in Arabic too: its table keeps `search_text`), `name` (a person's or a
+company's, found in either language: its table keeps `sound_text` too; a `string` called `name`,
+`nameEn` or `customerName` is one already), `text`, `int`, `money` (halalas), `boolean`, `date`
 (`YYYY-MM-DD`), `datetime`, `uuid` (filterable), `mobile` (a Saudi mobile: `0551234567` and other
 local forms are stored as `+966551234567`, anything else is a 400, searched by its digits), `ref`
 and `enum` (below); `?` makes a field optional.
@@ -376,6 +379,9 @@ ALTER TABLE "projects" ADD COLUMN "search_text" TEXT GENERATED ALWAYS AS (rawasi
 -- searchText String? @default(dbgenerated("rawasi_search_key(name)")) @map("search_text")
 ```
 
+A name's other column (`sound_text`: how it sounds, in either language) is the same with
+`rawasi_sound_key`.
+
 <!-- rawasi:engine-end postgresql -->
 <!-- rawasi:engine mysql|mariadb -->
 
@@ -395,6 +401,9 @@ Written for this database:
 ```bash
 node -p "require('@rawasi/shared').mysqlSearchKey('CONCAT(name, \' \', COALESCE(city, \'\'))')"
 ```
+
+A name's other column (`sound_text`: how it sounds, in either language) is the same with
+`require('@rawasi/arabic').mysqlSoundKey`.
 
 <!-- rawasi:engine-end mysql|mariadb -->
 
@@ -418,6 +427,12 @@ node -p "require('@rawasi/shared').mysqlSearchKey('CONCAT(name, \' \', COALESCE(
   `{ searchText: { contains: searchKey(search) } }` (@rawasi/shared): «احمد» finds «أحمد», «سياره»
   finds «السيّارة». `make:module` does it for every `string` field (by hand: above); the
   `search-key` e2e test checks what the database makes against `searchKey`.
+- **A name in either language:** people type "Khalid" for «خالد», and back. A table with a person's or
+  a company's name keeps `sound_text` too, and its repository matches `OR: [...nameSearch(search)]`
+  (`database/name-search.ts`), with what else is looked in beside it. `make:module` does it for a
+  field that is a name; the `sound-key` e2e test checks the database against @rawasi/arabic, and
+  fails after an update that changes the steps: then a migration with the new `SOUND_KEY_SQL` makes
+  the columns again. In a picker or a menu: `listSearch` of @rawasi/arabic.
 - **Input:** `configureApp` cleans every request's text before validation (`cleanInput`: direction
   marks and zero-width spaces pasted from chats removed, trimmed, Arabic digits in numeric values
   read as Latin; `password`/`secret` keys untouched). A DTO never trims or converts digits itself.

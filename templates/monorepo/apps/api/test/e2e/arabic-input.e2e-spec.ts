@@ -18,7 +18,7 @@ type User = { id: string; name: string; email: string };
 type Page<T> = { data: T[]; meta: { total: number; page: number } };
 const URL = '/api/v1/platform/users';
 
-/** Arabic as people type it: search that finds every spelling, input cleaned before it is kept. */
+/** Names as people type them: found in every spelling and in either language, cleaned to be kept. */
 describe('Arabic search and input', () => {
   const prisma = new PrismaClient();
   let app: INestApplication<App>;
@@ -65,6 +65,24 @@ describe('Arabic search and input', () => {
     expect(await names('ساره')).toEqual(['سارة القحطاني']);
     expect(await names('القحطانى')).toEqual(['سارة القحطاني']);
     expect(await names('AHMAD@')).toEqual(['أحمد العُتَيْبي']);
+  });
+
+  it('finds a name written in the other language', async () => {
+    await http()
+      .post(URL)
+      .set(bearer(admin))
+      .send({ email: 'k@example.com', name: 'Khalid Al-Otaibi', password: PASSWORD })
+      .expect(201);
+    for (const typed of ['Ahmed', 'ahmad', 'Ahmed Alotaibi', 'otaibi ahmad'])
+      expect(await names(typed), typed).toEqual(['أحمد العُتَيْبي']);
+    for (const typed of ['Sara', 'sarah', 'Al Qahtani', 'qahtany'])
+      expect(await names(typed), typed).toEqual(['سارة القحطاني']);
+    for (const typed of ['خالد', 'خالد العتيبي', 'khaled', 'خال'])
+      expect(await names(typed), typed).toEqual(['Khalid Al-Otaibi']);
+    expect(await names('العتيبي')).toEqual(['Khalid Al-Otaibi', 'أحمد العُتَيْبي']);
+    // Every word typed, and nobody for what is in no name.
+    for (const typed of ['Ahmed Alqahtani', 'خالد القحطاني', 'Иван', '😀'])
+      expect(await names(typed), typed).toEqual([]);
   });
 
   it('sees an email with a mark pasted after it as the one already kept', async () => {

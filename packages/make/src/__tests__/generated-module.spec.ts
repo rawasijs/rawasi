@@ -28,6 +28,21 @@ const FIELDS =
 /** Terminal colour codes (ESC [ … m). */
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
 
+/** A project as create-app makes it: the API in apps/api, Prettier and its config at the root. */
+function copyOfStarter(name: string): string {
+  const project = join(mkdtempSync(join(tmpdir(), name)), 'app');
+  const root = join(project, 'apps/api');
+  const skip = new Set(['node_modules', 'dist', 'generated', 'coverage']);
+  cpSync(STARTER, root, { recursive: true, filter: (src) => !skip.has(basename(src)) });
+  symlinkSync(join(STARTER, 'node_modules'), join(root, 'node_modules'), 'dir');
+  for (const f of ['.prettierrc.json', '.prettierignore'])
+    cpSync(join(STARTER, '../..', f), join(project, f));
+  symlinkSync(join(STARTER, '../../../../node_modules'), join(project, 'node_modules'), 'dir');
+  return root;
+}
+const removeCopy = (root: string) =>
+  rmSync(join(root, '../../..'), { recursive: true, force: true });
+
 describe('a generated module', () => {
   let root: string;
   let relateCustomer: () => void;
@@ -46,15 +61,7 @@ describe('a generated module', () => {
     ).replace(ANSI, '');
 
   beforeAll(async () => {
-    // A project as create-app makes it: the API in apps/api, Prettier and its config at the root.
-    const project = join(mkdtempSync(join(tmpdir(), 'make-')), 'app');
-    root = join(project, 'apps/api');
-    const skip = new Set(['node_modules', 'dist', 'generated', 'coverage']);
-    cpSync(STARTER, root, { recursive: true, filter: (src) => !skip.has(basename(src)) });
-    symlinkSync(join(STARTER, 'node_modules'), join(root, 'node_modules'), 'dir');
-    for (const f of ['.prettierrc.json', '.prettierignore'])
-      cpSync(join(STARTER, '../..', f), join(project, f));
-    symlinkSync(join(STARTER, '../../../../node_modules'), join(project, 'node_modules'), 'dir');
+    root = copyOfStarter('make-');
     await everyFactory(root);
     await makeModule({
       root,
@@ -75,7 +82,7 @@ describe('a generated module', () => {
     await makeModule({
       root,
       resource: 'properties',
-      fields: 'name:string city:string',
+      fields: 'name:string city:string owner:name?',
       now: new Date('2027-01-02T03:05:00Z'),
     });
     await makeModule({
@@ -136,7 +143,7 @@ describe('a generated module', () => {
     };
     run('prisma', ['generate'], { DATABASE_URL: DB ?? 'postgresql://x@localhost/x' });
   });
-  afterAll(() => rmSync(join(root, '../../..'), { recursive: true, force: true }));
+  afterAll(() => removeCopy(root));
 
   it('registers the module and its permissions', () => {
     expect(readFileSync(join(root, 'src/app.module.ts'), 'utf8')).toMatch(
@@ -294,6 +301,22 @@ describe('a generated module', () => {
     expect(module).toContain('sheetProvider(INVOICE_ITEMS_SHEET)');
   });
 
+  it('keeps the names as they sound, and has a test find one in the other language', () => {
+    const read = (path: string) => readFileSync(join(root, path), 'utf8');
+    expect(read('prisma/migrations/20270102030500_properties/migration.sql')).toContain(
+      `"sound_text" TEXT GENERATED ALWAYS AS (rawasi_sound_key("name" || ' ' || coalesce("owner", ''))) STORED,`,
+    );
+    expect(read('src/modules/properties/properties.repository.ts')).toContain(
+      'OR: [...nameSearch(search)]',
+    );
+    expect(read('test/e2e/properties.e2e-spec.ts')).toContain(
+      "it('finds a name written in the other language'",
+    );
+    // A unit has a label, not a name.
+    expect(read('src/modules/units/units.repository.ts')).toContain('searchKey(search)');
+    expect(read('test/e2e/units.e2e-spec.ts')).not.toContain('the other language');
+  });
+
   it('refuses the organization as a field, and a ref to an organization', async () => {
     await expect(
       makeModule({ root, resource: 'notes', fields: 'organizationId:uuid', now: new Date(0) }),
@@ -444,5 +467,29 @@ describe('a generated module', () => {
   it('still compiles once a uuid field becomes a relation', () => {
     relateCustomer();
     expect(() => run('tsc', ['--noEmit'])).not.toThrow();
+  });
+});
+
+describe('a module in a project from before names were found by their sound', () => {
+  let root: string;
+  beforeAll(() => {
+    root = copyOfStarter('make-older-');
+    rmSync(join(root, 'src/database/name-search.ts'));
+  });
+  afterAll(() => removeCopy(root));
+
+  it('searches a name as any other text: it has no function to keep the sound by', async () => {
+    const now = new Date('2027-01-02T03:04:05Z');
+    await makeModule({ root, resource: 'drivers', fields: 'name:string guardian:name?', now });
+    const read = (path: string) => readFileSync(join(root, path), 'utf8');
+    const repository = read('src/modules/drivers/drivers.repository.ts');
+    expect(repository).toContain('{ searchText: { contains: searchKey(search) } }');
+    const model = /model Driver \{[\s\S]*?\n\}/.exec(read('prisma/schema.prisma'))![0];
+    expect(model).toMatch(/\n {2}guardian +String\?\n/);
+    const written = [
+      ...[repository, model, read('test/e2e/drivers.e2e-spec.ts')],
+      read('prisma/migrations/20270102030405_drivers/migration.sql'),
+    ];
+    expect(written.join('\n')).not.toMatch(/sound|nameSearch|other language/i);
   });
 });

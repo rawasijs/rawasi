@@ -2,6 +2,12 @@
 export const FIELD_TYPES = [
   /** Short text, searched by `search` (max 200). */
   'string',
+  /**
+   * A person's or a company's name (`driver:name`): a `string` that `search` finds in Arabic and in
+   * English, whichever it was written in. A `string` called `name`, `customerName` or `nameEn` is
+   * one without saying so.
+   */
+  'name',
   /** Long text (max 5000). */
   'text',
   'int',
@@ -31,7 +37,10 @@ export const FIELD_TYPES = [
   'enum',
 ] as const;
 
-export type FieldType = (typeof FIELD_TYPES)[number];
+/** A type as `--fields` takes it. */
+export type FieldTypeName = (typeof FIELD_TYPES)[number];
+/** A type as a field has it: a `name` is a `string`, with `named`. */
+export type FieldType = Exclude<FieldTypeName, 'name'>;
 
 export interface Field {
   /** `dueDate` */
@@ -40,6 +49,8 @@ export interface Field {
   column: string;
   type: FieldType;
   optional: boolean;
+  /** For `string`: a name, kept by the database as it sounds too (`sound_text`). */
+  named?: true;
   /** For `ref`: the module it points at, plural kebab-case (`properties`). */
   ref?: string;
   /** For `enum`: its values, in order (the first is the sample in tests). */
@@ -51,6 +62,8 @@ export interface Field {
 
 const RESERVED = new Set(['id', 'createdAt', 'updatedAt']);
 const CAMEL = /^[a-z][a-zA-Z0-9]*$/;
+/** What a name is called: `name`, `customerName`, in a language or not (`nameAr`, `companyNameEn`). */
+const NAMED = /^(?:name|[a-z][a-zA-Z0-9]*Name)(?:Ar|En)?$/;
 
 export const snake = (camel: string) => camel.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 
@@ -96,11 +109,13 @@ export function parseFields(spec: string | undefined): Field[] {
         `Field "${name}": a ref is named after what it points at, ending in Id (propertyId)`,
       );
     seen.add(name);
+    const named = type === 'name' || (type === 'string' && NAMED.test(name));
     return {
       name,
       column: snake(name),
-      type: type as FieldType,
+      type: named ? 'string' : (type as FieldType),
       optional: Boolean(optional),
+      ...(named ? { named } : {}),
       ...(type === 'ref' ? { ref: arg } : {}),
       ...(values ? { values } : {}),
     };

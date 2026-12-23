@@ -176,9 +176,9 @@ export function readTable(
   const columns: Column[] = [];
   const refs: DemoRef[] = [];
   for (const f of model.fields) {
-    // A relation is written through its own column, and `search_text` by the database: MySQL's
-    // schema only says that it may be empty.
-    const searched = f.name === 'searchText' && f.optional;
+    // A relation is written through its own column, and `search_text` and `sound_text` by the
+    // database: MySQL's schema only says that they may be empty.
+    const searched = /^(search|sound)Text$/.test(f.name) && f.optional;
     const skipped = f.list || searched || /@ignore\b/.test(f.attrs);
     if (skipped || FILLED.test(f.attrs) || models.some((m) => m.name === f.type)) continue;
     if (ofOrganization(f.name)) continue;

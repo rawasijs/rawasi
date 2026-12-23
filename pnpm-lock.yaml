@@ -102,6 +102,37 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.19.5)(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.3(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
 
+  packages/arabic:
+    dependencies:
+      '@rawasi/shared':
+        specifier: workspace:^
+        version: link:../shared
+    devDependencies:
+      '@rawasi/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.19.5
+      '@types/pg':
+        specifier: ^8.20.0
+        version: 8.23.1
+      mariadb:
+        specifier: ^3.5.4
+        version: 3.5.6
+      pg:
+        specifier: ^8.23.1
+        version: 8.23.1
+      tsup:
+        specifier: ^9.0.0
+        version: 9.0.0(@swc/core@1.16.30)(jiti@2.7.0)(postcss@8.5.35)(tsx@4.23.16)(typescript@6.0.3)(yaml@2.9.1)
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@24.19.5)(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.3(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+
   packages/audit:
     devDependencies:
       '@rawasi/tsconfig':
@@ -294,6 +325,9 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.2
         version: 1.32.2(zod@4.6.7)
+      '@rawasi/arabic':
+        specifier: workspace:^
+        version: link:../arabic
       '@rawasi/shared':
         specifier: workspace:^
         version: link:../shared
@@ -1202,6 +1236,9 @@ importers:
       '@rawasi/ai':
         specifier: workspace:^
         version: link:../../../../packages/ai
+      '@rawasi/arabic':
+        specifier: workspace:^
+        version: link:../../../../packages/arabic
       '@rawasi/audit':
         specifier: workspace:^
         version: link:../../../../packages/audit
@@ -1756,6 +1793,9 @@ importers:
 
   templates/monorepo/packages/shared:
     dependencies:
+      '@rawasi/arabic':
+        specifier: workspace:^
+        version: link:../../../../packages/arabic
       '@rawasi/http':
         specifier: workspace:^
         version: link:../../../../packages/http
@@ -5468,6 +5508,9 @@ packages:
   '@types/express@5.0.6':
     resolution: {integrity: sha512-sKYVuV7Sv9fbPIt/442koC7+IIwK5olP1KWeD88e/idgoJqDm3JV/YUiPwkoKK92ylff2MGxSz1CSjsXelx0YA==}
 
+  '@types/geojson@7946.0.16':
+    resolution: {integrity: sha512-6C8nqWur3j98U6+lXDfTUWIfgvZU+EumvpHKcYjujKH7woYyLj2sUmff0tRhrqM7BohUw7Pz3ZB1jj2gW9Fvmg==}
+
   '@types/graceful-fs@4.1.9':
     resolution: {integrity: sha512-olP3sd1qOEe5dXTSaFvQG+02VdRXcdytWLAZsAq1PecU8uqQAhkrnbli7DagjtXKW/Bl7YJbUsa8MPcuc8LHEQ==}
 
@@ -5515,6 +5558,9 @@ packages:
 
   '@types/nodemailer@8.0.2':
     resolution: {integrity: sha512-c7M5ox8p0nEOfbJ2E9Qcmt8/QCu/VzsiAhzBiZbvky2PhKZDHpKB3sQHBM5MEZNkCfBOaS6S9//AGPRTNB7IaA==}
+
+  '@types/pg@8.23.1':
+    resolution: {integrity: sha512-fKVHpikPdg4GKks3JuLEhvwSyvwzF23hnabPy6DD8ljVbC7+6J5dQzdv4arV6jqq57djnMgs1HKBxX4P8aBI3A==}
 
   '@types/qrcode@1.5.6':
     resolution: {integrity: sha512-te7NQcV2BOvdj2b1hCAHzAoMNuj65kNBMz0KBaxM6c3VGBOhU0dURQKOtH8CFNI/dsKkwlv32p26qYQTWoB5bw==}
@@ -8506,6 +8552,10 @@ packages:
 
   makeerror@1.0.12:
     resolution: {integrity: sha512-JmqCvUhmt43madlpFzG4BQzG2Z3m6tvQDNKdClZnO3VbIudJYmxsT0FNJMeiB2+JTSlTQTSbU8QdesVmwJcmLg==}
+
+  mariadb@3.5.6:
+    resolution: {integrity: sha512-6jRhemv/p+BmNrkxQ6cAuu0rQS50ZXI31SsZi0iWx1AtMrmjFvErcejkhIk5Gn84ss8aHGmk6bfwZswdT6pdHg==}
+    engines: {node: '>= 20.0.0'}
 
   math-intrinsics@1.1.0:
     resolution: {integrity: sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g==}
@@ -14855,6 +14905,8 @@ snapshots:
       '@types/express-serve-static-core': 5.1.4
       '@types/serve-static': 2.2.0
 
+  '@types/geojson@7946.0.16': {}
+
   '@types/graceful-fs@4.1.9':
     dependencies:
       '@types/node': 24.19.5
@@ -14909,6 +14961,12 @@ snapshots:
   '@types/nodemailer@8.0.2':
     dependencies:
       '@types/node': 24.19.5
+
+  '@types/pg@8.23.1':
+    dependencies:
+      '@types/node': 24.19.5
+      pg-protocol: 1.16.1
+      pg-types: 2.2.0
 
   '@types/qrcode@1.5.6':
     dependencies:
@@ -18521,6 +18579,14 @@ snapshots:
   makeerror@1.0.12:
     dependencies:
       tmpl: 1.0.5
+
+  mariadb@3.5.6:
+    dependencies:
+      '@types/geojson': 7946.0.16
+      '@types/node': 24.19.5
+      denque: 2.1.0
+      iconv-lite: 0.7.3
+      lru-cache: 11.6.0
 
   math-intrinsics@1.1.0: {}
 

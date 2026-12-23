@@ -16,6 +16,11 @@ pnpm add @rawasi/shared
   in words, dates in Riyadh, Hijri, working days and official holidays, Arabic text, Saudi mobiles,
   national ID, Iqama and IBAN checks, ZATCA QR codes, permissions, and the error and list contracts.
   Runs everywhere.
+- [`@rawasi/arabic`](https://github.com/rawasijs/rawasi/tree/main/packages/arabic): a name the
+  database finds in either language («محمد العتيبي» from `Mohammed Alotaibi`, and back) with no search
+  engine, a name's parts and its spelling in the other language, lists filtered as one types, a
+  keyboard left on the other language, and text whose encoding broke. Runs everywhere.
+  [The guide](../../guides/arabic/).
 - [`@rawasi/server`](https://github.com/rawasijs/rawasi/tree/main/packages/server): safe outgoing
   URLs, encrypted secrets, tokens, TOTP codes and file type checks.
 - [`@rawasi/seed`](https://github.com/rawasijs/rawasi/tree/main/packages/seed): the world's countries

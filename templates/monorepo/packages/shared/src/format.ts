@@ -1,3 +1,4 @@
+import { nameInitials } from '@rawasi/arabic';
 import {
   businessToday,
   formatCivilDate,
@@ -45,11 +46,5 @@ export const mobile = (e164: string | null | undefined) => (e164 ? formatSaudiMo
 /** The business day in Riyadh (YYYY-MM-DD). */
 export const today = (now = new Date()) => businessToday(now);
 
-/** Two letters for the avatar: the first of the first two words («ال» left out: السبيعي → س). */
-export const initialsOf = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => (w.startsWith('ال') && w.length > 2 ? w[2] : w[0]))
-    .join('');
+/** The letters for a person's picture, of the first name and the last: «عبد الله محمد» → «ع م». */
+export const initialsOf = nameInitials;

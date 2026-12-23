@@ -18,7 +18,7 @@ import { sheetSql, type CheckProgress, type RefMatch } from './sheet-sql';
 /** The file is kept in pieces of this size. */
 const CHUNK = 1024 * 1024;
 const PAGE = 1000;
-/** The longest saving may take: a million rows take a minute or so. */
+/** The longest saving may take: a million rows take a minute or so, three with a name in each. */
 const SAVE_TIMEOUT = 30 * 60_000;
 
 const toRecord = (r: SheetImport): SheetImportRecord => ({

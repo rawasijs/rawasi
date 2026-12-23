@@ -34,7 +34,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: PGPASSWORD=templates psql -h 127.0.0.1 -U templates -d templates_prisma -c 'CREATE DATABASE templates_typeorm' -c 'CREATE DATABASE app_template' -c 'CREATE DATABASE make_test' -c 'CREATE DATABASE create_test'
+      - run: PGPASSWORD=templates psql -h 127.0.0.1 -U templates -d templates_prisma -c 'CREATE DATABASE templates_typeorm' -c 'CREATE DATABASE app_template' -c 'CREATE DATABASE make_test' -c 'CREATE DATABASE create_test' -c 'CREATE DATABASE arabic_test'
       - run: pnpm verify
         env:
           # The PDF tests render with a real Chrome; the runner image ships one here.
@@ -44,12 +44,13 @@ jobs:
           APP_TEMPLATE_DATABASE_URL: postgresql://templates:templates@127.0.0.1:5432/app_template
           MAKE_TEST_DATABASE_URL: postgresql://templates:templates@127.0.0.1:5432/make_test
           CREATE_TEST_DATABASE_URL: postgresql://templates:templates@127.0.0.1:5432/create_test
+          ARABIC_TEST_DATABASE_URL: postgresql://templates:templates@127.0.0.1:5432/arabic_test
           REDIS_URL: redis://127.0.0.1:6379
       - run: pnpm audit --prod --audit-level=high
 
   databases:
-    # The other databases a project can run on: modules made for them, then whole projects, their
-    # migrations and every e2e test on each server.
+    # The other databases a project can run on: the key names are found by, then modules made for
+    # them, then whole projects, their migrations and every e2e test on each server.
     runs-on: ubuntu-latest
     services:
       mysql:
@@ -70,6 +71,8 @@ jobs:
       MAKE_TEST_MARIADB_URL: mysql://root:app@127.0.0.1:3307/starter_test
       CREATE_TEST_MYSQL_URL: mysql://root:app@127.0.0.1:3306/starter_test
       CREATE_TEST_MARIADB_URL: mysql://root:app@127.0.0.1:3307/starter_test
+      ARABIC_TEST_MYSQL_URL: mysql://root:app@127.0.0.1:3306/starter_test
+      ARABIC_TEST_MARIADB_URL: mysql://root:app@127.0.0.1:3307/starter_test
     steps:
       # A write waits for the one before it instead of failing, as the starter's docker-compose.yml has it.
       - run: docker exec ${{ job.services.mariadb.id }} mariadb -uroot -papp -e 'SET GLOBAL TRANSACTION ISOLATION LEVEL READ COMMITTED'
@@ -81,5 +84,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      - run: pnpm --filter @rawasi/arabic exec vitest run src/__tests__/database.spec.ts
       - run: pnpm --filter @rawasi/make exec vitest run src/__tests__/mysql.spec.ts
       - run: pnpm --filter create-rawasi exec vitest run src/__tests__/mysql.spec.ts

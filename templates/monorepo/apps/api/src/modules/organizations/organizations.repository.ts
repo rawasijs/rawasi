@@ -16,7 +16,12 @@ import type {
 
 const withCount = { _count: { select: { members: true } } } as const;
 type OrganizationRow = Prisma.OrganizationGetPayload<{ include: typeof withCount }>;
-const toView = ({ _count, ...o }: OrganizationRow): OrganizationView => ({
+const toView = ({
+  _count,
+  searchText: _searchText,
+  soundText: _soundText,
+  ...o
+}: OrganizationRow): OrganizationView => ({
   ...o,
   membersCount: _count.members,
 });

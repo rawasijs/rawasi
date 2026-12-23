@@ -90,6 +90,9 @@ Install only what a project needs. Every package is released with the same versi
 
 - [`@rawasi/shared`](packages/shared): money, dates in Riyadh, Hijri, Arabic text, Saudi mobiles,
   ZATCA QR, permissions, the error and list contracts. Runs everywhere.
+- [`@rawasi/arabic`](packages/arabic): a name found in either language («محمد العتيبي» from "Mohammed
+  Alotaibi", and back) by the database itself, name parts and their English spelling, lists filtered
+  as one types, broken encodings repaired. Runs everywhere.
 - [`@rawasi/server`](packages/server): safe outgoing URLs, encrypted secrets, tokens, TOTP, file
   type checks.
 - [`@rawasi/seed`](packages/seed): countries, Saudi regions, governorates and cities, and made-up

@@ -71,6 +71,8 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/api/src/common/access.ts',
       'apps/api/prisma/demo',
       'apps/api/test/e2e/demo.e2e-spec.ts',
+      'apps/api/src/database/name-search.ts',
+      'apps/api/src/database/tests/name-search.spec.ts',
       'apps/api/test/e2e/auth.e2e-spec.ts',
       'apps/api/test/e2e/password.e2e-spec.ts',
       'apps/api/test/e2e/sessions.e2e-spec.ts',
@@ -90,7 +92,10 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/api/prisma/migrations/20261219000009_users_search',
       'apps/api/prisma/migrations/20261219000014_arabic_collation',
       'apps/api/prisma/migrations/20261219000015_users_order',
+      'apps/api/prisma/migrations/20261223000001_sound_key',
+      'apps/api/prisma/migrations/20261223000002_users_sound',
       'apps/api/test/e2e/search-key.e2e-spec.ts',
+      'apps/api/test/e2e/sound-key.e2e-spec.ts',
       'apps/api/test/e2e/arabic-input.e2e-spec.ts',
       'apps/web/src/features/auth',
       'apps/web/src/features/account',
@@ -118,6 +123,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
     ],
     dependencies: {
       'apps/api/package.json': [
+        '@rawasi/arabic',
         '@rawasi/nest-auth',
         '@rawasi/seed',
         '@rawasi/server',

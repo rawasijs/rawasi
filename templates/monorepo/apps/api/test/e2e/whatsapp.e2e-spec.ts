@@ -187,12 +187,19 @@ describe('whatsapp', () => {
         canReply: true,
       }),
     ]);
-    expect(
-      (
-        (await http().get(`${BASE}/conversations?search=سار`).set(bearer(owner)).expect(200))
-          .body as Page<Conversation>
-      ).meta.total,
-    ).toBe(1);
+    // «سارة» by the start of her name, in either language, and by the start of her number.
+    for (const [search, total] of [
+      ['سار', 1],
+      ['Sarah', 1],
+      ['+96655', 1],
+      ['Khalid', 0],
+      ['😀', 0],
+    ] as const) {
+      const found = (
+        await http().get(`${BASE}/conversations`).query({ search }).set(bearer(owner)).expect(200)
+      ).body as Page<Conversation>;
+      expect(found.meta.total, search).toBe(total);
+    }
     const theirs = (
       await http()
         .get(`${BASE}/conversations`)

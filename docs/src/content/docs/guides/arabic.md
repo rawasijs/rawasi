@@ -1,6 +1,6 @@
 ---
 title: النص العربي
-description: بحث يجد الكلمة بأي كتابة لها، ومدخلات تنظّف ما يُلصق من المحادثات، في قاعدة البيانات والكود معاً.
+description: بحث يجد الكلمة بأي كتابة لها، والاسم بأي لغة، ومدخلات تنظّف ما يُلصق من المحادثات، في قاعدة البيانات والكود معاً.
 ---
 
 يكتب الناس العربية بأكثر من طريقة: «أحمد» و«احمد»، «السيّارة» و«سياره»، «مستشفى» و«مستشفي»، وأرقام
@@ -54,6 +54,98 @@ searchText String? @default(dbgenerated("rawasi_search_key(((name || ' '::text) 
 node -p "require('@rawasi/shared').mysqlSearchKey('CONCAT(name, \' \', COALESCE(email, \'\'))')"
 ```
 
+## الاسم بأي لغة
+
+كتابة الكلمة وحدها لا تكفي لاسم مكتوب باللغة الأخرى: لا حرف مشترك بين `Mohammed Alotaibi` و«محمد
+العتيبي». لذلك تحفظ القاعدة بجانب كل اسم كيف يُنطق، فيجده البحث نفسه بأي لغة، بلا محرك بحث بجانبها:
+
+| يكتب الشخص          | يجد                                 |
+| ------------------- | ----------------------------------- |
+| `Mohammed Alotaibi` | محمد العتيبي، Mohamed Al-Otaibi     |
+| `خالد`              | Khalid، Khaled                      |
+| `abdulrahman`       | عبد الرحمن، عبدالرحمن، Abdul Rahman |
+| `Wahat Alnada`      | شركة واحة الندى للمقاولات           |
+| `alhar`             | الحربي، Alharbi (وهو ما زال يكتب)   |
+
+**أين:** في كل قائمة فيها أسماء ناس أو جهات: الحسابات، والأعضاء، وأعضاء الفرق، والمنشآت، ورسائل
+الموقع، والمشتري في الفواتير، وعملاء واتساب، وكل module يولّده `make:module` وفيه اسم.
+
+**كيف يعرف المولّد الاسم؟** هو كل `string` اسمه `name` أو آخره `Name`، بلغة أو بدونها (`customerName`،
+`nameAr`، `companyNameEn`). وإذا كان الحقل اسماً ولا يدل عليه ما سمّيته، فاكتب نوعه `name`:
+
+```bash
+pnpm rawasi make:module trips --fields "driver:name plate:string startsAt:datetime"
+```
+
+**كيف يعمل:** كالبحث السابق: دالة في القاعدة (`rawasi_sound_key`) تكتب الاسم كما يُنطق، وعمود
+(`sound_text`) تبنيه القاعدة بها، و`nameSearch(search)` من `src/database/name-search.ts` يبحث في العمودين
+معاً. والخطوات من حزمة [`@rawasi/arabic`](https://github.com/rawasijs/rawasi/tree/main/packages/arabic)،
+واختبار `sound-key.e2e-spec.ts` يتأكد أن القاعدة والكود يعطيان النتيجة نفسها.
+
+**جدول تكتبه بيدك** في PostgreSQL: العمود في الـ migration من الحقول التي فيها الاسم:
+
+```sql
+ALTER TABLE "customers"
+    ADD COLUMN "sound_text" TEXT GENERATED ALWAYS AS (rawasi_sound_key("name" || ' ' || coalesce("name_en", ''))) STORED;
+```
+
+والحقل في `schema.prisma` (وبجانبه `searchText` كما سبق):
+
+```prisma
+soundText String? @default(dbgenerated("rawasi_sound_key(((name || ' '::text) || COALESCE(name_en, ''::text)))")) @map("sound_text")
+```
+
+والبحث في المستودع، ومعه ما تبحث فيه غير الاسم:
+
+```ts
+OR: [...nameSearch(search), { number: { contains: search } }],
+```
+
+وفي MySQL وMariaDB يطبع هذا تعبير العمود (`LONGTEXT GENERATED ALWAYS AS (…) STORED`)، والحقل هو
+`soundText String? @map("sound_text") @db.LongText`:
+
+```bash
+node -p "require('@rawasi/arabic').mysqlSoundKey('CONCAT(name, \' \', COALESCE(name_en, \'\'))')"
+```
+
+**مشروع أنشأته قبل هذا** يأخذه بثلاث خطوات، وبعدها يكتبه `make:module` وحده، والجداول القديمة كما فوق:
+
+1. الحزم على آخر إصدار، ومعها هذه:
+
+   ```bash
+   pnpm -r update --latest '@rawasi/*'
+   pnpm --filter ./apps/api add @rawasi/arabic
+   ```
+
+2. الدالة، في migration لها قبل أي عمود (وفي MySQL وMariaDB لا حاجة لها). يطبعها هذا من `apps/api`:
+
+   ```bash
+   node -p "require('@rawasi/arabic').SOUND_KEY_SQL"
+   ```
+
+3. ملف [`name-search.ts`](https://github.com/rawasijs/rawasi/blob/main/templates/monorepo/apps/api/src/database/name-search.ts)
+   في `apps/api/src/database`.
+
+**ما يهمك أن تعرفه:**
+
+- **الدقة:** 175 اسماً وعائلة ومدينة كُتبت قبل تجربة القواعد عليها، فوجدت القواعد وحدها 97% من كتاباتها
+  بين اللغتين. وفي الحزمة قائمة من 920 اسماً تغطي أكثر الباقي.
+- **الأسماء القريبة تأتي معها:** الإنجليزية لا تفرق بين الحركة القصيرة والطويلة، فـ`Omar` تجد `Ammar`
+  المكتوبة بالإنجليزي أيضاً، ولا تجد «عمار».
+- **جدول كبير في PostgreSQL** (عشرات الآلاف فأكثر) يستحق فهرساً، فتصير الصفحة من 200 ألف اسم في أجزاء من
+  الألف من الثانية:
+
+  ```sql
+  CREATE EXTENSION IF NOT EXISTS pg_trgm;
+  CREATE INDEX "customers_sound_text_idx" ON "customers" USING gin ("sound_text" gin_trgm_ops);
+  ```
+
+- **الكلفة:** عُشر جزء من الألف من الثانية لكل سجل يُكتب. لا تُحَس إلا في استيراد ملف كبير: مليون صف يزيد
+  دقيقة إلى دقيقتين.
+
+- **العمود مبني بالخطوات التي في مشروعك.** إذا غيّرها إصدار جديد من الحزمة فسيقول ذلك في ملاحظاته، ويفشل
+  `sound-key.e2e-spec.ts` بعد التحديث: ضع الدالة الجديدة في migration وابنِ العمود من جديد.
+
 ## المدخلات
 
 كل نص يصل الواجهة الخلفية، في الـ body والـ query والمسار، ينظَّف قبل التحقق منه (`cleanInput` في
@@ -84,8 +176,26 @@ node -p "require('@rawasi/shared').mysqlSearchKey('CONCAT(name, \' \', COALESCE(
   «9» واللاتينية قبل العربية. و`byName()` في `src/database/engine.ts` يكتب ترتيب كل قاعدة.
 - **في الكود:** `compareArabic` من `@rawasi/shared`: `names.sort(compareArabic)`.
 
+## أسماء الأشخاص
+
+«عبد الله محمد» اسمان لا ثلاثة، فـ`name.split(' ')[0]` يعطي «عبد». من `@rawasi/arabic`:
+
+- **أجزاء الاسم:** `firstName('عبد الله محمد العتيبي')` هو «عبد الله»، و`shortName` هو «عبد الله العتيبي»،
+  و`nameInitials` هو «ع ع» لمكان الصورة، و`splitName` كل الأجزاء بلا اللقب («د.»، «م/»).
+- **الاسم باللغة الأخرى:** `suggestEnglishName('محمد العتيبي')` تملأ الحقل بـ`Mohammed Alotaibi` ليصححه
+  الشخص، و`suggestArabicName` العكس. تعطي `null` لاسم لا تعرفه بدل أن تخمّن.
+- **هل الاسمان لشخص واحد؟** `sameName('محمد عبدالله العتيبي', 'MOHAMMED A ALOTAIBI')`: اسم المحوِّل في كشف
+  البنك مع اسم العميل، أو سجلان مكرران. تلميح يؤكده شخص، لا إثبات.
+- **قائمة في الصفحة** (اختيار من قائمة، أو قائمة أوامر): `listSearch(items, (c) => [c.name, c.nameEn])` يرتب
+  الأقرب أولاً بأي لغة، ويفهم من نسي لوحة المفاتيح على اللغة الأخرى (`lpl]` هي «محمد»)، و`highlight` يعلّم
+  ما طابق في النص.
+
 ## أدوات أخرى
 
+- **نص انكسر ترميزه** من نظام قديم أو ملف CSV: `repairText('Ù…Ø­Ù…Ø¯')` و`repairText('ãÍãÏ')` هما «محمد»،
+  والنص السليم يبقى كما هو. من `@rawasi/arabic`.
+- **التاريخ الهجري** كما يكتبه الناس: `parseHijri('15 رمضان 1447 هـ')` ثم `fromHijri` تعطي التاريخ الميلادي
+  الذي تحفظه (`2026-03-04`)، و`formatHijri` تعرضه هجرياً. من `@rawasi/shared`.
 - **العدد مع المعدود** في النصوص التي تُكتب في الواجهة الخلفية (بريد، رسالة نصية) بلا i18next:
   `formatCount(n, { one: 'يوم واحد', two: 'يومان', few: '{n} أيام', many: '{n} يومًا', other: '{n} يوم' })`
   يعطي «يوم واحد»، «يومان»، «3 أيام»، «11 يومًا»، «100 يوم».

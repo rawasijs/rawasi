@@ -38,6 +38,8 @@ model Role {
 model Organization {
   /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
   searchText   String?            @map("search_text") @db.LongText
+  /// Its name as it sounds, kept by the database too: found in either language (`nameSearch`).
+  soundText    String?            @map("sound_text") @db.LongText
   id           String             @id @default(uuid()) @db.Char(36)
   name         String             @db.VarChar(255)
   /// Its language: its emails and the names of its first roles.
@@ -148,6 +150,8 @@ model TeamMember {
 model User {
   /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
   searchText    String?   @map("search_text") @db.LongText
+  /// The name as it sounds, kept by the database too: found in either language (`nameSearch`).
+  soundText     String?   @map("sound_text") @db.LongText
   id            String    @id @default(uuid()) @db.Char(36)
   /// Stored lowercase; unique.
   email         String    @unique @db.VarChar(255)
@@ -654,6 +658,8 @@ model CmsSettings {
 model CmsMessage {
   /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
   searchText String?   @map("search_text") @db.LongText
+  /// The sender's name as it sounds, kept by the database too: found in either language (`nameSearch`).
+  soundText  String?   @map("sound_text") @db.LongText
   id         String    @id @default(uuid()) @db.Char(36)
   name       String    @db.VarChar(255)
   email      String?   @db.VarChar(255)
@@ -861,6 +867,8 @@ model InvoicingCounter {
 model InvoicingInvoice {
   /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
   searchText       String?            @map("search_text") @db.LongText
+  /// The buyer's name as it sounds, kept by the database too: found in either language (`nameSearch`).
+  soundText        String?            @map("sound_text") @db.LongText
   id               String             @id @default(uuid()) @db.Char(36)
   sellerId         String             @map("seller_id") @db.VarChar(255)
   /// `invoice` or `credit-note`.
@@ -1065,6 +1073,8 @@ model WhatsAppMessage {
   /// The customer's WhatsApp number, international digits without `+`.
   contact        String       @db.VarChar(255)
   contactName    String?      @map("contact_name") @db.LongText
+  /// The contact's name as it sounds, kept by the database: found in either language; never written.
+  soundText      String?      @map("sound_text") @db.LongText
   type           String       @db.VarChar(255)
   text           String?      @db.LongText
   media          Json?

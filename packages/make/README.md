@@ -42,7 +42,7 @@ Model and migration, repository, service, controller, DTOs, permissions, module 
 picker route when the module has a name to show (`/lookup`: 15 at a time, search, the chosen ones
 first), a service spec, an e2e spec and a factory of made-up rows in Arabic (below). The model's types and the migration are in the project's own
 database's SQL, as `prisma/schema.prisma` says: PostgreSQL's, or MySQL's (`provider = "mysql"`, for
-MariaDB too), the Arabic search column included. Every other file is the same on each.
+MariaDB too), the Arabic search columns included. Every other file is the same on each.
 
 In a project with the `spreadsheets` feature, also `<module>.sheet.ts`: the list goes out as an Excel
 or CSV file (`GET /<module>/export`, with its filters) and records come in from one, every row
@@ -60,11 +60,18 @@ among every account (`/platform/users/lookup`). A project with its structure onl
 no permissions to name: `make:module`, `make:page`, `make:factory` and `remove:module` say so and
 change nothing.
 
-Field types: `string` (searched), `text`, `int`, `money` (halalas), `boolean`, `date`
-(`YYYY-MM-DD`), `datetime`, `uuid`, `mobile` (a Saudi mobile, stored as `+966…`),
-`ref:<module>` (a foreign key) and `enum:a|b|c`; `?` makes a field optional. In a project with the
-`places` feature a ref also points at the seed's countries, regions, governorates and cities:
-`cityId:ref:cities`, `nationalityId:ref:countries`.
+Field types: `string` (searched), `name` (a person's or a company's), `text`, `int`, `money`
+(halalas), `boolean`, `date` (`YYYY-MM-DD`), `datetime`, `uuid`, `mobile` (a Saudi mobile, stored as
+`+966…`), `ref:<module>` (a foreign key) and `enum:a|b|c`; `?` makes a field optional. In a project
+with the `places` feature a ref also points at the seed's countries, regions, governorates and
+cities: `cityId:ref:cities`, `nationalityId:ref:countries`.
+
+A name is found in either language: «خالد العتيبي» from "Khaled Alotaibi", and back
+([`@rawasi/arabic`](https://github.com/rawasijs/rawasi/tree/main/packages/arabic)). A `string` called
+`name`, or ending in `Name`, is one already, with a language after it or not (`customerName`,
+`nameEn`); `driver:name` says so for one called something else. A project made before the starter had
+`src/database/name-search.ts` searches names as any other text, until it takes that file
+([how](https://rawasijs.github.io/rawasi/en/guides/arabic/#a-name-in-either-language)).
 
 ## Its made-up rows, in Arabic
 

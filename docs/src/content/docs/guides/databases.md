@@ -78,7 +78,8 @@ pnpm --filter ./apps/api db:migrate --name customers_notes
 | إضافة أو تعديل في خطوة واحدة             | `upserting(() => db.counter.upsert({ … }))`     | `upsert` وحده              |
 | معرّف داخل SQL تكتبه بيدك                 | `uuid(id)`                                      | `${id}::uuid`              |
 
-والبحث العربي كما هو: `make:module` يكتب عمود `search_text` لكل قاعدة، و«احمد» تجد «أحمد» على الثلاث.
+والبحث العربي كما هو: `make:module` يكتب عمودي `search_text` و`sound_text` لكل قاعدة، فـ«احمد» تجد «أحمد»،
+و`Ahmed` تجدها أيضاً، على الثلاث.
 
 ## الفروق التي تراها
 

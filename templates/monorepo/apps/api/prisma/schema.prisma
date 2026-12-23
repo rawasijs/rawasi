@@ -38,6 +38,8 @@ model Role {
 model Organization {
   /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
   searchText   String?            @default(dbgenerated("rawasi_search_key(name)")) @map("search_text")
+  /// Its name as it sounds, kept by the database too: found in either language (`nameSearch`).
+  soundText    String?            @default(dbgenerated("rawasi_sound_key(name)")) @map("sound_text")
   id           String             @id @default(uuid()) @db.Uuid
   name         String
   /// Its language: its emails and the names of its first roles.
@@ -148,6 +150,8 @@ model TeamMember {
 model User {
   /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
   searchText String? @default(dbgenerated("rawasi_search_key(((name || ' '::text) || email))")) @map("search_text")
+  /// The name as it sounds, kept by the database too: found in either language (`nameSearch`).
+  soundText String? @default(dbgenerated("rawasi_sound_key(name)")) @map("sound_text")
   id            String    @id @default(uuid()) @db.Uuid
   /// Stored lowercase; unique.
   email         String    @unique
@@ -655,6 +659,8 @@ model CmsSettings {
 model CmsMessage {
   /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
   searchText String? @default(dbgenerated("rawasi_search_key(((((((name || ' '::text) || COALESCE(email, ''::text)) || ' '::text) || COALESCE(subject, ''::text)) || ' '::text) || body))")) @map("search_text")
+  /// The sender's name as it sounds, kept by the database too: found in either language (`nameSearch`).
+  soundText String? @default(dbgenerated("rawasi_sound_key(name)")) @map("sound_text")
   id        String    @id @default(uuid()) @db.Uuid
   name      String
   email     String?
@@ -862,6 +868,8 @@ model InvoicingCounter {
 model InvoicingInvoice {
   /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
   searchText String? @default(dbgenerated("rawasi_search_key(((COALESCE(number, ''::text) || ' '::text) || COALESCE((buyer ->> 'name'::text), ''::text)))")) @map("search_text")
+  /// The buyer's name as it sounds, kept by the database too: found in either language (`nameSearch`).
+  soundText String? @default(dbgenerated("rawasi_sound_key((buyer ->> 'name'::text))")) @map("sound_text")
   id               String             @id @default(uuid()) @db.Uuid
   sellerId         String             @map("seller_id")
   /// `invoice` or `credit-note`.
@@ -1066,6 +1074,8 @@ model WhatsAppMessage {
   /// The customer's WhatsApp number, international digits without `+`.
   contact        String
   contactName    String?      @map("contact_name")
+  /// The contact's name as it sounds, kept by the database: found in either language; never written.
+  soundText      String?      @default(dbgenerated("rawasi_sound_key(contact_name)")) @map("sound_text")
   type           String
   text           String?
   media          Json?

@@ -2,11 +2,12 @@ The project's generators (`pnpm rawasi …`). Start every feature with them, the
 
 - `make:module <resource> --fields "name:type …"`: the model and migration, repository, service,
   controller, DTOs, permissions, a service spec, an e2e spec and a factory of made-up rows in Arabic
-  (`prisma/demo/modules/<resource>.ts`, for `pnpm db:demo` and the tests), in the starter's shape. Types:
-  `string text int money boolean date datetime uuid mobile`, `ref:<module>`, `enum:a|b`; `?`
-  optional. Then `pnpm db:migrate` and `pnpm api:types`. The migration is in the SQL of the
-  database `prisma/schema.prisma` names (PostgreSQL, or MySQL and MariaDB): never write one by hand
-  for a table it can make.
+  (`prisma/demo/modules/<resource>.ts`, for `pnpm db:demo` and the tests), in the starter's shape.
+  Types: `string name text int money boolean date datetime uuid mobile`, `ref:<module>`,
+  `enum:a|b`; `?` optional. `name` is a person's or a company's, found in either language; a
+  `string` called `name`, `nameEn` or `customerName` is one already. Then `pnpm db:migrate` and
+  `pnpm api:types`. The migration is in the SQL of the database `prisma/schema.prisma` names
+  (PostgreSQL, or MySQL and MariaDB): never write one by hand for a table it can make.
 - With the `places` feature a city, a region, a governorate or a country is a ref to the seed's own
   (`cityId:ref:cities`, `nationalityId:ref:countries`), never a text or a new module.
 - `make:page <resource>`: its screens in the web and phone apps, from `apps/api/openapi.json`.

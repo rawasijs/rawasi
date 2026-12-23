@@ -15,10 +15,12 @@ Never write a module by hand: generate it, then add its business rules.
    pnpm rawasi make:module invoices --fields "number:string amount:money dueDate:date? status:enum:draft|sent|paid customerId:ref:customers" --label-ar "الفواتير" --labels-ar "number=رقم الفاتورة, status.draft=مسودة"
    ```
 
-   Types: `string text int money boolean date datetime uuid mobile`, `<name>Id:ref:<module>`,
-   `<name>:enum:a|b|c`; `?` makes a field optional. Money is integer halalas. With the `places`
-   feature, where something is or someone comes from points at the seed's own: `cityId:ref:cities`,
-   `regionId:ref:regions`, `nationalityId:ref:countries`.
+   Types: `string name text int money boolean date datetime uuid mobile`, `<name>Id:ref:<module>`,
+   `<name>:enum:a|b|c`; `?` makes a field optional. Money is integer halalas. `name` is for a
+   person's or a company's, so the search finds it in either language; a `string` called `name`,
+   `nameEn` or `customerName` is one already (`driver:name` is not known by what it is called).
+   With the `places` feature, where something is or someone comes from points at the seed's own:
+   `cityId:ref:cities`, `regionId:ref:regions`, `nationalityId:ref:countries`.
 
 3. **Apply and type it:** `pnpm db:migrate`, then `pnpm api:types`. A field added later: change the
    model in `apps/api/prisma/schema.prisma`, and `pnpm db:migrate` writes its migration in the

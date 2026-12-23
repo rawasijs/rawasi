@@ -50,6 +50,7 @@ model Unit {
 
 model Lease {
   searchText String? @map("search_text")
+  soundText String? @map("sound_text")
   ${ID}
   organizationId String @map("organization_id") @db.Uuid
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -227,7 +228,9 @@ describe('rawasi make:factory', () => {
       expect(file).toContain(line);
     // Not the database's own, a default nothing says better than, nor a list: it starts empty.
     const [recipe] = file.split('export async function');
-    expect(recipe).not.toMatch(/\b(id|searchText|updatedAt|version|tags|payments|unit|manager):/);
+    expect(recipe).not.toMatch(
+      /\b(id|searchText|soundText|updatedAt|version|tags|payments|unit|manager):/,
+    );
     // What nothing tells of is left empty, and told.
     expect(made.left).toEqual(['mystery', 'renewedFromId']);
     expect(file).not.toContain('mystery');

@@ -10,6 +10,9 @@ export default mergeConfig(
       setupFiles: ['src/test/setup.ts'],
       // Dates are read in Riyadh whatever the machine says.
       env: { TZ: 'UTC' },
+      // A screen filled in as a person does it takes a second or two on a laptop: on a busy CI runner
+      // that can pass Vitest's 5 s default.
+      testTimeout: 20_000,
     },
   }),
 );

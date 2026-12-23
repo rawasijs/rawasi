@@ -1,6 +1,5 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { factoryNotes, makeFactory, tableProblem } from '../factory';
 
@@ -177,7 +176,8 @@ model PairOf {
 const roots: string[] = [];
 /** A project with these files, as far as the command reads one. */
 function project(files: Record<string, string> = {}): string {
-  const root = mkdtempSync(join(tmpdir(), 'factory-'));
+  // Inside this package, so Prettier resolves from the project as it would in a real one.
+  const root = mkdtempSync(join(resolve(__dirname, '../..'), '.factory-test-'));
   roots.push(root);
   const all = {
     '.prettierrc.json': JSON.stringify({ singleQuote: true, printWidth: 100 }),

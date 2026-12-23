@@ -11,7 +11,7 @@ import {
   toBusinessParts,
 } from '../civil-time';
 import { EMPTY_VALUE, formatCivilDate, formatDate, formatRelative } from '../format';
-import { formatHijri, toHijri } from '../hijri';
+import { daysInHijriMonth, formatHijri, fromHijri, parseHijri, toHijri } from '../hijri';
 
 describe('civil time in Asia/Riyadh', () => {
   it('reads an instant in the business time zone', () => {
@@ -73,5 +73,94 @@ describe('Hijri (Umm al-Qura)', () => {
   it('returns null or the empty value for bad input', () => {
     expect(toHijri('bad')).toBeNull();
     expect(formatHijri(null, 'ar')).toBe(EMPTY_VALUE);
+  });
+  it('converts a Hijri date back', () => {
+    expect(fromHijri({ year: 1447, month: 9, day: 1 })).toBe('2026-02-18');
+    // Eid al-Fitr 1445, the first of Ramadan and Eid al-Adha 1446
+    expect(fromHijri({ year: 1445, month: 10, day: 1 })).toBe('2024-04-10');
+    expect(fromHijri({ year: 1446, month: 9, day: 1 })).toBe('2025-03-01');
+    expect(fromHijri({ year: 1446, month: 12, day: 10 })).toBe('2025-06-06');
+    expect(fromHijri({ year: 1300, month: 1, day: 1 })).toBe('1882-11-12');
+    expect(fromHijri({ year: 1600, month: 12, day: 30 })).toBe('2174-11-25');
+  });
+  it('is one day for one day, both ways', () => {
+    for (let civil = '2018-01-01'; civil < '2032-01-01'; civil = addCivilDays(civil, 1))
+      expect(fromHijri(toHijri(civil)!)).toBe(civil);
+    for (let year = 1300; year <= 1600; year += 5)
+      for (let month = 1; month <= 12; month++)
+        for (const day of [1, daysInHijriMonth(year, month)])
+          expect(toHijri(fromHijri({ year, month, day })!)).toEqual({ year, month, day });
+  });
+  it('knows the days of a month, and gives null for one it does not have', () => {
+    expect(daysInHijriMonth(1447, 8)).toBe(29);
+    expect(daysInHijriMonth(1447, 9)).toBe(30);
+    expect(daysInHijriMonth(1447, 13)).toBe(0);
+    expect(daysInHijriMonth(2026, 1)).toBe(0);
+    expect(fromHijri({ year: 1447, month: 8, day: 30 })).toBeNull();
+    for (const date of [
+      { year: 1447, month: 0, day: 1 },
+      { year: 1447, month: 1, day: 31 },
+      { year: 1447, month: 1.5, day: 1 },
+      { year: Number.NaN, month: 1, day: 1 },
+      { year: 1299, month: 12, day: 1 },
+      { year: 1601, month: 1, day: 1 },
+    ])
+      expect(fromHijri(date)).toBeNull();
+  });
+  it('reads a Hijri date as people write it', () => {
+    for (const text of [
+      '15/9/1447',
+      '15-09-1447 هـ',
+      '1447/09/15',
+      '١٤٤٧-٠٩-١٥',
+      '١٥/٩/١٤٤٧هـ',
+      ' 15 رمضان 1447 ',
+      '15 رمضان، ١٤٤٧ هـ',
+      '15 رمضان 1447 هجرية',
+      '15 Ramadan 1447',
+      'Ramadan 15, 1447 AH',
+      '15.9.1447H',
+    ])
+      expect(parseHijri(text), text).toEqual({ year: 1447, month: 9, day: 15 });
+  });
+  it('reads every month as formatHijri writes it, and in its other spellings', () => {
+    for (let month = 1; month <= 12; month++) {
+      const date = { year: 1447, month, day: 10 };
+      for (const locale of ['ar', 'en'] as const)
+        expect(parseHijri(formatHijri(fromHijri(date), locale))).toEqual(date);
+    }
+    const spellings = [
+      'المحرم,Muharam',
+      'صفر',
+      'ربيع أول,Rabi al-Awwal,Rabi ul-Awal',
+      'ربيع الثاني,ربيع الآخر,Rabi al-Thani,Rabi al-Akhir',
+      'جمادى الأول,جماد أول,Jumada al-Ula,Jumada al-Awwal',
+      'جمادى الثانية,جماد ثاني,جمادى الآخر,Jumada al-Akhirah,Jumada al-Thani',
+      'Rajab',
+      "Sha'ban,Shaaban",
+      'Ramadhan',
+      'شوّال,Shawal',
+      'ذي القعدة,القعدة,Dhul Qadah,Dhu al-Qidah,Zul Qida',
+      'ذي الحجة,الحجة,Dhul-Hijjah,Dhu al-Hijja,Thul Hijjah',
+    ];
+    for (const [i, names] of spellings.entries())
+      for (const name of names.split(','))
+        expect(parseHijri(`10 ${name} 1447`), name).toEqual({ year: 1447, month: i + 1, day: 10 });
+  });
+  it('does not read what is not one', () => {
+    for (const text of [
+      '',
+      'رمضان 1447',
+      '15/9/47',
+      '15/9/2026',
+      '2026-02-18',
+      '30/8/1447',
+      '9/15/1447',
+      '15 1447 9',
+      '15 فبراير 1447',
+      '15 9 رمضان 1447',
+      '1447',
+    ])
+      expect(parseHijri(text), text).toBeNull();
   });
 });

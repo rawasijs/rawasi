@@ -1,8 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { mobileSearchDigits, searchKey } from '@rawasi/shared';
+import { mobileSearchDigits } from '@rawasi/shared';
 import type { CmsMessage, Prisma } from '../../../generated/prisma';
+import { nameSearch } from '../../../database/name-search';
 import { PrismaService, type Db } from '../../../database/prisma.service';
 import type { ICmsMessagesRepository } from './interfaces/messages.repository.interface';
+
+/** Kept by the database to search by, and read by nobody. */
+const omit = { searchText: true, soundText: true } as const;
 
 @Injectable()
 export class CmsMessagesRepository implements ICmsMessagesRepository {
@@ -16,10 +20,7 @@ export class CmsMessagesRepository implements ICmsMessagesRepository {
     const where: Prisma.CmsMessageWhereInput = {
       ...(q.search
         ? {
-            OR: [
-              { searchText: { contains: searchKey(q.search) } },
-              ...(digits ? [{ mobile: { contains: digits } }] : []),
-            ],
+            OR: [...nameSearch(q.search), ...(digits ? [{ mobile: { contains: digits } }] : [])],
           }
         : {}),
       ...(q.status === 'new' ? { readAt: null } : {}),
@@ -28,6 +29,7 @@ export class CmsMessagesRepository implements ICmsMessagesRepository {
     const [rows, total] = await Promise.all([
       db.cmsMessage.findMany({
         where,
+        omit,
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: q.skip,
         take: q.take,
@@ -38,18 +40,18 @@ export class CmsMessagesRepository implements ICmsMessagesRepository {
   }
 
   findById(id: string, db: Db = this.prisma) {
-    return db.cmsMessage.findUnique({ where: { id } });
+    return db.cmsMessage.findUnique({ where: { id }, omit });
   }
 
   create(
     data: Pick<CmsMessage, 'name' | 'email' | 'mobile' | 'subject' | 'body' | 'locale'>,
     db: Db = this.prisma,
   ) {
-    return db.cmsMessage.create({ data });
+    return db.cmsMessage.create({ data, omit });
   }
 
   setReadAt(id: string, readAt: Date | null, db: Db = this.prisma) {
-    return db.cmsMessage.update({ where: { id }, data: { readAt } });
+    return db.cmsMessage.update({ where: { id }, data: { readAt }, omit });
   }
 
   async delete(id: string, db: Db = this.prisma) {

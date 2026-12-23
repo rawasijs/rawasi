@@ -220,8 +220,9 @@ function replaceMigrations(root: string, after: string, sql: string, now: Date) 
 /** What a migration does that its schema does not say: rows, functions, triggers, checks… */
 const BESIDES_TABLES =
   /^(?:INSERT\s+INTO|COPY|DO|CREATE\s+(?:OR\s+REPLACE\s+)?(?:FUNCTION|PROCEDURE|AGGREGATE|(?:CONSTRAINT\s+)?TRIGGER|(?:MATERIALIZED\s+)?VIEW|RULE|POLICY|SEQUENCE|EXTENSION|DOMAIN)|CREATE\s+(?:UNIQUE\s+)?INDEX\b.*\b(?:WHERE|USING\s+(?!btree)))\b|\bCHECK\s*\(|\bEXCLUDE\s+USING\b/is;
-/** The search key's function, which `make:module` writes too: MySQL's columns do without it. */
-const SEARCH_KEY = /^CREATE\s+OR\s+REPLACE\s+FUNCTION\s+rawasi_search_key\b/i;
+/** The functions the search columns are kept by, written again by a module or a newer version of
+ * @rawasi/arabic: MySQL's columns do without them. */
+const SEARCH_KEYS = /^CREATE\s+OR\s+REPLACE\s+FUNCTION\s+rawasi_(?:search|sound)_key\b/i;
 /** SQL in the code (PostgreSQL's, unless it is the starter's), and what only its client takes. */
 const POSTGRESQL_CODE =
   /\$(?:query|execute)Raw(?:Unsafe)?\b|\bPrisma\.(?:sql|raw)\b|\bmode:\s*'insensitive'|\bQueryMode\b/;
@@ -248,7 +249,7 @@ function migrationsByHand(root: string, before: string): string[] {
           .filter((l) => !COMMENT.test(l))
           .join('\n')
           .trim();
-        return BESIDES_TABLES.test(statement) && !SEARCH_KEY.test(statement)
+        return BESIDES_TABLES.test(statement) && !SEARCH_KEYS.test(statement)
           ? [at(file, start + first, lines[first]!)]
           : [];
       });

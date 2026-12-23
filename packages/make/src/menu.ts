@@ -15,7 +15,7 @@ import {
   labelsText,
   type FieldAnswer,
 } from './ask';
-import { FIELD_TYPES, type FieldType } from './fields';
+import { FIELD_TYPES, type FieldTypeName } from './fields';
 import { makeJob, makeModule, makePage, removeModule } from './index';
 
 /** The answer, or the end on Ctrl+C. */
@@ -62,7 +62,7 @@ async function askFields(labels: Record<string, string>): Promise<FieldAnswer[]>
     ).trim();
     if (!name) return fields;
     const type = answer(
-      await p.select<FieldType>({
+      await p.select<FieldTypeName>({
         message: `${name}: its type`,
         options: FIELD_TYPES.map((t) => ({ value: t, label: t, hint: FIELD_TYPE_HINTS[t] })),
         initialValue: name.endsWith('Id') ? 'ref' : 'string',

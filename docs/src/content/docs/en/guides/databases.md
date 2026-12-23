@@ -82,8 +82,8 @@ their own way is in one file, `apps/api/src/database/engine.ts`. Use it, and you
 | add or change in one step           | `upserting(() => db.counter.upsert({ … }))`  | `upsert` alone             |
 | an id inside SQL written by hand    | `uuid(id)`                                   | `${id}::uuid`              |
 
-The Arabic search is as it was: `make:module` writes a `search_text` column for each database, and
-«احمد» finds «أحمد» on the three.
+The Arabic search is as it was: `make:module` writes the `search_text` and `sound_text` columns for
+each database, so «احمد» finds «أحمد», and `Ahmed` does too, on the three.
 
 ## The differences you see
 

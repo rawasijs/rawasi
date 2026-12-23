@@ -18,6 +18,7 @@ describe('the questions’ answers as --fields', () => {
   it('writes each field as the option takes it', () => {
     expect(fieldToken({ name: 'number', type: 'string', optional: false })).toBe('number:string');
     expect(fieldToken({ name: 'dueDate', type: 'date', optional: true })).toBe('dueDate:date?');
+    expect(fieldToken({ name: 'driver', type: 'name', optional: false })).toBe('driver:name');
     expect(fieldToken({ name: 'customerId', type: 'ref', ref: 'customers', optional: false })).toBe(
       'customerId:ref:customers',
     );

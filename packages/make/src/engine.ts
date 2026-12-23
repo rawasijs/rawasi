@@ -1,3 +1,4 @@
+import { mysqlSoundKey } from '@rawasi/arabic';
 import { mysqlSearchKey } from '@rawasi/shared';
 import { parseModels, type Model, type ModelField } from './schema';
 import { MakeError } from './write';
@@ -106,8 +107,14 @@ const TYPES: Readonly<Record<string, (args: string) => string | null>> = {
 };
 const SCALAR = /^(String|Int|BigInt|Float|Decimal|Boolean|DateTime|Json|Bytes)$/;
 
-/** A column PostgreSQL keeps for search, and what it is made of. */
-const SEARCH = /@default\(dbgenerated\("rawasi_search_key\((.*)\)"\)\)\s*/;
+/**
+ * What a search column keeps of a text: how it is spelled (`search_text`), or how a name in it
+ * sounds (`sound_text`), found in either language.
+ */
+export type SearchKind = 'search' | 'sound';
+
+/** A column PostgreSQL keeps for search: which kind it is, and what it is made of. */
+const SEARCH = /@default\(dbgenerated\("rawasi_(search|sound)_key\((.*)\)"\)\)\s*/;
 
 /** The type a field says it has (`@db.Uuid`), as MySQL has it; null when it says none. */
 function saidType(f: ModelField): string | null {
@@ -175,9 +182,10 @@ function keyLengths(
  * A schema.prisma written for PostgreSQL, for MySQL and MariaDB: the same models and fields, each
  * with the type those databases have for it. A text in a key or an index gets a length (255
  * characters, less where an index would be too long), and so does one with a default or a limit in
- * `lengths` (`User.name` → 255); any other text is as long as it likes. A `search_text` column is
- * a plain field here: its migration (`mysqlMigration`) makes the database keep it. Throws, naming
- * each of them, when fields use what only PostgreSQL has (lists, its own functions and indexes).
+ * `lengths` (`User.name` → 255); any other text is as long as it likes. A search column
+ * (`search_text`, `sound_text`) is a plain field here: its migration (`mysqlMigration`) makes the
+ * database keep it. Throws, naming each of them, when fields use what only PostgreSQL has (lists,
+ * its own functions and indexes).
  */
 export function mysqlSchema(
   schema: string,
@@ -339,19 +347,24 @@ export function mysqlSearchSource(expression: string): string {
   return source;
 }
 
+const MYSQL_KEYS: Readonly<Record<SearchKind, (source: string) => string>> = {
+  search: mysqlSearchKey,
+  sound: mysqlSoundKey,
+};
+
 /** A search column the database keeps by itself, from `source` (MySQL's own SQL). */
-export const mysqlSearchColumn = (source: string) =>
-  `LONGTEXT GENERATED ALWAYS AS (${mysqlSearchKey(source)}) STORED`;
+export const mysqlSearchColumn = (source: string, kind: SearchKind = 'search') =>
+  `LONGTEXT GENERATED ALWAYS AS (${MYSQL_KEYS[kind](source)}) STORED`;
 
 /** Each search column of a schema written for PostgreSQL, by `table.column`, as MySQL keeps it. */
 export function mysqlSearchColumns(schema: string): Map<string, string> {
   return new Map(
     parseModels(schema).flatMap((m) =>
       m.fields.flatMap((f) => {
-        const source = SEARCH.exec(f.attrs)?.[1];
-        return source
-          ? [[`${m.table}.${columnOf(f)}`, mysqlSearchColumn(mysqlSearchSource(source))] as const]
-          : [];
+        const [, kind, source] = SEARCH.exec(f.attrs) ?? [];
+        if (!source) return [];
+        const kept = mysqlSearchColumn(mysqlSearchSource(source), kind as SearchKind);
+        return [[`${m.table}.${columnOf(f)}`, kept] as const];
       }),
     ),
   );
@@ -359,8 +372,8 @@ export function mysqlSearchColumns(schema: string): Map<string, string> {
 
 /**
  * A migration Prisma wrote for `mysqlSchema`'s schema (`prisma migrate diff`), with what Prisma
- * cannot say: each `search_text` kept by the database, and the texts in keys that are not names
- * compared letter for letter. `schema` is the one written for PostgreSQL.
+ * cannot say: each `search_text` and `sound_text` kept by the database, and the texts in keys that
+ * are not names compared letter for letter. `schema` is the one written for PostgreSQL.
  */
 export function mysqlMigration(sql: string, schema: string): string {
   const exact = exactColumns(parseModels(schema));

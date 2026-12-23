@@ -14,6 +14,7 @@
     "verify": "pnpm typecheck && pnpm lint && pnpm test"
   },
   "dependencies": {
+    "@rawasi/arabic": "workspace:^",
     "@rawasi/http": "workspace:^",
     "@rawasi/shared": "workspace:^",
     "@starter/api-types": "workspace:*"

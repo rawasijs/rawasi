@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { mysqlSoundKey } from '@rawasi/arabic';
 import { mysqlSearchKey } from '@rawasi/shared';
 import { describe, expect, it } from 'vitest';
 import {
@@ -124,9 +125,12 @@ describe('mysqlSchema', () => {
   it('keeps a search column plain: its migration makes the database keep it', () => {
     expect(
       moved(
-        '  id Int @id\n  searchText String? @default(dbgenerated("rawasi_search_key(name)")) @map("search_text")',
-      )[1],
-    ).toBe('searchText String? @map("search_text") @db.LongText');
+        '  id Int @id\n  searchText String? @default(dbgenerated("rawasi_search_key(name)")) @map("search_text")\n  soundText String? @default(dbgenerated("rawasi_sound_key(name)")) @map("sound_text")',
+      ).slice(1, 3),
+    ).toEqual([
+      'searchText String? @map("search_text") @db.LongText',
+      'soundText String? @map("sound_text") @db.LongText',
+    ]);
   });
 
   it('names everything only PostgreSQL has, at once', () => {
@@ -172,6 +176,7 @@ describe('mysqlMigration', () => {
   const schema = `${datasource('postgresql')}
 model Person {
   searchText String? @default(dbgenerated("rawasi_search_key(((name || ' '::text) || email))")) @map("search_text")
+  soundText  String? @default(dbgenerated("rawasi_sound_key(name)")) @map("sound_text")
   email      String  @id
   name       String  @unique
   pets       Pet[]
@@ -204,6 +209,7 @@ model Breed {
       `-- CreateTable
 CREATE TABLE \`people\` (
     \`search_text\` LONGTEXT NULL,
+    \`sound_text\` LONGTEXT NULL,
     \`email\` VARCHAR(255) NOT NULL,
     \`name\` VARCHAR(255) NOT NULL,
 
@@ -226,8 +232,15 @@ CREATE TABLE \`pets\` (
     expect(search).toBe(
       `LONGTEXT GENERATED ALWAYS AS (${mysqlSearchKey("CONCAT(`name`, ' ', `email`)")}) STORED`,
     );
-    expect(mysqlSearchColumns(schema)).toEqual(new Map([['people.search_text', search]]));
-    expect(written).toContain(`    \`search_text\` ${search},\n`);
+    const sound = mysqlSearchColumn('`name`', 'sound');
+    expect(sound).toBe(`LONGTEXT GENERATED ALWAYS AS (${mysqlSoundKey('`name`')}) STORED`);
+    expect(mysqlSearchColumns(schema)).toEqual(
+      new Map([
+        ['people.search_text', search],
+        ['people.sound_text', sound],
+      ]),
+    );
+    expect(written).toContain(`    \`search_text\` ${search},\n    \`sound_text\` ${sound},\n`);
     expect(written).toContain('    `email` VARCHAR(255) COLLATE utf8mb4_bin NOT NULL,\n');
     expect(written).toContain('    `name` VARCHAR(255) NOT NULL,\n');
     expect(written).toContain('    `kind` VARCHAR(255) COLLATE utf8mb4_bin NOT NULL,\n');

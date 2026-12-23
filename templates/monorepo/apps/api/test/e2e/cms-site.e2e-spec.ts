@@ -255,6 +255,22 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
     };
     expect(inbox.data.map((m) => m.name)).toEqual(['نواف', 'سارة']);
     expect(inbox.data[0]!.mobile).toBe('+966551234567');
+    expect(JSON.stringify(inbox)).not.toMatch(/(?:search|sound)Text/);
+    // By the sender's name in the other language, by the mobile, by what the message says.
+    for (const [search, name] of [
+      ['Sarah', 'سارة'],
+      ['nawaf', 'نواف'],
+      ['0551234567', 'نواف'],
+      ['الاسعار', 'سارة'],
+    ] as const) {
+      const found = (
+        await http().get('/api/v1/cms/messages').query({ search }).set(bearer(viewer)).expect(200)
+      ).body as { data: { name: string }[] };
+      expect(
+        found.data.map((m) => m.name),
+        search,
+      ).toEqual([name]);
+    }
     const id = inbox.data[1]!.id;
     await http()
       .patch(`/api/v1/cms/messages/${id}`)

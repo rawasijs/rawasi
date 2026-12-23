@@ -132,4 +132,5 @@ if (!run('pnpm', ['--filter', './apps/api', 'db:seed'])) fail('The seed failed (
 say('Ready: pnpm dev');
 // rawasi:feature accounts
 say(`Sign in as ${valueOf(env, 'ADMIN_EMAIL')}: its password is ADMIN_PASSWORD in ${ENV}`);
+say('To fill it with made-up people and records in Arabic: pnpm db:demo');
 // rawasi:end accounts

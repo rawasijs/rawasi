@@ -40,7 +40,7 @@ pnpm -w api:types    # openapi.json and the types the web and phone apps call it
 
 Model and migration, repository, service, controller, DTOs, permissions, module registration, a
 picker route when the module has a name to show (`/lookup`: 15 at a time, search, the chosen ones
-first), a service spec and an e2e spec. The model's types and the migration are in the project's own
+first), a service spec, an e2e spec and made-up rows in Arabic (below). The model's types and the migration are in the project's own
 database's SQL, as `prisma/schema.prisma` says: PostgreSQL's, or MySQL's (`provider = "mysql"`, for
 MariaDB too), the Arabic search column included. Every other file is the same on each.
 
@@ -61,7 +61,38 @@ no permissions to name: `make:module`, `make:page` and `remove:module` say so an
 
 Field types: `string` (searched), `text`, `int`, `money` (halalas), `boolean`, `date`
 (`YYYY-MM-DD`), `datetime`, `uuid`, `mobile` (a Saudi mobile, stored as `+966…`),
-`ref:<module>` (a foreign key) and `enum:a|b|c`; `?` makes a field optional.
+`ref:<module>` (a foreign key) and `enum:a|b|c`; `?` makes a field optional. In a project with the
+`places` feature a ref also points at the seed's countries, regions, governorates and cities:
+`cityId:ref:cities`, `nationalityId:ref:countries`.
+
+## Its made-up rows, in Arabic
+
+```bash
+pnpm -w db:demo    # 25 rows of each module where it has none (in every organization)
+```
+
+`make:module` also writes `prisma/demo/modules/<module>.ts`, with
+[`@rawasi/seed`](https://github.com/rawasijs/rawasi/tree/main/packages/seed): each value is chosen
+by its field's name and type, and fields that tell of one person, company, product or place tell of
+the same one. A thing there is one of (a branch in a city, a department, a category) gets 8 rows.
+
+```ts
+data: faker.times(25, (i) => {
+  const person = faker.person();
+  const city = places.city(faker);
+  return {
+    organizationId,
+    name: person.name, // «نورة عبدالله القحطاني»
+    phone: person.mobile,
+    cityId: city.id, // and regionId: city.regionId, an address in it…
+    notes: faker.maybe(() => faker.note()),
+    createdAt: faker.instant(now, i - 25, i - 24),
+  };
+}),
+```
+
+It is the project's from then on: change it with the module, so the screens show what people will
+see.
 
 ## Its screens
 
@@ -93,8 +124,8 @@ pnpm rawasi make:job release-deposits --module invoices --cron "0 * * * *"
 
 ## Taking a module back out
 
-A new migration drops its table (committed migrations are never edited); it refuses while
-anything still points at it:
+Its code, its made-up rows and its permissions go, and a new migration drops its table (committed
+migrations are never edited); it refuses while anything still points at it:
 
 ```bash
 pnpm rawasi remove:module invoices
@@ -102,9 +133,9 @@ pnpm rawasi remove:module invoices
 
 ## A feature added later
 
-A feature the project was made without (`accounts`, `organizations`, `billing`, `cms`, `audit`,
-`attachments`, `invoicing`, `notifications`, `assistant`), with the
-ones it needs, merged into its files by the create-rawasi it was made with (its root
+A feature the project was made without (`accounts`, `organizations`, `billing`, `cms`, `places`,
+`audit`, `attachments`, `spreadsheets`, `invoicing`, `notifications`, `assistant`, `whatsapp`), with
+the ones it needs, merged into its files by the create-rawasi it was made with (its root
 `package.json`'s `"rawasi"`), its own changes kept:
 
 ```bash

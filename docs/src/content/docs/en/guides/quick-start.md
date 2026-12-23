@@ -31,8 +31,10 @@ In a terminal it asks, one question at a time:
   only**, or **let me choose**, feature by feature: **accounts** (sign-in, people, the app's staff
   roles and permissions, password resets and two-step sign-in), **organizations** (each customer an
   organization: its members, roles, invitations and teams, every request acting in one),
-  **subscriptions** (plans, paying on the gateway's page, renewals and invoices) and the **site's
-  content** (pages, posts, media and menus). What you leave out brings nothing: no API module, no
+  **subscriptions** (plans, paying on the gateway's page, renewals and invoices), the **site's
+  content** (pages, posts, media and menus) and **countries and cities** (the world's countries, Saudi
+  Arabia's regions, governorates and cities, [there in Arabic](../seed/)). What you leave out brings
+  nothing: no API module, no
   tables, no screens, no words, no settings. Without organizations the app is accounts only: what a
   person may do comes from their role in the app, which the app's staff manage under «إدارة
   التطبيق», and `make:module` writes modules whose records are the whole app's. **The structure
@@ -69,7 +71,7 @@ npm create rawasi@latest acme -- --database-url postgresql://postgres:postgres@l
 
 `--yes` turns on `--install`, `--setup` and `--git` (`--no-setup` and the like turn one off).
 `--features` picks the features: `all` (the default), `none`, or some of them
-(`accounts,organizations,billing,cms,audit,attachments,spreadsheets,invoicing,notifications,assistant,whatsapp`); `--features accounts` makes accounts only: no
+(`accounts,organizations,billing,cms,places,audit,attachments,spreadsheets,invoicing,notifications,assistant,whatsapp`); `--features accounts` makes accounts only: no
 organizations, subscriptions or site content, and no public site, which shows that content;
 `--features accounts,cms`, accounts and the site's content; `--features none`, the structure only.
 `--engine` picks the database (`postgresql` by default, `mysql` or `mariadb`), and `--db` where it
@@ -84,6 +86,7 @@ changes after that.
 ```bash
 cd acme
 pnpm db:setup        # once: the database, its tables, the first administrator
+pnpm db:demo         # when you want something to look at: made-up people and records in Arabic
 pnpm dev             # the database, then the API (:3000/docs), the web app (:5173) and the site (:5174)
 pnpm dev:mobile      # the phone app (Expo), in a second terminal
 pnpm db:stop         # the project's database, when you are done (its data stays)
@@ -94,6 +97,10 @@ the background after its first start; `pnpm dev` starts it when it is stopped, a
 `pnpm db:stop` or a restart of the computer. With Docker it starts the database and Mailpit (emails
 at http://localhost:8025). With your own server it uses `DATABASE_URL` in `apps/api/.env`, and
 makes the database if it is not there.
+
+`pnpm db:demo` fills the project with [made-up data in Arabic](../seed/): the app's staff,
+organizations with their members, posts, and records of every module you write. Any of them signs
+in with the administrator's password.
 
 Sign in to the web app with the administrator's email and password: your organization, its people,
 roles and teams, and «Run the app» for every organization and account

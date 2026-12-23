@@ -131,6 +131,15 @@ import type {
   UpdateCmsRedirect,
   UpdateCmsSettings,
   // rawasi:end cms
+  // rawasi:feature places
+  CityLookupQuery,
+  CityOption,
+  CountryOption,
+  GovernorateLookupQuery,
+  GovernorateOption,
+  RegionLookupQuery,
+  RegionOption,
+  // rawasi:end places
   // rawasi:feature audit
   AuditEntry,
   AuditQuery,
@@ -349,6 +358,19 @@ export function createApi(http: HttpClient) {
     cms: createCmsApi(http),
     site: createSiteApi(http),
     // rawasi:end cms
+    // rawasi:feature places
+    /** Pickers of what an address is made of: each takes its parent's id to show only its own. */
+    places: {
+      countries: (query: LookupQuery = {}) =>
+        http.get<Page<CountryOption>>('countries/lookup', { query }),
+      regions: (query: RegionLookupQuery = {}) =>
+        http.get<Page<RegionOption>>('regions/lookup', { query }),
+      governorates: (query: GovernorateLookupQuery = {}) =>
+        http.get<Page<GovernorateOption>>('governorates/lookup', { query }),
+      cities: (query: CityLookupQuery = {}) =>
+        http.get<Page<CityOption>>('cities/lookup', { query }),
+    },
+    // rawasi:end places
     // rawasi:feature audit
     /** The activity log: who changed what (read only). */
     audit: {

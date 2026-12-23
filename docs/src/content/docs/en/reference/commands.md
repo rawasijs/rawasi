@@ -22,7 +22,8 @@ Every command runs at the project's root.
 | --------------------------- | ------------------------------------------------------------------------------- |
 | `pnpm db:start` / `db:stop` | The project's database: inside it (`.data/postgres`) or Docker's containers     |
 | `pnpm db:migrate`           | After changing `prisma/schema.prisma`: a new migration, applied                 |
-| `pnpm db:seed`              | The roles and the first administrator (safe again)                              |
+| `pnpm db:seed`              | The roles, the first administrator, the countries and cities (safe again)       |
+| `pnpm db:demo`              | [Made-up data in Arabic](../../guides/seed/) for development (safe again)       |
 | `pnpm rawasi db use mysql`  | Moves the project to MySQL or MariaDB ([not its data](../../guides/databases/)) |
 
 ## Building features
@@ -35,7 +36,7 @@ Every command runs at the project's root.
 | `pnpm rawasi make:page invoices`                      | The module's screens on the web and the phone                                  |
 | `pnpm rawasi make:job send-receipt --module invoices` | A background job, or a scheduled one with `--cron`                             |
 | `pnpm rawasi remove:module invoices`                  | Takes a module out, with a migration dropping its table                        |
-| `pnpm rawasi add cms`                                 | A feature the project was made without (accounts, organizations, billing, cms) |
+| `pnpm rawasi add cms`                                 | A feature the project was made without (accounts, organizations, cms, places…) |
 
 ## Checking
 

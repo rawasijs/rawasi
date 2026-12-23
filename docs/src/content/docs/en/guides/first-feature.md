@@ -49,6 +49,12 @@ all of it. The web app now has both pages in its menu (search, filter, form, del
 app both lists and forms under «المزيد», each with its test. The customer is chosen in the
 booking's form with a picker that searches.
 
+To see the screens full, add [made-up customers and bookings, in Arabic](../seed/):
+
+```bash
+pnpm db:demo
+```
+
 ## 4. A rule of your own
 
 The generators stop at the shape; the rules are yours, in the service. A cancelled booking does not

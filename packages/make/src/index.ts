@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { DEMO_INDEX, DEMO_MARKERS, demoCall, demoFile, demoImport, demoPath } from './demo';
 import { schemaEngine } from './engine';
 import { parseFields, type Field } from './fields';
 import { names, type Names } from './names';
@@ -104,9 +105,9 @@ export interface MakeModuleOptions {
 
 /**
  * Writes a whole feature into a project started from `create-rawasi`: the Prisma model and
- * its migration, repository, service, controller, DTOs, module, a service spec and an e2e spec;
- * registers the module and its permissions. Refuses to overwrite anything. Returns the files
- * written or changed, relative to `root`.
+ * its migration, repository, service, controller, DTOs, module, a service spec, an e2e spec and its
+ * made-up data; registers the module and its permissions. Refuses to overwrite anything. Returns
+ * the files written or changed, relative to `root`.
  */
 export async function makeModule(o: MakeModuleOptions): Promise<string[]> {
   const n = names(o.resource, o.singular);
@@ -154,6 +155,10 @@ export async function makeModule(o: MakeModuleOptions): Promise<string[]> {
   const audited = existsSync(join(o.root, 'src/modules/audit/audit.module.ts'));
   // CSV and Excel files: the new module's list goes out as one, and takes one in.
   const sheets = existsSync(join(o.root, 'src/modules/spreadsheets/spreadsheets.module.ts'));
+  // Made-up data in Arabic (`pnpm db:demo`): the new module gets its own.
+  const demo = existsSync(join(o.root, DEMO_INDEX));
+  // The seed's countries, regions, governorates and cities: what its refs to them are given.
+  const places = existsSync(join(o.root, 'prisma/demo/places.ts'));
   // Names sorted as people read them on either database: the starter's own helper, since it has one.
   const ordered = existsSync(join(o.root, 'src/database/engine.ts'));
   const labels = parseLabels(o.labelsAr);
@@ -213,6 +218,20 @@ export async function makeModule(o: MakeModuleOptions): Promise<string[]> {
     'src/common/permissions.ts',
   );
 
+  const demoIndex = demo
+    ? insertBefore(
+        insertBefore(
+          readFileSync(path(DEMO_INDEX), 'utf8'),
+          DEMO_MARKERS.imports,
+          demoImport(n),
+          DEMO_INDEX,
+        ),
+        DEMO_MARKERS.parts,
+        demoCall(n),
+        DEMO_INDEX,
+      )
+    : undefined;
+
   const sf = r.singularFile(n);
   const out: Record<string, string> = {
     [`src/modules/${n.kebab}/${n.kebab}.module.ts`]: r.nestModule(n, sheets),
@@ -267,6 +286,7 @@ export async function makeModule(o: MakeModuleOptions): Promise<string[]> {
       sheets,
     ),
     [`test/e2e/${n.kebab}.e2e-spec.ts`]: r.e2eSpec(n, fields, refs, setup, scoped, sheets),
+    ...(demo ? { [demoPath(n)]: demoFile(n, fields, refs, { scoped, places }) } : {}),
     [`prisma/migrations/${nextMigrationStamp(o.root, o.now)}_${n.table}/migration.sql`]:
       r.migrationSql(n, fields, refs, scoped, engine),
   };
@@ -274,6 +294,7 @@ export async function makeModule(o: MakeModuleOptions): Promise<string[]> {
     withBackRelations.trimEnd() + '\n' + r.prismaModel(n, fields, refs, scoped, engine);
   out['src/app.module.ts'] = appModule;
   out['src/common/permissions.ts'] = perms;
+  if (demoIndex !== undefined) out[DEMO_INDEX] = demoIndex;
   await writeAll(o.root, out);
   prismaFormat(o.root);
   return Object.keys(out);

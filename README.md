@@ -40,6 +40,7 @@ install the packages, set up the database and start a git repository. Then:
 ```bash
 cd acme
 pnpm db:setup        # once (if you skipped it): the database, its tables, the first administrator
+pnpm db:demo         # if you like: made-up people and records in Arabic to look at
 pnpm dev             # the API, the admin (:5173) and the public site (:5174), together
 ```
 
@@ -66,6 +67,10 @@ pnpm -w rawasi make:page invoices        # its list and form, on the web and the
   permissions, unit and e2e tests), its screens in both apps, its list exported to and imported
   from Excel and CSV, background jobs. What they write
   compiles and passes its own tests.
+- **Arabic data from the first run** ([`@rawasi/seed`](packages/seed)): the world's countries with
+  their nationalities and Saudi Arabia's regions, governorates and cities in the database, and with
+  `pnpm db:demo` people, companies, addresses and records of every module you generate, in Arabic
+  and belonging to nobody.
 - **Saudi business built in:** money in halalas with 15% VAT, ZATCA tax invoices and QR codes,
   Hijri dates, Saudi mobiles and national addresses, Saudi SMS providers, WhatsApp.
 - **One contract everywhere:** the same error body, list shape, permission keys
@@ -87,6 +92,8 @@ Install only what a project needs. Every package is released with the same versi
   ZATCA QR, permissions, the error and list contracts. Runs everywhere.
 - [`@rawasi/server`](packages/server): safe outgoing URLs, encrypted secrets, tokens, TOTP, file
   type checks.
+- [`@rawasi/seed`](packages/seed): countries, Saudi regions, governorates and cities, and made-up
+  Arabic people, companies, addresses, numbers and texts, the same on every run.
 
 **NestJS**
 

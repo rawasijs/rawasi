@@ -18,6 +18,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx --env-file-if-exists=.env prisma/seed.ts",
+    "db:demo": "tsx --env-file-if-exists=.env prisma/demo/run.ts",
     "openapi:export": "nest build && node --env-file-if-exists=.env dist/scripts/export-openapi.js",
     "lint": "eslint .",
     "verify": "pnpm typecheck && pnpm lint && pnpm test"
@@ -68,6 +69,7 @@
     "@nestjs/testing": "^12.6.3",
     "@rawasi/eslint-config": "workspace:*",
     "@rawasi/make": "workspace:^",
+    "@rawasi/seed": "workspace:^",
     "@rawasi/tsconfig": "workspace:*",
     "@swc/core": "^1.16.30",
     "@types/node": "^24.0.0",

@@ -12,6 +12,7 @@ export type FeatureName =
   | 'organizations'
   | 'billing'
   | 'cms'
+  | 'places'
   | 'audit'
   | 'attachments'
   | 'spreadsheets'
@@ -24,6 +25,7 @@ export const FEATURE_NAMES: readonly FeatureName[] = [
   'organizations',
   'billing',
   'cms',
+  'places',
   'audit',
   'attachments',
   'spreadsheets',
@@ -38,6 +40,8 @@ export interface Feature {
   paths: readonly string[];
   /** Dependencies only it needs, by manifest (as the starter names them). */
   dependencies: Readonly<Record<string, readonly string[]>>;
+  /** Scripts only it has, by manifest. */
+  scripts?: Readonly<Record<string, readonly string[]>>;
   /** The API's routes it serves: the paths of openapi.json starting so. */
   routes: readonly string[];
   /** The features it cannot go without: it is kept only with them. */
@@ -54,7 +58,9 @@ export interface Feature {
 
 export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
   // People who sign in: accounts, sessions, password resets, two-step sign-in, the app's staff and
-  // their roles, and the permission every route names. Without them the API's routes are open.
+  // their roles, and the permission every route names. Without them the API's routes are open. The
+  // made-up data to work with (`pnpm db:demo`) comes with them: the other features and the generated
+  // modules add theirs to it.
   accounts: {
     paths: [
       'apps/api/src/modules/auth',
@@ -63,6 +69,8 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/api/src/common/permissions.spec.ts',
       'apps/api/src/common/passwords.ts',
       'apps/api/src/common/access.ts',
+      'apps/api/prisma/demo',
+      'apps/api/test/e2e/demo.e2e-spec.ts',
       'apps/api/test/e2e/auth.e2e-spec.ts',
       'apps/api/test/e2e/password.e2e-spec.ts',
       'apps/api/test/e2e/sessions.e2e-spec.ts',
@@ -111,12 +119,14 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
     dependencies: {
       'apps/api/package.json': [
         '@rawasi/nest-auth',
+        '@rawasi/seed',
         '@rawasi/server',
         'jose',
         'qrcode',
         '@types/qrcode',
       ],
     },
+    scripts: { '_package.json': ['db:demo'], 'apps/api/package.json': ['db:demo'] },
     routes: ['/api/v1/auth', '/api/v1/platform'],
   },
   // Customers as organizations: their members, roles, invitations and teams, each request acting
@@ -132,6 +142,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/api/src/common/organization.ts',
       'apps/api/src/common/plan-limits.ts',
       'apps/api/src/database/organization-lock.ts',
+      'apps/api/prisma/demo/organizations.ts',
       'apps/api/test/e2e/organizations.e2e-spec.ts',
       'apps/api/test/e2e/members.e2e-spec.ts',
       'apps/api/test/e2e/roles.e2e-spec.ts',
@@ -213,6 +224,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
   cms: {
     paths: [
       'apps/api/src/modules/cms',
+      'apps/api/prisma/demo/site.ts',
       'apps/api/test/e2e/cms-*',
       'apps/api/prisma/migrations/*_cms_',
       'apps/web/src/features/cms',
@@ -236,6 +248,20 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/web/package.json': ['@rawasi/cms'],
     },
     routes: ['/api/v1/cms', '/api/v1/site'],
+    needs: ['accounts'],
+  },
+  // What an address is made of, in Arabic and in English: the countries, and the Kingdom's regions,
+  // governorates and cities, added by the seed (from @rawasi/seed) and picked from by any form.
+  places: {
+    paths: [
+      'apps/api/src/modules/places',
+      'apps/api/prisma/places.ts',
+      'apps/api/prisma/demo/places.ts',
+      'apps/api/test/e2e/places.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_places',
+    ],
+    dependencies: { 'apps/api/package.json': ['@rawasi/seed'] },
+    routes: ['/api/v1/countries', '/api/v1/regions', '/api/v1/governorates', '/api/v1/cities'],
     needs: ['accounts'],
   },
   // Who changed what and when: the audit_logs table, AUDIT for the services (make:module writes
@@ -658,7 +684,7 @@ export function cutTypes(
 
 /**
  * Leaves the features not chosen out of the project at `target`: their folders and files, their
- * dependencies, their blocks in every text file (the chosen ones keep theirs, without the marker
+ * dependencies and scripts, their blocks in every text file (the chosen ones keep theirs, without the marker
  * lines), and their routes in apps/api/openapi.json and the types made from it. `texts` lists the
  * project's text files. Runs on the starter's names (`_package.json`, before the renames).
  */
@@ -681,15 +707,19 @@ export function settleProject(
         for (const path of matchPaths(target, pattern))
           rmSync(join(target, path), { recursive: true, force: true });
 
-  for (const f of off)
-    for (const [manifest, deps] of Object.entries(FEATURES[f].dependencies)) {
+  for (const f of off) {
+    const { dependencies, scripts = {} } = FEATURES[f];
+    for (const manifest of new Set([...Object.keys(dependencies), ...Object.keys(scripts)])) {
       const file = join(target, manifest);
       if (!existsSync(file)) continue;
       const pkg = JSON.parse(readFileSync(file, 'utf8')) as Record<string, Record<string, string>>;
       for (const field of ['dependencies', 'devDependencies'])
-        for (const d of deps) if (!keptDeps.has(`${manifest}:${d}`)) delete pkg[field]?.[d];
+        for (const d of dependencies[manifest] ?? [])
+          if (!keptDeps.has(`${manifest}:${d}`)) delete pkg[field]?.[d];
+      for (const name of scripts[manifest] ?? []) delete pkg.scripts?.[name];
       writeFileSync(file, JSON.stringify(pkg, null, 2) + '\n');
     }
+  }
 
   for (const file of texts) {
     if (!existsSync(file)) continue;

@@ -167,6 +167,7 @@ async function moduleFlow(api: string) {
     p.note(
       [
         'pnpm db:migrate',
+        written.some((f) => f.startsWith('prisma/demo/')) ? 'pnpm db:demo' : null,
         monorepo ? 'pnpm -w api:types' : null,
         screens ? `pnpm -w rawasi make:page ${resource}` : null,
       ]
@@ -191,6 +192,8 @@ async function moduleFlow(api: string) {
       p.log.warn(`Still in English in packages/strings/src/ar.ts: ${made.untranslated.join(', ')}`);
   }
   p.log.success(`${resource} is ready: its rules go in its service; pnpm verify checks it all`);
+  if (written.some((f) => f.startsWith('prisma/demo/')))
+    p.log.info('pnpm db:demo puts made-up rows in it, in Arabic, to see its screens filled');
 }
 
 async function pageFlow(api: string) {

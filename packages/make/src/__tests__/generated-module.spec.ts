@@ -12,11 +12,13 @@ import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeJob, makeModule } from '../index';
+import { filled } from './filled';
 
 /**
  * The real check: a module with every field type, generated into a copy of the starter, must
  * compile, lint and pass its own tests. With MAKE_TEST_DATABASE_URL (an empty database) it also
- * migrates, finds no drift between the migration and the model, and runs the generated e2e spec.
+ * migrates, finds no drift between the migration and the model, fills itself with made-up rows and
+ * runs the generated e2e spec.
  */
 const STARTER = resolve(__dirname, '../../../../templates/monorepo/apps/api');
 const DB = process.env.MAKE_TEST_DATABASE_URL;
@@ -103,6 +105,13 @@ describe('a generated module', () => {
       fields: 'title:string openedById:ref:users assigneeId:ref:users? categoryId:ref:categories?',
       now: new Date('2027-01-02T03:05:04Z'),
     });
+    // One pointing at the starter's own places: its spec makes the city, and what the city is in.
+    await makeModule({
+      root,
+      resource: 'branches',
+      fields: 'name:string cityId:ref:cities street:string openedOn:date',
+      now: new Date('2027-01-02T03:05:05Z'),
+    });
     await makeJob({
       root,
       name: 'send-receipt',
@@ -130,7 +139,7 @@ describe('a generated module', () => {
 
   it('registers the module and its permissions', () => {
     expect(readFileSync(join(root, 'src/app.module.ts'), 'utf8')).toMatch(
-      /InvoiceItemsModule,\n\s+CustomersModule,\n\s+PropertiesModule,\n\s+UnitsModule,\n\s+LeasesModule,\n\s+CategoriesModule,\n\s+TasksModule,\n\s+\/\/ rawasi:modules/,
+      /InvoiceItemsModule,\n\s+CustomersModule,\n\s+PropertiesModule,\n\s+UnitsModule,\n\s+LeasesModule,\n\s+CategoriesModule,\n\s+TasksModule,\n\s+BranchesModule,\n\s+\/\/ rawasi:modules/,
     );
     const perms = readFileSync(join(root, 'src/common/permissions.ts'), 'utf8');
     expect(perms).toContain("resource: 'invoice-items'");
@@ -146,7 +155,7 @@ describe('a generated module', () => {
 
   it('gives each migration a later time than the last, even in the same second', () => {
     const dirs = readdirSync(join(root, 'prisma/migrations')).filter((d) => /^\d{14}_/.test(d));
-    expect(dirs.slice(-7, -5)).toEqual([
+    expect(dirs.slice(-8, -6)).toEqual([
       '20270102030405_invoice_items',
       '20270102030406_customers',
     ]);
@@ -195,8 +204,28 @@ describe('a generated module', () => {
 
   it('compiles and lints', () => {
     expect(() => run('tsc', ['--noEmit'])).not.toThrow();
-    expect(() => run('eslint', ['src', 'test'])).not.toThrow();
-    expect(() => run('prettier', ['--check', 'apps/api/src', 'apps/api/test'])).not.toThrow();
+    expect(() => run('eslint', ['src', 'test', 'prisma'])).not.toThrow();
+    expect(() =>
+      run('prettier', ['--check', 'apps/api/src', 'apps/api/test', 'apps/api/prisma/demo']),
+    ).not.toThrow();
+  });
+
+  it('gives each module its made-up rows, in the order they were made', () => {
+    const index = readFileSync(join(root, 'prisma/demo/index.ts'), 'utf8');
+    const inOrder = ['InvoiceItems', 'Customers', 'Properties', 'Units', 'Leases', 'Categories'];
+    const calls = [...inOrder, 'Tasks', 'Branches'].map((m) => `await demo${m}\\(demo\\);\\s+`);
+    expect(index).toMatch(new RegExp(`${calls.join('')}// rawasi:demo-parts`));
+    expect(index).toMatch(
+      /import \{ demoBranches \} from '\.\/modules\/branches';\n\/\/ rawasi:demo-imports/,
+    );
+    // Each field by its name and type, each ref one of the organization's own.
+    const rows = (m: string) => readFileSync(join(root, `prisma/demo/modules/${m}.ts`), 'utf8');
+    expect(rows('customers')).toContain('name: person.name,');
+    expect(rows('customers')).toContain('phone: faker.maybe(() => person.mobile),');
+    expect(rows('leases')).toContain('status: faker.maybe(() => faker.pick(LEASE_STATUS_VALUES)),');
+    expect(rows('leases')).toMatch(/prisma\.unit\.findMany\(\{\s+where: \{ organizationId \}/);
+    expect(rows('branches')).toContain('name: `فرع ${city.name}`,');
+    expect(rows('branches')).toContain('cityId: city.id,');
   });
 
   it('passes its own service spec', () => {
@@ -369,6 +398,20 @@ describe('a generated module', () => {
       ],
       env,
     );
+    // A page and more of each in every organization; one of a kind, fewer.
+    const rows = filled(root, DB!);
+    const every = (count: number) => count * rows.Organization!;
+    expect(rows.Organization).toBeGreaterThan(5);
+    expect(rows).toMatchObject({
+      InvoiceItem: every(25),
+      Customer: every(25),
+      Property: every(25),
+      Unit: every(25),
+      Lease: every(25),
+      Task: every(25),
+      Category: every(8),
+      Branch: every(8),
+    });
     const out = run(
       'vitest',
       [
@@ -383,11 +426,14 @@ describe('a generated module', () => {
           'leases',
           'categories',
           'tasks',
+          'branches',
+          // The starter's own: with every module's rows, a second run adds nothing.
+          'demo',
         ].map((m) => `test/e2e/${m}.e2e-spec.ts`),
       ],
       env,
     );
-    expect(out).toMatch(/Test Files {2}7 passed/);
+    expect(out).toMatch(/Test Files {2}9 passed/);
     expect(out).not.toMatch(/failed/);
   });
 

@@ -64,6 +64,10 @@ const STARTER: Readonly<Record<string, string>> = {
   AssistantMessage: 'role',
   WhatsAppNumber: 'displayPhone',
   WhatsAppMessage: 'direction type status',
+  Country: 'name nameEn nationality dialCode',
+  Region: 'name nameEn',
+  Governorate: 'name nameEn',
+  City: 'name nameEn',
 };
 
 /** How long each of those texts is: `User.name` → 255. */

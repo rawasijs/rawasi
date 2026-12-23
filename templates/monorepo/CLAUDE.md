@@ -55,6 +55,9 @@ together.
 ```bash
 pnpm install
 pnpm db:setup                        # the database (the project's own, Docker or DATABASE_URL), its tables, the seed
+# rawasi:feature accounts
+pnpm db:demo                         # made-up people and records in Arabic to work with, each module's too; not twice
+# rawasi:end accounts
 pnpm db:start / pnpm db:stop         # that database, in the background (its data stays)
 pnpm dev                             # the database, the API (:3000/api/v1, Swagger at /docs), web (:5173), site (:5174)
 pnpm dev:mobile                      # Expo: the phone app, on the same Wi-Fi as this computer

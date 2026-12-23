@@ -12,11 +12,11 @@ npm create rawasi@latest
 In a terminal it asks: where the project goes, the name people see, **which apps** (all four, API +
 web + phone, API + web + site, API + web, API + phone, or the API alone), **what it starts with**
 (everything by default, accounts only, the structure only, or feature by feature: accounts,
-organizations, subscriptions and the site's content; a project without one has none of its module,
-tables, screens, words or settings; without organizations it is accounts only, a person's keys
-their staff role's; the structure only has no accounts, its routes open; organizations and the
-site's content need accounts, subscriptions need organizations, the public site the site's
-content), **which database** (PostgreSQL by default, MySQL or MariaDB: the tables and their
+organizations, subscriptions, the site's content, countries and Saudi cities, and the rest; a
+project without one has none of its module, tables, screens, words or settings; without
+organizations it is accounts only, a person's keys their staff role's; the structure only has no
+accounts, its routes open; organizations and the site's content need accounts, subscriptions need
+organizations, the public site the site's content), **which database** (PostgreSQL by default, MySQL or MariaDB: the tables and their
 migrations are written for it, and it is the one in CI and production), **where it runs** (inside
 the project, PostgreSQL's default: no Docker and nothing to install; in Docker with Mailpit; or
 your own at the address you give), whether to install the
@@ -27,6 +27,7 @@ holds, and once the database is set up offers to start the project and open the 
 ```bash
 cd acme
 pnpm db:setup                            # once: the database, its tables, the first administrator
+pnpm db:demo                             # if you like: made-up people and records in Arabic to look at
 pnpm dev                                 # the database, the API (:3000/docs), web (:5173) and site (:5174)
 pnpm dev:mobile                          # Expo, in a second terminal: a phone on the same Wi-Fi finds the API
 pnpm db:stop                             # the project's database, when you are done (its data stays)
@@ -47,22 +48,22 @@ npm create rawasi@latest acme -- --engine mysql --yes
 npm create rawasi@latest acme -- --database-url postgresql://postgres:postgres@localhost:5432/acme --yes
 ```
 
-| Option                 | What                                                                                                                                               |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--apps`               | `all` (default), or some of `api,web,mobile,site`; the API always comes                                                                            |
-| `--features`           | `all` (default), `none`, or some of `accounts,organizations,billing,cms,audit,attachments,spreadsheets,invoicing,notifications,assistant,whatsapp` |
-| `--ai`                 | the AI coding tools to write rules and skills for: some of `claude,agents,cursor,copilot` (default `claude,agents`), or `none`                     |
-| `--engine`             | the database: `postgresql` (default), `mysql` (8.0.21 or newer) or `mariadb` (10.6 or newer)                                                       |
-| `--db`                 | where it runs: `embedded` (in the project: PostgreSQL's default), `docker` (with Mailpit: the default for the others) or `local`                   |
-| `--database-url <url>` | your own database's address (means `--db local`; a `mysql://` one, `--engine mysql`)                                                               |
-| `--name`               | the root package's name (default: the folder's)                                                                                                    |
-| `--title`              | the name the apps show                                                                                                                             |
-| `--install`            | run `pnpm install`, then Prettier on the code renamed for the project                                                                              |
-| `--setup`              | then `pnpm db:setup`: the database, its tables, the first administrator                                                                            |
-| `--git`                | start a git repository with a first commit                                                                                                         |
-| `--no-env`             | leave `apps/api/.env` unwritten                                                                                                                    |
-| `-y`, `--yes`          | ask nothing; `--install`, `--setup` and `--git` on unless `--no-…`                                                                                 |
-| `--vendor <checkout>`  | the @rawasi packages packed into `vendor/` (below)                                                                                                 |
+| Option                 | What                                                                                                                                                      |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--apps`               | `all` (default), or some of `api,web,mobile,site`; the API always comes                                                                                   |
+| `--features`           | `all` (default), `none`, or some of `accounts,organizations,billing,cms,places,audit,attachments,spreadsheets,invoicing,notifications,assistant,whatsapp` |
+| `--ai`                 | the AI coding tools to write rules and skills for: some of `claude,agents,cursor,copilot` (default `claude,agents`), or `none`                            |
+| `--engine`             | the database: `postgresql` (default), `mysql` (8.0.21 or newer) or `mariadb` (10.6 or newer)                                                              |
+| `--db`                 | where it runs: `embedded` (in the project: PostgreSQL's default), `docker` (with Mailpit: the default for the others) or `local`                          |
+| `--database-url <url>` | your own database's address (means `--db local`; a `mysql://` one, `--engine mysql`)                                                                      |
+| `--name`               | the root package's name (default: the folder's)                                                                                                           |
+| `--title`              | the name the apps show                                                                                                                                    |
+| `--install`            | run `pnpm install`, then Prettier on the code renamed for the project                                                                                     |
+| `--setup`              | then `pnpm db:setup`: the database, its tables, the first administrator                                                                                   |
+| `--git`                | start a git repository with a first commit                                                                                                                |
+| `--no-env`             | leave `apps/api/.env` unwritten                                                                                                                           |
+| `-y`, `--yes`          | ask nothing; `--install`, `--setup` and `--git` on unless `--no-…`                                                                                        |
+| `--vendor <checkout>`  | the @rawasi packages packed into `vendor/` (below)                                                                                                        |
 
 `--name` sets the root package's name (default: the folder's); its scope names the project's own
 packages (`acme` → `@acme/api`, `@acme/web`, `@acme/mobile`, `@acme/shared`). `--title` is the
@@ -80,7 +81,9 @@ apps/api       NestJS 12 + Prisma: rotating refresh tokens bound to signed-in de
                the email or the mobile (SMTP or Resend; Unifonic, 4Jawaly, Taqnyat or Msegat),
                two-step sign-in (TOTP, sealed secrets, recovery codes), the CMS (pages and posts
                in blocks with revisions and scheduled publishing, categories, media on disk or S3,
-               menus, settings, redirects, contact messages, the public /site routes), health
+               menus, settings, redirects, contact messages, the public /site routes), the
+               world's countries and Saudi Arabia's regions, governorates and cities seeded in
+               Arabic and picked from in any form, made-up data in Arabic (db:demo), health
                checks, Swagger, rate limits, Arabic errors, Docker, unit and e2e tests;
                openapi.json checked
 apps/web       React + Vite + Tailwind: sign-in (with the code step), a forgotten password,
@@ -121,7 +124,9 @@ marker), both stay; lines both changed are marked `<<<<<<<`. `apps/api/openapi.j
 manifests are joined key by key, the types made again from the document, the new migrations
 renamed to run after the project's own, and `apps/api/.env` given the settings it lacks (fresh
 secrets, the first administrator's password). Then `pnpm install`; after it, `pnpm db:setup`,
-`pnpm verify`, and `git diff` to review.
+`pnpm verify`, and `git diff` to review. A feature newer than the project comes with the latest
+version instead (`npx create-rawasi@latest add places`), with any package it needs that the project
+does not have yet.
 
 ## Another database later
 

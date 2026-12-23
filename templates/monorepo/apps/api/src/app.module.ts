@@ -53,6 +53,9 @@ import { OrganizationsModule } from './modules/organizations/organizations.modul
 // rawasi:feature accounts
 import { PlatformModule } from './modules/platform/platform.module';
 // rawasi:end accounts
+// rawasi:feature places
+import { PlacesModule } from './modules/places/places.module';
+// rawasi:end places
 // rawasi:feature spreadsheets
 import { SpreadsheetsModule } from './modules/spreadsheets/spreadsheets.module';
 // rawasi:end spreadsheets
@@ -149,6 +152,10 @@ const DEFAULT_RATE_LIMIT = { limit: 300, ttl: 60_000 };
     // WhatsApp: each organization's number, its conversations with customers, Meta's webhook.
     WhatsAppModule,
     // rawasi:end whatsapp
+    // rawasi:feature places
+    // Countries, and the Kingdom's regions, governorates and cities, for the pickers.
+    PlacesModule,
+    // rawasi:end places
     // rawasi:modules — `pnpm rawasi make:module` adds modules above this line
   ],
   // The rate limit, first of every route's guards (with accounts, then who calls and may they).

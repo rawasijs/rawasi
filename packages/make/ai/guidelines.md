@@ -1,11 +1,14 @@
 The project's generators (`pnpm rawasi …`). Start every feature with them, then write its rules.
 
 - `make:module <resource> --fields "name:type …"`: the model and migration, repository, service,
-  controller, DTOs, permissions, a service spec and an e2e spec, in the starter's shape. Types:
+  controller, DTOs, permissions, a service spec, an e2e spec and made-up rows in Arabic
+  (`prisma/demo/modules/<resource>.ts`, added by `pnpm db:demo`), in the starter's shape. Types:
   `string text int money boolean date datetime uuid mobile`, `ref:<module>`, `enum:a|b`; `?`
   optional. Then `pnpm db:migrate` and `pnpm api:types`. The migration is in the SQL of the
   database `prisma/schema.prisma` names (PostgreSQL, or MySQL and MariaDB): never write one by hand
   for a table it can make.
+- With the `places` feature a city, a region, a governorate or a country is a ref to the seed's own
+  (`cityId:ref:cities`, `nationalityId:ref:countries`), never a text or a new module.
 - `make:page <resource>`: its screens in the web and phone apps, from `apps/api/openapi.json`.
 - `make:job <name> --module <m> [--cron …]`, `remove:module <resource>`, `add <feature>`.
 - `db use mysql|mariadb`: the whole project moved to that database, without its data. Only when the

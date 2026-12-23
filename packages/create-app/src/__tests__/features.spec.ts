@@ -284,6 +284,7 @@ describe('the starter’s features', () => {
   it.each([
     [['billing']],
     [['cms']],
+    [['places']],
     [['billing', 'cms']],
     [['organizations', 'billing']],
     [['organizations', 'billing', 'cms']],
@@ -312,7 +313,7 @@ describe('the starter’s features', () => {
     },
   );
 
-  it('names folders, files and dependencies the starter has', () => {
+  it('names folders, files, dependencies and scripts the starter has', () => {
     for (const f of FEATURE_NAMES) {
       for (const pattern of FEATURES[f].paths)
         expect(matchPaths(STARTER, pattern), `${f}: ${pattern}`).not.toEqual([]);
@@ -326,6 +327,12 @@ describe('the starter’s features', () => {
             pkg.dependencies?.[d] ?? pkg.devDependencies?.[d],
             `${manifest}: ${d}`,
           ).toBeDefined();
+      }
+      for (const [manifest, names] of Object.entries(FEATURES[f].scripts ?? {})) {
+        const pkg = JSON.parse(readFileSync(join(STARTER, manifest), 'utf8')) as {
+          scripts: Record<string, string>;
+        };
+        for (const name of names) expect(pkg.scripts[name], `${manifest}: ${name}`).toBeDefined();
       }
     }
   });

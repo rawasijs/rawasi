@@ -2564,6 +2564,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/countries/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pick a country or a nationality: 15 per page, search, includeIds */
+        get: operations["Places_countries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/regions/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pick a region of the Kingdom: 15 per page, search, includeIds */
+        get: operations["Places_regions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governorates/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pick a governorate, of one region: 15 per page, search, includeIds */
+        get: operations["Places_governorates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cities/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pick a city, of one region or governorate: 15 per page, search, includeIds */
+        get: operations["Places_cities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5389,6 +5457,78 @@ export interface components {
         };
         SentWhatsAppMessageDto: {
             messageId?: string | null;
+        };
+        CountryLookupDto: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description ISO 3166-1
+             * @example SA
+             */
+            code: string;
+            /** @example المملكة العربية السعودية */
+            name: string;
+            /** @example Saudi Arabia */
+            nameEn: string;
+            /**
+             * @description None for a territory whose people hold another country’s nationality
+             * @example سعودي
+             */
+            nationality: string | null;
+            /** @example +966 */
+            dialCode: string | null;
+        };
+        RegionLookupDto: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description ISO 3166-2
+             * @example SA-01
+             */
+            code: string;
+            /** @example منطقة الرياض */
+            name: string;
+            /** @example Riyadh Region */
+            nameEn: string;
+            /** Format: uuid */
+            countryId: string;
+        };
+        GovernorateLookupDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example al-kharj */
+            code: string;
+            /** @example الخرج */
+            name: string;
+            /** @example Al Kharj */
+            nameEn: string;
+            /** Format: uuid */
+            regionId: string;
+            /** @description The city its region is governed from: listed beside the governorates, not one */
+            isRegionSeat: boolean;
+        };
+        CityLookupDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example riyadh */
+            code: string;
+            /** @example الرياض */
+            name: string;
+            /** @example Riyadh */
+            nameEn: string;
+            /** Format: uuid */
+            regionId: string;
+            /**
+             * @description Its region’s name, to tell two cities of one name apart
+             * @example منطقة الرياض
+             */
+            region: string;
+            /** Format: uuid */
+            governorateId: string | null;
+            /** @example 24.7136 */
+            lat: number | null;
+            /** @example 46.6753 */
+            lng: number | null;
         };
     };
     responses: never;
@@ -11365,6 +11505,146 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    Places_countries: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Comma-separated ids to include first */
+                includeIds?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CountryLookupDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    Places_regions: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Comma-separated ids to include first */
+                includeIds?: string;
+                /** @description The regions of this country only */
+                countryId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RegionLookupDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    Places_governorates: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Comma-separated ids to include first */
+                includeIds?: string;
+                /** @description The governorates of this region only */
+                regionId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["GovernorateLookupDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    Places_cities: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Comma-separated ids to include first */
+                includeIds?: string;
+                /** @description The cities of this region only */
+                regionId?: string;
+                /** @description The cities of this governorate only */
+                governorateId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CityLookupDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
             };
         };
     };

@@ -14,12 +14,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // The starter's features as create-rawasi leaves them out (its source: a test-only import).
 import { settleProject } from '../../../create-app/src/features';
 import { makeModule } from '../index';
+import { filled } from './filled';
 
 /**
  * The generator in a project made without organizations (`create-rawasi --features
  * accounts,cms`): each module's records are the app's, and its keys the staff's (their roles hold
  * them). A chain of refs and a ref to the users must compile, lint and pass their specs; with
- * MAKE_TEST_DATABASE_URL (an empty database), migrate without drift and pass their e2e specs.
+ * MAKE_TEST_DATABASE_URL (an empty database), migrate without drift, fill themselves with made-up
+ * rows and pass their e2e specs.
  */
 const STARTER = resolve(__dirname, '../../../../templates/monorepo/apps/api');
 /**
@@ -113,12 +115,19 @@ describe('a generated module, in a project without organizations', () => {
     ).toEqual(["scope: 'app'", "scope: 'app'"]);
     const perms = readFileSync(join(root, 'src/common/permissions.ts'), 'utf8');
     expect(perms).toMatch(/resource: 'leases',[\s\S]*?platform: CRUD_ACTIONS,/);
+    // Its made-up rows are the app's too, and the seed's places went with their feature.
+    const demo = readFileSync(join(root, 'prisma/demo/modules/leases.ts'), 'utf8');
+    expect(demo).toContain('if (await prisma.lease.count()) return;');
+    expect(demo).not.toMatch(/organization/i);
+    expect(readFileSync(join(root, 'prisma/demo/index.ts'), 'utf8')).not.toMatch(/places/i);
   });
 
   it('compiles, lints and passes its service specs', () => {
     expect(() => run('tsc', ['--noEmit'])).not.toThrow();
-    expect(() => run('eslint', ['src', 'test'])).not.toThrow();
-    expect(() => run('prettier', ['--check', 'apps/api/src', 'apps/api/test'])).not.toThrow();
+    expect(() => run('eslint', ['src', 'test', 'prisma'])).not.toThrow();
+    expect(() =>
+      run('prettier', ['--check', 'apps/api/src', 'apps/api/test', 'apps/api/prisma/demo']),
+    ).not.toThrow();
     const out = run('vitest', ['run', '--project', 'unit', 'src/modules']);
     expect(out).not.toMatch(/failed/);
   });
@@ -148,17 +157,18 @@ describe('a generated module, in a project without organizations', () => {
       ],
       env,
     );
+    expect(filled(root, DB!)).toMatchObject({ Property: 25, Unit: 25, Lease: 25 });
     const out = run(
       'vitest',
       [
         'run',
         '--project',
         'e2e',
-        ...['properties', 'units', 'leases'].map((m) => `test/e2e/${m}.e2e-spec.ts`),
+        ...['properties', 'units', 'leases', 'demo'].map((m) => `test/e2e/${m}.e2e-spec.ts`),
       ],
       env,
     );
-    expect(out).toMatch(/Test Files {2}3 passed/);
+    expect(out).toMatch(/Test Files {2}4 passed/);
     expect(out).not.toMatch(/failed/);
   });
 });

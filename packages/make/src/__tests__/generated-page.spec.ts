@@ -127,11 +127,11 @@ describe.skipIf(!DB)('generated pages', () => {
     for (const m of MEMBERS) linkModules(m);
 
     const api = join(project, 'apps/api');
-    // Every kind of field, a ref and an enum to filter by.
+    // Every kind of field, a ref and an enum to filter by; a ref to the seed's places.
     await makeModule({
       root: api,
       resource: 'customers',
-      fields: 'name:string phone:mobile? email:string?',
+      fields: 'name:string phone:mobile? email:string? cityId:ref:cities?',
       now: new Date('2027-03-01T08:00:00Z'),
     });
     await makeModule({
@@ -166,7 +166,7 @@ describe.skipIf(!DB)('generated pages', () => {
     made.customers = await makePage({
       root: project,
       resource: 'customers',
-      labelsAr: 'name=الاسم, phone=الجوال, email=البريد',
+      labelsAr: 'name=الاسم, phone=الجوال, email=البريد, cityId=المدينة',
     });
     made.invoices = await makePage({
       root: project,
@@ -245,12 +245,18 @@ describe.skipIf(!DB)('generated pages', () => {
     expect(page).toMatch(/<ImportButton\s+resource="invoices"/);
   });
 
-  it('reads the refs: a module of the project, and the starter’s people', () => {
+  it('reads the refs: a module of the project, the starter’s people, and its places', () => {
     const form = (f: string) => readFileSync(join(project, 'packages/shared/src/forms', f), 'utf8');
     expect(form('invoices.ts')).toContain('customerId');
     const web = readFileSync(join(project, 'apps/web/src/features/tags/TagForm.tsx'), 'utf8');
     expect(web).toContain("api.lookup('members'");
     expect(web).toContain("'name'");
+    // A city is picked by its name, on the web and on the phone.
+    for (const f of [
+      'apps/web/src/features/customers/CustomerForm.tsx',
+      'apps/mobile/src/hooks/useCustomerFormData.ts',
+    ])
+      expect(readFileSync(join(project, f), 'utf8'), f).toContain("api.lookup('cities'");
   });
 
   it('refuses a page twice', async () => {

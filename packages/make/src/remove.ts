@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
+import { DEMO_INDEX, demoPath } from './demo';
 import { schemaEngine, type SqlEngine } from './engine';
 import { names, type Names } from './names';
 import { nextMigrationStamp, nextSecond, prismaFormat } from './project';
@@ -29,11 +30,11 @@ const SCHEDULES = 'src/jobs/schedules.ts';
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
- * Takes a module `make:module` wrote back out: its folder and e2e spec, its registration, its
- * permissions, its schedules, its model (with its enums and the reverse lists on other models),
- * and adds two migrations: one drops its table, one takes its keys off every role. Committed
- * migrations are never edited. Refuses, leaving everything as it was, while another model points
- * at it or other code still uses it.
+ * Takes a module `make:module` wrote back out: its folder, e2e spec and made-up data, its
+ * registration, its permissions, its schedules, its model (with its enums and the reverse lists on
+ * other models), and adds two migrations: one drops its table, one takes its keys off every role.
+ * Committed migrations are never edited. Refuses, leaving everything as it was, while another model
+ * points at it or other code still uses it.
  */
 export async function removeModule(o: RemoveModuleOptions): Promise<Removed> {
   const n = names(o.resource, o.singular);
@@ -73,6 +74,11 @@ export async function removeModule(o: RemoveModuleOptions): Promise<Removed> {
     const edited = withoutSchedules(schedules, n);
     if (edited !== schedules) out[SCHEDULES] = edited;
   }
+  if (existsSync(join(o.root, DEMO_INDEX))) {
+    const index = read(DEMO_INDEX);
+    const edited = withoutDemo(index, n);
+    if (edited !== index) out[DEMO_INDEX] = edited;
+  }
   const engine = schemaEngine(schema);
   // MySQL keeps an enum's values on its column: they go with the table.
   const enums = engine === 'mysql' ? [] : ownEnums(schema, models, model);
@@ -103,8 +109,8 @@ export async function removeModule(o: RemoveModuleOptions): Promise<Removed> {
     ].join('\n');
 
   const removed = [`src/modules/${n.kebab}`];
-  if (existsSync(join(o.root, 'test/e2e', `${n.kebab}.e2e-spec.ts`)))
-    removed.push(`test/e2e/${n.kebab}.e2e-spec.ts`);
+  for (const file of [`test/e2e/${n.kebab}.e2e-spec.ts`, demoPath(n)])
+    if (existsSync(join(o.root, file))) removed.push(file);
 
   // Every edit is ready before anything changes on disk.
   await writeAll(o.root, out);
@@ -259,6 +265,19 @@ function withoutSchedules(s: string, n: Names): string {
   return out;
 }
 
+/** `prisma/demo/index.ts` without the module's part: its import and its call. */
+function withoutDemo(index: string, n: Names): string {
+  const out = index
+    .replace(
+      new RegExp(`^import \\{ demo${n.pascal} \\} from '\\./modules/${n.kebab}';\\n`, 'm'),
+      '',
+    )
+    .replace(new RegExp(`^ *await demo${n.pascal}\\(demo\\);\\n`, 'm'), '');
+  if (new RegExp(`\\bdemo${n.pascal}\\b|\\./modules/${n.kebab}'`).test(out))
+    throw new MakeError(`${DEMO_INDEX} still uses the ${n.kebab} module: take it out by hand`);
+  return out;
+}
+
 const SKIP = new Set(['node_modules', 'dist', 'generated', 'coverage', '.git']);
 const SPECIFIER =
   /(?:\bfrom\s+|\bimport\s*\(\s*|\brequire\s*\(\s*|^\s*import\s+)['"](\.{1,2}\/[^'"]+)['"]/gm;
@@ -266,11 +285,14 @@ const SPECIFIER =
 /**
  * Other files that still need the module: an import from its folder, its table through the
  * Prisma client (`prisma.unit.create`, `tx.unit…`) or in raw SQL (`FROM units`). The app module,
- * the schedules and the module's own e2e spec are handled by the removal, so they are not counted.
+ * the schedules and the module's own e2e spec and made-up data are handled by the removal, so they
+ * are not counted.
  */
 function usersOf(root: string, dir: string, n: Names): string[] {
   const handled = new Set(
-    ['src/app.module.ts', SCHEDULES, `test/e2e/${n.kebab}.e2e-spec.ts`].map((f) => join(root, f)),
+    ['src/app.module.ts', SCHEDULES, `test/e2e/${n.kebab}.e2e-spec.ts`, demoPath(n)].map((f) =>
+      join(root, f),
+    ),
   );
   const client = new RegExp(`\\b(?:prisma|tx|db)\\.${n.modelCamel}\\.\\w`);
   // Raw SQL naming the table (a row lock, a report): the compiler cannot see those.

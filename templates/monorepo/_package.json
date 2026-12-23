@@ -17,6 +17,7 @@
     "dev:site": "pnpm --filter @starter/site dev",
     "db:migrate": "pnpm --filter @starter/api db:migrate",
     "db:seed": "pnpm --filter @starter/api db:seed",
+    "db:demo": "pnpm --filter @starter/api db:demo",
     "api:types": "pnpm --filter @starter/api openapi:export && pnpm --filter @starter/api-types generate",
     "brand": "pnpm --filter @starter/tokens brand",
     "format": "prettier --write .",

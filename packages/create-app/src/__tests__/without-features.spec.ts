@@ -22,6 +22,8 @@ const VARIANTS: { name: string; features: FeatureName[]; gone: string[]; kept: s
       '/api/v1/subscriptions',
       '/api/v1/members',
       '/api/v1/cms',
+      '/api/v1/countries',
+      '/api/v1/cities',
       '/api/v1/audit',
       '/api/v1/attachments',
       '/api/v1/spreadsheets',

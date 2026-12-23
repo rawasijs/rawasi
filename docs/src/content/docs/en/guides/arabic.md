@@ -1,6 +1,6 @@
 ---
 title: Arabic text
-description: Search that finds a word however it is spelled, and input cleaned of what is pasted from chats, in the database and the code alike.
+description: Search that finds a word however it is spelled and a name in either language, and input cleaned of what is pasted from chats, in the database and the code alike.
 ---
 
 People write Arabic more than one way: «أحمد» and «احمد», «السيّارة» and «سياره», «مستشفى» and «مستشفي»,
@@ -59,6 +59,89 @@ ALWAYS AS (…) STORED`), and the field in `schema.prisma` is
 node -p "require('@rawasi/shared').mysqlSearchKey('CONCAT(name, \' \', COALESCE(email, \'\'))')"
 ```
 
+## A name in either language
+
+The search above matches letters: `Mohammed Alotaibi` does not find «محمد العتيبي», nor the other way
+round. [`@rawasi/arabic`](https://github.com/rawasijs/rawasi/tree/main/packages/arabic) finds both,
+with another column where the database keeps how the name sounds, and no search engine beside it.
+
+| Typed               | Finds                                           |
+| ------------------- | ----------------------------------------------- |
+| `Mohammed Alotaibi` | محمد العتيبي, Mohamed Al-Otaibi                 |
+| `خالد`              | Khalid, Khaled                                  |
+| `abdulrahman`       | عبد الرحمن, عبدالرحمن, Abdul Rahman             |
+| `alhar`             | الحربي, Alharbi (while it is still being typed) |
+
+The starter does not add this by itself. For a table you want it in, customers say:
+
+**1. The package, and an empty migration:**
+
+```bash
+pnpm --filter ./apps/api add @rawasi/arabic
+pnpm --filter ./apps/api db:migrate --create-only --name customers_sound_text
+```
+
+**2. The function and the column, in that file.** The function once in a project: this prints it, from
+`apps/api`:
+
+```bash
+node -p "require('@rawasi/arabic').SOUND_KEY_SQL"
+```
+
+Then the column, from the fields that hold the name:
+
+```sql
+ALTER TABLE "customers"
+    ADD COLUMN "sound_text" TEXT GENERATED ALWAYS AS (rawasi_sound_key("name" || ' ' || coalesce("name_en", ''))) STORED;
+```
+
+**3. The field in `schema.prisma`,** then `pnpm db:migrate`:
+
+```prisma
+soundText String? @default(dbgenerated("rawasi_sound_key(((name || ' '::text) || COALESCE(name_en, ''::text)))")) @map("sound_text")
+```
+
+**4. The search in the repository,** by both columns: `searchText` for a part of a word, a mobile or an
+email, `soundText` for the name:
+
+```ts
+OR: [
+  { searchText: { contains: searchKey(search) } },
+  {
+    AND: soundTerms(search).map((keys) => ({
+      OR: keys.map((key) => ({ soundText: { contains: key } })),
+    })),
+  },
+],
+```
+
+MySQL and MariaDB need no function: the column carries the same steps
+(`LONGTEXT GENERATED ALWAYS AS (…) STORED`) as an expression this prints, with your database at its end
+(`mysql` or `mariadb`). The field in `schema.prisma` is
+`soundText String? @map("sound_text") @db.LongText`:
+
+```bash
+node -p "require('@rawasi/arabic').mysqlSoundKey('CONCAT(name, \' \', COALESCE(name_en, \'\'))', 'mysql')"
+```
+
+**What to know:**
+
+- **How well it finds:** on 175 names, families and cities written down before the rules were run on
+  them, the rules alone found 97% of the spellings between the two languages. A list of 920 names in
+  the package covers most of the rest.
+- **Close names come along:** English does not write long vowels apart, so `Omar` also finds `Ammar`
+  written in English, and not «عمار».
+- **A big table in PostgreSQL** (tens of thousands and more) is worth an index: a page out of 200,000
+  names then takes a few milliseconds.
+
+  ```sql
+  CREATE EXTENSION IF NOT EXISTS pg_trgm;
+  CREATE INDEX "customers_sound_text_idx" ON "customers" USING gin ("sound_text" gin_trgm_ops);
+  ```
+
+- **The column is made with the function in your project.** A release of the package that changes it
+  says so in its notes: put the new function in a migration and make the column again.
+
 ## Input
 
 Every text reaching the API, in the body, the query and the path, is cleaned before it is validated
@@ -93,8 +176,28 @@ read:
   Arabic. `byName()` in `src/database/engine.ts` writes each database's order.
 - **In the code:** `compareArabic` from `@rawasi/shared`: `names.sort(compareArabic)`.
 
+## People's names
+
+«عبد الله محمد» is two names, not three, so `name.split(' ')[0]` gives «عبد». From `@rawasi/arabic`:
+
+- **The parts of a name:** `firstName('عبد الله محمد العتيبي')` is «عبد الله», `shortName` is «عبد الله
+  العتيبي», `nameInitials` is «ع ع» for a picture's place, and `splitName` gives every part, without the
+  title («د.», «م/»).
+- **The name in the other language:** `suggestEnglishName('محمد العتيبي')` fills the field with
+  `Mohammed Alotaibi` for the person to correct, and `suggestArabicName` the other way. A name they do
+  not know gives `null`, not a guess.
+- **Are two names one person's?** `sameName('محمد عبدالله العتيبي', 'MOHAMMED A ALOTAIBI')`: the sender on
+  a bank statement and a customer, or two records that repeat. A hint someone confirms, not proof.
+- **A list on the page** (a picker, a command menu): `listSearch(items, (c) => [c.name, c.nameEn])` puts
+  the closest first in either language, and understands a keyboard left on the other one (`lpl]` is
+  «محمد»); `highlight` marks what matched in the text.
+
 ## Other helpers
 
+- **Text whose encoding broke,** from an old system or a CSV file: `repairText('Ù…Ø­Ù…Ø¯')` and
+  `repairText('ãÍãÏ')` are «محمد», and good text stays as it is. From `@rawasi/arabic`.
+- **A Hijri date** as people write it: `parseHijri('15 رمضان 1447 هـ')`, then `fromHijri` gives the
+  Gregorian date to keep (`2026-03-04`), and `formatHijri` shows it in Hijri. From `@rawasi/shared`.
 - **A number with its noun** in text written on the server (an email, an SMS) without i18next:
   `formatCount(n, { one: 'يوم واحد', two: 'يومان', few: '{n} أيام', many: '{n} يومًا', other: '{n} يوم' })`
   gives «يوم واحد», «يومان», «3 أيام», «11 يومًا», «100 يوم».

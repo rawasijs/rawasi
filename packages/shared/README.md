@@ -106,6 +106,9 @@ column: `mysqlSearchKey` writes the same thing as one expression.
 //   search_text TEXT GENERATED ALWAYS AS (${mysqlSearchKey('`name`')}) STORED
 ```
 
+For a name in the other language («محمد العتيبي» from "Mohammed Alotaibi", and back), add
+[`@rawasi/arabic`](https://github.com/rawasijs/rawasi/tree/main/packages/arabic) beside it.
+
 Arabic order, counts and cuts, the same in Node, the browser and the phone:
 
 ```ts
@@ -121,7 +124,17 @@ formatCount(11, {
 truncateText('محمّد 👨‍👩‍👧 …', 6); // never parts a letter from its tashkeel or splits an emoji
 ```
 
-Also: `formatCivilDate`, `businessInstant`, `toHijri`/`formatHijri`, `normalizeArabic`,
+Hijri dates (Umm al-Qura), both ways and as people write them:
+
+```ts
+parseHijri('15 رمضان 1447 هـ'); // { year: 1447, month: 9, day: 15 }, also «15/9/1447», «١٤٤٧-٠٩-١٥»
+fromHijri({ year: 1447, month: 9, day: 15 }); // '2026-03-04'; null for a day the month lacks
+toHijri('2026-03-04'); // { year: 1447, month: 9, day: 15 }
+formatHijri('2026-03-04', 'ar'); // '15 رمضان 1447 هـ'
+daysInHijriMonth(1447, 9); // 30
+```
+
+Also: `formatCivilDate`, `businessInstant`, `normalizeArabic`,
 `allocate` (split money without losing a halala), `formatSequence` (`INV-2026-000123`),
 `distanceKm`, `paginated`, `BASE_ERROR_CODES`, `COMMON_MESSAGES` (ar/en UI words and error texts),
 `validateNationalAddress` / `formatNationalAddress`, `resolvePeriod('lastMonth', now)` +

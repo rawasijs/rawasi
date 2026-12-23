@@ -16,3 +16,5 @@ A new project finds a name in either language, on PostgreSQL, MySQL and MariaDB:
   finds it in the other language.
 - **A project made before** changes nothing by itself, and `make:module` writes there what it wrote. To
   take it, three steps: <https://rawasijs.github.io/rawasi/en/guides/arabic/#a-name-in-either-language>.
+- **The web app's tests** have 20 s each, as the phone app's do: on a busy CI runner the longest could pass
+  Vitest's 5 s, and failed at random.

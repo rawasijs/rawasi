@@ -214,12 +214,14 @@ describe('soundTerms', () => {
   it('never gives a list without a key: Prisma reads an empty OR as every row', () => {
     const letters = [...'abcdefghijklmnopqrstuvwxyz', ...'ابتثجحخدذرزسشصضطظعغفقكلمنهويءىةأإآؤئ'];
     const typed = letters.flatMap((a) => [a, `محمد ${a}`, ...letters.map((b) => a + b)]);
-    for (const search of [...typed, '٣', '1a', 'ß', '你好', 'ـ', 'ﷺ', '😀 علي', 'علي Ж'])
-      for (const wide of [false, true])
-        for (const keys of soundTerms(search, { wide })) {
-          expect(keys, search).not.toHaveLength(0);
-          for (const key of keys) expect(key, search).toMatch(/^(?: [A-Z0-9]+ ?|\?)$/);
-        }
+    const wrong = [...typed, '٣', '1a', 'ß', '你好', 'ـ', 'ﷺ', '😀 علي', 'علي Ж'].filter((search) =>
+      [false, true].some((wide) =>
+        soundTerms(search, { wide }).some(
+          (keys) => !keys.length || !keys.every((key) => /^(?: [A-Z0-9]+ ?|\?)$/.test(key)),
+        ),
+      ),
+    );
+    expect(wrong).toEqual([]);
   });
 
   it('gives no list for nothing, and a key no row has for what it does not read', () => {

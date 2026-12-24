@@ -110,6 +110,8 @@ export interface SiteClientOptions {
   locale: Locale;
   fetch?: typeof fetch;
   timeoutMs?: number;
+  /** Who the site's server calls for (`visitorHeaders` of @rawasi/server). */
+  headers?: () => Record<string, string>;
 }
 
 /** The public site's client: its routes only, no session, nothing to refresh. */
@@ -119,6 +121,7 @@ export function createSiteClient(o: SiteClientOptions) {
     getLocale: () => o.locale,
     fetch: o.fetch,
     timeoutMs: o.timeoutMs,
+    headers: o.headers,
   });
   return createSiteApi(http);
 }

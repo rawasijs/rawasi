@@ -97,6 +97,7 @@ const set = {
   DATABASE_PASSWORD: randomBytes(24).toString('hex'),
   JWT_SECRET: randomBytes(48).toString('base64url'),
   ENCRYPTION_KEYS: `k1:${randomBytes(32).toString('base64')}`,
+  SITE_API_KEY: randomBytes(32).toString('base64url'),
   ADMIN_EMAIL: adminEmail,
   ADMIN_PASSWORD: adminPassword,
   EMAIL_DRIVER: resendKey ? 'resend' : 'smtp',

@@ -10,7 +10,7 @@ import { isRobot } from '../lib/visits';
 export async function action({ request }: Route.ActionArgs) {
   if (!isRobot(request.headers.get('user-agent'))) {
     const isNew = (await request.formData()).get('new') === '1';
-    await siteApi(LOCALE)
+    await siteApi(LOCALE, request)
       .visited({ isNew })
       .catch(() => undefined);
   }

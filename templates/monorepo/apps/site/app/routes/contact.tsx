@@ -43,7 +43,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   await openPage('contact', { request, context });
   const { values, website } = readContactForm(await request.formData());
   try {
-    await siteApi(locale).sendMessage(contactMessage(values, website, locale));
+    await siteApi(locale, request).sendMessage(contactMessage(values, website, locale));
   } catch (error) {
     const errors = contactErrors(error, values, stringsFor(locale).contact);
     return data({ values, errors }, { status: errors.status });

@@ -61,16 +61,17 @@ The production settings in `api.env`:
 | `TRUST_PROXY_HOPS` | `1` behind one load balancer                                                                                 |
 | `JOBS_DRIVER`      | `bullmq`, so background jobs survive restarts and retry                                                      |
 | `REDIS_URL`        | with `bullmq`: `redis://…`                                                                                   |
+| `RATE_LIMIT`       | the requests one address may make a minute (300 unless set): one office is often one address                 |
 | `SITE_URL`         | the public site's address: previews and «view on the site» links open there                                  |
+| `SITE_API_KEY`     | 32 random characters or more, the same in the public site's settings: it tells the visitors apart            |
 | `MEDIA_BASE_URL`   | where media files are read from: `https://api.example.com/api/v1/site/media`, or a CDN                       |
 | `STORAGE_DRIVER`   | `local` with a volume on `/app/storage`, or `s3` with `S3_BUCKET` and the other `S3_*`                       |
 
 In production the API refuses to start with `EMAIL_DRIVER=log` (it sends nothing) or `console` (it
 prints the messages in the log, as in development), `SMS_DRIVER=console` (it prints reset codes in
-the log), an `APP_URL`,
-`SITE_URL` or `MEDIA_BASE_URL` on `localhost`, or `STORAGE_DRIVER=memory`: invitations and
-password resets need real emails and working links, and the site's images an address visitors
-reach.
+the log), an `APP_URL`, `SITE_URL` or `MEDIA_BASE_URL` on `localhost`, `STORAGE_DRIVER=memory`, or
+no `SITE_API_KEY`: invitations and password resets need real emails and working links, the site's
+images an address visitors reach, and a limit is each visitor's, not the whole site's.
 
 Health is at `/api/v1/health`, and Swagger at `/docs`.
 
@@ -89,14 +90,15 @@ another origin, build with `VITE_API_URL=https://api.example.com/api/v1` and add
 
 ```bash
 docker build -f apps/site/Dockerfile --build-arg SITE_URL=https://example.com -t acme-site .
-docker run -e API_URL=http://api:3000/api/v1 -e SITE_URL=https://example.com -e APP_URL=https://app.example.com -p 3000:3000 acme-site
+docker run -e API_URL=http://api:3000/api/v1 -e SITE_URL=https://example.com -e APP_URL=https://app.example.com -e SITE_API_KEY=… -p 3000:3000 acme-site
 ```
 
 A Node server rendering pages on the server (React Router). `API_URL` is the API as the server
 reaches it (an internal network is enough); `SITE_URL` its public address, for links, preview
 tags and the sitemap. Put a CDN or a cache in front: its pages say `s-maxage=60`. `SITE_URL` is
 read at build time too: behind a proxy that ends HTTPS, the contact form is accepted from that
-address only.
+address only. `SITE_API_KEY` is the API's own value, and `TRUST_PROXY_HOPS` the proxies in front of
+the site: 1 unless set (the one that ends HTTPS), 2 with a CDN before it.
 
 ## The phone app
 

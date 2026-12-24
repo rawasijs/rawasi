@@ -2,6 +2,9 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { JobsModule } from '@rawasi/nest-jobs';
+// rawasi:feature cms
+import { visitorOf, type IncomingRequest } from '@rawasi/server';
+// rawasi:end cms
 // rawasi:feature organizations
 import { OrganizationAccessModule } from '@rawasi/nest-organizations';
 import { ORGANIZATION_KEYS } from './common/permissions';
@@ -65,9 +68,6 @@ import { TeamsModule } from './modules/teams/teams.module';
 // rawasi:end organizations
 // rawasi:imports — `pnpm rawasi make:module` adds imports above this line
 
-/** Requests per address per minute on any route (a route may set its own: `@Throttle`). */
-const DEFAULT_RATE_LIMIT = { limit: 300, ttl: 60_000 };
-
 @Module({
   imports: [
     ConfigModule,
@@ -78,8 +78,19 @@ const DEFAULT_RATE_LIMIT = { limit: 300, ttl: 60_000 };
     // The payment gateway (PAYMENT_DRIVER), for subscriptions.
     PaymentsModule,
     // rawasi:end billing
-    // In memory: fine for one instance. Behind several, pass `storage: new RedisThrottlerStorage(redis)`.
-    ThrottlerModule.forRoot([DEFAULT_RATE_LIMIT]),
+    // Requests per address a minute, on any route (one may set its own: `@Throttle`). In memory:
+    // fine for one instance. Behind several, pass `storage: new RedisThrottlerStorage(redis)`.
+    ThrottlerModule.forRootAsync({
+      inject: [ENV],
+      useFactory: (env: Env) => ({
+        throttlers: [{ limit: env.RATE_LIMIT, ttl: 60_000 }],
+        // rawasi:feature cms
+        // A call the site's server makes for a visitor counts against that visitor.
+        getTracker: (req) =>
+          visitorOf(req as unknown as IncomingRequest, env.SITE_API_KEY).ip ?? '',
+        // rawasi:end cms
+      }),
+    }),
     // Background jobs: inject JOB_QUEUE to enqueue; handlers are providers marked @HandlesJob.
     JobsModule.forRootAsync({
       inject: [ENV],

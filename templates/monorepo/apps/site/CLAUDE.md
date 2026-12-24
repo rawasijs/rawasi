@@ -81,6 +81,8 @@ route that needs them asks `siteOf({ request, context })`: they are fetched once
 
 - **Server-only code** lives in `*.server.ts` (the API's address never reaches a browser) and
   takes the client as an argument, so its tests pass a fake one.
+- **What a visitor sends** (a form, a visit) goes through `siteApi(locale, request)`: with their
+  request, the API counts it against them alone (`SITE_API_KEY`). A read needs no request.
 - **Content is never HTML:** `Blocks` draws each block as React elements, inline formatting from
   `parseInline`; links from the content go through `ContentLink` (`safeHref`: no `javascript:`).
 - **Words** from `@starter/strings` (`SITE_STRINGS`, both languages: add a word to `siteAr` and
@@ -101,12 +103,14 @@ writes them). The content's typography is `.prose` in `app/app.css`; the frame i
 
 ## Environment
 
-| Variable   | Default                        | What                                                       |
-| ---------- | ------------------------------ | ---------------------------------------------------------- |
-| `API_URL`  | `http://localhost:3000/api/v1` | The API as this server reaches it (never sent to browsers) |
-| `SITE_URL` | `http://localhost:5174`        | The site's public address: canonical links, sitemap, RSS   |
-| `APP_URL`  | `http://localhost:5173`        | The admin's address: the only one that may open `/studio`  |
-| `PORT`     | `3000`                         | `pnpm start`'s port (`pnpm dev` uses 5174)                 |
+| Variable           | Default                        | What                                                           |
+| ------------------ | ------------------------------ | -------------------------------------------------------------- |
+| `API_URL`          | `http://localhost:3000/api/v1` | The API as this server reaches it (never sent to browsers)     |
+| `SITE_URL`         | `http://localhost:5174`        | The site's public address: canonical links, sitemap, RSS       |
+| `APP_URL`          | `http://localhost:5173`        | The admin's address: the only one that may open `/studio`      |
+| `SITE_API_KEY`     | none                           | The API's own `SITE_API_KEY`: it says whose each call is       |
+| `TRUST_PROXY_HOPS` | `1`                            | The proxies in front: which `X-Forwarded-For` is the visitor's |
+| `PORT`             | `3000`                         | `pnpm start`'s port (`pnpm dev` uses 5174)                     |
 
 The API's `SITE_URL` is the same address (its preview links open here), and its `MEDIA_BASE_URL`
 must be reachable from browsers (images are linked, not proxied). `SITE_URL` is read when building

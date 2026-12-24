@@ -60,14 +60,17 @@ docker run --env-file api.env -p 3000:3000 acme-api
 | `TRUST_PROXY_HOPS` | `1` خلف موازن أحمال واحد                                                                                |
 | `JOBS_DRIVER`      | `bullmq`، لتبقى المهام الخلفية بعد إعادة التشغيل وتُعاد عند الفشل                                        |
 | `REDIS_URL`        | مع `bullmq`: `redis://…`                                                                                |
+| `RATE_LIMIT`       | طلبات العنوان الواحد في الدقيقة (300 إن لم تُكتب): المكتب الواحد كله عنوان واحد غالباً                    |
 | `SITE_URL`         | عنوان الموقع العام: المعاينة وروابط «اعرضها في الموقع» تفتح عليه                                        |
+| `SITE_API_KEY`     | 32 حرفاً عشوائياً أو أكثر، القيمة نفسها في إعدادات الموقع العام: يعرف بها كل زائر لحاله                   |
 | `MEDIA_BASE_URL`   | من أين تُقرأ ملفات الوسائط: `https://api.example.com/api/v1/site/media` أو CDN                           |
 | `STORAGE_DRIVER`   | `local` بحجم دائم على `/app/storage`، أو `s3` مع `S3_BUCKET` و`S3_*`                                    |
 
 في الإنتاج ترفض الواجهة البرمجية أن تبدأ إذا بقي `EMAIL_DRIVER=log` (لا يرسل شيئاً) أو `console` (يطبع
 الرسائل في السجل، كما في التطوير)، أو `SMS_DRIVER=console` (يطبع رموز الاستعادة في السجل)، أو كان `APP_URL`
-أو `SITE_URL` أو `MEDIA_BASE_URL` على `localhost`، أو `STORAGE_DRIVER=memory`: الدعوات واستعادة كلمة
-المرور تحتاج بريداً حقيقياً وروابط صحيحة، وصور الموقع عنواناً يصل إليه الزوار.
+أو `SITE_URL` أو `MEDIA_BASE_URL` على `localhost`، أو `STORAGE_DRIVER=memory`، أو بلا `SITE_API_KEY`:
+الدعوات واستعادة كلمة المرور تحتاج بريداً حقيقياً وروابط صحيحة، وصور الموقع عنواناً يصل إليه الزوار،
+وحد الإرسال يُحسب لكل زائر لا للموقع كله.
 
 الصحة على `/api/v1/health`، وتوثيق Swagger على `/docs`.
 
@@ -85,13 +88,14 @@ pnpm --filter @acme/web build
 
 ```bash
 docker build -f apps/site/Dockerfile --build-arg SITE_URL=https://example.com -t acme-site .
-docker run -e API_URL=http://api:3000/api/v1 -e SITE_URL=https://example.com -e APP_URL=https://app.example.com -p 3000:3000 acme-site
+docker run -e API_URL=http://api:3000/api/v1 -e SITE_URL=https://example.com -e APP_URL=https://app.example.com -e SITE_API_KEY=… -p 3000:3000 acme-site
 ```
 
 خادم Node يعرض الصفحات من الخادم (React Router). `API_URL` عنوان الواجهة البرمجية كما يصل إليها
 الخادم (شبكة داخلية تكفي)، و`SITE_URL` عنوانه العام للروابط ووسوم المشاركة وخريطة الموقع. ضع أمامه
 CDN أو ذاكرة تخزين: صفحاته تقول `s-maxage=60`. و`SITE_URL` يُقرأ عند البناء أيضاً: خلف وسيط ينهي HTTPS
-يقبل نموذج التواصل من هذا العنوان وحده.
+يقبل نموذج التواصل من هذا العنوان وحده. و`SITE_API_KEY` هو مفتاح الواجهة البرمجية نفسه، و`TRUST_PROXY_HOPS`
+عدد الوسطاء أمامه: 1 إن لم تُكتب (من ينهي HTTPS)، و2 إذا كان قبله CDN.
 
 ## تطبيق الجوال
 

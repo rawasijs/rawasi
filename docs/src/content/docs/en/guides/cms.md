@@ -231,14 +231,17 @@ site shows (in a block, as a cover or the logo) is never deleted.
 | `S3_*`           | with `s3`: `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT` for R2 or MinIO, the keys |
 | `MEDIA_BASE_URL` | where files are read from: the API's `/api/v1/site/media`, or a CDN          |
 | `SITE_URL`       | the public site's address: previews and «view on the site» open there        |
+| `SITE_API_KEY`   | a key the site and the API share: the API tells visitors apart by it         |
 
 ## The contact form
 
 Visitors' messages are kept in «الرسائل» (messages) and emailed in the background to the site's
 address from the settings. An email or a mobile to answer on is required; a hidden field only
-robots fill makes a message be dropped. Sending is limited to 20 messages a minute per address
-calling the API, and the site's server sends every visitor's message, so the limit is shared:
-put a firewall or a CDN that limits per visitor in front of the site if you need one.
+robots fill makes a message be dropped. A visitor may send 10 messages a minute.
+
+The site's server speaks to the API for its visitors, and says whose each request is with a key the
+two share: `SITE_API_KEY`, the same value on both. Without it all the site's visitors share one
+limit, so in production the API does not start without it.
 
 ## Visits
 

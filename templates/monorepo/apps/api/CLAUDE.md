@@ -121,6 +121,11 @@ closed sign. A closed blog is closed everywhere: its posts, its feed, search and
 `frame` is what stands around it (`site`, `minimal` for an offer: the logo only, `none`).
 `GET /cms/checklist` is what the site still lacks (each step a query, in `checklist.repository.ts`).
 
+**Whose call it is:** the site's server calls for its visitors, all from its own address. With
+`SITE_API_KEY` (the same in both) it names each one (`visitorHeaders`), and `visitorOf(req, key)` of
+@rawasi/server is the visitor: the rate limits count by it (`app.module.ts`). Whatever keeps or limits
+by an address on a `/site` route asks it, never `req.ip`.
+
 <!-- rawasi:end cms -->
 <!-- rawasi:feature places -->
 

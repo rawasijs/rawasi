@@ -66,8 +66,8 @@ import {
 } from '../visits/interfaces/visits.service.interface';
 import { CMS_SITE_SERVICE, type ICmsSiteService } from './interfaces/site.service.interface';
 
-/** Contact messages per address a minute (the site's server forwards them: keep it modest). */
-export const CONTACT_LIMIT = { default: { limit: 20, ttl: 60_000 } };
+/** Contact messages one visitor may send a minute (all of them together without SITE_API_KEY). */
+export const CONTACT_LIMIT = { default: { limit: 10, ttl: 60_000 } };
 
 /** The key search engines check the site's IndexNow announcements by. */
 export class IndexNowKeyDto {

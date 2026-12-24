@@ -251,6 +251,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
     dependencies: {
       'apps/api/package.json': [
         '@rawasi/cms',
+        '@rawasi/marketing',
         '@rawasi/storage',
         '@aws-sdk/client-s3',
         '@aws-sdk/s3-request-presigner',

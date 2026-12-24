@@ -1276,6 +1276,9 @@ importers:
       '@rawasi/invoicing':
         specifier: workspace:^
         version: link:../../../../packages/invoicing
+      '@rawasi/marketing':
+        specifier: workspace:^
+        version: link:../../../../packages/marketing
       '@rawasi/mcp':
         specifier: workspace:^
         version: link:../../../../packages/mcp
@@ -1563,6 +1566,12 @@ importers:
       '@rawasi/http':
         specifier: workspace:^
         version: link:../../../../packages/http
+      '@rawasi/marketing':
+        specifier: workspace:^
+        version: link:../../../../packages/marketing
+      '@rawasi/server':
+        specifier: workspace:^
+        version: link:../../../../packages/server
       '@rawasi/shared':
         specifier: workspace:^
         version: link:../../../../packages/shared

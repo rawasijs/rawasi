@@ -32,6 +32,8 @@ process.env.PDF_CHROMIUM_PATH ??= existsSync(CHROMIUM) ? CHROMIUM : '';
 // The media library's files stay in memory; the addresses the API gives are fixed.
 process.env.STORAGE_DRIVER = 'memory';
 process.env.SITE_URL = 'http://localhost:5174';
+// Shared with the site's server, which says by it whose each call is.
+process.env.SITE_API_KEY = 'e2e-key-shared-by-the-site-and-the-api-0001';
 process.env.MEDIA_BASE_URL = 'http://localhost:3000/api/v1/site/media';
 process.env.MEDIA_MAX_MB = '1';
 // rawasi:end cms

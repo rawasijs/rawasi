@@ -22,7 +22,8 @@ pnpm add @rawasi/shared
   keyboard left on the other language, and text whose encoding broke. Runs everywhere.
   [The guide](../../guides/arabic/).
 - [`@rawasi/server`](https://github.com/rawasijs/rawasi/tree/main/packages/server): safe outgoing
-  URLs, encrypted secrets, tokens, TOTP codes and file type checks.
+  URLs, encrypted secrets, tokens, TOTP codes, file type checks, and which visitor a site's server
+  calls for.
 - [`@rawasi/seed`](https://github.com/rawasijs/rawasi/tree/main/packages/seed): the world's countries
   with their nationalities, Saudi Arabia's regions, governorates and cities, and made-up data in
   Arabic: people, companies, addresses, products, numbers and texts, the same on every run, with
@@ -55,6 +56,10 @@ pnpm add @rawasi/shared
   rules, the same in the API, the admin and the site: blocks and their checks, safe inline
   formatting, Arabic slugs, scheduled publishing, SEO and link-preview tags, menus, the sitemap
   and RSS. [The guide](../../guides/cms/).
+- [`@rawasi/marketing`](https://github.com/rawasijs/rawasi/tree/main/packages/marketing): what adverts
+  bring, with the visitor's consent: the channel they came by, consent before anything is measured,
+  the platforms' tags in one script, a campaign's links, and telling Meta, TikTok, Snapchat and
+  Google Analytics from the server.
 
 ## Business
 

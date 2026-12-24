@@ -10,3 +10,6 @@ Node-only security helpers.
 - Uploaded bytes: `sniffFileType`, `detectAllowedType`, `imageSize`.
 - **A download's name:** `contentDisposition(name)`, never `filename="${name}"` by hand (an Arabic
   letter makes Node throw `ERR_INVALID_CHAR`; a quote or line break breaks the header).
+- **A call the site's server makes for a visitor:** `visitorHeaders(request, key)` on the site,
+  `visitorOf(req, key)` in the API (the shared key is a setting of both). Never read
+  `X-Forwarded-For` or a header of your own to know who calls: anyone can write one.

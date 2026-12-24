@@ -1,0 +1,211 @@
+import { runInNewContext } from 'node:vm';
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  campaignLink,
+  campaignWord,
+  CAMPAIGN_LINK_KEYS,
+  channelOf,
+  hasTags,
+  momentKey,
+  sourceIn,
+  TAG_CODES,
+  tagsScript,
+  tellPage,
+  tellTags,
+  type TagCode,
+  type TagCodes,
+  type TagsPage,
+  type TagsStarter,
+} from '../index';
+
+const codes: TagCodes = Object.fromEntries(
+  Object.entries(TAG_CODES).map(([key, { example }]) => [key, example]),
+);
+
+/** A page a script runs on: what it loads, and what it leaves on `window`. */
+type Page = TagsPage & TagsStarter & Record<string, unknown>;
+let page: Page;
+let loaded: string[];
+const run = (script: string, cookie = '') => {
+  runInNewContext(script, {
+    window: page,
+    document: {
+      cookie,
+      createElement: () => ({}),
+      head: { appendChild: (s: { src: string }) => loaded.push(new URL(s.src).hostname) },
+    },
+  });
+};
+const calls = (list: unknown) => Array.from(list as ArrayLike<unknown>[], (a) => Array.from(a));
+const queue = (name: string) =>
+  calls((page[name] as { queue?: unknown; q?: unknown }).queue ?? (page[name] as { q: unknown }).q);
+
+beforeEach(() => {
+  page = {};
+  loaded = [];
+});
+
+describe('the platforms’ codes', () => {
+  it('are of a shape that can be nothing but a code', () => {
+    for (const { shape, example } of Object.values(TAG_CODES)) {
+      expect(example).toMatch(shape);
+      expect(`${example}');alert(1);('`).not.toMatch(shape);
+    }
+  });
+
+  it('measure only with a tag among them', () => {
+    expect(hasTags({})).toBe(false);
+    expect(hasTags({ clarity: 'abcdefghij' })).toBe(true);
+    // A label without its account counts nothing.
+    expect(hasTags({ googleAdsLead: 'leadLabel1' })).toBe(false);
+  });
+});
+
+describe('the script of the tags', () => {
+  it('is nothing when nothing sound is connected', () => {
+    expect(tagsScript({}, 'off')).toBe('');
+    expect(tagsScript({ googleAdsLead: 'leadLabel1' }, 'off')).toBe('');
+    expect(tagsScript({ metaPixel: "1');alert(1);('" }, 'off')).toBe('');
+    expect(tagsScript({ unknown: 'x' } as TagCodes, 'off')).toBe('');
+  });
+
+  it('loads nothing before a yes, then all of them, once', () => {
+    run(tagsScript(codes, 'ask'));
+    expect(loaded).toEqual([]);
+    expect(page.fbq).toBeUndefined();
+    page.startTags?.(true);
+    page.startTags?.(true);
+    expect(loaded.sort()).toEqual([
+      'analytics.tiktok.com',
+      'connect.facebook.net',
+      'sc-static.net',
+      'snap.licdn.com',
+      'static.ads-twitter.com',
+      'www.clarity.ms',
+      'www.googletagmanager.com',
+      'www.googletagmanager.com',
+    ]);
+    // Google is told of the agreement before anything else.
+    expect(calls(page.dataLayer)[0]).toMatchObject([
+      'consent',
+      'default',
+      { ad_storage: 'granted' },
+    ]);
+    expect(queue('fbq')).toEqual([
+      ['init', codes.metaPixel],
+      ['track', 'PageView'],
+    ]);
+  });
+
+  it('starts with the page for whoever agreed before, or where a notice is enough', () => {
+    const one = { metaPixel: codes.metaPixel };
+    const starts = (mode: 'ask' | 'notice' | 'off', cookie: string) => {
+      page = {};
+      loaded = [];
+      run(tagsScript(one, mode), cookie);
+      return loaded.length > 0;
+    };
+    expect(starts('ask', 'consent=granted')).toBe(true);
+    expect(starts('ask', 'consent=denied')).toBe(false);
+    expect(starts('notice', '')).toBe(true);
+    expect(starts('notice', 'a=1; consent=denied')).toBe(false);
+    expect(starts('off', 'consent=denied')).toBe(true);
+  });
+});
+
+describe('what happens on a page', () => {
+  it('is told to each in its own words, a request by its number', () => {
+    run(tagsScript(codes, 'off'));
+    const [layer, meta] = [(page.dataLayer as unknown[]).length, queue('fbq').length];
+    tellTags(page, codes, 'lead', { id: 'M-7K2M9Q' });
+    const google = (page.dataLayer as unknown[]).slice(layer);
+    expect(google[0]).toEqual({ event: 'lead', id: 'M-7K2M9Q' });
+    expect(calls(google.slice(1))).toEqual([
+      ['event', 'generate_lead', { reference: 'M-7K2M9Q' }],
+      [
+        'event',
+        'conversion',
+        {
+          send_to: `${codes.googleAds}/${codes.googleAdsLead}`,
+          transaction_id: 'M-7K2M9Q',
+          transport_type: 'beacon',
+        },
+      ],
+    ]);
+    expect(queue('fbq').slice(meta)).toEqual([['track', 'Lead', {}, { eventID: 'M-7K2M9Q' }]]);
+    expect(Array.from(page.ttq as unknown as unknown[]).at(-1)).toEqual([
+      'track',
+      'Lead',
+      {},
+      { event_id: 'M-7K2M9Q' },
+    ]);
+    expect(queue('snaptr').at(-1)).toEqual(['track', 'SIGN_UP', { client_dedup_id: 'M-7K2M9Q' }]);
+    expect(queue('twq').at(-1)).toEqual(['event', codes.xLead, { conversion_id: 'M-7K2M9Q' }]);
+    expect(queue('lintrk')).toEqual([['track', { conversion_id: Number(codes.linkedinLead) }]]);
+    expect(queue('clarity').at(-1)).toEqual(['event', 'lead']);
+  });
+
+  it('says what is looked at, and how someone reached out', () => {
+    run(tagsScript(codes, 'off'));
+    tellTags(page, codes, 'view', { id: 'p-1', name: 'باقة', kind: 'service' });
+    expect(queue('fbq').at(-1)).toEqual([
+      'track',
+      'ViewContent',
+      { content_ids: ['p-1'], content_name: 'باقة', content_category: 'service' },
+    ]);
+    tellTags(page, codes, 'contact', { method: 'whatsapp' });
+    expect(calls(page.dataLayer).at(-1)).toMatchObject([
+      'event',
+      'conversion',
+      { send_to: `${codes.googleAds}/${codes.googleAdsContact}` },
+    ]);
+    tellPage(page);
+    expect(queue('snaptr').at(-1)).toEqual(['track', 'PAGE_VIEW']);
+  });
+
+  it('is told to nobody where nothing runs', () => {
+    expect(() => tellTags({}, codes, 'lead', { id: 'M-1' })).not.toThrow();
+    expect(() => tellPage({})).not.toThrow();
+  });
+
+  it('is told once where it has a number', () => {
+    expect(momentKey('lead', { id: 'M-1' })).toBe('told:lead:M-1');
+    expect(momentKey('start')).toBe('told:start');
+    expect(momentKey('contact', { method: 'phone' })).toBeNull();
+  });
+});
+
+describe('a campaign’s links', () => {
+  it('say where each is shared, in words the channels are known by', () => {
+    const link = campaignLink('https://example.sa/offer?ref=1', 'snapchat', ' عرض الصيف ');
+    expect(new URL(link).searchParams.get('ref')).toBe('1');
+    expect(sourceIn(new URL(link).search)).toEqual({
+      utmSource: 'snapchat',
+      utmMedium: 'paid_social',
+      utmCampaign: 'عرض-الصيف',
+    });
+    expect(campaignWord('  ')).toBe('');
+    expect(campaignLink('https://example.sa/offer', 'x', '')).not.toContain('utm_campaign');
+    const channel = (key: (typeof CAMPAIGN_LINK_KEYS)[number]) => {
+      const { utmSource, utmMedium } = sourceIn(
+        new URL(campaignLink('https://example.sa', key, 'c')).search,
+      )!;
+      return channelOf({ source: utmSource, medium: utmMedium });
+    };
+    expect(CAMPAIGN_LINK_KEYS.map(channel)).toEqual([
+      'snapchat',
+      'tiktok',
+      'meta',
+      'x',
+      'google_ads',
+      'whatsapp',
+      'influencer',
+      'offline',
+    ]);
+  });
+});
+
+it('covers every code with a name of its own', () => {
+  const known: TagCode[] = ['ga4', 'gtm', 'googleAds', 'metaPixel', 'tiktokPixel', 'snapPixel'];
+  for (const key of known) expect(TAG_CODES).toHaveProperty(key);
+});

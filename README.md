@@ -94,7 +94,7 @@ Install only what a project needs. Every package is released with the same versi
   Alotaibi", and back) by the database itself, name parts and their English spelling, lists filtered
   as one types, broken encodings repaired. Runs everywhere.
 - [`@rawasi/server`](packages/server): safe outgoing URLs, encrypted secrets, tokens, TOTP, file
-  type checks.
+  type checks, which visitor a site's server calls for.
 - [`@rawasi/seed`](packages/seed): countries, Saudi regions, governorates and cities, and made-up
   Arabic people, companies, addresses, numbers and texts, the same on every run.
 
@@ -118,6 +118,9 @@ Install only what a project needs. Every package is released with the same versi
 
 - [`@rawasi/cms`](packages/cms): a site's content rules: blocks, safe inline formatting, Arabic
   slugs, scheduled publishing, SEO tags, menus, sitemaps and RSS.
+- [`@rawasi/marketing`](packages/marketing): what adverts bring: the channel a visit came by, consent
+  before anything is measured, the platforms' tags in one script, campaign links, and telling Meta,
+  TikTok, Snapchat and Google Analytics from the server.
 
 **Business**
 

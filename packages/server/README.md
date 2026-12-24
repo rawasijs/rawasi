@@ -29,6 +29,22 @@ imageSize(bytes); // { width, height } from a JPEG (EXIF turn included), PNG, GI
 res.setHeader('Content-Disposition', contentDisposition('فاتورة INV-1.pdf'));
 ```
 
+A site rendered on a server makes its visitors' calls, so to the API they all come from one address.
+With a key the two servers share, the site says whose call each is, and a rate limit is each visitor's:
+
+```ts
+import { visitorHeaders, visitorOf } from '@rawasi/server';
+
+// The site's server, with the visitor's own request (`proxyHops: 2` behind a CDN too):
+await fetch(`${API_URL}/site/messages`, {
+  method: 'POST',
+  headers: visitorHeaders(request, KEY),
+  body,
+});
+// The API, in its throttler's `getTracker`: anyone without the key is themselves, whatever they write.
+const { ip, userAgent } = visitorOf(req, KEY); // `namedVisitor`: null unless the site named one
+```
+
 ---
 
 Part of [Rawasi](https://github.com/rawasijs/rawasi), the foundation for NestJS, React and Expo apps made for Saudi Arabia and the Arabic world. MIT license.

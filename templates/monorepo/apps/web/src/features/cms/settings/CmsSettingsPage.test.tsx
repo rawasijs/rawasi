@@ -75,15 +75,11 @@ describe('the site’s settings', () => {
       }),
     );
     expect(await screen.findByText('حُفظت الإعدادات.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'افتح الموقع' })).toHaveAttribute(
-      'href',
-      'https://acme.sa',
-    );
   });
 
   it('shows the details only, to someone who may not change them', async () => {
     renderScreen(<CmsSettingsPage />, { permissions: ['cms-settings:view'] });
-    expect(await screen.findByDisplayValue('رواسي')).toHaveAttribute('readonly');
+    expect(await screen.findByDisplayValue('رواسي')).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'احفظ' })).not.toBeInTheDocument();
   });
 

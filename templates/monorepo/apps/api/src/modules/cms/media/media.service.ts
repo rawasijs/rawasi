@@ -1,5 +1,5 @@
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
-import type { ListQuery } from '@rawasi/nest-common';
+import type { ListQuery, PaginationQueryDto } from '@rawasi/nest-common';
 import { imageSize, sniffFileType } from '@rawasi/server';
 import { paginated } from '@rawasi/shared';
 import { storeUpload, UploadRejectedError, type StorageDriver } from '@rawasi/storage';
@@ -9,10 +9,12 @@ import { ENV, type Env } from '../../../config/env';
 import { isFilm, isImage, MEDIA_TYPES } from '../common/cms.constants';
 import { missing } from '../common/content';
 import { MediaUrls } from '../common/media-urls';
+import { slicesOf } from '../common/slices';
 import { CMS_STORAGE } from '../common/storage';
 import type {
   CmsMediaDto,
   CmsMediaFilterDto,
+  CmsMediaUseDto,
   UpdateCmsMediaDto,
   UploadCmsMediaDto,
 } from './dto/media.dto';
@@ -60,6 +62,31 @@ export class CmsMediaService implements ICmsMediaService {
 
   async get(id: string): Promise<CmsMediaDto> {
     return this.dto(await this.row(id));
+  }
+
+  /** Everything that shows a file, the identity first: what stops its deletion, by name. */
+  async uses(id: string, q: ListQuery<PaginationQueryDto>) {
+    await this.row(id);
+    const { logo, films, pages, posts } = await this.media.usage(id);
+    const kinds = ['film', 'page', 'post'] as const;
+    const sizes = [logo ? 1 : 0, films, pages, posts];
+    const [look, ...slices] = slicesOf(sizes, (q.page - 1) * q.limit, q.limit);
+    const shown = await Promise.all(
+      kinds.map(async (kind, i) => {
+        const slice = slices[i]!;
+        const rows = slice.take ? await this.media.showing(kind, { id, ...slice }) : [];
+        return rows.map((row) => ({ kind, ...row }));
+      }),
+    );
+    return paginated<CmsMediaUseDto>(
+      [
+        ...(look!.take ? [{ kind: 'look' as const, title: null, locale: null, id: null }] : []),
+        ...shown.flat(),
+      ],
+      sizes.reduce((sum, n) => sum + n, 0),
+      q.page,
+      q.limit,
+    );
   }
 
   async upload(file: UploadedFileData | undefined, dto: UploadCmsMediaDto): Promise<CmsMediaDto> {

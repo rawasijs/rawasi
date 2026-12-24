@@ -466,6 +466,10 @@ model CmsPage {
   blocks          Json          @default("[]")
   /// Every image the page shows (its blocks and its cover): media in use are never deleted.
   mediaIds        Json          @default("[]") @map("media_ids")
+  /// Every page of the site its body leads to (`sitePathOf`): what leads to a page is known.
+  links           Json          @default("[]")
+  /// What of the site stands around it: `site`, `minimal` (a bar and the rights) or `none`.
+  frame           String        @default("site") @db.VarChar(255)
   /// The summary, or the body's first words when there is none: search results, descriptions.
   excerpt         String        @default("") @db.VarChar(500)
   /// Title, summary and body, normalized for Arabic search (`normalizeArabic`).
@@ -515,6 +519,8 @@ model CmsPost {
   blocks          Json         @default("[]")
   /// Every image the post shows (its blocks and its cover): media in use are never deleted.
   mediaIds        Json         @default("[]") @map("media_ids")
+  /// Every page of the site its body leads to (`sitePathOf`): what leads to a page is known.
+  links           Json         @default("[]")
   /// The summary, or the body's first words when there is none: the blog's cards, descriptions.
   excerpt         String       @default("") @db.VarChar(500)
   /// Minutes to read the body.
@@ -637,6 +643,8 @@ model CmsSettings {
   look        Json      @default("{}")
   /// What search engines and analytics need to know (`readSeo`).
   seo         Json      @default("{}")
+  /// The site's own pages, its buttons, and whether it is closed (`readOptions`).
+  options     Json      @default("{}")
   homePage    CmsPage?  @relation("CmsSettingsHome", fields: [homePageId], references: [id], onDelete: SetNull)
   /// Where the contact form's messages are emailed, and the address the site shows.
   email       String?   @db.VarChar(255)

@@ -15,6 +15,7 @@ import { ActivityCard } from '@/features/audit/ActivityCard';
 import { useSession } from '@/features/auth/useSession';
 // rawasi:end accounts
 // rawasi:feature cms
+import { ChecklistCard } from '@/features/cms/home/ChecklistCard';
 import { MessagesCard } from '@/features/cms/home/MessagesCard';
 import { VisitsCard } from '@/features/cms/home/VisitsCard';
 // rawasi:end cms
@@ -36,6 +37,9 @@ interface Block {
 const BLOCKS: Block[] = [
   { id: 'figures', Card: FiguresCard },
   { id: 'attention', Card: AttentionCard, side: true },
+  // rawasi:feature cms
+  { id: 'checklist', Card: ChecklistCard, side: true, permission: 'cms-settings:view' },
+  // rawasi:end cms
   { id: 'quick', Card: QuickCard, side: true },
   // rawasi:feature cms
   { id: 'visits', Card: VisitsCard, permission: 'cms-pages:view' },

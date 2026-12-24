@@ -1,3 +1,4 @@
+import { inlineToText } from '@rawasi/cms';
 import type { ParseKeys } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import type { Block, SectionField } from '@starter/api-types';
@@ -56,6 +57,6 @@ const firstText = (value: unknown, depth = 0): string => {
   return Array.isArray(data.items) ? firstText(data.items[0], depth + 1) : '';
 };
 
-/** What tells a part, or an entry of a list, from the others: its first words. */
+/** What tells a part, or an entry of a list, from the others: its first words, as they are read. */
 export const gistOf = (value: Block | Record<string, unknown>): string =>
-  firstText('type' in value && value.type === 'section' ? value.data : value);
+  inlineToText(firstText('type' in value && value.type === 'section' ? value.data : value));

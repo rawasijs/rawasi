@@ -32,6 +32,7 @@ export default [
             'links',
             'loader',
             'meta',
+            'middleware',
             'shouldRevalidate',
           ],
         },

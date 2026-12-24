@@ -2,6 +2,7 @@
 import type { SiteApi } from '@starter/api-client';
 import type { FeedItem, Site, SitemapEntry } from '@starter/api-types';
 import { describe, expect, it, vi } from 'vitest';
+import { options, optionsWith } from '../test/site';
 import {
   feedXml,
   indexNowResponse,
@@ -54,6 +55,7 @@ const site = {
   name: 'أكمي & شركاه',
   tagline: 'حلول رقمية',
   description: null,
+  options,
 } as Site;
 
 const feed: FeedItem[] = [
@@ -69,13 +71,15 @@ const feed: FeedItem[] = [
 ];
 
 describe('the sitemap', () => {
-  it('lists the home page and the blog in both languages, then every entry, absolute', () => {
+  it('lists the site’s own pages in both languages, then every entry, absolute', () => {
     const urls = sitemapUrls(entries, SITE_URL);
     expect(urls.map((u) => u.loc)).toEqual([
       'https://acme.sa/',
       'https://acme.sa/en',
       'https://acme.sa/blog',
       'https://acme.sa/en/blog',
+      'https://acme.sa/contact',
+      'https://acme.sa/en/contact',
       `https://acme.sa/${enc('من-نحن')}`,
       'https://acme.sa/en/about',
       `https://acme.sa/blog/${enc('أهلا-بكم')}`,
@@ -88,16 +92,37 @@ describe('the sitemap', () => {
     ]);
     // The blog was last changed with its newest post in that language.
     expect(urls[2]?.lastmod).toBe('2026-12-12T09:00:00.000Z');
-    expect(urls[5]?.alternates).toEqual([
+    // Its form does not change with the posts.
+    expect(urls[4]?.lastmod).toBeNull();
+    expect(urls[7]?.alternates).toEqual([
       { hreflang: 'en', href: 'https://acme.sa/en/about' },
       { hreflang: 'ar', href: `https://acme.sa/${enc('من-نحن')}` },
       { hreflang: 'x-default', href: `https://acme.sa/${enc('من-نحن')}` },
     ]);
-    expect(urls[6]?.alternates).toEqual([]);
+    expect(urls[8]?.alternates).toEqual([]);
+  });
+
+  it('leaves out the pages the staff closed', () => {
+    const paths = (o: Site['options']) => sitemapUrls([], SITE_URL, o).map((u) => u.loc);
+    expect(paths(optionsWith('blog', { enabled: false }))).toEqual([
+      'https://acme.sa/',
+      'https://acme.sa/en',
+      'https://acme.sa/contact',
+      'https://acme.sa/en/contact',
+    ]);
+    expect(paths(optionsWith('contact', { enabled: false }))).toEqual([
+      'https://acme.sa/',
+      'https://acme.sa/en',
+      'https://acme.sa/blog',
+      'https://acme.sa/en/blog',
+    ]);
   });
 
   it('answers XML with hreflang links, cached five minutes', async () => {
-    const client = { sitemap: vi.fn(() => Promise.resolve(entries)) } as unknown as SiteApi;
+    const client = {
+      sitemap: vi.fn(() => Promise.resolve(entries)),
+      details: vi.fn(() => Promise.resolve(site)),
+    } as unknown as SiteApi;
     const res = await sitemapResponse(client, SITE_URL);
     expect(res.headers.get('Content-Type')).toBe('application/xml; charset=utf-8');
     expect(res.headers.get('Cache-Control')).toBe('public, max-age=300');
@@ -127,11 +152,9 @@ describe('the RSS feed', () => {
   });
 
   it('answers the English feed for /en/rss.xml', async () => {
-    const details = vi.fn(() => Promise.resolve({ ...site, locale: 'en', name: 'Acme' }));
     const items = vi.fn(() => Promise.resolve(feed));
-    const client = { details, feed: items } as unknown as SiteApi;
-    const res = await rssResponse(client, SITE_URL, 'en');
-    expect(details).toHaveBeenCalledWith({ locale: 'en' });
+    const client = { feed: items } as unknown as SiteApi;
+    const res = await rssResponse(client, SITE_URL, { ...site, locale: 'en', name: 'Acme' });
     expect(items).toHaveBeenCalledWith({ locale: 'en' });
     expect(res.headers.get('Content-Type')).toBe('application/rss+xml; charset=utf-8');
     expect(res.headers.get('Cache-Control')).toBe('public, max-age=300');

@@ -172,6 +172,10 @@ const pages: RouteObject[] = [
     lazy: page(() => import('@/features/cms/seo/CmsSeoPage'), 'CmsSeoPage'),
   },
   {
+    path: 'cms/options',
+    lazy: page(() => import('@/features/cms/options/CmsOptionsPage'), 'CmsOptionsPage'),
+  },
+  {
     path: 'cms/settings',
     lazy: page(() => import('@/features/cms/settings/CmsSettingsPage'), 'CmsSettingsPage'),
   },

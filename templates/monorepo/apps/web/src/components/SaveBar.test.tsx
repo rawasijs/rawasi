@@ -8,7 +8,7 @@ import { SaveBar } from './SaveBar';
 
 const save = vi.fn();
 
-function Form() {
+function Form({ wholeAddress }: { wholeAddress?: boolean }) {
   const [name, setName] = useState('');
   const { pathname } = useLocation();
   if (pathname !== '/') return <p>خرجت</p>;
@@ -21,7 +21,14 @@ function Form() {
     >
       <input aria-label="الاسم" value={name} onChange={(e) => setName(e.target.value)} />
       <Link to="/away">صفحة أخرى</Link>
-      <SaveBar dirty={name !== ''} busy={false} error={null} onUndo={() => setName('')} />
+      <Link to="?tab=two">تبويب آخر</Link>
+      <SaveBar
+        dirty={name !== ''}
+        busy={false}
+        error={null}
+        onUndo={() => setName('')}
+        wholeAddress={wholeAddress}
+      />
     </form>
   );
 }
@@ -59,5 +66,17 @@ describe('SaveBar', () => {
     renderScreen(<Form />, { path: ['/', '/away'] });
     await userEvent.click(screen.getByRole('link', { name: 'صفحة أخرى' }));
     expect(await screen.findByText('خرجت')).toBeInTheDocument();
+  });
+
+  it('asks before another tab is opened, where the tab is what is being changed', async () => {
+    const { unmount } = renderScreen(<Form />);
+    await userEvent.type(screen.getByLabelText('الاسم'), 'سارة');
+    await userEvent.click(screen.getByRole('link', { name: 'تبويب آخر' }));
+    expect(screen.queryByText('تخرج بلا حفظ؟')).not.toBeInTheDocument();
+    unmount();
+    renderScreen(<Form wholeAddress />);
+    await userEvent.type(screen.getByLabelText('الاسم'), 'سارة');
+    await userEvent.click(screen.getByRole('link', { name: 'تبويب آخر' }));
+    expect(await screen.findByRole('dialog', { name: 'تخرج بلا حفظ؟' })).toBeInTheDocument();
   });
 });

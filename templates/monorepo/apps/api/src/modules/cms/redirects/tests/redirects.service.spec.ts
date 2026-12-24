@@ -1,6 +1,7 @@
 import { Prisma } from '../../../../generated/prisma';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { NOW, type Mocked } from '../../common/tests/fixtures';
+import { linksService, NOW, type Mocked } from '../../common/tests/fixtures';
+import type { ICmsLinksService } from '../../links/interfaces/links.service.interface';
 import type { ICmsRedirectsRepository } from '../interfaces/redirects.repository.interface';
 import { CmsRedirectsService } from '../redirects.service';
 
@@ -14,6 +15,7 @@ const redirect = (fromPath: string, toPath: string) => ({
 
 describe('CmsRedirectsService', () => {
   let repo: Mocked<ICmsRedirectsRepository>;
+  let links: Mocked<ICmsLinksService>;
   let service: CmsRedirectsService;
 
   beforeEach(() => {
@@ -29,7 +31,11 @@ describe('CmsRedirectsService', () => {
       ),
       delete: vi.fn(),
     };
-    service = new CmsRedirectsService(repo as unknown as ICmsRedirectsRepository);
+    links = linksService();
+    service = new CmsRedirectsService(
+      repo as unknown as ICmsRedirectsRepository,
+      links as unknown as ICmsLinksService,
+    );
   });
 
   it('stores paths as they are matched', async () => {
@@ -64,6 +70,18 @@ describe('CmsRedirectsService', () => {
     await expect(service.get('r2')).rejects.toMatchObject({
       items: [expect.objectContaining({ code: 'NOT_FOUND' })],
     });
+  });
+
+  it('says what each opens on the site, asked for once', async () => {
+    const target = { path: '/b', kind: 'page', title: 'ب', state: 'draft', locale: 'ar', id: 'p1' };
+    repo.findPage.mockResolvedValue({
+      rows: [redirect('/a', '/b?x=1'), redirect('/c', 'https://a.sa/b')],
+      total: 2,
+    });
+    links.targetsOf.mockResolvedValue([target]);
+    const { data } = await service.list({ page: 1, limit: 20 });
+    expect(data.map((r) => r.target)).toEqual([target, null]);
+    expect(links.targetsOf).toHaveBeenCalledExactlyOnceWith(['/b?x=1', 'https://a.sa/b']);
   });
 
   it('resolves an address the way it was stored', async () => {

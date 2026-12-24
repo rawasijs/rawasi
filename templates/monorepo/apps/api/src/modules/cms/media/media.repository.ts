@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { searchKey } from '@rawasi/shared';
 import type { Prisma } from '../../../generated/prisma';
 import { PrismaService, type Db } from '../../../database/prisma.service';
+import type { Slice } from '../common/slices';
 import type {
   ICmsMediaRepository,
   MediaData,
@@ -74,5 +75,26 @@ export class CmsMediaRepository implements ICmsMediaRepository {
       db.cmsMedia.count({ where: { posterId: id } }),
     ]);
     return { pages, posts, logo: logo > 0, films };
+  }
+
+  async showing(
+    kind: 'film' | 'page' | 'post',
+    { id, skip, take }: { id: string } & Slice,
+    db: Db = this.prisma,
+  ) {
+    const orderBy = [{ updatedAt: 'desc' as const }, { id: 'desc' as const }];
+    if (kind === 'film') {
+      const where = { posterId: id };
+      const films = await db.cmsMedia.findMany({ where, orderBy, skip, take });
+      return films.map((f) => ({ id: f.id, title: f.name, locale: null }));
+    }
+    const query = {
+      where: { mediaIds: { array_contains: [id] } },
+      select: { id: true, title: true, locale: true },
+      orderBy,
+      skip,
+      take,
+    };
+    return kind === 'page' ? db.cmsPage.findMany(query) : db.cmsPost.findMany(query);
   }
 }

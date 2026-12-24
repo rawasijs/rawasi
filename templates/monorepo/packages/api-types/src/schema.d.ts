@@ -1227,6 +1227,40 @@ export interface paths {
         patch: operations["CmsPages_update"];
         trace?: never;
     };
+    "/api/v1/cms/pages/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy a page: a draft at an address of its own */
+        post: operations["CmsPages_duplicate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/pages/{id}/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make a page the site’s home (its Arabic page, when a translation) */
+        post: operations["CmsPages_makeHome"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cms/pages/{id}/publish": {
         parameters: {
             query?: never;
@@ -1576,6 +1610,23 @@ export interface paths {
         patch: operations["CmsMedia_update"];
         trace?: never;
     };
+    "/api/v1/cms/media/{id}/uses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What shows a file: the identity, films, pages and posts */
+        get: operations["CmsMedia_uses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cms/menus": {
         parameters: {
             query?: never;
@@ -1639,6 +1690,109 @@ export interface paths {
         get: operations["CmsLook_get"];
         /** Save the identity (all of it); the site and the admin wear it at once */
         put: operations["CmsLook_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The site’s options: its own pages, its buttons, the closed sign */
+        get: operations["CmsOptions_get"];
+        /** Save the site’s options (all of them); the site follows at once */
+        put: operations["CmsOptions_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pick a page of the site to link to: its own pages, the CMS’s, posts, categories */
+        get: operations["CmsLinks_lookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/links/target": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What is at an address of the site, and whether visitors find it */
+        get: operations["CmsLinks_target"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/links/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What leads to an address: menus, buttons, redirects, pages and posts */
+        get: operations["CmsLinks_sources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/links/broken": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The links visitors meet that open nothing, the most met first */
+        get: operations["CmsLinks_broken"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/checklist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the site still lacks: a logo, a menu, links that open, English… */
+        get: operations["CmsChecklist_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -3816,6 +3970,8 @@ export interface components {
             translatedTo: ("ar" | "en")[];
             /** @description Its address on the site */
             url: string;
+            /** @description The page the home page shows, or its translation */
+            isHome: boolean;
             updatedBy: components["schemas"]["PersonRefDto"] | null;
             /** Format: date-time */
             updatedAt: string;
@@ -3843,6 +3999,29 @@ export interface components {
             height: number | null;
             /** @description A film’s first frame */
             poster: string | null;
+        };
+        LinkTargetDto: {
+            /**
+             * @description Its address, in letters, as links compare
+             * @example /من-نحن
+             */
+            path: string;
+            /** @enum {string} */
+            kind: "own" | "contact" | "page" | "post" | "category" | "site";
+            /** @description Null for a contact, a file, nothing */
+            title: string | null;
+            /**
+             * @description Whether visitors find it
+             * @enum {string}
+             */
+            state: "open" | "scheduled" | "draft" | "archived" | "closed" | "missing";
+            /** @enum {string|null} */
+            locale: "ar" | "en" | null;
+            /**
+             * Format: uuid
+             * @description The page, the post or the category
+             */
+            id: string | null;
         };
         TranslationRefDto: {
             /** Format: uuid */
@@ -3876,6 +4055,8 @@ export interface components {
             translatedTo: ("ar" | "en")[];
             /** @description Its address on the site */
             url: string;
+            /** @description The page the home page shows, or its translation */
+            isHome: boolean;
             updatedBy: components["schemas"]["PersonRefDto"] | null;
             /** Format: date-time */
             updatedAt: string;
@@ -3883,6 +4064,13 @@ export interface components {
             blocks: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"] | components["schemas"]["SectionBlockDto"])[];
             /** @description The images its blocks show */
             media: components["schemas"]["MediaRefDto"][];
+            /** @description The pages of the site its blocks lead to, each once */
+            links: components["schemas"]["LinkTargetDto"][];
+            /**
+             * @description What of the site stands around it: all of it, a bar and the rights line, or nothing (a page a campaign opens)
+             * @enum {string}
+             */
+            frame: "site" | "minimal" | "none";
             seoTitle: string | null;
             seoDescription: string | null;
             noindex: boolean;
@@ -3919,6 +4107,12 @@ export interface components {
              */
             translationOfId?: string | null;
             /**
+             * @description What of the site stands around it: all of it, a bar and the rights line, or nothing (a page a campaign opens)
+             * @default site
+             * @enum {string}
+             */
+            frame?: "site" | "minimal" | "none";
+            /**
              * @default ar
              * @enum {string}
              */
@@ -3948,6 +4142,12 @@ export interface components {
              * @description The entry in the other language this one translates
              */
             translationOfId?: string | null;
+            /**
+             * @description What of the site stands around it: all of it, a bar and the rights line, or nothing (a page a campaign opens)
+             * @default site
+             * @enum {string}
+             */
+            frame?: "site" | "minimal" | "none";
             /** @description The version that was opened: a newer one refuses the save */
             version: number;
         };
@@ -4048,6 +4248,8 @@ export interface components {
             blocks: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"] | components["schemas"]["SectionBlockDto"])[];
             /** @description The images its blocks show */
             media: components["schemas"]["MediaRefDto"][];
+            /** @description The pages of the site its blocks lead to, each once */
+            links: components["schemas"]["LinkTargetDto"][];
             seoTitle: string | null;
             seoDescription: string | null;
             noindex: boolean;
@@ -4199,6 +4401,22 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        CmsMediaUseDto: {
+            /**
+             * @description `look`: a logo or the icon of the site
+             * @enum {string}
+             */
+            kind: "look" | "film" | "page" | "post";
+            /** @description The entry’s title, the film’s name */
+            title: string | null;
+            /** @enum {string|null} */
+            locale: "ar" | "en" | null;
+            /**
+             * Format: uuid
+             * @description The film, the page or the post
+             */
+            id: string | null;
+        };
         UpdateCmsMediaDto: {
             alt?: string;
             name?: string;
@@ -4222,6 +4440,8 @@ export interface components {
             /** @enum {string} */
             locale: "ar" | "en";
             items: components["schemas"]["MenuItemDto"][];
+            /** @description The pages of the site its links open */
+            links: components["schemas"]["LinkTargetDto"][];
             /**
              * Format: date-time
              * @description Null while it was never saved
@@ -4413,6 +4633,8 @@ export interface components {
             corners: "sharp" | "soft" | "round";
             header: components["schemas"]["LookHeaderDto"];
             footer: components["schemas"]["LookFooterDto"];
+            /** @description The pages of the site its buttons open */
+            links: components["schemas"]["LinkTargetDto"][];
             logo: components["schemas"]["MediaRefDto"] | null;
             /** @description For dark grounds */
             darkLogo: components["schemas"]["MediaRefDto"] | null;
@@ -4443,6 +4665,77 @@ export interface components {
             darkLogoId?: string | null;
             /** Format: uuid */
             iconId?: string | null;
+        };
+        SitePageOptionDto: {
+            /** @enum {string} */
+            key: "blog" | "contact" | "search";
+            /** @description Closed: its address has nothing, and the menus leave it out */
+            enabled: boolean;
+            /** @description Its title; null: the site’s own */
+            title: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description The line under it; null: the site’s own */
+            intro: components["schemas"]["LocalizedTextDto"] | null;
+        };
+        WhatsappButtonDto: {
+            /** @description Shown on every page while the settings have a number */
+            enabled: boolean;
+            /** @description What it says */
+            label: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description The message it starts */
+            message: components["schemas"]["LocalizedTextDto"] | null;
+        };
+        SiteButtonsDto: {
+            whatsapp: components["schemas"]["WhatsappButtonDto"];
+        };
+        SiteClosedDto: {
+            /** @description Visitors read this instead of the site (503); previews still open */
+            enabled: boolean;
+            /** @description The sign’s title */
+            title: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description What it says under it */
+            text: components["schemas"]["LocalizedTextDto"] | null;
+        };
+        CmsOptionsDto: {
+            pages: components["schemas"]["SitePageOptionDto"][];
+            buttons: components["schemas"]["SiteButtonsDto"];
+            closed: components["schemas"]["SiteClosedDto"];
+        };
+        LinkSourceDto: {
+            /**
+             * @description `home`: the home page shows it; `look`: a button of the header or the footer
+             * @enum {string}
+             */
+            kind: "home" | "menu" | "look" | "redirect" | "page" | "post";
+            /** @description The entry’s title, the link’s words, a redirect’s old address */
+            title: string | null;
+            /** @enum {string|null} */
+            locale: "ar" | "en" | null;
+            /** @enum {string|null} */
+            place: "header" | "footer" | null;
+            /**
+             * Format: uuid
+             * @description The page, the post or the redirect
+             */
+            id: string | null;
+        };
+        BrokenLinkDto: {
+            target: components["schemas"]["LinkTargetDto"];
+            /** @description Where visitors meet it: the first few */
+            sources: components["schemas"]["LinkSourceDto"][];
+            /** @description All the places it is in */
+            sourcesCount: number;
+        };
+        ChecklistItemDto: {
+            /**
+             * @description `home`: the home page opens; `menu`: the header’s menu; `links`: links that open nothing; `english`: published pages with no English one
+             * @enum {string}
+             */
+            key: "logo" | "home" | "menu" | "contact" | "whatsapp" | "social" | "links" | "english" | "analytics";
+            /** @description How many are left; none: it is done */
+            left: number;
+        };
+        CmsChecklistDto: {
+            items: components["schemas"]["ChecklistItemDto"][];
         };
         SeoCheckDto: {
             /**
@@ -4585,6 +4878,8 @@ export interface components {
             id: string;
             fromPath: string;
             toPath: string;
+            /** @description What it opens on the site; null for an address elsewhere */
+            target: components["schemas"]["LinkTargetDto"] | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -4762,6 +5057,30 @@ export interface components {
             darkLogo: components["schemas"]["MediaRefDto"] | null;
             icon: components["schemas"]["MediaRefDto"] | null;
         };
+        SitePageDto: {
+            /** @enum {string} */
+            key: "blog" | "contact" | "search";
+            /** @description Closed: its address has nothing */
+            enabled: boolean;
+            title: string | null;
+            intro: string | null;
+        };
+        SiteWhatsappDto: {
+            enabled: boolean;
+            label: string | null;
+            message: string | null;
+        };
+        SiteClosedSignDto: {
+            /** @description Visitors read this instead of the site */
+            enabled: boolean;
+            title: string | null;
+            text: string | null;
+        };
+        SiteOptionsDto: {
+            pages: components["schemas"]["SitePageDto"][];
+            whatsapp: components["schemas"]["SiteWhatsappDto"];
+            closed: components["schemas"]["SiteClosedSignDto"];
+        };
         SiteDto: {
             /** @enum {string} */
             locale: "ar" | "en";
@@ -4776,6 +5095,7 @@ export interface components {
             social: components["schemas"]["SocialLinksDto"];
             menus: components["schemas"]["SiteMenusDto"];
             look: components["schemas"]["SiteLookDto"];
+            options: components["schemas"]["SiteOptionsDto"];
             seo: components["schemas"]["CmsSeoSettingsDto"];
         };
         AlternateDto: {
@@ -4797,6 +5117,11 @@ export interface components {
             /** @description The images its blocks show */
             media: components["schemas"]["MediaRefDto"][];
             cover: components["schemas"]["MediaRefDto"] | null;
+            /**
+             * @description What of the site stands around it
+             * @enum {string}
+             */
+            frame: "site" | "minimal" | "none";
             seoTitle: string | null;
             seoDescription: string | null;
             /** @description Kept out of search engines */
@@ -4854,6 +5179,11 @@ export interface components {
             /** @description The images its blocks show */
             media: components["schemas"]["MediaRefDto"][];
             cover: components["schemas"]["MediaRefDto"] | null;
+            /**
+             * @description What of the site stands around it
+             * @enum {string}
+             */
+            frame: "site" | "minimal" | "none";
             seoTitle: string | null;
             seoDescription: string | null;
             /** @description Kept out of search engines */
@@ -8583,6 +8913,67 @@ export interface operations {
             };
         };
     };
+    CmsPages_duplicate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsPageDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsPages_makeHome: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsPageDto"];
+                };
+            };
+            /** @description CMS_HOME_NOT_ARABIC */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     CmsPages_publish: {
         parameters: {
             query?: never;
@@ -9518,6 +9909,44 @@ export interface operations {
             };
         };
     };
+    CmsMedia_uses: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CmsMediaUseDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     CmsMenus_list: {
         parameters: {
             query?: never;
@@ -9665,6 +10094,197 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    CmsOptions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsOptionsDto"];
+                };
+            };
+        };
+    };
+    CmsOptions_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmsOptionsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsOptionsDto"];
+                };
+            };
+        };
+    };
+    CmsLinks_lookup: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LinkTargetDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    CmsLinks_target: {
+        parameters: {
+            query: {
+                /** @description A path on the site, as it is in a link */
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkTargetDto"];
+                };
+            };
+            /** @description VALIDATION_ERROR: not a path on the site */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsLinks_sources: {
+        parameters: {
+            query: {
+                page?: number;
+                limit?: number;
+                /** @description A path on the site, as it is in a link */
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LinkSourceDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+            /** @description VALIDATION_ERROR: not a path on the site */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsLinks_broken: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BrokenLinkDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    CmsChecklist_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsChecklistDto"];
+                };
             };
         };
     };

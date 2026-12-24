@@ -35,12 +35,16 @@ e2e/              # admin.spec.ts (Playwright, against the real API)
 - **Lists** keep page, search and filters in the address (`useListState`) and ask the API to
   filter.
 - **A dropdown of data** is a `Combobox` on a `/lookup` route: fifteen at a time, searched by the API
-  (`search`, `includeIds`), more as it is scrolled. `Select` is only for the few fixed values of the
-  code itself (a status, a language).
+  (`search`, `includeIds`), more as it is scrolled; `none` is its first row where a value may be none.
+  `Select` is only for the few fixed values of the code itself (a status, a language). The same list
+  with no box around it (in a dialog) is `SearchList`.
 - **Tables on a phone:** a table with `className="t records"` turns its rows into cards, each cell
   saying its part with `data-phone` (`label` with `data-label`, `actions`, `hide`).
 - **Saving** a page is `SaveBar`: in sight while something is unsaved, at Ctrl S too, and leaving the
-  page asks first. One bar a page.
+  page asks first. One bar a page. Whether something changed is `sameData(typed, saved)` (`lib/same`),
+  never two `JSON.stringify`: the database gives a JSON column's keys in an order of its own. Where the
+  address's search says what is open here (the page picked in «الظهور في البحث»), `wholeAddress` asks
+  before that changes too.
 - **Forms:** react-hook-form + zod; the API's field errors (`fieldError`) show under their field.
 - **Text** is a key in `@starter/strings`; an API error is shown by its `errors[].code`
   (`errors.<CODE>`), never by its message text. Dates through the `@starter/shared` formatters.
@@ -66,7 +70,9 @@ it and `RecordPage` draws it: `useRecord` holds the form (its check, its save, w
 `FormSection` and `fields.tsx` its fields, `AboutCard` and `AsideCard` what stands beside them. A field
 picked inside another (a region's cities) is a `LookupField` with `within` and `locked`: its value goes
 when the other changes. What may be done with a record besides deleting it (suspend, resend) is a button
-on its page, not in the row.
+on its page, not in the row. A page that keeps its values itself gives `RecordPage` a `PageForm`. What
+else a delete touches is said before it: `remove.note` (what leads here), `remove.stopped` (why it
+cannot be), and `also` names the queries that change with it.
 
 **Permissions:** `useCan()` hides what the API would refuse; the API still decides. What the
 person may do is their staff role's keys (`permissionsIn`, in `RequireAuth`, the route in front of
@@ -102,12 +108,20 @@ page. The API does the work in the background; the dialog asks how it stands eve
 **The site's content** is `features/cms`: the page builder (`builder/`: the parts' list,
 the site in a frame, a form for the chosen part), the post editor, what both keep of an entry
 (`entries/useEntry`: the draft, its steps back, its save), the identity (`look/`), search (`seo/`),
-categories, media (library and picker, films with their still), menus, settings, messages, redirects.
+categories, media (library and picker, films with their still), menus, settings, options (the site's
+ready pages, its buttons, the closed sign), messages, redirects, and what the site still lacks
+(`home/ChecklistCard`, on the home page).
 **A section's form is drawn from its description** (`GET /cms/sections`): a new section type needs
 only its words in `cms.sections` (types, fields, options), never a form. **The preview is the site**
 (`StudioFrame`, the site's `/studio`): it is sent the draft and answers with what was clicked and
 typed. **A page that needs the whole screen** (the builder, the identity) is a route with `handle: { focus: true }`:
-the shell folds its menu to icons and drops its bar. **The admin wears the identity** (`brand.ts`): the colour replaces the tokens' variables, so
+the shell folds its menu to icons and drops its bar. Both are a `Workbench` (`builder/`): one pane of
+tools, the site in all the room left, and «عرض كامل» for the whole window; on a phone, one at a time.
+**A link is picked, never typed:** `LinkField` (its dialog offers the site's pages by name, a part of
+this page, WhatsApp, a call, an email, another address), inside `<LinksOf locale targets>`, which knows
+the pages the API sent with the record (`links`) so that nothing is asked per link. It says when
+visitors would find nothing there. **What leads to a page** is `LeadsHere`, in the dialog that hides or
+deletes it. Texts in both languages are `WordsFields`. **The admin wears the identity** (`brand.ts`): the colour replaces the tokens' variables, so
 every colour in a class stays a token.
 
 **Editors** (a page, a post, the settings, a menu) read their data once and keep what is typed in

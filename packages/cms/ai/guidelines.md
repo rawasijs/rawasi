@@ -7,6 +7,12 @@ A site's content rules, shared by the API, the admin and the public site.
   differs: words, links, files).
 - Inline text is `**bold**`, `*italic*`, `[link](/x)` through `parseInline`; links go through
   `safeHref` (never `javascript:`).
+- A link is picked, never typed: `readLink` / `writeLink` between an address and what it opens (a page,
+  a part of this page, WhatsApp, a call, an email, elsewhere). Buttons that reach the site's people use
+  its own contacts (`/whatsapp`, `/call`, `/email`; `SITE_CONTACTS`) and are drawn through
+  `contactHref(href, details)`: null means there is nothing to open, so the button is left out.
+- `linksOf(blocks, catalogue)` is every link of a body with its path; keep `sitePathsOf` of them beside
+  the entry, and compare addresses by `sitePathOf`.
 - Slugs: `slugify` (Arabic-aware), `nextFreeSlug`, `isSlug`.
 - Publishing: `publishState`, `isLive` (a future `publishedAt` is scheduled).
 - `seoChecks`, `seoScore` (the admin and the API judge a page by the same rules), `structuredData`

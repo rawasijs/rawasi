@@ -12,6 +12,11 @@ import {
   type ListLink,
 } from '@/components/records/RecordPage';
 import { useRecord } from '@/components/records/useRecord';
+import { LinkField } from '../links/LinkField';
+import { LinksOf } from '../links/LinksOf';
+
+/** An address leads to another, on the site or elsewhere: it cannot call or write to anyone. */
+const WAYS = ['site', 'web'] as const;
 
 interface Values {
   fromPath: string;
@@ -85,13 +90,16 @@ function RedirectRecord({ redirect, back }: { redirect: CmsRedirect | undefined;
           placeholder="/old-page"
           ltr
         />
-        <TextField
-          form={form}
-          name="toPath"
-          label={t('cms.redirects.to')}
-          hint={t('cms.redirects.toHint')}
-          ltr
-        />
+        <LinksOf locale="ar" targets={redirect?.target ? [redirect.target] : undefined}>
+          <LinkField
+            label={t('cms.redirects.to')}
+            error={form.error('toPath')}
+            ways={WAYS}
+            required
+            value={form.values.toPath}
+            onChange={(href) => form.set('toPath', href)}
+          />
+        </LinksOf>
       </FormSection>
     </RecordPage>
   );

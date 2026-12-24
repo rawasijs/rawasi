@@ -1,7 +1,8 @@
 import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
-import { TAG_MAX_LENGTH } from '../../common/cms.constants';
+import { PAGE_FRAMES, TAG_MAX_LENGTH, type PageFrame } from '../../common/cms.constants';
+import { OPTION_PAGES, type OptionPageKey } from '../../common/site-pages';
 import { SLUG_MAX_LENGTH } from '@rawasi/cms';
 import { PaginationQueryDto } from '@rawasi/nest-common';
 import { SUPPORTED_LOCALES, type Locale } from '@rawasi/shared';
@@ -85,12 +86,12 @@ export class PublicAuthorDto {
   @ApiProperty() name: string;
 }
 
+/** Without the links whose page is not open to visitors; an empty `href` only titles its list. */
 export class SiteMenusDto {
   @ApiProperty({ type: [MenuItemDto] }) header: MenuItemDto[];
   @ApiProperty({ type: [MenuItemDto] }) footer: MenuItemDto[];
 }
 
-/** What every page of the site shows: the site's name, logo, contact, accounts and menus. */
 export class SiteLinkDto {
   @ApiProperty() label: string;
   @ApiProperty() href: string;
@@ -130,6 +131,31 @@ export class SiteLookDto extends OmitType(LookChoicesDto, ['header', 'footer'] a
   @ApiProperty({ type: MediaRefDto, nullable: true }) icon: MediaRefDto | null;
 }
 
+/** One of the site's own pages: its words, or null for the site's own. */
+export class SitePageDto {
+  @ApiProperty({ enum: [...OPTION_PAGES] }) key: OptionPageKey;
+  @ApiProperty({ description: 'Closed: its address has nothing' }) enabled: boolean;
+  @ApiProperty({ type: String, nullable: true }) title: string | null;
+  @ApiProperty({ type: String, nullable: true }) intro: string | null;
+}
+export class SiteWhatsappDto {
+  @ApiProperty() enabled: boolean;
+  @ApiProperty({ type: String, nullable: true }) label: string | null;
+  @ApiProperty({ type: String, nullable: true }) message: string | null;
+}
+export class SiteClosedSignDto {
+  @ApiProperty({ description: 'Visitors read this instead of the site' }) enabled: boolean;
+  @ApiProperty({ type: String, nullable: true }) title: string | null;
+  @ApiProperty({ type: String, nullable: true }) text: string | null;
+}
+/** The site's options in one language. */
+export class SiteOptionsDto {
+  @ApiProperty({ type: [SitePageDto] }) pages: SitePageDto[];
+  @ApiProperty({ type: SiteWhatsappDto }) whatsapp: SiteWhatsappDto;
+  @ApiProperty({ type: SiteClosedSignDto }) closed: SiteClosedSignDto;
+}
+
+/** What every page of the site shows: the site's name, logo, contact, accounts and menus. */
 export class SiteDto {
   @ApiProperty({ enum: [...SUPPORTED_LOCALES] }) locale: string;
   @ApiProperty() name: string;
@@ -143,6 +169,7 @@ export class SiteDto {
   @ApiProperty({ type: SocialLinksDto }) social: SocialLinksDto;
   @ApiProperty({ type: SiteMenusDto }) menus: SiteMenusDto;
   @ApiProperty({ type: SiteLookDto }) look: SiteLookDto;
+  @ApiProperty({ type: SiteOptionsDto }) options: SiteOptionsDto;
   @ApiProperty({ type: CmsSeoSettingsDto }) seo: CmsSeoSettingsDto;
 }
 
@@ -172,6 +199,8 @@ export class PublicPageDto {
   @ApiProperty({ type: [MediaRefDto], description: 'The images its blocks show' })
   media: MediaRefDto[];
   @ApiProperty({ type: MediaRefDto, nullable: true }) cover: MediaRefDto | null;
+  @ApiProperty({ enum: [...PAGE_FRAMES], description: 'What of the site stands around it' })
+  frame: PageFrame;
   @ApiProperty({ type: String, nullable: true }) seoTitle: string | null;
   @ApiProperty({ type: String, nullable: true }) seoDescription: string | null;
   @ApiProperty({ description: 'Kept out of search engines' }) noindex: boolean;

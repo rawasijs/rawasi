@@ -434,7 +434,9 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
           ],
         },
       });
-      const { logo: _logo, darkLogo: _dark, icon: _icon, ...choices } = look;
+      // What its buttons open: none yet.
+      expect(look.links).toEqual([]);
+      const { logo: _logo, darkLogo: _dark, icon: _icon, links: _links, ...choices } = look;
       const next = {
         ...choices,
         brand: '#0F766E',
@@ -482,7 +484,9 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
       };
       const put = (body: object) => http().put('/api/v1/cms/look').set(bearer(admin)).send(body);
       await http().put('/api/v1/cms/look').set(bearer(viewer)).send(next).expect(403);
-      await put(next).expect(200);
+      expect((await put(next).expect(200)).body).toMatchObject({
+        links: [{ path: '/contact', kind: 'own', title: 'تواصل معنا', state: 'open' }],
+      });
       const site = async (locale: string) =>
         (await http().get(`/api/v1/site?locale=${locale}`).expect(200)).body as {
           logo: { id: string };
@@ -498,7 +502,8 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
             menuSpace: 'wide',
             menuSize: 'normal',
             menuAlign: 'center',
-            button: { label: 'Start', href: '/contact' },
+            // Chosen once for both languages: it leads to the page in this one.
+            button: { label: 'Start', href: '/en/contact' },
           },
           // In the order chosen, each in the language asked (Arabic where none is written).
           footer: {
@@ -510,7 +515,7 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
                   {
                     items: [
                       { kind: 'text', title: 'About', text: 'Words' },
-                      { kind: 'button', button: { label: 'اطلب', href: '/contact' } },
+                      { kind: 'button', button: { label: 'اطلب', href: '/en/contact' } },
                     ],
                   },
                   { phoneHidden: true, items: [{ kind: 'hours', title: 'نستقبلكم' }] },

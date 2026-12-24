@@ -30,6 +30,8 @@ export function SortableList<T extends { id: string }>({
   onReorder,
   children,
   className = 'flex flex-col gap-1',
+  align = 'center',
+  locked = false,
 }: {
   items: T[];
   /** What the handle is called for screen readers. */
@@ -37,6 +39,10 @@ export function SortableList<T extends { id: string }>({
   onReorder: (items: T[]) => void;
   children: (item: T) => ReactNode;
   className?: string;
+  /** Where the handle stands beside a row of several lines. */
+  align?: 'center' | 'start';
+  /** For who may only look: no handles. */
+  locked?: boolean;
 }) {
   const { t } = useTranslation();
   const sensors = useSensors(
@@ -75,7 +81,7 @@ export function SortableList<T extends { id: string }>({
       <SortableContext items={items} strategy={verticalListSortingStrategy}>
         <ul className={className}>
           {items.map((item) => (
-            <Row key={item.id} id={item.id} name={nameOf(item)}>
+            <Row key={item.id} id={item.id} name={nameOf(item)} align={align} locked={locked}>
               {children(item)}
             </Row>
           ))}
@@ -85,7 +91,19 @@ export function SortableList<T extends { id: string }>({
   );
 }
 
-function Row({ id, name, children }: { id: string; name: string; children: ReactNode }) {
+function Row({
+  id,
+  name,
+  align,
+  locked,
+  children,
+}: {
+  id: string;
+  name: string;
+  align: 'center' | 'start';
+  locked: boolean;
+  children: ReactNode;
+}) {
   const { t } = useTranslation();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id,
@@ -94,17 +112,19 @@ function Row({ id, name, children }: { id: string; name: string; children: React
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={`flex items-center gap-1 rounded-xl bg-surface ${isDragging ? 'relative z-10 shadow-lg outline outline-brand' : ''}`}
+      className={`flex ${align === 'start' ? 'items-start' : 'items-center'} gap-1 bg-surface ${isDragging ? 'relative z-10 rounded-xl shadow-lg outline outline-brand' : ''}`}
     >
-      <button
-        type="button"
-        {...attributes}
-        {...listeners}
-        aria-label={t('sort.handle', { name })}
-        className="flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-[10px] text-faint hover:bg-sunken active:cursor-grabbing"
-      >
-        <Icon name="grip" size={18} />
-      </button>
+      {!locked && (
+        <button
+          type="button"
+          {...attributes}
+          {...listeners}
+          aria-label={t('sort.handle', { name })}
+          className={`flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-[10px] text-faint hover:bg-sunken active:cursor-grabbing ${align === 'start' ? 'mt-2.5' : ''}`}
+        >
+          <Icon name="grip" size={18} />
+        </button>
+      )}
       <div className="min-w-0 flex-1">{children}</div>
     </li>
   );

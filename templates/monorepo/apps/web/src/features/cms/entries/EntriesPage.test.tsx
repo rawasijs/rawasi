@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CmsPageSummary, CmsPostSummary, Page } from '@starter/api-types';
+import type { CmsPage, CmsPageSummary, CmsPostSummary, Page } from '@starter/api-types';
 import type * as Client from '@/api/client';
 import { renderScreen } from '@/test/render';
 import { CmsPagesPage, CmsPostsPage } from '../CmsEntriesPages';
@@ -11,8 +11,9 @@ vi.mock('@/api/client', async (original) => ({
   api: {
     lookup: vi.fn(),
     cms: {
-      pages: { list: vi.fn(), remove: vi.fn() },
+      pages: { list: vi.fn(), remove: vi.fn(), duplicate: vi.fn() },
       posts: { list: vi.fn(), remove: vi.fn() },
+      links: { sources: vi.fn() },
     },
   },
 }));
@@ -27,6 +28,7 @@ const summary = (over: Partial<CmsPageSummary> = {}): CmsPageSummary => ({
   publishedAt: '2026-12-01T09:00:00Z',
   translationOfId: null,
   translatedTo: ['en'],
+  isHome: false,
   url: 'https://acme.sa/%D9%85%D9%86-%D9%86%D8%AD%D9%86',
   updatedBy: { id: 'u1', name: 'سارة' },
   updatedAt: '2026-12-10T09:00:00Z',
@@ -87,14 +89,43 @@ describe('the site’s pages and posts', () => {
     );
   });
 
-  it('deletes a page after asking', async () => {
+  it('deletes a page after asking, saying what leads to it', async () => {
     const { api } = await import('@/api/client');
     vi.mocked(api.cms.pages.remove).mockResolvedValue(undefined);
+    vi.mocked(api.cms.links.sources).mockResolvedValue(
+      page([
+        {
+          kind: 'menu' as const,
+          title: 'من نحن',
+          locale: 'ar',
+          place: 'footer' as const,
+          id: null,
+        },
+      ]),
+    );
     renderScreen(<CmsPagesPage />);
     await userEvent.click(await screen.findByRole('button', { name: 'حذف من نحن' }));
+    expect(await screen.findByText(/رابط واحد يقود إليها/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /القائمة السفلية/ })).toHaveAttribute(
+      'href',
+      '/cms/menus?menu=footer&locale=ar',
+    );
+    expect(api.cms.links.sources).toHaveBeenCalledWith({ path: '/من-نحن', limit: 5 });
     await userEvent.click(await screen.findByRole('button', { name: 'نعم، احذف' }));
     await waitFor(() => expect(api.cms.pages.remove).toHaveBeenCalledWith('p1'));
     expect(await screen.findByText('تم الحذف.')).toBeInTheDocument();
+  });
+
+  it('marks the home page, and copies a page then opens the copy', async () => {
+    const { api } = await import('@/api/client');
+    vi.mocked(api.cms.pages.list).mockResolvedValue(page([summary({ isHome: true })]));
+    vi.mocked(api.cms.pages.duplicate).mockResolvedValue({ id: 'p9' } as CmsPage);
+    renderScreen(<CmsPagesPage />);
+    const row = (await screen.findByRole('rowheader', { name: /من نحن/ })).closest('tr')!;
+    expect(within(row).getByText('الصفحة الرئيسية')).toBeInTheDocument();
+    await userEvent.click(within(row).getByRole('button', { name: 'انسخ «من نحن»' }));
+    await waitFor(() => expect(api.cms.pages.duplicate).toHaveBeenCalledWith('p1'));
+    expect(await screen.findByText('نُسخت الصفحة، ونسختها مسودة.')).toBeInTheDocument();
   });
 
   it('shows posts with their category and flag, and only what the person may do', async () => {

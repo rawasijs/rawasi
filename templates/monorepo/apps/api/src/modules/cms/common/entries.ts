@@ -12,8 +12,9 @@ import { CLOCK, type Clock } from '../../../common/clock';
 import { AppError, ERROR_CODES } from '../../../common/error-codes';
 import { ENV, type Env } from '../../../config/env';
 import type { Db } from '../../../database/prisma.service';
-import { isFilm, isImage, REVISIONS_KEPT } from './cms.constants';
+import { isFilm, isImage, REVISIONS_KEPT, type PageFrame } from './cms.constants';
 import {
+  hrefsOf,
   missing,
   sitePath,
   slugOf,
@@ -23,6 +24,11 @@ import {
 } from './content';
 import type { MediaRefDto, PreviewLinkDto, RevisionDto } from './content.dto';
 import { SECTIONS } from './sections';
+import type { LinkTargetDto } from '../links/dto/link.dto';
+import {
+  CMS_LINKS_SERVICE,
+  type ICmsLinksService,
+} from '../links/interfaces/links.service.interface';
 import { CMS_CONTENT_REPOSITORY, type ICmsContentRepository } from './content.repository';
 import { MediaUrls } from './media-urls';
 import { PreviewTokens } from './preview-tokens';
@@ -45,6 +51,8 @@ export interface EntrySnapshot {
   /** Missing in a revision kept before it was a choice. */
   noindex?: boolean;
   coverId: string | null;
+  /** A page's; missing in a revision kept before it was a choice. */
+  frame?: PageFrame;
   /** A post's. */
   categoryId?: string | null;
   tags?: string[];
@@ -61,6 +69,7 @@ export class CmsEntries {
     @Inject(CMS_CONTENT_REPOSITORY) private readonly content: ICmsContentRepository,
     private readonly urls: MediaUrls,
     private readonly previews: PreviewTokens,
+    @Inject(CMS_LINKS_SERVICE) private readonly links: ICmsLinksService,
     @Inject(ENV) private readonly env: Env,
     @Inject(CLOCK) private readonly now: Clock,
   ) {}
@@ -163,6 +172,11 @@ export class CmsEntries {
   async mediaFor(blocks: readonly Block[]): Promise<MediaRefDto[]> {
     const rows = await this.content.media(mediaIdsOf(blocks));
     return rows.map((m) => this.urls.ref(m));
+  }
+
+  /** The pages of the site a body leads to, by their titles, and whether visitors find them. */
+  linksFor(blocks: readonly Block[]): Promise<LinkTargetDto[]> {
+    return this.links.targetsOf(hrefsOf(blocks));
   }
 
   /**

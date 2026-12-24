@@ -72,13 +72,20 @@ describe('content rules', () => {
     });
   });
 
-  it('keeps a summary, search text and minutes beside the body', () => {
+  it('keeps a summary, search text, minutes and the pages it leads to beside the body', () => {
     const d = derivedOf('إطلاق', null, [{ type: 'paragraph', text: 'أهلًا **بكم**' }], ['رؤية']);
     expect(d).toEqual({
       excerpt: 'أهلًا بكم',
       searchText: 'اطلاق رويه اهلا بكم',
       readingMinutes: 1,
+      links: [],
     });
+    const linked = derivedOf('t', null, [
+      { type: 'paragraph', text: '[عنّا](/about) و[موقع](https://a.sa)' },
+      { type: 'button', label: 'راسلنا', href: '/contact/?from=x' },
+      { type: 'button', label: 'عنّا', href: '/about#team' },
+    ]);
+    expect(linked.links).toEqual(['/about', '/contact']);
     expect(derivedOf('t', ' ملخص ', []).excerpt).toBe('ملخص');
     expect(searchKey('الإطلاق')).toBe('الاطلاق');
   });

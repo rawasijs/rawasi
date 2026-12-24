@@ -90,6 +90,18 @@ function rowsOf(footer: Record<string, unknown>): FooterRowDto[] {
   ];
 }
 
+/** Every link of the header and the footer, by its words: what of the site they lead to. */
+export function lookLinks({ header, footer }: LookChoicesDto) {
+  const at = (place: 'header' | 'footer', title: string, href: string) => ({ place, title, href });
+  return [
+    ...(header.button ? [at('header', header.button.label.ar, header.button.href)] : []),
+    ...(header.notice?.href ? [at('header', header.notice.text.ar, header.notice.href)] : []),
+    ...footer.rows
+      .flatMap((row) => row.cells.flatMap((c) => c.items))
+      .flatMap(({ button }) => (button ? [at('footer', button.label.ar, button.href)] : [])),
+  ];
+}
+
 /** The identity as stored, a choice made since it was saved at its default. */
 export function readLook(stored: Prisma.JsonValue | null | undefined): LookChoicesDto {
   const s = record(stored);

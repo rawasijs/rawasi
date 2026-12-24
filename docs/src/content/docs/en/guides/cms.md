@@ -6,7 +6,7 @@ description: The site's pages, posts, media and menus, managed from the admin an
 Every project started from `create-rawasi` has a full content management system, in three places:
 
 ```
-apps/api    modules/cms: pages, posts, categories, media, menus, settings, messages, redirects
+apps/api    modules/cms: pages, posts, categories, media, menus, options, settings, messages, redirects
 apps/web    the admin's «الموقع», «الرسائل» and «الإعدادات»: all of the above, with a drag and drop editor, the identity and SEO
 apps/site   the public site: server-rendered (React Router), Arabic at the root and English under /en
 ```
@@ -23,20 +23,32 @@ pnpm dev        # the API, the admin (web: «الموقع» in the menu) and the
 
 `db:seed` makes the first site once (while the site has no settings yet), then leaves it to you.
 
+**«أكمل موقعك»** on the admin's home page says what the site still lacks: its logo, its home page, its
+menu, an email, a mobile, WhatsApp and accounts, links that open nothing, pages with no English
+version, an analytics tool. Each line opens where it is done, and goes once it is.
+
 ## The page editor: drag and drop on the site itself
 
-A page is built from full-width **sections**, shown in the middle as a visitor will see it, on a
-computer or a phone:
+A page is built from full-width **sections**. The editor takes the whole screen: one pane of tools (the
+sections, the chosen section's settings, or the page's), and the rest for the site as a visitor will
+see it, on a computer or a phone. **«عرض كامل»** (full view) folds the tools and gives the site the
+whole window (Esc brings them back):
 
 - **Drag** a section from the library to its place on the page, or put the sections in order by
   dragging them in the list (or from the keyboard: Space, then the arrows).
 - **Click** any section on the page for its settings, and **type over a text** where it stands.
 - Each section has its content, its look (ground, spacing) and when it shows (hidden, phones only,
   between two dates).
-- Undo and redo, copies, ⌘S to save. Nothing is on the site before a save.
+- Undo and redo, copies, ⌘S to save. Nothing is on the site before a save, and leaving a page with
+  something unsaved asks first.
 - **A phone version:** in the phone view, what is written or chosen for a section (a tall film, a
   shorter title, another link) shows on phones only; what is left empty stays as on a computer. The
   look and when it shows are shared, and an entry's phone words follow it when the list is reordered.
+- **The page's frame:** the site's menu and footer around it, or «مختصر» (the logo, the number to call
+  and the policies only: an offer or a campaign nobody should wander off from), or nothing at all.
+- **Copy a page:** a whole copy of it, a draft at an address of its own, to start one like it.
+- **The home page** is marked in the list, and any published Arabic page becomes it with a button,
+  its translation with it.
 
 | Group     | Sections                                                                                            |
 | --------- | --------------------------------------------------------------------------------------------------- |
@@ -67,6 +79,46 @@ export const SECTIONS = sectionCatalog({
 
 Then its component in `SECTIONS` in `apps/site/app/components/sections/index.tsx`, and its Arabic
 name in `cms.sections.types` in `packages/strings` (new fields' names in `cms.sections.fields`).
+
+## Links: picked, never typed
+
+Every button or link of the site (in sections, texts, menus, the header and footer, redirects) is
+picked in one dialog: a page, a post or a category **by its name**, a part of the same page, WhatsApp
+with a message ready, a call, an email, or an address elsewhere.
+
+- **Your numbers in one place:** a button that opens the site's WhatsApp, number or email
+  (`/whatsapp`, `/call`, `/email`) follows the settings: change the number once and every button
+  changes. With no number in the settings, its button is not shown.
+- **A link that opens nothing says so:** its state stands beside it: a draft, scheduled, archived,
+  closed, or not there.
+- **No visitor meets a dead end in the menu:** a link in the menus or in the header's and footer's
+  buttons to a page not published yet is hidden, and shows by itself once the page is.
+- **Before a page is hidden or deleted,** the admin says what leads to it: menus, buttons, redirects,
+  pages and posts. A file in the library says where it is shown.
+- **Broken links** are on the search page: every link visitors meet that opens nothing, the most met
+  first, with where it is.
+
+The links inside pages and posts are kept at each save: a page not saved since the project was
+upgraded to this version is not counted until it is saved once.
+
+## The site's options
+
+«خيارات الموقع» in the settings is for what the site has by itself, beside what you write:
+
+- **The ready pages** (the blog, search, contact): each is open or closed, with a title and a first
+  line in your words, in Arabic and English. A closed one does not open and nothing leads to it;
+  closing the blog also takes its posts out of search, the RSS feed and the sitemap.
+- **The WhatsApp button** that floats on every page, with its first message.
+- **The «closed» sign:** shown in place of every page, in your words with how to reach you, answered
+  with a 503 so that search engines keep the site. It is a sign, not a lock: the API still answers
+  what is published to whoever asks it. Keep what nobody should see a draft. Previews of drafts work
+  as always.
+
+The site reads them from `site.options` (`openPage` and `pageWords` in `apps/site/app/lib`). A page
+your project builds in the site (a calculator, a map of branches) goes in `SITE_PAGES` in
+`apps/api/src/modules/cms/common/site-pages.ts`, so the link picker offers it, and in `OPTION_PAGES`
+too when it is to be opened and closed from here; then `pnpm api:types`, and the type check names
+what is left.
 
 ## The identity, from the admin
 
@@ -129,12 +181,14 @@ The API checks every block (`validateBlocks`), and each problem comes back as
 | A post            | `/blog/<slug>`                             |
 | A category, a tag | `/blog/category/<slug>`, `/blog/tag/<tag>` |
 | Search, contact   | `/search`, `/contact`                      |
+| The site's people | `/whatsapp`, `/call`, `/email`             |
 
 - **Slugs are made from titles**, in Arabic as typed (`من-نحن`), without tashkeel or tatweel,
   numbered when taken (`news-2`). The site's own addresses (`blog`, `contact`, `search`…) are
   reserved.
 - **Changing a published page's slug breaks no link:** its old address redirects (301) by itself.
-- **A previous site's pages** go in «التحويلات» (redirects: `/about-us.html` → `/من-نحن`).
+- **A previous site's pages** go in «التحويلات» (redirects: `/about-us.html` → `/من-نحن`); an address
+  pasted whole is kept as its path.
 - **Translations:** an English page is linked to its Arabic original, so the language switch
   leads to it, with `hreflang` tags on the page and in the sitemap.
 - **Settings** (the site's name, line, description, address) are in Arabic and English; an empty

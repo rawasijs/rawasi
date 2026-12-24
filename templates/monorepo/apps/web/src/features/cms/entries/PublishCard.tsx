@@ -6,20 +6,24 @@ import type { CmsPage, CmsPost } from '@starter/api-types';
 import { fromLocalInput, instantDate } from '@starter/shared';
 import { api } from '@/api/client';
 import { Button } from '@/components/Button';
+import { ConfirmDialog } from '@/components/Dialog';
 import { Field, Input } from '@/components/Field';
 import { Icon } from '@/components/Icon';
 import { Card, CardHeader } from '@/components/Layout';
 import { FormError } from '@/components/States';
 import { useToast } from '@/components/useToast';
 import { StateChip } from '../components/StateChip';
-import { ENTRY_KINDS, type EntryKind } from './kinds';
+import { LeadsHere } from '../links/Sources';
+import { ENTRY_KINDS, pathOf, refreshEntries, type EntryKind } from './kinds';
 
 type Entry = CmsPage | CmsPost;
-type Action = { kind: 'publish'; at: string | null } | { kind: 'unpublish' } | { kind: 'archive' };
+type Off = 'unpublish' | 'archive';
+type Action = { kind: 'publish'; at: string | null } | { kind: Off };
 
 /**
  * Where the entry stands and what can be done about it: publish now or at a time (with the
- * `publish` permission), back to draft, archive; a preview link; the entry on the site.
+ * `publish` permission), back to draft or archived, after saying what leads visitors to it; a
+ * preview link; the entry on the site.
  */
 export function PublishCard({
   kind,
@@ -38,6 +42,7 @@ export function PublishCard({
   const toast = useToast();
   const client = useQueryClient();
   const [at, setAt] = useState('');
+  const [hiding, setHiding] = useState<Off | null>(null);
   const act = useMutation({
     mutationFn: (a: Action): Promise<Entry> => {
       const pages = kind === 'page' ? api.cms.pages : null;
@@ -50,9 +55,10 @@ export function PublishCard({
       return pages ? pages.archive(id) : api.cms.posts.archive(id);
     },
     onSuccess: (saved, a) => {
-      void client.invalidateQueries({ queryKey: k.key });
+      refreshEntries(client, kind);
       onChange(saved);
       setAt('');
+      setHiding(null);
       toast(
         a.kind === 'archive'
           ? t('cms.editor.publish.archived')
@@ -72,6 +78,12 @@ export function PublishCard({
   const publisher = can(k.permission('publish'));
   const when = fromLocalInput(at);
   const blocked = !entry || dirty;
+  const ask = (off: Off) => {
+    act.reset();
+    // An archived one opens to nobody: nothing changes for visitors when it is a draft again.
+    if (entry?.state === 'archived') act.mutate({ kind: off });
+    else setHiding(off);
+  };
 
   return (
     <Card className="flex flex-col gap-3 pb-4">
@@ -116,20 +128,12 @@ export function PublishCard({
                 </Button>
               ) : null}
               {entry && entry.state !== 'draft' && (
-                <Button
-                  variant="secondary"
-                  disabled={blocked}
-                  onClick={() => act.mutate({ kind: 'unpublish' })}
-                >
+                <Button variant="secondary" disabled={blocked} onClick={() => ask('unpublish')}>
                   {t('cms.editor.publish.unpublish')}
                 </Button>
               )}
               {entry && entry.state !== 'archived' && entry.state !== 'draft' && (
-                <Button
-                  variant="ghost"
-                  disabled={blocked}
-                  onClick={() => act.mutate({ kind: 'archive' })}
-                >
+                <Button variant="ghost" disabled={blocked} onClick={() => ask('archive')}>
                   {t('cms.editor.publish.archive')}
                 </Button>
               )}
@@ -139,7 +143,7 @@ export function PublishCard({
             )}
           </>
         )}
-        <FormError error={act.error ?? preview.error} />
+        <FormError error={(hiding ? null : act.error) ?? preview.error} />
         {entry && (
           <span className="flex flex-wrap gap-2 border-t border-line-soft pt-3">
             <Button
@@ -165,6 +169,21 @@ export function PublishCard({
           </span>
         )}
       </div>
+      {entry && (
+        <ConfirmDialog
+          open={hiding !== null}
+          calm
+          title={t('cms.editor.publish.off.title', { name: entry.title })}
+          text={t('cms.editor.publish.off.text')}
+          confirm={t(`cms.editor.publish.off.${hiding ?? 'unpublish'}`)}
+          busy={act.isPending}
+          error={act.error}
+          onConfirm={() => hiding && act.mutate({ kind: hiding })}
+          onClose={() => setHiding(null)}
+        >
+          {hiding && <LeadsHere path={pathOf(kind, entry)} />}
+        </ConfirmDialog>
+      )}
     </Card>
   );
 }

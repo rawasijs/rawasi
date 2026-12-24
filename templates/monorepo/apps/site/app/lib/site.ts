@@ -1,6 +1,7 @@
 import type { Locale } from '@rawasi/shared';
 import type { Site } from '@starter/api-types';
 import { ICON_PATHS, type IconName } from '@starter/tokens';
+import { createContext, useContext } from 'react';
 
 /** What the root route loads for every page: the site's details in the page's language. */
 export interface RootData {
@@ -11,6 +12,10 @@ export interface RootData {
   /** This year in Riyadh, for the footer. */
   year: string;
 }
+
+/** The site's details, wherever they are needed; in the studio, as they are being changed. */
+export const SiteDetails = createContext<Site | null>(null);
+export const useSite = (): Site | null => useContext(SiteDetails);
 
 /** An icon chosen in the admin, by name; a star for one this site does not draw. */
 export const iconName = (name: string): IconName =>

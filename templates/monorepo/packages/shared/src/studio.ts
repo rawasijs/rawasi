@@ -4,11 +4,18 @@
  * checks the other's origin. Messages travel as `{ studio: … }`.
  */
 export type StudioMessage =
-  /** The page as it is now: `{ title, summary, blocks, media }`. */
+  /** The page as it is now: `{ title, summary, blocks, media, frame }`. */
   | { kind: 'draft'; draft: unknown }
   /** Parts of the site's details to wear instead of the saved ones (the identity). */
   | { kind: 'site'; site: unknown }
-  | { kind: 'select'; index: number | null; scroll?: boolean; item?: number | null }
+  | {
+      kind: 'select';
+      index: number | null;
+      scroll?: boolean;
+      item?: number | null;
+      /** The part's settings are out of sight: its toolbar offers them. */
+      settings?: boolean;
+    }
   /** While a section is dragged near an edge of the frame. */
   | { kind: 'scroll'; by: number }
   /** A section dragged from the library would land before this one (null: nowhere). */
@@ -27,8 +34,11 @@ export type StudioReply =
   | { kind: 'edit'; path: string; text: string }
   /** Where each part is in the frame, whenever that changes. */
   | { kind: 'places'; places: StudioPlace[] }
-  | { kind: 'key'; key: 'save' | 'find' }
+  | { kind: 'key'; key: StudioKey }
   /** A button of the toolbar on the chosen part, on the page. */
   | { kind: 'act'; index: number; act: StudioAct };
 
-export type StudioAct = 'remove' | 'hide' | 'duplicate' | 'up' | 'down';
+export type StudioAct = 'settings' | 'remove' | 'hide' | 'duplicate' | 'up' | 'down';
+
+/** A key of the admin's pressed while the site has the keyboard (`close` is Escape). */
+export type StudioKey = 'save' | 'find' | 'undo' | 'redo' | 'close';

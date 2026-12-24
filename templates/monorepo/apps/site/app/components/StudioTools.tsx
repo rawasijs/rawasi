@@ -3,7 +3,8 @@ import { useStrings } from '../lib/i18n';
 import { Icon } from './Icon';
 import { useEditing } from './useStudio';
 
-const TOOLS: { act: StudioAct; icon: 'trash' | 'hidden' | 'copy' | 'down' | 'up' }[] = [
+const TOOLS: { act: StudioAct; icon: 'edit' | 'trash' | 'hidden' | 'copy' | 'down' | 'up' }[] = [
+  { act: 'settings', icon: 'edit' },
   { act: 'remove', icon: 'trash' },
   { act: 'hide', icon: 'hidden' },
   { act: 'duplicate', icon: 'copy' },
@@ -23,7 +24,9 @@ export function StudioTools({ index, hide = true }: { index: number; hide?: bool
       dir="ltr"
       className="absolute start-3 top-3 z-30 flex gap-0.5 rounded-[10px] bg-white p-1 text-[#1f2933] shadow-lg"
     >
-      {TOOLS.filter((t) => hide || t.act !== 'hide').map((t) => (
+      {TOOLS.filter(
+        (t) => (hide || t.act !== 'hide') && (studio.settings || t.act !== 'settings'),
+      ).map((t) => (
         <button
           key={t.act}
           type="button"

@@ -10,13 +10,20 @@ import { CmsRedirectsPage } from './CmsRedirectsPage';
 
 vi.mock('@/api/client', async (original) => ({
   ...(await original<typeof Client>()),
-  api: { cms: { redirects: { list: vi.fn(), get: vi.fn(), create: vi.fn(), remove: vi.fn() } } },
+  api: {
+    cms: {
+      sections: vi.fn(() => Promise.resolve({ sections: [], siteUrl: 'https://acme.sa' })),
+      links: { list: vi.fn(() => new Promise(() => undefined)), target: vi.fn() },
+      redirects: { list: vi.fn(), get: vi.fn(), create: vi.fn(), remove: vi.fn() },
+    },
+  },
 }));
 
 const redirect: CmsRedirect = {
   id: 'r1',
   fromPath: '/about-us.html',
   toPath: '/من-نحن',
+  target: null,
   createdAt: '2026-12-01T09:00:00Z',
   updatedAt: '2026-12-01T09:00:00Z',
 };
@@ -24,6 +31,14 @@ const redirect: CmsRedirect = {
 describe('the site’s redirects', () => {
   beforeEach(async () => {
     const { api } = await import('@/api/client');
+    vi.mocked(api.cms.links.target).mockResolvedValue({
+      path: '/about',
+      title: 'من نحن',
+      kind: 'page',
+      state: 'open',
+      locale: 'ar',
+      id: 'p1',
+    });
     vi.mocked(api.cms.redirects.list).mockResolvedValue({
       data: [redirect],
       meta: { total: 1, page: 1, limit: 20, totalPages: 1 },
@@ -52,7 +67,12 @@ describe('the site’s redirects', () => {
     );
     renderScreen(<CmsRedirectPage />, { path: '/cms/redirects/new' });
     await userEvent.type(screen.getByLabelText('من'), '/about-us.html');
-    await userEvent.type(screen.getByLabelText('إلى'), '/about');
+    await userEvent.click(screen.getByRole('button', { name: /^إلى/ }));
+    // A redirect sends a visitor to a page: it cannot call or write to anyone.
+    expect(screen.queryByRole('radio', { name: 'واتساب' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('radio', { name: 'رابط آخر' }));
+    await userEvent.type(screen.getByLabelText('الرابط'), 'https://acme.sa/about');
+    await userEvent.click(screen.getByRole('button', { name: 'استخدم هذا الرابط' }));
     await userEvent.click(screen.getByRole('button', { name: 'أضف التحويل' }));
     await waitFor(() => expect(screen.getByLabelText('من')).toBeInvalid());
     expect(api.cms.redirects.create).toHaveBeenCalledWith({

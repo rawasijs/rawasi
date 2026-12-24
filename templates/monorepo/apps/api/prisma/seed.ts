@@ -28,6 +28,8 @@ import { ORGANIZATION_KEYS } from '../src/common/permissions';
 import {
   blocksToText,
   excerptOf,
+  linksOf,
+  sitePathsOf,
   slugify,
   validateBlocks,
   type Block,
@@ -182,6 +184,7 @@ async function seedSite(prisma: PrismaClient) {
     blocks: blocks as unknown as Prisma.InputJsonValue,
     excerpt: summary || excerptOf(blocks),
     searchText: searchKey(`${title} ${summary} ${blocksToText(blocks)}`),
+    links: sitePathsOf(linksOf(blocks).map((link) => link.href)),
     status: 'published' as const,
     publishedAt: now,
   });

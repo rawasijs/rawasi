@@ -1,6 +1,5 @@
 import type { CmsLook, MediaRef, Site, UpdateCmsLook } from '@starter/api-types';
-
-type Words = { ar: string; en: string };
+import { wordsOf, type Words } from '../words';
 
 /** The identity as the form holds it: every text a text, nothing missing. */
 export interface LookValues extends Omit<UpdateCmsLook, 'header' | 'footer'> {
@@ -75,23 +74,20 @@ export function relayout(row: FooterRow, layout: Layout): FooterRow {
   return { ...row, layout, cells: kept };
 }
 
-const words = (v: { ar: string; en?: string | null } | null | undefined): Words => ({
-  ar: v?.ar ?? '',
-  en: v?.en ?? '',
-});
 const spoken = (v: Words) => (v.ar.trim() ? { ar: v.ar.trim(), en: v.en.trim() || null } : null);
 const inLocale = (v: Words, locale: 'ar' | 'en') => (locale === 'en' && v.en.trim()) || v.ar.trim();
 
-export const valuesOf = (l: CmsLook): LookValues => ({
+/** The identity as the form holds it: without where its links lead (`links`), which is only told. */
+export const valuesOf = ({ links: _links, ...l }: CmsLook): LookValues => ({
   ...l,
   header: {
     ...l.header,
-    button: { label: words(l.header.button?.label), href: l.header.button?.href ?? '' },
-    notice: { text: words(l.header.notice?.text), href: l.header.notice?.href ?? '' },
+    button: { label: wordsOf(l.header.button?.label), href: l.header.button?.href ?? '' },
+    notice: { text: wordsOf(l.header.notice?.text), href: l.header.notice?.href ?? '' },
   },
   footer: {
     ...l.footer,
-    note: words(l.footer.note),
+    note: wordsOf(l.footer.note),
     rows: l.footer.rows.map((row) => ({
       ...row,
       id: formKey('row'),
@@ -101,9 +97,9 @@ export const valuesOf = (l: CmsLook): LookValues => ({
         items: cell.items.map((it) => ({
           id: formKey('item'),
           kind: it.kind,
-          title: words(it.title),
-          text: words(it.text),
-          button: { label: words(it.button?.label), href: it.button?.href ?? '' },
+          title: wordsOf(it.title),
+          text: wordsOf(it.text),
+          button: { label: wordsOf(it.button?.label), href: it.button?.href ?? '' },
         })),
       })),
     })),

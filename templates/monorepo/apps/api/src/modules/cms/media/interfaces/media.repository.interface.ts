@@ -1,6 +1,7 @@
 import type { CmsMedia } from '../../../../generated/prisma';
-import type { MEDIA_KINDS } from '../dto/media.dto';
+import type { CmsMediaUseDto, MEDIA_KINDS } from '../dto/media.dto';
 import type { Db } from '../../../../database/prisma.service';
+import type { Slice } from '../../common/slices';
 
 export const CMS_MEDIA_REPOSITORY = Symbol('CMS_MEDIA_REPOSITORY');
 
@@ -24,4 +25,10 @@ export interface ICmsMediaRepository {
     id: string,
     db?: Db,
   ): Promise<{ pages: number; posts: number; logo: boolean; films: number }>;
+  /** The films, the pages or the posts that show it, the last changed first. */
+  showing(
+    kind: 'film' | 'page' | 'post',
+    q: { id: string } & Slice,
+    db?: Db,
+  ): Promise<Omit<CmsMediaUseDto, 'kind'>[]>;
 }

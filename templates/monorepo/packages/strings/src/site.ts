@@ -112,6 +112,13 @@ export const siteAr = {
     facebook: 'فيسبوك',
     whatsapp: 'واتساب',
   },
+  /** On the button under every page that opens a chat. */
+  whatsappButton: 'تواصل معنا',
+  /** What visitors read while the site is closed, until the staff write theirs. */
+  closed: {
+    title: 'نعود إليك قريبًا',
+    text: 'نجري بعض التحسينات على الموقع، وفريقنا متاح للرد عليك.',
+  },
   notFound: {
     title: 'الصفحة غير موجودة',
     text: 'ربما نُقلت أو حُذفت، أو في العنوان خطأ.',
@@ -138,6 +145,7 @@ export const siteAr = {
     studio: 'تظهر الصفحة هنا وأنت تعدّلها من لوحة التحكم.',
     tools: {
       label: 'أدوات القسم',
+      settings: 'إعداداته',
       remove: 'احذفه',
       hide: 'أخفِه',
       duplicate: 'انسخه',
@@ -258,6 +266,11 @@ export const siteEn: SiteStrings = {
     facebook: 'Facebook',
     whatsapp: 'WhatsApp',
   },
+  whatsappButton: 'Contact us',
+  closed: {
+    title: 'We will be back soon',
+    text: 'We are improving the site. Our team can answer you meanwhile.',
+  },
   notFound: {
     title: 'Page not found',
     text: 'It may have moved or been removed, or the address has a typo.',
@@ -284,6 +297,7 @@ export const siteEn: SiteStrings = {
     studio: 'The page shows here as you change it from the admin.',
     tools: {
       label: 'Section tools',
+      settings: 'Its settings',
       remove: 'Remove it',
       hide: 'Hide it',
       duplicate: 'Copy it',

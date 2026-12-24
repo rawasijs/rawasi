@@ -1,13 +1,19 @@
 import { useCan } from '@rawasi/react-hooks';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
 import type { CmsPageSummary, CmsPostSummary } from '@starter/api-types';
 import { ago, instantDate, PUBLISH_STATES, SITE_LOCALES } from '@starter/shared';
 import { api } from '@/api/client';
+import { keys } from '@/api/keys';
+import { IconButton } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { RecordsPage } from '@/components/records/RecordsPage';
 import type { Column, Filter, Source } from '@/components/records/types';
+import { useToast } from '@/components/useToast';
 import { StateChip } from '../components/StateChip';
-import { ENTRY_KINDS, type EntryKind } from './kinds';
+import { LeadsHere } from '../links/Sources';
+import { ENTRY_KINDS, pathOf, refreshEntries, type EntryKind } from './kinds';
 
 type Row = CmsPageSummary | CmsPostSummary;
 
@@ -16,11 +22,23 @@ const sourceOf = (kind: EntryKind): Source<Row> =>
     ? { list: api.cms.pages.list, remove: api.cms.pages.remove }
     : { list: api.cms.posts.list, remove: api.cms.posts.remove };
 
-/** The site's pages, or its posts: search, a state, a language; write, open, delete. */
+/** The site's pages, or its posts: search, a state, a language; write, open, copy a page, delete. */
 export function EntriesPage({ kind }: { kind: EntryKind }) {
   const k = ENTRY_KINDS[kind];
   const { t } = useTranslation();
   const { can } = useCan();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  const copy = useMutation({
+    mutationFn: (page: Row) => api.cms.pages.duplicate(page.id),
+    onSuccess: (made) => {
+      refreshEntries(client, 'page');
+      toast(t('cms.pages.duplicated'));
+      void navigate(`${k.base}/${made.id}`);
+    },
+    onError: () => toast(t('cms.pages.notDuplicated')),
+  });
   const filters: Filter[] = [
     {
       kind: 'tabs',
@@ -84,8 +102,12 @@ export function EntriesPage({ kind }: { kind: EntryKind }) {
       lead={{
         label: kind === 'page' ? t('cms.pages.page') : t('cms.posts.post'),
         title: (r) => r.title,
-        mark: (r) =>
-          'featured' in r && r.featured && <Chip tone="amber">{t('cms.posts.featured')}</Chip>,
+        mark: (r) => (
+          <>
+            {'isHome' in r && r.isHome && <Chip tone="brand">{t('cms.pages.isHome')}</Chip>}
+            {'featured' in r && r.featured && <Chip tone="amber">{t('cms.posts.featured')}</Chip>}
+          </>
+        ),
         note: (r) => (
           <>
             <bdi>{r.slug}</bdi>
@@ -99,7 +121,22 @@ export function EntriesPage({ kind }: { kind: EntryKind }) {
       }}
       columns={columns}
       siteLink={(r) => (r.state === 'published' ? r.url : null)}
+      extra={
+        kind === 'page' && can('cms-pages:create')
+          ? (r) => (
+              <IconButton
+                icon="copy"
+                className="border-0 bg-transparent"
+                label={t('cms.pages.duplicate', { name: r.title })}
+                disabled={copy.isPending}
+                onClick={() => copy.mutate(r)}
+              />
+            )
+          : undefined
+      }
       removeText={t(`cms.${k.words}.remove.text`)}
+      removeNote={(r) => <LeadsHere path={pathOf(kind, r)} />}
+      also={[keys.cms.links]}
     />
   );
 }

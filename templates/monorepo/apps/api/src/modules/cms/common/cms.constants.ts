@@ -15,12 +15,16 @@ export const RESERVED_PAGE_SLUGS: readonly string[] = [
   'api',
   'assets',
   'blog',
+  // The site's own contacts as addresses (`SITE_CONTACTS`).
+  'call',
   'contact',
+  'email',
   'feed',
   'preview',
   'search',
   'studio',
   'visit',
+  'whatsapp',
 ];
 
 /** The films a section plays: what every browser plays, muted and without a player. */
@@ -29,6 +33,10 @@ export const FILM_TYPES: readonly string[] = ['video/mp4', 'video/webm'];
 export const MEDIA_TYPES: readonly string[] = [...DOCUMENT_TYPES, ...FILM_TYPES];
 export const isFilm = (mime: string) => FILM_TYPES.includes(mime);
 export const isImage = (mime: string) => (IMAGE_TYPES as readonly string[]).includes(mime);
+
+/** What of the site stands around a page: all of it, a bar and the rights line, or nothing. */
+export const PAGE_FRAMES = ['site', 'minimal', 'none'] as const;
+export type PageFrame = (typeof PAGE_FRAMES)[number];
 
 /** Revisions kept per page or post: older ones go. */
 export const REVISIONS_KEPT = 30;

@@ -63,6 +63,7 @@ export const SETTINGS: SettingsGroup[] = [
       { to: '/cms/settings', key: 'site', icon: 'globe', permission: 'cms-settings:view' },
       { to: '/cms/look', key: 'look', icon: 'palette', permission: 'cms-settings:view' },
       { to: '/cms/menus', key: 'menus', icon: 'menu', permission: 'cms-menus:view' },
+      { to: '/cms/options', key: 'options', icon: 'settings', permission: 'cms-settings:view' },
       { to: '/cms/seo', key: 'seo', icon: 'search', permission: 'cms-pages:view' },
       {
         to: '/cms/redirects',

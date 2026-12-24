@@ -5783,6 +5783,104 @@
         }
       }
     },
+    "/api/v1/cms/pages/{id}/duplicate": {
+      "post": {
+        "operationId": "CmsPages_duplicate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsPageDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Copy a page: a draft at an address of its own",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-pages:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/pages/{id}/home": {
+      "post": {
+        "operationId": "CmsPages_makeHome",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CMS_HOME_NOT_ARABIC"
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Make a page the site’s home (its Arabic page, when a translation)",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-pages:view",
+            "cms-settings:update"
+          ]
+        }
+      }
+    },
     "/api/v1/cms/pages/{id}/publish": {
       "post": {
         "operationId": "CmsPages_publish",
@@ -7743,6 +7841,109 @@
         }
       }
     },
+    "/api/v1/cms/media/{id}/uses": {
+      "get": {
+        "operationId": "CmsMedia_uses",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CmsMediaUseDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "What shows a file: the identity, films, pages and posts",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-media:view"
+          ]
+        }
+      }
+    },
     "/api/v1/cms/menus": {
       "get": {
         "operationId": "CmsMenus_list",
@@ -8012,6 +8213,495 @@
         "x-permissions": {
           "all": [
             "cms-settings:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/options": {
+      "get": {
+        "operationId": "CmsOptions_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsOptionsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The site’s options: its own pages, its buttons, the closed sign",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-settings:view"
+          ]
+        }
+      },
+      "put": {
+        "operationId": "CmsOptions_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CmsOptionsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsOptionsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Save the site’s options (all of them); the site follows at once",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-settings:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/links": {
+      "get": {
+        "operationId": "CmsLinks_lookup",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 15,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "ar",
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/LinkTargetDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Pick a page of the site to link to: its own pages, the CMS’s, posts, categories",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "any": [
+            "cms-pages:view",
+            "cms-posts:view",
+            "cms-menus:view",
+            "cms-redirects:view",
+            "cms-settings:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/links/target": {
+      "get": {
+        "operationId": "CmsLinks_target",
+        "parameters": [
+          {
+            "name": "path",
+            "required": true,
+            "in": "query",
+            "description": "A path on the site, as it is in a link",
+            "schema": {
+              "example": "/من-نحن",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkTargetDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: not a path on the site"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "What is at an address of the site, and whether visitors find it",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "any": [
+            "cms-pages:view",
+            "cms-posts:view",
+            "cms-menus:view",
+            "cms-redirects:view",
+            "cms-settings:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/links/sources": {
+      "get": {
+        "operationId": "CmsLinks_sources",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "path",
+            "required": true,
+            "in": "query",
+            "description": "A path on the site, as it is in a link",
+            "schema": {
+              "example": "/من-نحن",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/LinkSourceDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: not a path on the site"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "What leads to an address: menus, buttons, redirects, pages and posts",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "any": [
+            "cms-pages:view",
+            "cms-posts:view",
+            "cms-menus:view",
+            "cms-redirects:view",
+            "cms-settings:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/links/broken": {
+      "get": {
+        "operationId": "CmsLinks_broken",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/BrokenLinkDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The links visitors meet that open nothing, the most met first",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "any": [
+            "cms-pages:view",
+            "cms-posts:view",
+            "cms-menus:view",
+            "cms-redirects:view",
+            "cms-settings:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/checklist": {
+      "get": {
+        "operationId": "CmsChecklist_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsChecklistDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "What the site still lacks: a logo, a menu, links that open, English…",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-settings:view"
           ]
         }
       }
@@ -15507,6 +16197,10 @@
             "type": "string",
             "description": "Its address on the site"
           },
+          "isHome": {
+            "type": "boolean",
+            "description": "The page the home page shows, or its translation"
+          },
           "updatedBy": {
             "nullable": true,
             "type": "object",
@@ -15532,6 +16226,7 @@
           "translationOfId",
           "translatedTo",
           "url",
+          "isHome",
           "updatedBy",
           "updatedAt"
         ]
@@ -15613,6 +16308,66 @@
           "width",
           "height",
           "poster"
+        ]
+      },
+      "LinkTargetDto": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "example": "/من-نحن",
+            "description": "Its address, in letters, as links compare"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "own",
+              "contact",
+              "page",
+              "post",
+              "category",
+              "site"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null for a contact, a file, nothing"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "scheduled",
+              "draft",
+              "archived",
+              "closed",
+              "missing"
+            ],
+            "description": "Whether visitors find it"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "nullable": true
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The page, the post or the category"
+          }
+        },
+        "required": [
+          "path",
+          "kind",
+          "title",
+          "state",
+          "locale",
+          "id"
         ]
       },
       "TranslationRefDto": {
@@ -15715,6 +16470,10 @@
             "type": "string",
             "description": "Its address on the site"
           },
+          "isHome": {
+            "type": "boolean",
+            "description": "The page the home page shows, or its translation"
+          },
           "updatedBy": {
             "nullable": true,
             "type": "object",
@@ -15776,6 +16535,22 @@
               "$ref": "#/components/schemas/MediaRefDto"
             }
           },
+          "links": {
+            "description": "The pages of the site its blocks lead to, each once",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkTargetDto"
+            }
+          },
+          "frame": {
+            "type": "string",
+            "enum": [
+              "site",
+              "minimal",
+              "none"
+            ],
+            "description": "What of the site stands around it: all of it, a bar and the rights line, or nothing (a page a campaign opens)"
+          },
           "seoTitle": {
             "type": "string",
             "nullable": true
@@ -15831,11 +16606,14 @@
           "translationOfId",
           "translatedTo",
           "url",
+          "isHome",
           "updatedBy",
           "updatedAt",
           "summary",
           "blocks",
           "media",
+          "links",
+          "frame",
           "seoTitle",
           "seoDescription",
           "noindex",
@@ -15927,6 +16705,16 @@
             "format": "uuid",
             "nullable": true,
             "description": "The entry in the other language this one translates"
+          },
+          "frame": {
+            "type": "string",
+            "enum": [
+              "site",
+              "minimal",
+              "none"
+            ],
+            "description": "What of the site stands around it: all of it, a bar and the rights line, or nothing (a page a campaign opens)",
+            "default": "site"
           },
           "locale": {
             "type": "string",
@@ -16022,6 +16810,16 @@
             "format": "uuid",
             "nullable": true,
             "description": "The entry in the other language this one translates"
+          },
+          "frame": {
+            "type": "string",
+            "enum": [
+              "site",
+              "minimal",
+              "none"
+            ],
+            "description": "What of the site stands around it: all of it, a bar and the rights line, or nothing (a page a campaign opens)",
+            "default": "site"
           },
           "version": {
             "type": "number",
@@ -16419,6 +17217,13 @@
               "$ref": "#/components/schemas/MediaRefDto"
             }
           },
+          "links": {
+            "description": "The pages of the site its blocks lead to, each once",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkTargetDto"
+            }
+          },
           "seoTitle": {
             "type": "string",
             "nullable": true
@@ -16478,6 +17283,7 @@
           "summary",
           "blocks",
           "media",
+          "links",
           "seoTitle",
           "seoDescription",
           "noindex",
@@ -16901,6 +17707,46 @@
           "updatedAt"
         ]
       },
+      "CmsMediaUseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "look",
+              "film",
+              "page",
+              "post"
+            ],
+            "description": "`look`: a logo or the icon of the site"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true,
+            "description": "The entry’s title, the film’s name"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "nullable": true
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The film, the page or the post"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "locale",
+          "id"
+        ]
+      },
       "UpdateCmsMediaDto": {
         "type": "object",
         "properties": {
@@ -16966,6 +17812,13 @@
               "$ref": "#/components/schemas/MenuItemDto"
             }
           },
+          "links": {
+            "description": "The pages of the site its links open",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkTargetDto"
+            }
+          },
           "updatedAt": {
             "format": "date-time",
             "type": "string",
@@ -16977,6 +17830,7 @@
           "key",
           "locale",
           "items",
+          "links",
           "updatedAt"
         ]
       },
@@ -17591,6 +18445,13 @@
           "footer": {
             "$ref": "#/components/schemas/LookFooterDto"
           },
+          "links": {
+            "description": "The pages of the site its buttons open",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkTargetDto"
+            }
+          },
           "logo": {
             "nullable": true,
             "type": "object",
@@ -17630,6 +18491,7 @@
           "corners",
           "header",
           "footer",
+          "links",
           "logo",
           "darkLogo",
           "icon"
@@ -17725,6 +18587,267 @@
           "corners",
           "header",
           "footer"
+        ]
+      },
+      "SitePageOptionDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "blog",
+              "contact",
+              "search"
+            ]
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Closed: its address has nothing, and the menus leave it out"
+          },
+          "title": {
+            "nullable": true,
+            "description": "Its title; null: the site’s own",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "intro": {
+            "nullable": true,
+            "description": "The line under it; null: the site’s own",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "key",
+          "enabled",
+          "title",
+          "intro"
+        ]
+      },
+      "WhatsappButtonDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Shown on every page while the settings have a number"
+          },
+          "label": {
+            "nullable": true,
+            "description": "What it says",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "message": {
+            "nullable": true,
+            "description": "The message it starts",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "enabled",
+          "label",
+          "message"
+        ]
+      },
+      "SiteButtonsDto": {
+        "type": "object",
+        "properties": {
+          "whatsapp": {
+            "$ref": "#/components/schemas/WhatsappButtonDto"
+          }
+        },
+        "required": [
+          "whatsapp"
+        ]
+      },
+      "SiteClosedDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Visitors read this instead of the site (503); previews still open"
+          },
+          "title": {
+            "nullable": true,
+            "description": "The sign’s title",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "text": {
+            "nullable": true,
+            "description": "What it says under it",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "enabled",
+          "title",
+          "text"
+        ]
+      },
+      "CmsOptionsDto": {
+        "type": "object",
+        "properties": {
+          "pages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SitePageOptionDto"
+            }
+          },
+          "buttons": {
+            "$ref": "#/components/schemas/SiteButtonsDto"
+          },
+          "closed": {
+            "$ref": "#/components/schemas/SiteClosedDto"
+          }
+        },
+        "required": [
+          "pages",
+          "buttons",
+          "closed"
+        ]
+      },
+      "LinkSourceDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "home",
+              "menu",
+              "look",
+              "redirect",
+              "page",
+              "post"
+            ],
+            "description": "`home`: the home page shows it; `look`: a button of the header or the footer"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true,
+            "description": "The entry’s title, the link’s words, a redirect’s old address"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "nullable": true
+          },
+          "place": {
+            "type": "string",
+            "enum": [
+              "header",
+              "footer"
+            ],
+            "nullable": true
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The page, the post or the redirect"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "locale",
+          "place",
+          "id"
+        ]
+      },
+      "BrokenLinkDto": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "$ref": "#/components/schemas/LinkTargetDto"
+          },
+          "sources": {
+            "description": "Where visitors meet it: the first few",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkSourceDto"
+            }
+          },
+          "sourcesCount": {
+            "type": "number",
+            "description": "All the places it is in"
+          }
+        },
+        "required": [
+          "target",
+          "sources",
+          "sourcesCount"
+        ]
+      },
+      "ChecklistItemDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "logo",
+              "home",
+              "menu",
+              "contact",
+              "whatsapp",
+              "social",
+              "links",
+              "english",
+              "analytics"
+            ],
+            "description": "`home`: the home page opens; `menu`: the header’s menu; `links`: links that open nothing; `english`: published pages with no English one"
+          },
+          "left": {
+            "type": "number",
+            "description": "How many are left; none: it is done"
+          }
+        },
+        "required": [
+          "key",
+          "left"
+        ]
+      },
+      "CmsChecklistDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItemDto"
+            }
+          }
+        },
+        "required": [
+          "items"
         ]
       },
       "SeoCheckDto": {
@@ -18160,6 +19283,16 @@
           "toPath": {
             "type": "string"
           },
+          "target": {
+            "nullable": true,
+            "description": "What it opens on the site; null for an address elsewhere",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LinkTargetDto"
+              }
+            ]
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -18173,6 +19306,7 @@
           "id",
           "fromPath",
           "toPath",
+          "target",
           "createdAt",
           "updatedAt"
         ]
@@ -18729,6 +19863,102 @@
           "icon"
         ]
       },
+      "SitePageDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "blog",
+              "contact",
+              "search"
+            ]
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Closed: its address has nothing"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "intro": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "key",
+          "enabled",
+          "title",
+          "intro"
+        ]
+      },
+      "SiteWhatsappDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string",
+            "nullable": true
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "enabled",
+          "label",
+          "message"
+        ]
+      },
+      "SiteClosedSignDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Visitors read this instead of the site"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "text": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "enabled",
+          "title",
+          "text"
+        ]
+      },
+      "SiteOptionsDto": {
+        "type": "object",
+        "properties": {
+          "pages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SitePageDto"
+            }
+          },
+          "whatsapp": {
+            "$ref": "#/components/schemas/SiteWhatsappDto"
+          },
+          "closed": {
+            "$ref": "#/components/schemas/SiteClosedSignDto"
+          }
+        },
+        "required": [
+          "pages",
+          "whatsapp",
+          "closed"
+        ]
+      },
       "SiteDto": {
         "type": "object",
         "properties": {
@@ -18784,6 +20014,9 @@
           "look": {
             "$ref": "#/components/schemas/SiteLookDto"
           },
+          "options": {
+            "$ref": "#/components/schemas/SiteOptionsDto"
+          },
           "seo": {
             "$ref": "#/components/schemas/CmsSeoSettingsDto"
           }
@@ -18801,6 +20034,7 @@
           "social",
           "menus",
           "look",
+          "options",
           "seo"
         ]
       },
@@ -18904,6 +20138,15 @@
               }
             ]
           },
+          "frame": {
+            "type": "string",
+            "enum": [
+              "site",
+              "minimal",
+              "none"
+            ],
+            "description": "What of the site stands around it"
+          },
           "seoTitle": {
             "type": "string",
             "nullable": true
@@ -18948,6 +20191,7 @@
           "blocks",
           "media",
           "cover",
+          "frame",
           "seoTitle",
           "seoDescription",
           "noindex",
@@ -19164,6 +20408,15 @@
               }
             ]
           },
+          "frame": {
+            "type": "string",
+            "enum": [
+              "site",
+              "minimal",
+              "none"
+            ],
+            "description": "What of the site stands around it"
+          },
           "seoTitle": {
             "type": "string",
             "nullable": true
@@ -19242,6 +20495,7 @@
           "blocks",
           "media",
           "cover",
+          "frame",
           "seoTitle",
           "seoDescription",
           "noindex",

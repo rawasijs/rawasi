@@ -1,4 +1,5 @@
-import { isActiveHref, isExternalHref, safeHref } from '@rawasi/cms';
+import { contactHref, isActiveHref, isExternalHref, safeHref } from '@rawasi/cms';
+import { useSite } from './site';
 
 /** A path as people read it (`/من-نحن`): addresses arrive percent-encoded, menus hold them plain. */
 export function decodePath(path: string): string {
@@ -11,8 +12,15 @@ export function decodePath(path: string): string {
 
 /** Whether a menu's link is the page shown, or one under it: it is marked `aria-current`. */
 export function isCurrent(href: string, pathname: string): boolean {
-  return isActiveHref(decodePath(href), decodePath(pathname));
+  // A part of a page (`/#services`) is not the page: it is never the one shown.
+  return !href.includes('#') && isActiveHref(decodePath(href), decodePath(pathname));
 }
+
+/** Whether a link is to the terms or a policy: what stays under a page that shows no menus. */
+export const isLegal = ({ label, href }: { label: string; href: string }): boolean =>
+  /terms|policy|privacy|cookies|legal|شروط|أحكام|سياسة|خصوصية/i.test(
+    `${label} ${decodePath(href)}`,
+  );
 
 /**
  * How a link from the content is drawn: a page of the site (`internal`, followed without a reload;
@@ -31,8 +39,12 @@ export function hrefKind(href: string): { href: string; kind: HrefKind } | null 
   return { href: safe, kind: isExternalHref(safe) ? 'external' : 'plain' };
 }
 
-/** `https://wa.me/9665…`: a WhatsApp chat with a number written `+9665…`. */
-export const whatsappHref = (number: string) => `https://wa.me/${number.replace(/\D/g, '')}`;
-
-/** A `tel:` link: the digits and a leading +. */
-export const telHref = (number: string) => `tel:${number.replace(/[^\d+]/g, '')}`;
+/**
+ * What a link from the content opens, or null when it opens nothing. One to the site's own WhatsApp,
+ * phone or email (`/whatsapp`, `/call`, `/email`) leads where the settings say.
+ */
+export function useLinkTo(href: string): ReturnType<typeof hrefKind> {
+  const site = useSite();
+  const to = site ? contactHref(href, site) : href;
+  return to === null ? null : hrefKind(to);
+}

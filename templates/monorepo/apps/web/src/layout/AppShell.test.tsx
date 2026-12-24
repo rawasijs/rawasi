@@ -6,6 +6,7 @@ import type { Me } from '@starter/api-types';
 import { session } from '@/api/client';
 // rawasi:end accounts
 // rawasi:feature cms
+import type { CmsSettings } from '@starter/api-types';
 import { api } from '@/api/client';
 // rawasi:end cms
 import { renderScreen } from '@/test/render';
@@ -89,6 +90,17 @@ describe('AppShell', () => {
     await userEvent.click(menu().getByRole('button', { name: 'الموقع' }));
     expect(menu().queryByRole('link', { name: 'الصفحات' })).not.toBeInTheDocument();
     unmount();
+  });
+
+  it('opens the site from every page, for those who may see its settings', async () => {
+    vi.spyOn(api.cms.settings, 'get').mockResolvedValue({
+      siteUrl: 'https://acme.sa',
+    } as CmsSettings);
+    renderScreen(<AppShell />);
+    expect(await screen.findByRole('link', { name: 'افتح الموقع' })).toHaveAttribute(
+      'href',
+      'https://acme.sa',
+    );
   });
 
   it('shows a group with one page open to the person as that page', () => {

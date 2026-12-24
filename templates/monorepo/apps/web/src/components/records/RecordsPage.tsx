@@ -40,6 +40,7 @@ const keyOf = (f: Filter) => (f.kind === 'published' ? PUBLISHED : f.key);
 export function RecordsPage<T extends { id: string }>({
   resource,
   queryKey,
+  also = [],
   source,
   to,
   title,
@@ -62,11 +63,14 @@ export function RecordsPage<T extends { id: string }>({
   // rawasi:end spreadsheets
   removable,
   removeText,
+  removeNote,
   children,
 }: {
   /** The API's name for it: whose permissions its buttons need (`cities:create`). */
   resource: string;
   queryKey: QueryKey;
+  /** Other lists one of them shows up in: read again once it is deleted. */
+  also?: readonly QueryKey[];
   source: Source<T>;
   /** Its own address: a record's is under it. Left out where a row is all there is to see of one. */
   to?: string;
@@ -99,6 +103,8 @@ export function RecordsPage<T extends { id: string }>({
   removable?: (row: T) => boolean;
   /** What goes with it. */
   removeText?: string;
+  /** More to know before one is deleted: what else it touches. */
+  removeNote?: (row: T) => ReactNode;
   /** Between the filters and the list. */
   children?: ReactNode;
 }) {
@@ -148,6 +154,7 @@ export function RecordsPage<T extends { id: string }>({
     mutationFn: (r: T) => source.remove!(r.id),
     onSuccess: () => {
       void changed();
+      for (const key of also) void client.invalidateQueries({ queryKey: key });
       toast(t('common.remove.done'));
       setRemoving(null);
     },
@@ -443,7 +450,9 @@ export function RecordsPage<T extends { id: string }>({
         error={remove.error}
         onConfirm={() => removing && remove.mutate(removing)}
         onClose={() => setRemoving(null)}
-      />
+      >
+        {removing && removeNote?.(removing)}
+      </ConfirmDialog>
     </>
   );
 }

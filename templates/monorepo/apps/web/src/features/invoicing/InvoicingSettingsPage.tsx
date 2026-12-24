@@ -13,6 +13,7 @@ import { SaveBar } from '@/components/SaveBar';
 import { ErrorState, FormError, Skeleton } from '@/components/States';
 import { useToast } from '@/components/useToast';
 import { fieldError } from '@/lib/errors';
+import { sameData } from '@/lib/same';
 
 const SELLER_FIELDS = [
   'legalName',
@@ -154,7 +155,7 @@ function SellerCard({ seller }: { seller: InvoicingSeller }) {
         </div>
       </Card>
       <SaveBar
-        dirty={JSON.stringify(v) !== JSON.stringify(saved)}
+        dirty={!sameData(v, saved)}
         busy={save.isPending}
         error={save.error}
         onUndo={() => {

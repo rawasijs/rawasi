@@ -12,11 +12,14 @@ export interface EntryRef {
   status: CmsPage['status'];
 }
 
+/** The settings naming a page the home page. */
+type HomeOf = { homeOf: { id: string }[] };
+
 /** A page with what its editor shows beside it. */
-export interface PageRow extends CmsPage {
+export interface PageRow extends CmsPage, HomeOf {
   cover: CmsMedia | null;
   updatedBy: { id: string; name: string } | null;
-  translationOf: EntryRef | null;
+  translationOf: (EntryRef & HomeOf) | null;
   translations: EntryRef[];
 }
 

@@ -14,6 +14,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { MediaRefDto } from '../../common/content.dto';
+import { LinkTargetDto } from '../../links/dto/link.dto';
 import { LocalizedTextDto } from '../../settings/dto/settings.dto';
 
 /** The faces a site may be set in: each has Arabic and Latin, and is on Google Fonts. */
@@ -305,6 +306,8 @@ export class UpdateCmsLookDto extends LookChoicesDto {
 }
 
 export class CmsLookDto extends LookChoicesDto {
+  @ApiProperty({ type: [LinkTargetDto], description: 'The pages of the site its buttons open' })
+  links: LinkTargetDto[];
   @ApiProperty({ type: MediaRefDto, nullable: true }) logo: MediaRefDto | null;
   @ApiProperty({ type: MediaRefDto, nullable: true, description: 'For dark grounds' })
   darkLogo: MediaRefDto | null;

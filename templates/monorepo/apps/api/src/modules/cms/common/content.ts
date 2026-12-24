@@ -3,7 +3,9 @@ import {
   blocksToText,
   excerptOf,
   isSlug,
+  linksOf,
   readingMinutes,
+  sitePathsOf,
   slugify,
   validateBlocks,
   validateMenu,
@@ -125,7 +127,14 @@ export const translationInvalid = (reason: string) =>
 export const missing = (field: string, what: string) =>
   AppError.of(HttpStatus.BAD_REQUEST, ERROR_CODES.NOT_FOUND, `${what} not found`, { field });
 
-/** What is kept beside a body so lists and search never read it: summary, search text, minutes. */
+/** The links a body has, wherever they are: its buttons, its texts, its sections. */
+export const hrefsOf = (blocks: readonly Block[]): string[] =>
+  linksOf(blocks, SECTIONS).map((link) => link.href);
+
+/**
+ * What is kept beside a body so lists and search never read it: summary, search text, minutes, and
+ * the pages of the site it leads to.
+ */
 export function derivedOf(
   title: string,
   summary: string | null | undefined,
@@ -138,6 +147,7 @@ export function derivedOf(
       [title, summary ?? '', ...extra, blocksToText(blocks, SECTIONS)].filter(Boolean).join(' '),
     ),
     readingMinutes: readingMinutes(blocks, undefined, SECTIONS),
+    links: sitePathsOf(hrefsOf(blocks)),
   };
 }
 

@@ -25,6 +25,7 @@ import {
   TranslationRefDto,
   type BlockDto,
 } from '../../common/content.dto';
+import { LinkTargetDto } from '../../links/dto/link.dto';
 import { ContentInputDto } from '../../pages/dto/page.dto';
 
 const bool = ({ value }: { value: unknown }) =>
@@ -132,6 +133,11 @@ export class CmsPostDto extends CmsPostSummaryDto {
   @ApiBlocks() blocks: BlockDto[];
   @ApiProperty({ type: [MediaRefDto], description: 'The images its blocks show' })
   media: MediaRefDto[];
+  @ApiProperty({
+    type: [LinkTargetDto],
+    description: 'The pages of the site its blocks lead to, each once',
+  })
+  links: LinkTargetDto[];
   @ApiProperty({ type: String, nullable: true }) seoTitle: string | null;
   @ApiProperty({ type: String, nullable: true }) seoDescription: string | null;
   @ApiProperty() noindex: boolean;

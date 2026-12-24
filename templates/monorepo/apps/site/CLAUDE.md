@@ -12,10 +12,10 @@ app/
 ├── routes.ts       # every address, each twice: Arabic (`ar-…`) and under /en (`en-…`)
 ├── routes/         # home, blog (+ category, tag), post, page, search, contact, preview,
 │                   #   not-found (*), and the files: sitemap.xml, rss.xml, robots.txt
-├── components/     # Shell (Header, Footer), Blocks, Article, PostCard, Pagination, …
+├── components/     # Shell (Header, Footer, the chat button, the closed sign), Blocks, Article, …
 │   ├── sections/   # a component for each section type of the API's catalogue
 │   └── studio.tsx  # the site inside the admin's page editor (`/studio`)
-├── lib/            # *.server.ts run only on the server: env, the API client, redirects, feeds
+├── lib/            # *.server.ts run only on the server: env, the API client, the site's details, feeds
 └── app.css         # Tailwind, the tokens' colours and fonts, `.prose` (the content's styles)
 ```
 
@@ -29,13 +29,15 @@ app/
 | `/:slug`                                          | `page.tsx`                          | `pages/:slug`                                     |
 | `/search?q=`                                      | `search.tsx`                        | `search` (2 letters at least)                     |
 | `/contact`                                        | `contact.tsx`                       | `POST messages` (the route's `action`)            |
+| `/whatsapp?text=`, `/call`, `/email`              | `reach.ts`                          | none: a redirect to the settings' number or email |
 | `/preview?token=`                                 | `preview.tsx`                       | `preview`                                         |
 | `/sitemap.xml`, `/rss.xml`, `/robots.txt`         | `sitemap.ts`, `rss.ts`, `robots.ts` | `sitemap`, `feed`                                 |
 | `/studio`                                         | `studio.tsx`                        | none: the admin sends what it holds               |
 | anything else                                     | `not-found.tsx`                     | `redirect`                                        |
 | `POST /visit` (no page)                           | `visit.ts`                          | `POST visits` (`useVisits`, in the root)          |
 
-Every page also gets `GET /site` (name, logo, menus, contact) through the root's loader.
+Every page also gets `GET /site` (name, logo, menus, contact, options) through the root's loader. A
+route that needs them asks `siteOf({ request, context })`: they are fetched once a request.
 
 - **Addresses** come from `sitePaths` in `@starter/shared` (the API builds the same ones); never
   write `/blog/${slug}` by hand. The language is read from the address (`splitLocale`).
@@ -51,11 +53,22 @@ Every page also gets `GET /site` (name, logo, menus, contact) through the root's
   classes read (colours worked out from the brand's one, fonts, corners). A `ground-*` class sets the
   colours for everything on it: use `bg-accent-fill`/`text-on-accent` for a button and `text-accent`
   for words, never a colour by name.
+- **The site's options** (`site.options`, «خيارات الموقع» in the admin): a page of the site's own
+  (blog, search, contact) opens with `openPage('blog', at)`, which answers 404 while it is closed,
+  and takes its title and first words from `pageWords(options, 'blog', words)`: whatever leads there
+  asks `isOpen` first. A closed site answers every page 503 with the sign (`Closed`; previews and the
+  studio stay open): a sign, not a lock, since the API still answers what is published.
+- **What stands around a page** is its `frame` (`Shell`'s `usePage`): the site's header and footer,
+  `minimal` (an offer: the logo, the number to call, the policies) or `none`.
+- **Links to the site's people** are `/whatsapp`, `/call` and `/email`: `useLinkTo(href)` turns one
+  into what the settings hold, and `ContentLink` uses it. A button that opens nothing is left out
+  (`useOpens`), and kept in the studio while its page is being written.
 - **The footer** is rows of cells of items (`site.look.footer.rows`), drawn by `Footer`: a row's
   `layout` is its grid on a wide screen, cells stack on phones; an item with nothing to show is left
   out, and so is a row left empty.
 - **Sections:** a type is described in the API (`modules/cms/common/sections.ts`) and drawn by its
-  component in `components/sections`, listed in `SECTIONS`. Its texts go through `Words`/`Heading`
+  component in `components/sections`, listed in `SECTIONS`. One with nothing to show yet (the latest
+  posts before the first) is left out on the site. Its texts go through `Words`/`Heading`
   (typed over in the studio), its pictures through `Film`/`Photo` (cropped around their point). It
   must read without script and with less motion (`pinned:` classes apply only when both allow it).
 - **The studio** listens only to `APP_URL`, saves nothing, and is never indexed

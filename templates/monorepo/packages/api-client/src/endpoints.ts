@@ -71,13 +71,21 @@ import type {
   SubscriptionResult,
   // rawasi:end billing
   // rawasi:feature cms
+  BrokenLink,
   CmsCategory,
+  CmsChecklist,
+  CmsLinkQuery,
+  CmsLinkSourcesQuery,
+  CmsOptions,
+  LinkSource,
+  LinkTarget,
   CmsCategoryLookupQuery,
   CmsCategoryOption,
   CmsCategoryQuery,
   CmsEntryLookupQuery,
   CmsEntryOption,
   CmsMedia,
+  CmsMediaUse,
   CmsMediaQuery,
   CmsMenu,
   CmsMessage,
@@ -573,10 +581,16 @@ export interface CmsUploadFields {
 /** The admin's routes for the site's content. */
 export function createCmsApi(http: HttpClient) {
   return {
-    pages: entryApi<CmsPage, CmsPageSummary, CmsPageQuery, CreateCmsPage, UpdateCmsPage>(
-      http,
-      'cms/pages',
-    ),
+    pages: {
+      ...entryApi<CmsPage, CmsPageSummary, CmsPageQuery, CreateCmsPage, UpdateCmsPage>(
+        http,
+        'cms/pages',
+      ),
+      /** A copy of it, as a draft at an address of its own. */
+      duplicate: (pageId: string) => http.post<CmsPage>(`cms/pages/${id(pageId)}/duplicate`),
+      /** Makes it the page the site's home shows. */
+      makeHome: (pageId: string) => http.post<CmsPage>(`cms/pages/${id(pageId)}/home`),
+    },
     posts: entryApi<CmsPost, CmsPostSummary, CmsPostQuery, CreateCmsPost, UpdateCmsPost>(
       http,
       'cms/posts',
@@ -595,6 +609,9 @@ export function createCmsApi(http: HttpClient) {
     media: {
       list: (query: CmsMediaQuery = {}) => http.get<Page<CmsMedia>>('cms/media', { query }),
       get: (mediaId: string) => http.get<CmsMedia>(`cms/media/${id(mediaId)}`),
+      /** What shows a file: why it cannot be deleted, by name. */
+      uses: (mediaId: string, query: PageQuery = {}) =>
+        http.get<Page<CmsMediaUse>>(`cms/media/${id(mediaId)}/uses`, { query }),
       /** A file from a file input (or a drop), its alt text with it. */
       upload: (file: Blob, fields: CmsUploadFields = {}) => {
         const form = new FormData();
@@ -608,6 +625,23 @@ export function createCmsApi(http: HttpClient) {
         http.patch<CmsMedia>(`cms/media/${id(mediaId)}`, body),
       remove: (mediaId: string) => http.delete<void>(`cms/media/${id(mediaId)}`),
     },
+    /** How the site's parts are linked. */
+    links: {
+      /** What there is to link to: the site's own pages, the CMS's, posts, categories. */
+      list: (query: CmsLinkQuery = {}) => http.get<Page<LinkTarget>>('cms/links', { query }),
+      /** What is at an address of the site, and whether visitors find it. */
+      target: (path: string) => http.get<LinkTarget>('cms/links/target', { query: { path } }),
+      /** What leads to an address: before its page is taken down. */
+      sources: (query: CmsLinkSourcesQuery) =>
+        http.get<Page<LinkSource>>('cms/links/sources', { query }),
+      broken: (query: PageQuery = {}) => http.get<Page<BrokenLink>>('cms/links/broken', { query }),
+    },
+    /** What the staff open and close of the site besides its content, and its words. */
+    options: {
+      get: () => http.get<CmsOptions>('cms/options'),
+      save: (body: CmsOptions) => http.put<CmsOptions>('cms/options', body),
+    },
+    checklist: () => http.get<CmsChecklist>('cms/checklist'),
     menus: {
       list: () => http.get<CmsMenu[]>('cms/menus'),
       save: (key: 'header' | 'footer', locale: 'ar' | 'en', items: MenuItem[]) =>

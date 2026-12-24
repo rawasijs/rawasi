@@ -1,9 +1,14 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { sitePathOf } from '@rawasi/cms';
 import type { ListQuery, SearchPaginationQueryDto } from '@rawasi/nest-common';
 import { paginated } from '@rawasi/shared';
 import { AppError, ERROR_CODES } from '../../../common/error-codes';
 import { isUniqueViolation } from '../../../database/prisma-errors';
 import type { CmsRedirect } from '../../../generated/prisma';
+import {
+  CMS_LINKS_SERVICE,
+  type ICmsLinksService,
+} from '../links/interfaces/links.service.interface';
 import type {
   CmsRedirectDto,
   CreateCmsRedirectDto,
@@ -27,6 +32,7 @@ const invalid = (field: 'fromPath' | 'toPath', message: string) =>
 export class CmsRedirectsService implements ICmsRedirectsService {
   constructor(
     @Inject(CMS_REDIRECTS_REPOSITORY) private readonly redirects: ICmsRedirectsRepository,
+    @Inject(CMS_LINKS_SERVICE) private readonly links: ICmsLinksService,
   ) {}
 
   async list(q: ListQuery<SearchPaginationQueryDto>) {
@@ -35,22 +41,22 @@ export class CmsRedirectsService implements ICmsRedirectsService {
       skip: (q.page - 1) * q.limit,
       take: q.limit,
     });
-    return paginated<CmsRedirectDto>(rows, total, q.page, q.limit);
+    return paginated<CmsRedirectDto>(await this.dtos(rows), total, q.page, q.limit);
   }
 
-  get(id: string): Promise<CmsRedirectDto> {
-    return this.row(id);
+  async get(id: string): Promise<CmsRedirectDto> {
+    return this.dto(await this.row(id));
   }
 
   async create(dto: CreateCmsRedirectDto): Promise<CmsRedirectDto> {
     const data = this.checked(dto.fromPath, dto.toPath);
-    return this.write(() => this.redirects.create(data));
+    return this.dto(await this.write(() => this.redirects.create(data)));
   }
 
   async update(id: string, dto: UpdateCmsRedirectDto): Promise<CmsRedirectDto> {
     const redirect = await this.row(id);
     const data = this.checked(dto.fromPath ?? redirect.fromPath, dto.toPath ?? redirect.toPath);
-    return this.write(() => this.redirects.update(id, data));
+    return this.dto(await this.write(() => this.redirects.update(id, data)));
   }
 
   async remove(id: string): Promise<void> {
@@ -61,6 +67,20 @@ export class CmsRedirectsService implements ICmsRedirectsService {
   async resolve(path: string): Promise<string | null> {
     const from = redirectPath(path);
     return from ? ((await this.redirects.findByPath(from))?.toPath ?? null) : null;
+  }
+
+  /** Each with what it opens on the site: one question for all of them. */
+  private async dtos(rows: readonly CmsRedirect[]): Promise<CmsRedirectDto[]> {
+    const targets = await this.links.targetsOf(rows.map((r) => r.toPath));
+    return rows.map((r) => {
+      const path = sitePathOf(r.toPath);
+      return { ...r, target: targets.find((t) => t.path === path) ?? null };
+    });
+  }
+
+  private async dto(row: CmsRedirect): Promise<CmsRedirectDto> {
+    const [dto] = await this.dtos([row]);
+    return dto!;
   }
 
   private checked(fromRaw: string, toRaw: string) {

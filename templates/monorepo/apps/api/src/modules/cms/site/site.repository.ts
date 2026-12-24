@@ -41,6 +41,14 @@ export class CmsSiteRepository implements ICmsSiteRepository {
     });
   }
 
+  async options(db: Db = this.prisma) {
+    const row = await db.cmsSettings.findUnique({
+      where: { id: SETTINGS_ID },
+      select: { options: true },
+    });
+    return row?.options ?? null;
+  }
+
   menus(locale: string, db: Db = this.prisma) {
     return db.cmsMenu.findMany({ where: { locale } });
   }
@@ -167,20 +175,23 @@ export class CmsSiteRepository implements ICmsSiteRepository {
   }
 
   async search(
-    q: { locale: string; key: string; skip: number; take: number; now: Date },
+    q: { locale: string; key: string; posts: boolean; skip: number; take: number; now: Date },
     db: Db = this.prisma,
   ) {
     const pattern = `%${likeEscaped(q.key)}%`;
-    const hits = Prisma.sql`
+    const pages = Prisma.sql`
       SELECT 'page' AS kind, id, locale, slug, title, excerpt, published_at
         FROM cms_pages
        WHERE locale = ${q.locale} AND status = 'published' AND published_at <= ${q.now}
-         AND search_text LIKE ${pattern}
+         AND search_text LIKE ${pattern}`;
+    const hits = q.posts
+      ? Prisma.sql`${pages}
       UNION ALL
       SELECT 'post' AS kind, id, locale, slug, title, excerpt, published_at
         FROM cms_posts
        WHERE locale = ${q.locale} AND status = 'published' AND published_at <= ${q.now}
-         AND search_text LIKE ${pattern}`;
+         AND search_text LIKE ${pattern}`
+      : pages;
     const [rows, count] = await Promise.all([
       db.$queryRaw<(Omit<SearchRow, 'publishedAt'> & { published_at: Date })[]>`
         SELECT * FROM (${hits}) AS hits

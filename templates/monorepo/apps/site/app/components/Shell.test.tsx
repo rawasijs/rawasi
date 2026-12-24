@@ -2,9 +2,11 @@ import type { Site } from '@starter/api-types';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, createRoutesStub, MemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
-import { look, seo } from '../test/site';
+import type { PublicPage } from '@starter/api-types';
+import { look, options, optionsWith, seo } from '../test/site';
 import { Footer } from './Footer';
 import { Header } from './Header';
+import { Shell } from './Shell';
 
 const site: Site = {
   locale: 'ar',
@@ -22,6 +24,7 @@ const site: Site = {
     tiktok: 'javascript:alert(1)',
   },
   look,
+  options,
   seo,
   menus: {
     header: [
@@ -269,5 +272,127 @@ describe('the footer', () => {
     expect(narrow).toHaveClass('max-sm:hidden');
     // The footer menu beside the rights line.
     expect(screen.getByRole('link', { name: 'سياسة الخصوصية' })).toBeInTheDocument();
+  });
+
+  it('lists what is under a link, one whose page is not open as their title', () => {
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Footer
+          site={{
+            ...site,
+            menus: {
+              header: [],
+              footer: [
+                { label: 'خدماتنا', href: '', children: [{ label: 'التدريب', href: '/training' }] },
+              ],
+            },
+          }}
+          locale="ar"
+          year="2026"
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('خدماتنا').closest('a')).toBeNull();
+    expect(screen.getByRole('link', { name: 'التدريب' })).toHaveAttribute('href', '/training');
+  });
+
+  it('offers no feed while the blog is closed', () => {
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Footer
+          site={{ ...site, options: optionsWith('blog', { enabled: false }) }}
+          locale="ar"
+          year="2026"
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole('link', { name: /RSS/ })).toBeNull();
+  });
+});
+
+describe('what stands around a page', () => {
+  const show = async (
+    change: Partial<Site> = {},
+    page: Partial<PublicPage> = {},
+    path = '/offer',
+  ) => {
+    const Stub = createRoutesStub([
+      {
+        path: '*',
+        HydrateFallback: () => null,
+        loader: () => ({ page }),
+        Component: () => (
+          <Shell
+            data={{
+              site: { ...site, ...change },
+              ...{ locale: 'ar', siteUrl: 'https://acme.sa', year: '2026' },
+            }}
+          >
+            <p>محتوى الصفحة</p>
+          </Shell>
+        ),
+      },
+    ]);
+    render(<Stub initialEntries={[path]} />);
+    await screen.findByRole('main');
+  };
+  const chat = () => screen.queryByRole('link', { name: 'تواصل معنا' });
+
+  it('is the whole site, and a button that opens a chat', async () => {
+    await show();
+    expect(screen.getAllByRole('navigation', { name: 'القائمة الرئيسية' })).not.toHaveLength(0);
+    expect(screen.getByRole('navigation', { name: 'روابط الموقع' })).toBeInTheDocument();
+    expect(chat()).toHaveAttribute('href', 'https://wa.me/966551234567');
+  });
+
+  it('is only the logo, the number to call and the policies around an offer’s page', async () => {
+    await show(
+      {
+        menus: {
+          ...site.menus,
+          footer: [...site.menus.footer, { label: 'خدماتنا', href: '/services' }],
+        },
+      },
+      { frame: 'minimal' },
+    );
+    expect(screen.getByText('محتوى الصفحة')).toBeInTheDocument();
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.getByRole('link', { name: 'أكمي' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: /\+966112345678/ })).toHaveAttribute(
+      'href',
+      'tel:+966112345678',
+    );
+    expect(screen.getByRole('link', { name: 'سياسة الخصوصية' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'خدماتنا' })).toBeNull();
+    expect(chat()).toBeInTheDocument();
+  });
+
+  it('is nothing around a page that stands alone', async () => {
+    await show({}, { frame: 'none' });
+    expect(screen.getByText('محتوى الصفحة')).toBeInTheDocument();
+    expect(screen.queryByRole('banner')).toBeNull();
+    expect(screen.queryByRole('contentinfo')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'تخطَّ إلى المحتوى' })).toBeNull();
+  });
+
+  it('is a sign with how to reach the site’s people while the staff have closed it', async () => {
+    const closed = { enabled: true, title: 'نفتتح الأحد', text: null };
+    await show({ options: { ...options, closed } });
+    expect(screen.getByRole('heading', { name: 'نفتتح الأحد' })).toBeInTheDocument();
+    // The line they did not write is the site's own.
+    expect(screen.getByText(/نجري بعض التحسينات/)).toBeInTheDocument();
+    expect(screen.queryByText('محتوى الصفحة')).toBeNull();
+    expect(screen.queryByRole('banner')).toBeNull();
+    expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual([
+      'https://wa.me/966551234567',
+      'tel:+966112345678',
+      'mailto:hello@acme.sa',
+    ]);
+  });
+
+  it('is the site as ever for a preview while it is closed', async () => {
+    const closed = { enabled: true, title: null, text: null };
+    await show({ options: { ...options, closed } }, {}, '/preview');
+    expect(screen.getByText('محتوى الصفحة')).toBeInTheDocument();
   });
 });

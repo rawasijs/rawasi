@@ -17,6 +17,8 @@ import {
 import { useRecord } from '@/components/records/useRecord';
 import { isFilm } from './kinds';
 import { Thumb } from './Thumb';
+import { StillShown, UsesCard } from './Uses';
+import { useUses } from './useUses';
 
 interface Values {
   name: string;
@@ -54,6 +56,7 @@ function FileRecord({ file, back }: { file: CmsMedia; back: ListLink }) {
     update: api.cms.media.update,
     queryKey: keys.cms.media,
   });
+  const uses = useUses(file.id).data?.meta.total ?? 0;
   const seen = file.mime.startsWith('image/') || isFilm(file);
   return (
     <RecordPage
@@ -73,30 +76,35 @@ function FileRecord({ file, back }: { file: CmsMedia; back: ListLink }) {
         title: t('cms.media.remove.title', { name: file.name }),
         text: t('cms.media.remove.text'),
         done: t('cms.media.remove.done'),
+        note: <StillShown id={file.id} />,
+        stopped: uses > 0,
       }}
       before={<Preview file={file} />}
       aside={
-        <AboutCard
-          row={file}
-          facts={[
-            [t('cms.media.kind'), <bdi key="mime">{file.mime}</bdi>],
-            [t('cms.media.size'), fileSize(file.size)],
-            [
-              t('cms.media.dimensions'),
-              file.width && file.height && <bdi key="px">{`${file.width}×${file.height}`}</bdi>,
-            ],
-          ]}
-        >
-          <ButtonLink
-            to={file.url}
-            target="_blank"
-            rel="noreferrer"
-            variant="secondary"
-            icon="external"
+        <>
+          <UsesCard id={file.id} />
+          <AboutCard
+            row={file}
+            facts={[
+              [t('cms.media.kind'), <bdi key="mime">{file.mime}</bdi>],
+              [t('cms.media.size'), fileSize(file.size)],
+              [
+                t('cms.media.dimensions'),
+                file.width && file.height && <bdi key="px">{`${file.width}×${file.height}`}</bdi>,
+              ],
+            ]}
           >
-            {t('cms.media.openFile')}
-          </ButtonLink>
-        </AboutCard>
+            <ButtonLink
+              to={file.url}
+              target="_blank"
+              rel="noreferrer"
+              variant="secondary"
+              icon="external"
+            >
+              {t('cms.media.openFile')}
+            </ButtonLink>
+          </AboutCard>
+        </>
       }
     >
       <FormSection title={t('records.details')}>

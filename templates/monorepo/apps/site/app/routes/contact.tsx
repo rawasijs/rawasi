@@ -1,3 +1,4 @@
+import { mailHref, telHref, whatsappHref } from '@rawasi/cms';
 import type { Site } from '@starter/api-types';
 import { sitePaths, splitLocale } from '@starter/shared';
 import { useEffect, useId, useRef } from 'react';
@@ -18,12 +19,14 @@ import {
 } from '../lib/contact';
 import { stringsFor, useStrings } from '../lib/i18n';
 import { everyLanguage } from '../lib/languages';
-import { telHref, whatsappHref } from '../lib/links';
+import { pageWords } from '../lib/options';
 import { metaFor } from '../lib/seo';
+import { openPage } from '../lib/site.server';
 
-export function loader({ request }: Route.LoaderArgs) {
+export async function loader({ request, context }: Route.LoaderArgs) {
   const url = new URL(request.url);
   const { locale } = splitLocale(url.pathname);
+  await openPage('contact', { request, context });
   return {
     locale,
     sent: url.searchParams.get('sent') === '1',
@@ -35,8 +38,9 @@ export function loader({ request }: Route.LoaderArgs) {
  * The form's message to the API; then back to the page with `?sent=1` (Post/Redirect/Get, so a
  * reload sends nothing twice), or the form again with what to correct, in the page's words.
  */
-export async function action({ request }: Route.ActionArgs) {
+export async function action({ request, context }: Route.ActionArgs) {
   const { locale } = splitLocale(new URL(request.url).pathname);
+  await openPage('contact', { request, context });
   const { values, website } = readContactForm(await request.formData());
   try {
     await siteApi(locale).sendMessage(contactMessage(values, website, locale));
@@ -51,14 +55,14 @@ export const headers = privateHeaders;
 
 export function meta({ loaderData, matches }: Route.MetaArgs) {
   const { site, siteUrl } = matches[0].loaderData;
-  const words = stringsFor(loaderData.locale);
+  const words = pageWords(site.options, 'contact', stringsFor(loaderData.locale).contact);
   return metaFor({
     site,
     siteUrl,
     locale: loaderData.locale,
     path: sitePaths.contact(loaderData.locale),
-    title: words.contact.title,
-    description: words.contact.subtitle,
+    title: words.title,
+    description: words.subtitle,
     languages: loaderData.languages,
   });
 }
@@ -132,7 +136,7 @@ function Reach({ site }: { site: Site }) {
   const id = useId();
   const rows: { label: string; href: string; text: string; external?: boolean }[] = [];
   if (site.email)
-    rows.push({ label: words.contact.email, href: `mailto:${site.email}`, text: site.email });
+    rows.push({ label: words.contact.email, href: mailHref(site.email), text: site.email });
   if (site.phone)
     rows.push({ label: words.contact.phone, href: telHref(site.phone), text: site.phone });
   if (site.whatsapp)
@@ -190,7 +194,7 @@ export default function Contact({ loaderData, actionData, matches }: Route.Compo
   }, [errors]);
   return (
     <>
-      <PageTitle title={words.contact.title} subtitle={words.contact.subtitle} />
+      <PageTitle {...pageWords(site.options, 'contact', words.contact)} />
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1fr_20rem]">
         {loaderData.sent ? (
           <p

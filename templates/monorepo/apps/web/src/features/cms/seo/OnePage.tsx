@@ -3,12 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import type { CmsEntryOption } from '@starter/api-types';
 import { api } from '@/api/client';
-import { Button } from '@/components/Button';
 import { Combobox } from '@/components/Combobox';
 import { Card } from '@/components/Layout';
-import { EmptyState, ErrorState, FormError, Skeleton } from '@/components/States';
+import { SaveBar } from '@/components/SaveBar';
+import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { Segments } from '../components/Choice';
 import { ENTRY_KINDS, type EntryKind } from '../entries/kinds';
+import { OpenAgain } from '../entries/OpenAgain';
 import { SeoFields } from '../entries/SeoFields';
 import { useEntry, type Entry } from '../entries/useEntry';
 
@@ -123,14 +124,18 @@ function Editor({
         <Link to={`${ENTRY_KINDS[kind].base}/${entry.id}`} className="font-semibold text-brand">
           {t('cms.seo.openEditor')}
         </Link>
-        {state.editable && (
-          <Button type="submit" busy={state.save.isPending} disabled={!state.dirty}>
-            {t('cms.editor.save')}
-          </Button>
-        )}
       </div>
-      <FormError error={state.save.error} />
-      <SeoFields state={state} wide />
+      <fieldset disabled={!state.editable} className="min-w-0">
+        <SeoFields state={state} wide />
+      </fieldset>
+      <SaveBar
+        dirty={state.dirty}
+        busy={state.save.isPending}
+        error={state.save.error}
+        mend={state.conflict && <OpenAgain state={state} />}
+        onUndo={state.revert}
+        wholeAddress
+      />
     </form>
   );
 }

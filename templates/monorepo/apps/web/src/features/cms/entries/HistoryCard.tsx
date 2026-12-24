@@ -10,7 +10,7 @@ import { ConfirmDialog } from '@/components/Dialog';
 import { Card, CardHeader } from '@/components/Layout';
 import { ErrorState, Skeleton } from '@/components/States';
 import { useToast } from '@/components/useToast';
-import { ENTRY_KINDS, type EntryKind } from './kinds';
+import { ENTRY_KINDS, refreshEntries, type EntryKind } from './kinds';
 
 type Entry = CmsPage | CmsPost;
 
@@ -42,7 +42,7 @@ export function HistoryCard({
         ? api.cms.pages.restore(entry.id, r.id, entry.version)
         : api.cms.posts.restore(entry.id, r.id, entry.version),
     onSuccess: (saved, r) => {
-      void client.invalidateQueries({ queryKey: k.key });
+      refreshEntries(client, kind);
       onRestore(saved);
       toast(t('cms.editor.history.restored', { version: r.version }));
       setRestoring(null);

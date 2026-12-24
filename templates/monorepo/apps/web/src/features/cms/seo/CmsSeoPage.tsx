@@ -16,8 +16,10 @@ import { Switch } from '@/components/Switch';
 import { useToast } from '@/components/useToast';
 import { useBackToSettings } from '@/layout/settings';
 import { fieldError } from '@/lib/errors';
+import { sameData } from '@/lib/same';
 import { TabsLine } from '../components/Choice';
 import { SeoChecks } from '../components/SeoChecks';
+import { BrokenLinks } from './BrokenLinks';
 import { BusinessCard } from './BusinessCard';
 import { OnePage } from './OnePage';
 import { SeoScore } from '../components/SeoScore';
@@ -46,7 +48,16 @@ export function CmsSeoPage() {
         options={tabs.map((value) => ({ value, label: t(`cms.seo.tabs.${value}`) }))}
         onChange={(value) => setParams(value === 'page' ? {} : { tab: value }, { replace: true })}
       />
-      {tab === 'page' ? <OnePage /> : tab === 'health' ? <Health /> : <Settings />}
+      {tab === 'page' ? (
+        <OnePage />
+      ) : tab === 'health' ? (
+        <>
+          <BrokenLinks />
+          <Health />
+        </>
+      ) : (
+        <Settings />
+      )}
     </>
   );
 }
@@ -92,7 +103,7 @@ function Health() {
                   </span>
                 </span>
                 {e.problems.length > 0 ? (
-                  <SeoChecks checks={e.problems} />
+                  <SeoChecks checks={e.problems} columns />
                 ) : (
                   <span className="text-brand">{t('cms.seo.ready')}</span>
                 )}
@@ -285,13 +296,14 @@ function SettingsForm({ initial }: { initial: CmsSeoSettings }) {
         </Card>
       </fieldset>
       <SaveBar
-        dirty={JSON.stringify(values) !== JSON.stringify(saved)}
+        dirty={!sameData(values, saved)}
         busy={save.isPending}
         error={save.error}
         onUndo={() => {
           setValues(saved);
           save.reset();
         }}
+        wholeAddress
       />
     </form>
   );

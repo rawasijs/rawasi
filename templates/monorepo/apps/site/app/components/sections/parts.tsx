@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ElementType, type ReactNode } from 'react';
 import type { MediaPoint } from '@rawasi/cms';
 import { ContentLink } from '../ContentLink';
-import { useEditing } from '../useStudio';
+import { useEditing, useOpens } from '../useStudio';
 import { COLUMN, cropAt, str, useSection, type Data } from './data';
 
 /**
@@ -87,7 +87,8 @@ export function Heading({
 export function Button({ data }: { data: Data }) {
   const label = str(data, 'button');
   const href = str(data, 'href');
-  if (!label || !href) return null;
+  const opens = useOpens(href);
+  if (!label || !href || !opens) return null;
   return (
     <ContentLink
       href={href}

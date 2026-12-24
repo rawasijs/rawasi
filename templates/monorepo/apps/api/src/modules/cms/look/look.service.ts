@@ -5,12 +5,16 @@ import { isImage } from '../common/cms.constants';
 import { asJson, missing } from '../common/content';
 import { MediaUrls } from '../common/media-urls';
 import {
+  CMS_LINKS_SERVICE,
+  type ICmsLinksService,
+} from '../links/interfaces/links.service.interface';
+import {
   CMS_SETTINGS_REPOSITORY,
   type ICmsSettingsRepository,
 } from '../settings/interfaces/settings.repository.interface';
 import type { CmsLookDto, UpdateCmsLookDto } from './dto/look.dto';
 import type { ICmsLookService } from './interfaces/look.service.interface';
-import { fitRow, readLook } from './look';
+import { fitRow, lookLinks, readLook } from './look';
 
 /**
  * The identity, changed from the admin and worn at once by the site and the admin both: logos,
@@ -20,13 +24,16 @@ import { fitRow, readLook } from './look';
 export class CmsLookService implements ICmsLookService {
   constructor(
     @Inject(CMS_SETTINGS_REPOSITORY) private readonly settings: ICmsSettingsRepository,
+    @Inject(CMS_LINKS_SERVICE) private readonly links: ICmsLinksService,
     private readonly urls: MediaUrls,
   ) {}
 
   async get(): Promise<CmsLookDto> {
     const row = await this.settings.find();
+    const look = readLook(row?.look);
     return {
-      ...readLook(row?.look),
+      ...look,
+      links: await this.links.targetsOf(lookLinks(look).map((l) => l.href)),
       logo: this.urls.refOrNull(row?.logo),
       darkLogo: this.urls.refOrNull(row?.darkLogo),
       icon: this.urls.refOrNull(row?.icon),

@@ -29,11 +29,12 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { RequirePermissions } from '@rawasi/nest-auth';
-import { ApiPaginatedResponse } from '@rawasi/nest-common';
+import { ApiPaginatedResponse, PaginationQueryDto } from '@rawasi/nest-common';
 import { PERMISSIONS } from '../../../common/permissions';
 import {
   CmsMediaDto,
   CmsMediaFilterDto,
+  CmsMediaUseDto,
   UpdateCmsMediaDto,
   UploadCmsMediaDto,
 } from './dto/media.dto';
@@ -65,6 +66,15 @@ export class CmsMediaController {
   @ApiNotFoundResponse()
   get(@Param('id', ParseUUIDPipe) id: string) {
     return this.media.get(id);
+  }
+
+  @Get(':id/uses')
+  @RequirePermissions(P.view)
+  @ApiOperation({ summary: 'What shows a file: the identity, films, pages and posts' })
+  @ApiPaginatedResponse(CmsMediaUseDto)
+  @ApiNotFoundResponse()
+  uses(@Param('id', ParseUUIDPipe) id: string, @Query() q: PaginationQueryDto) {
+    return this.media.uses(id, q);
   }
 
   @Post()

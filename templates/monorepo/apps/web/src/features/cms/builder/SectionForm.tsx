@@ -9,6 +9,8 @@ import { SortableList } from '@/components/Sortable';
 import { Switch } from '@/components/Switch';
 import { Choice } from '../components/Choice';
 import { IconPicker } from '../components/IconPicker';
+import type { PickedLink } from '../links/LinkDialog';
+import { LinkField } from '../links/LinkField';
 import { newKey } from './body';
 import { MediaField } from './MediaField';
 import { gistOf, useSectionWords } from './words';
@@ -36,6 +38,13 @@ export interface Moved {
 }
 
 const text = (value: unknown) => (typeof value === 'string' ? value : '');
+
+/** A button with no words yet takes the name of what was picked for it. */
+function wordsFor(fields: readonly SectionField[], data: SectionData, picked?: PickedLink) {
+  const button = fields.find((f) => f.name === 'button' && f.kind === 'text');
+  const fits = picked?.title && picked.title.length <= (button?.max ?? Infinity);
+  return button && fits && !text(data.button).trim() ? { button: picked.title } : {};
+}
 
 /** A section's form, drawn from its description: a new kind of section needs no form of its own. */
 export function SectionForm({ fields, data, path, onChange, media, onMedia, error }: FormProps) {
@@ -83,6 +92,19 @@ export function SectionForm({ fields, data, path, onChange, media, onMedia, erro
             );
           case 'icon':
             return <IconPicker key={f.name} label={label} value={text(value)} onChange={set} />;
+          case 'link':
+            return (
+              <LinkField
+                key={f.name}
+                label={label}
+                hint={words.hint(f)}
+                error={wrong}
+                value={text(value)}
+                onChange={(href, picked) =>
+                  onChange({ ...data, ...wordsFor(fields, data, picked), [f.name]: href }, at)
+                }
+              />
+            );
           case 'items':
             return (
               <Entries
@@ -111,8 +133,6 @@ export function SectionForm({ fields, data, path, onChange, media, onMedia, erro
                   ) : (
                     <Input
                       {...p}
-                      dir={f.kind === 'link' ? 'ltr' : undefined}
-                      className={f.kind === 'link' ? 'text-end' : ''}
                       value={text(value)}
                       maxLength={f.max}
                       onChange={(e) => set(e.target.value)}

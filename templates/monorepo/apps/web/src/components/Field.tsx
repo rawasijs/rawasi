@@ -18,11 +18,14 @@ export function Field({
   error,
   children,
   className = '',
+  hideLabel = false,
 }: {
   label: ReactNode;
   hint?: ReactNode;
   error?: string;
   className?: string;
+  /** For screen readers only, where the row around it says it. */
+  hideLabel?: boolean;
   children: (props: {
     id: string;
     'aria-describedby'?: string;
@@ -34,7 +37,7 @@ export function Field({
   const note = error ?? hint;
   return (
     <div className={`flex min-w-0 flex-col gap-1.5 ${className}`}>
-      <label htmlFor={id} className="text-[13px] font-medium text-ink-2">
+      <label htmlFor={id} className={hideLabel ? 'sr-only' : 'text-[13px] font-medium text-ink-2'}>
         {label}
       </label>
       {children({

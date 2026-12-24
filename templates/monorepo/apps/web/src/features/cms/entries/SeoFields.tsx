@@ -105,8 +105,9 @@ function Previews({
 
 /**
  * An entry in search: how ready it is and what it lacks, how Google and a WhatsApp message will
- * show it, and what to write for them. Everything changes as it is typed. Stacked in the page
- * builder's side; on the search page, the report beside the form.
+ * show it, and what to write for them. Everything changes as it is typed. As wide as what it stands
+ * in: stacked in the page builder's side, what to write beside how it looks under a post; on the
+ * search page (`wide`), a page of its own with the cover and the address.
  */
 export function SeoFields({
   state,
@@ -139,7 +140,7 @@ export function SeoFields({
           <span className="text-[13px] text-muted">{t('cms.seo.scoreHint')}</span>
         </div>
       </div>
-      <SeoChecks checks={checks} />
+      <SeoChecks checks={checks} columns={!wide} />
     </section>
   );
   const previews = (
@@ -222,10 +223,12 @@ export function SeoFields({
   );
   if (!wide)
     return (
-      <div className="flex flex-col gap-5">
-        {report}
-        {previews}
-        {fields}
+      <div className="@container">
+        <div className="grid items-start gap-5 @2xl:grid-cols-2 @2xl:gap-6">
+          <div className="@2xl:col-span-2">{report}</div>
+          {previews}
+          {fields}
+        </div>
       </div>
     );
   return (

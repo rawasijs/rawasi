@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import type { SectionData } from '@rawasi/cms';
+import { useCan } from '@rawasi/react-hooks';
 import type { Block, MediaRef, SectionBlock, SectionDefinition } from '@starter/api-types';
 import { IconButton } from '@/components/Button';
 import { BlockFields } from '../components/BlocksEditor';
-import { Icon } from '@/components/Icon';
+import { Icon, type IconName } from '@/components/Icon';
 import { TabsLine } from '../components/Choice';
 import { PhoneForm } from './PhoneForm';
 import { SectionForm, type Moved } from './SectionForm';
@@ -22,6 +24,29 @@ function phoneAfter(block: SectionBlock, moved: Moved | undefined): Partial<Sect
 }
 
 const TABS = ['content', 'look', 'show'] as const;
+
+const Note = ({ icon, children }: { icon: IconName; children: ReactNode }) => (
+  <p className="flex gap-2 rounded-[10px] bg-brand-wash px-3 py-2.5 text-[13.5px] text-ink-2">
+    <Icon name={icon} size={18} className="mt-0.5 shrink-0 text-brand" />
+    <span>{children}</span>
+  </p>
+);
+
+/** The latest posts write themselves: what is changed here is only their heading. */
+function FromTheBlog() {
+  const { t } = useTranslation();
+  const { can } = useCan();
+  return (
+    <Note icon="post">
+      {t('cms.builder.fromPosts')}{' '}
+      {can('cms-posts:view') && (
+        <Link to="/cms/posts" target="_blank" className="font-semibold text-brand">
+          {t('cms.builder.openPosts')}
+        </Link>
+      )}
+    </Note>
+  );
+}
 
 /** The chosen part: what it says, how it looks, when it shows, and what can be done with it. */
 export function PartPanel({
@@ -58,7 +83,13 @@ export function PartPanel({
   const name = words.part(block);
   return (
     <>
-      <div className="flex items-center gap-1">
+      <div className="-mt-1 flex items-center gap-1">
+        <IconButton
+          icon="back"
+          label={t('cms.builder.toParts')}
+          className="-ms-2 border-0"
+          onClick={onClose}
+        />
         <Icon name={partIcon(block)} size={20} className="shrink-0 text-brand" />
         <h2 className="min-w-0 flex-1 truncate font-display text-[17px] font-semibold">{name}</h2>
         {block.type === 'section' && (
@@ -84,12 +115,6 @@ export function PartPanel({
           className="border-0"
           onClick={onRemove}
         />
-        <IconButton
-          icon="close"
-          label={t('cms.builder.toPage')}
-          className="border-0"
-          onClick={onClose}
-        />
       </div>
       {block.type !== 'section' ? (
         <BlockFields
@@ -110,10 +135,7 @@ export function PartPanel({
           />
           {tab === 'content' && phone ? (
             <>
-              <p className="flex gap-2 rounded-[10px] bg-brand-wash px-3 py-2.5 text-[13.5px] text-ink-2">
-                <Icon name="mobile" size={18} className="mt-0.5 shrink-0 text-brand" />
-                {t('cms.builder.phone.note')}
-              </p>
+              <Note icon="mobile">{t('cms.builder.phone.note')}</Note>
               <PhoneForm
                 fields={definition?.fields ?? []}
                 base={block.data}
@@ -129,17 +151,20 @@ export function PartPanel({
               />
             </>
           ) : tab === 'content' ? (
-            <SectionForm
-              fields={definition?.fields ?? []}
-              data={block.data}
-              path={`${path}.data`}
-              onChange={(data, about, moved) =>
-                onChange({ ...block, data, ...phoneAfter(block, moved) }, about)
-              }
-              media={media}
-              onMedia={onMedia}
-              error={error}
-            />
+            <>
+              {block.section === 'posts' && <FromTheBlog />}
+              <SectionForm
+                fields={definition?.fields ?? []}
+                data={block.data}
+                path={`${path}.data`}
+                onChange={(data, about, moved) =>
+                  onChange({ ...block, data, ...phoneAfter(block, moved) }, about)
+                }
+                media={media}
+                onMedia={onMedia}
+                error={error}
+              />
+            </>
           ) : tab === 'look' ? (
             <LookForm
               style={block.style}

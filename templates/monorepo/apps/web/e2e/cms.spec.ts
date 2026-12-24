@@ -4,8 +4,8 @@ import { opened, openPage, said } from './menu';
 /**
  * The site's editor at work, against the real API (started beforehand on a database that
  * `pnpm db:seed` filled): a page built from sections, published and read back through the public
- * routes, an image uploaded, a menu changed, a visitor's message read. Names carry the run's
- * time, so a run can repeat on the same database.
+ * routes, an image uploaded, the page picked for a menu then taken off the site, a visitor's message
+ * read. Names carry the run's time, so a run can repeat on the same database.
  */
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? 'admin@example.com';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? 'e2e-admin-password';
@@ -44,18 +44,27 @@ test('builds a page from sections, publishes it, and the site serves it', async 
   await expect(page.getByRole('heading', { level: 1, name: 'الصفحات' })).toBeVisible();
   await page.getByRole('link', { name: 'صفحة جديدة' }).click();
   const parts = page.getByRole('navigation', { name: 'أقسام الصفحة' });
-  const settings = page.getByRole('complementary', { name: 'الإعدادات' });
+  const tools = page.getByRole('complementary', { name: 'أدوات الصفحة' });
+  /** One of the tools' panes; the page's own settings have tabs of their own under it. */
+  const show = (pane: string) =>
+    tools.getByRole('radio', { name: pane, exact: true }).first().click();
   await page.getByLabel('العنوان', { exact: true }).fill(title);
-  await settings.getByLabel('العنوان في الرابط').fill(slug);
+  await tools.getByLabel('العنوان في الرابط').fill(slug);
 
-  await parts.getByRole('radio', { name: 'أضف قسمًا' }).click();
-  await page.getByRole('button', { name: 'أضف أسئلة شائعة' }).click();
-  await settings.getByLabel('السؤال').fill('متى تفتحون؟');
-  await settings.getByLabel('الجواب').fill('كل يوم من التاسعة.');
-  await parts.getByRole('radio', { name: 'أضف قسمًا' }).click();
-  await page.getByRole('button', { name: 'أضف فقرة' }).click();
-  await settings.getByLabel('النص').fill('استشارات **مالية** وإدارية.');
+  await show('إضافة');
+  await tools.getByRole('button', { name: 'أضف أسئلة شائعة' }).click();
+  await tools.getByLabel('السؤال').fill('متى تفتحون؟');
+  await tools.getByLabel('الجواب').fill('كل يوم من التاسعة.');
+  await show('إضافة');
+  await tools.getByRole('button', { name: 'أضف فقرة' }).click();
+  await tools.getByLabel('النص').fill('استشارات **مالية** وإدارية.');
+  // The whole window for the page, and the tools back.
+  await page.getByRole('button', { name: 'عرض كامل' }).click();
+  await expect(tools).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(tools).toBeVisible();
   // From the keyboard: the first part under the second.
+  await show('الأقسام');
   const handle = parts.getByRole('button', { name: /^رتّب/ }).first();
   await handle.press('Space');
   await expect(page.getByText(/في المكان 1/)).toBeAttached();
@@ -89,8 +98,8 @@ test('builds a page from sections, publishes it, and the site serves it', async 
   await page.getByLabel('العنوان', { exact: true }).fill(`${title} المحدّثة`);
   await page.getByRole('button', { name: 'احفظ في الموقع' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'حُفظت التغييرات.' })).toBeVisible();
-  await settings.getByRole('button', { name: 'إعدادات الصفحة' }).click();
-  await settings.getByRole('radio', { name: 'النشر' }).click();
+  await show('الصفحة');
+  await show('النشر');
   await expect(page.getByRole('region', { name: 'النسخ السابقة' })).toContainText(title);
   await page.getByRole('button', { name: 'رجوع إلى القائمة' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'الصفحات' })).toBeVisible();
@@ -112,8 +121,8 @@ test('gives the site its colour, and the admin wears it', async () => {
   await colour.fill(before);
   await page.getByRole('button', { name: 'احفظ الهوية' }).click();
   await expect(page.getByRole('button', { name: 'احفظ الهوية' })).toBeDisabled();
-  await page.getByRole('button', { name: 'رجوع', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('أهلًا');
+  await page.getByRole('main').getByRole('button', { name: 'الإعدادات', exact: true }).click();
+  await expect(opened(page, 'الإعدادات')).toBeVisible();
 });
 
 test('uploads an image to the media library', async () => {
@@ -129,17 +138,45 @@ test('uploads an image to the media library', async () => {
   await expect(page.getByRole('region', { name: 'عن هذا السجل' })).toContainText('1200×630');
 });
 
-test('adds the page to the header menu', async () => {
+/** The links of the site's header, as a visitor gets them. */
+async function headerLinks(): Promise<string[]> {
+  const site = (await (await page.request.get('/api/v1/site')).json()) as {
+    menus: { header: { href: string }[] };
+  };
+  return site.menus.header.map((link) => link.href);
+}
+
+test('adds the page to the header menu, picked by its name', async () => {
   await openPage(page, 'القوائم', 'الموقع');
   await page.getByRole('button', { name: 'أضف رابطًا', exact: true }).click();
-  const items = page.getByRole('group', { name: /^الرابط \d+$/ });
-  const last = items.last();
-  await last.getByLabel('النص', { exact: true }).fill(title);
-  await last.getByLabel('الرابط', { exact: true }).fill(`/${slug}`);
-  await page.getByRole('button', { name: 'احفظ القائمة' }).click();
-  await expect(page.getByRole('status')).toContainText('حُفظت القائمة.');
-  const site = await page.request.get('/api/v1/site');
-  expect(await site.text()).toContain(`/${slug}`);
+  const picker = page.getByRole('dialog');
+  await picker.getByLabel('ابحث باسم الصفحة أو المقالة').fill(run);
+  await picker.getByRole('option', { name: new RegExp(title) }).click();
+  // Its words are the page's until they are changed.
+  const link = page.getByRole('group', { name: /^الرابط \d+$/ }).last();
+  await expect(link.getByLabel('النص', { exact: true })).toHaveValue(`${title} المحدّثة`);
+  await link.getByLabel('النص', { exact: true }).fill(title);
+  await page.getByRole('button', { name: 'احفظ', exact: true }).click();
+  await expect(said(page, 'حُفظت القوائم')).toBeVisible();
+  expect(await headerLinks()).toContain(`/${slug}`);
+});
+
+test('says what leads to a page before it is hidden, and the menu hides its link', async () => {
+  await openPage(page, 'الصفحات', 'الموقع');
+  await page.getByRole('main').getByRole('searchbox', { name: 'بحث' }).fill(run);
+  await page.getByRole('link', { name: `${title} المحدّثة`, exact: true }).click();
+  const tools = page.getByRole('complementary', { name: 'أدوات الصفحة' });
+  await tools.getByRole('radio', { name: 'الصفحة', exact: true }).first().click();
+  await tools.getByRole('radio', { name: 'النشر' }).click();
+  await tools.getByRole('button', { name: 'أرشفها' }).click();
+  const asked = page.getByRole('dialog');
+  await expect(asked).toContainText('رابط واحد يقود إليها');
+  await expect(asked).toContainText('القائمة العلوية');
+  await asked.getByRole('button', { name: 'نعم، أرشفها' }).click();
+  await expect(said(page, 'أُرشفت.')).toBeVisible();
+  expect(await headerLinks()).not.toContain(`/${slug}`);
+  await page.getByRole('button', { name: 'رجوع إلى القائمة' }).click();
+  await expect(opened(page, 'الصفحات')).toBeVisible();
 });
 
 test('reads a message a visitor sent from the site', async () => {

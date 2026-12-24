@@ -328,11 +328,16 @@ export class CmsPostsService implements ICmsPostsService {
 
   private async dto(post: PostRow): Promise<CmsPostDto> {
     const blocks = blocksOf(post.blocks);
+    const [media, links] = await Promise.all([
+      this.entries.mediaFor(blocks),
+      this.entries.linksFor(blocks),
+    ]);
     return {
       ...this.summary(post),
       summary: post.summary,
       blocks,
-      media: await this.entries.mediaFor(blocks),
+      media,
+      links,
       seoTitle: post.seoTitle,
       seoDescription: post.seoDescription,
       noindex: post.noindex,

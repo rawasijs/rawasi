@@ -1,10 +1,11 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import type { ParseKeys } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
 import { useToast } from '@/components/useToast';
 import { fieldError } from '@/lib/errors';
+import { sameData } from '@/lib/same';
 
 /** A form before the API sees it: what it takes, or what is wrong field by field (keys of the words). */
 export interface Checked<V, B> {
@@ -30,11 +31,20 @@ export interface RecordState<V> {
   dirty: boolean;
 }
 
+/** What a page needs of the form on it: `useRecord`'s, or an editor's own (a post's). */
+export interface PageForm extends Pick<
+  RecordState<object>,
+  'id' | 'submit' | 'undo' | 'busy' | 'failure' | 'dirty'
+> {
+  /** What puts a refused save right, beside its words. */
+  mend?: ReactNode;
+}
+
 /** On the button that saves a new record and starts another (`RecordPage`). */
 export const AGAIN = 'again';
 
 /** To the first field that is wrong: it may be scrolled out of sight. */
-const showWrong = (id: string) =>
+export const showWrong = (id: string) =>
   setTimeout(() =>
     (document.getElementById(id)?.closest('[data-record]') ?? document.getElementById(id))
       ?.querySelector<HTMLElement>('[aria-invalid=true]')
@@ -124,6 +134,6 @@ export function useRecord<V extends object, B, T extends { id: string }>({
     },
     busy: save.isPending,
     failure: save.error,
-    dirty: JSON.stringify(values) !== JSON.stringify(first),
+    dirty: !sameData(values, first),
   };
 }

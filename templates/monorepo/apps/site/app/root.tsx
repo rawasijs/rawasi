@@ -8,6 +8,7 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useLocation,
   useMatches,
   useRouteLoaderData,
   type ShouldRevalidateFunctionArgs,
@@ -19,13 +20,14 @@ import { Shell } from './components/Shell';
 import { StudioProvider } from './components/studio';
 import { useStudio } from './components/useStudio';
 import { AnalyticsTags, VerificationTags } from './components/Tags';
-import { siteApi } from './lib/api.server';
 import { CACHE } from './lib/cache';
 import { env } from './lib/env.server';
 import { stringsFor, useLocale } from './lib/i18n';
 import { fontsHref, lookCss, themeColor } from './lib/look';
+import { isClosed, isOpen } from './lib/options';
 import { metaFor } from './lib/seo';
 import type { RootData } from './lib/site';
+import { rememberSite, siteOf } from './lib/site.server';
 import { useVisits } from './lib/visits';
 
 export const links: Route.LinksFunction = () => [
@@ -33,10 +35,29 @@ export const links: Route.LinksFunction = () => [
   { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
 ];
 
+/**
+ * The site's details are asked for once a request, whoever needs them. While the staff have closed
+ * the site, its pages answer 503 («come back later»): search engines keep them, no cache the sign.
+ */
+export const middleware: Route.MiddlewareFunction[] = [
+  async ({ request, context }, next) => {
+    const at = { request, context };
+    rememberSite(at);
+    const response = await next();
+    if (!response.headers.get('Content-Type')?.startsWith('text/html')) return response;
+    const site = await siteOf(at).catch(() => null);
+    if (!isClosed(site?.options, new URL(request.url).pathname)) return response;
+    const headers = new Headers(response.headers);
+    headers.set('Cache-Control', CACHE.none);
+    headers.set('Retry-After', '3600');
+    return new Response(response.body, { status: 503, headers });
+  },
+];
+
 /** The site's details in the page's language (its address says which), for every page. */
-export async function loader({ request }: Route.LoaderArgs): Promise<RootData> {
+export async function loader({ request, context }: Route.LoaderArgs): Promise<RootData> {
   const { locale } = splitLocale(new URL(request.url).pathname);
-  const site = await siteApi(locale).details({ locale });
+  const site = await siteOf({ request, context });
   return { locale, site, siteUrl: env.SITE_URL, year: businessToday(new Date()).slice(0, 4) };
 }
 
@@ -98,12 +119,14 @@ export function Layout({ children }: { children: ReactNode }) {
         <Links />
         {site && <style dangerouslySetInnerHTML={{ __html: lookCss(site.look) }} />}
         {site && !studio && <AnalyticsTags ids={site.seo.analytics} />}
-        <link
-          rel="alternate"
-          type="application/rss+xml"
-          title={words.footer.rss}
-          href={sitePaths.rss(locale)}
-        />
+        {site && isOpen(site.options, 'blog') && (
+          <link
+            rel="alternate"
+            type="application/rss+xml"
+            title={words.footer.rss}
+            href={sitePaths.rss(locale)}
+          />
+        )}
       </head>
       <body className="bg-ground text-ink">
         {children}
@@ -122,7 +145,7 @@ function useStudioRoute(): { admin: string } | null {
 }
 
 export default function App({ loaderData }: Route.ComponentProps) {
-  useVisits();
+  useVisits(!isClosed(loaderData.site.options, useLocation().pathname));
   const studio = useStudioRoute();
   if (studio)
     return (

@@ -5,6 +5,7 @@ import type { ICmsContentRepository } from '../content.repository';
 import { CmsEntries } from '../entries';
 import { MediaUrls } from '../media-urls';
 import { PreviewTokens } from '../preview-tokens';
+import type { ICmsLinksService } from '../../links/interfaces/links.service.interface';
 
 /** Settings as the tests run with them. */
 export const testEnv = (over: Record<string, string> = {}): Env =>
@@ -44,6 +45,8 @@ export const pageRow = (over: Partial<CmsPage> = {}): CmsPage => ({
   summary: null,
   blocks: [],
   mediaIds: [],
+  links: [],
+  frame: 'site',
   excerpt: '',
   searchText: '',
   status: 'draft',
@@ -76,13 +79,28 @@ export function contentRepo(): Mocked<ICmsContentRepository> {
   };
 }
 
+/** What the site's links open: nothing, unless a test says. */
+export const linksService = (): Mocked<ICmsLinksService> => ({
+  lookup: vi.fn(),
+  target: vi.fn(),
+  targetsOf: vi.fn().mockResolvedValue([]),
+  visitorLinks: vi.fn(),
+  sources: vi.fn(),
+  broken: vi.fn(),
+});
+
 /** The shared rules with a content repository the test controls. */
-export function entriesWith(content: Mocked<ICmsContentRepository>, env = testEnv()) {
+export function entriesWith(
+  content: Mocked<ICmsContentRepository>,
+  env = testEnv(),
+  links = linksService(),
+) {
   const clock = () => NOW;
   return new CmsEntries(
     content as unknown as ICmsContentRepository,
     new MediaUrls(env),
     new PreviewTokens(env, clock),
+    links as unknown as ICmsLinksService,
     env,
     clock,
   );

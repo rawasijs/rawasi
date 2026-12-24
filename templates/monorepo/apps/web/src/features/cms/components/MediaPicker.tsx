@@ -52,7 +52,7 @@ export function MediaPicker({
     <Dialog
       open={open}
       title={t(accept === 'image' ? 'cms.media.picker.title' : 'cms.media.picker.titleAny')}
-      wide
+      size="large"
       onClose={onClose}
     >
       <div className="flex flex-wrap items-center gap-2.5">

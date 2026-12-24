@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Site } from '@starter/api-types';
-import type { StudioMessage, StudioReply } from '@starter/shared';
+import type { StudioKey, StudioMessage, StudioReply } from '@starter/shared';
 import { Studio, type StudioDraft, type StudioState } from './useStudio';
 
 export function StudioProvider({ admin, children }: { admin: string; children: ReactNode }) {
   const [draft, setDraft] = useState<StudioDraft | null>(null);
   const [site, setSite] = useState<Partial<Site> | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
+  const [settings, setSettings] = useState(false);
   const [drop, setDrop] = useState<number | null>(null);
   /** The text being typed here: the admin's echo of it must not move the caret. */
   const typing = useRef<string | null>(null);
@@ -29,6 +30,7 @@ export function StudioProvider({ admin, children }: { admin: string; children: R
           break;
         case 'select': {
           setSelected(message.index);
+          setSettings(message.settings ?? false);
           const at = message.index;
           if (message.scroll && at !== null) scrollToBlock(at, message.item ?? null);
           break;
@@ -86,11 +88,22 @@ export function StudioProvider({ admin, children }: { admin: string; children: R
       if (block) reply({ kind: 'select', index: Number(block.dataset.block) });
     };
     const onKey = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey)) return;
-      const key = { KeyS: 'save', KeyK: 'find' }[event.code];
+      const typed = document.activeElement;
+      const typing = typed instanceof HTMLElement && typed.isContentEditable;
+      let key: StudioKey | undefined;
+      if (event.key === 'Escape') {
+        // Out of the text being typed first.
+        if (typing) typed.blur();
+        else key = 'close';
+      } else if (event.metaKey || event.ctrlKey) {
+        const keys: Record<string, StudioKey> = { KeyS: 'save', KeyK: 'find' };
+        // A text being typed has its own steps back.
+        if (!typing) Object.assign(keys, { KeyZ: event.shiftKey ? 'redo' : 'undo', KeyY: 'redo' });
+        key = keys[event.code];
+      }
       if (!key) return;
       event.preventDefault();
-      reply({ kind: 'key', key: key as 'save' | 'find' });
+      reply({ kind: 'key', key });
     };
     document.addEventListener('click', onClick, true);
     document.addEventListener('keydown', onKey);
@@ -105,6 +118,7 @@ export function StudioProvider({ admin, children }: { admin: string; children: R
       draft,
       site,
       selected,
+      settings,
       drop,
       edit: (path, text) => {
         typing.current = path;
@@ -112,7 +126,7 @@ export function StudioProvider({ admin, children }: { admin: string; children: R
       },
       act: (index, act) => reply({ kind: 'act', index, act }),
     }),
-    [draft, site, selected, drop, reply],
+    [draft, site, selected, settings, drop, reply],
   );
   return <Studio.Provider value={state}>{children}</Studio.Provider>;
 }
@@ -126,6 +140,9 @@ function scrollToBlock(index: number, item: number | null) {
   const room = el.offsetHeight - window.innerHeight;
   // Inside films that change with the scroll, to the one asked for.
   const within = item !== null && items > 1 && room > 0 ? (room * (item + 0.4)) / items : 0;
+  // Not under a header that stays in place.
+  const bar = document.querySelector<HTMLElement>('header');
+  const over = bar && getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight : 0;
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  window.scrollTo({ top: el.offsetTop + within, behavior: calm ? 'auto' : 'smooth' });
+  window.scrollTo({ top: el.offsetTop + within - over, behavior: calm ? 'auto' : 'smooth' });
 }

@@ -89,8 +89,11 @@ export function Sections({
           );
         const { section, data, style } = run.section;
         const Body = SECTIONS[section];
+        // The latest posts before there is one, or while the blog is closed: a title over nothing.
+        const empty = section === 'posts' && !studio && posts.length === 0;
         // One this site has no component for is left out, as one the studio was told is hidden.
-        if (!Body || (studio && style.hidden)) return <Fragment key={run.at}>{line}</Fragment>;
+        if (!Body || empty || (studio && style.hidden))
+          return <Fragment key={run.at}>{line}</Fragment>;
         const own = OWN_GROUND.has(section);
         // In the studio, always: what is typed on a phone goes to the phone's version.
         const twice = style.screens === 'all' && (studio !== null || hasPhone(run.section));

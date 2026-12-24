@@ -2,10 +2,9 @@ import { outlineOf, parseInline, videoEmbedUrl, type InlineNode } from '@rawasi/
 import type { Block, MediaRef } from '@starter/api-types';
 import { Fragment, type ReactNode } from 'react';
 import { useStrings } from '../lib/i18n';
-import { hrefKind } from '../lib/links';
 import { ContentLink } from './ContentLink';
 import { StudioTools } from './StudioTools';
-import { useEditing } from './useStudio';
+import { useEditing, useOpens } from './useStudio';
 
 function nodes(list: readonly InlineNode[]): ReactNode[] {
   return list.map((node, i) => {
@@ -31,6 +30,17 @@ function nodes(list: readonly InlineNode[]): ReactNode[] {
 /** A line with its formatting (`**bold**`, `*italic*`, `[a link](/about)`), never as HTML. */
 export function Inline({ text }: { text: string }) {
   return <>{nodes(parseInline(text))}</>;
+}
+
+function CallButton({ href, label }: { href: string; label: string }) {
+  if (!useOpens(href)) return null;
+  return (
+    <p className="cta">
+      <ContentLink href={href} className="button">
+        {label}
+      </ContentLink>
+    </p>
+  );
 }
 
 /** The anchor of each heading, by the block's place: the ids the table of contents links to. */
@@ -143,14 +153,7 @@ export function Blocks({
         );
       }
       case 'button':
-        if (!hrefKind(block.href)) return null;
-        return (
-          <p key={i} className="cta">
-            <ContentLink href={block.href} className="button">
-              {block.label}
-            </ContentLink>
-          </p>
-        );
+        return <CallButton key={i} href={block.href} label={block.label} />;
       case 'divider':
         return <hr key={i} />;
       case 'faq':

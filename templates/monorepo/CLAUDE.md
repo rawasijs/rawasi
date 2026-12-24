@@ -39,11 +39,17 @@ A pnpm monorepo: the API, the web app, the public site and the phone app, and th
 ## The site's content (the CMS)
 
 `apps/api/src/modules/cms` keeps pages, posts, categories, media, menus, settings, redirects and
-contact messages, the site's identity and its search settings; `apps/web` edits them under «الموقع»; `apps/site` shows what is published. The
-rules all three share (sections, blocks, slugs, publishing, SEO, menus, sitemap, RSS) come from
+contact messages, the site's identity, its options and its search settings; `apps/web` edits them under «الموقع»; `apps/site` shows what is published. The
+rules all three share (sections, blocks, links, slugs, publishing, SEO, menus, sitemap, RSS) come from
 `@rawasi/cms`. The site's addresses (`/<slug>`, `/blog/<slug>`, English under `/en`) are
 `sitePaths` in `packages/shared`, and the API's `sitePath` builds the same ones: change both
 together.
+
+**A link is picked, never typed:** the admin's `LinkField` offers the site's pages by name, and
+buttons that reach the site's people open `/whatsapp`, `/call` and `/email`, which follow the settings.
+**A page of the site's own** (not the CMS's: a calculator, a map of branches) gets its line in the API's
+`common/site-pages.ts` too, so that links to it are known to open; in `OPTION_PAGES` there as well, it is
+opened and closed from «خيارات الموقع».
 
 **A section of the project's own:** describe it in `apps/api/src/modules/cms/common/sections.ts`, draw it in
 `apps/site/app/components/sections`, name it in `cms.sections` in `packages/strings`. The admin needs nothing.

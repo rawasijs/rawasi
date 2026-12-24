@@ -13,7 +13,7 @@ import { SaveBar } from '@/components/SaveBar';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { useToast } from '@/components/useToast';
 import { useWayBack } from './address';
-import { AGAIN, type RecordState } from './useRecord';
+import { AGAIN, type PageForm } from './useRecord';
 
 /** The list a record is in: where it is (as the person left it), and its name. */
 export interface ListLink {
@@ -92,7 +92,7 @@ const Keyed = ({ children }: { children: ReactNode }) => children;
  * what it is and what may be done with it above, its sections, what is known of it beside them, and
  * the save in sight below. Someone who may only look sees the same page with nothing to type in.
  */
-export function RecordPage<V>({
+export function RecordPage({
   resource,
   queryKey,
   also = [],
@@ -121,7 +121,7 @@ export function RecordPage<V>({
   /** The saved record, or none for a new one. */
   row: { id: string } | undefined;
   /** Left out where there is nothing to type (a message). */
-  form?: RecordState<V>;
+  form?: PageForm;
   /** Left out where it is in no list (the organization itself), and the menu leads to it. */
   back?: ListLink;
   title: ReactNode;
@@ -143,6 +143,10 @@ export function RecordPage<V>({
         run: () => Promise<unknown>;
         title: string;
         text?: string;
+        /** More to know first: what else it touches. */
+        note?: ReactNode;
+        /** It cannot be deleted now, and `note` says why. */
+        stopped?: boolean;
         done?: string;
         label?: string;
         confirm?: string;
@@ -241,6 +245,7 @@ export function RecordPage<V>({
           dirty={form.dirty}
           busy={form.busy || removing.isPending}
           error={form.failure}
+          mend={form.mend}
           onUndo={form.undo}
           fresh={
             row
@@ -277,11 +282,14 @@ export function RecordPage<V>({
           title={remove.title}
           text={remove.text ?? t('common.remove.text')}
           confirm={remove.confirm ?? t('common.remove.confirm')}
+          stopped={remove.stopped}
           busy={removing.isPending}
           error={removing.error}
           onConfirm={() => removing.mutate()}
           onClose={() => setAsking(false)}
-        />
+        >
+          {asking && remove.note}
+        </ConfirmDialog>
       )}
     </div>
   );

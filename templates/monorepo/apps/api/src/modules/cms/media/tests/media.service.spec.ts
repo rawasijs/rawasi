@@ -27,7 +27,14 @@ describe('CmsMediaService', () => {
       create: vi.fn((data: object) => Promise.resolve(mediaRow(data))),
       update: vi.fn((_id: string, data: object) => Promise.resolve(mediaRow(data))),
       delete: vi.fn(),
-      usage: vi.fn().mockResolvedValue({ pages: 0, posts: 0, logo: false }),
+      usage: vi.fn().mockResolvedValue({ pages: 0, posts: 0, logo: false, films: 0 }),
+      showing: vi.fn((kind: string, { take }: { take: number }) =>
+        Promise.resolve(
+          Array.from({ length: take }, (_, i) => ({
+            ...{ id: `${kind}${i}`, title: kind, locale: 'ar' },
+          })),
+        ),
+      ),
     };
     storage = new MemoryStorageDriver();
     const env = testEnv({ MEDIA_MAX_MB: '1' });
@@ -93,6 +100,20 @@ describe('CmsMediaService', () => {
     await service.remove('m1');
     expect(repo.delete).toHaveBeenCalledWith('m1');
     expect(storage.files.size).toBe(0);
+  });
+
+  it('names what shows a file, a page of it at a time, reading only the lists on it', async () => {
+    repo.usage.mockResolvedValue({ pages: 3, posts: 4, logo: true, films: 0 });
+    const first = await service.uses('m1', { page: 1, limit: 3 });
+    expect(first.meta).toMatchObject({ total: 8, totalPages: 3 });
+    expect(first.data.map((u) => u.kind)).toEqual(['look', 'page', 'page']);
+    expect(first.data[0]).toEqual({ kind: 'look', title: null, locale: null, id: null });
+    expect(repo.showing).toHaveBeenCalledTimes(1);
+    const second = await service.uses('m1', { page: 2, limit: 3 });
+    expect(second.data.map((u) => u.kind)).toEqual(['page', 'post', 'post']);
+    expect(repo.showing).toHaveBeenLastCalledWith('post', { id: 'm1', skip: 0, take: 2 });
+    repo.findById.mockResolvedValue(null);
+    await expect(service.uses('m1', { page: 1, limit: 3 })).rejects.toMatchObject({ status: 404 });
   });
 
   it('changes alt text and name only', async () => {

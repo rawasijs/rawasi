@@ -15,6 +15,7 @@ import {
 import { PUBLISH_STATES, SLUG_MAX_LENGTH, type Block, type PublishState } from '@rawasi/cms';
 import { LookupQueryDto, SearchPaginationQueryDto } from '@rawasi/nest-common';
 import { SUPPORTED_LOCALES, type Locale } from '@rawasi/shared';
+import { PAGE_FRAMES, type PageFrame } from '../../common/cms.constants';
 import {
   ApiBlocks,
   MediaRefDto,
@@ -24,7 +25,13 @@ import {
   TranslationRefDto,
   type BlockDto,
 } from '../../common/content.dto';
+import { LinkTargetDto } from '../../links/dto/link.dto';
 
+const FRAME_PROPERTY = {
+  enum: [...PAGE_FRAMES],
+  description:
+    'What of the site stands around it: all of it, a bar and the rights line, or nothing (a page a campaign opens)',
+};
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 /** An optional text: trimmed, and empty means none. */
 const trimOrNull = ({ value }: { value: unknown }) =>
@@ -96,14 +103,22 @@ export class ContentInputDto {
   translationOfId?: string | null;
 }
 
-export class CreateCmsPageDto extends ContentInputDto {
+/** What a page has besides: what stands around it. */
+export class PageInputDto extends ContentInputDto {
+  @ApiPropertyOptional({ ...FRAME_PROPERTY, default: 'site' })
+  @IsOptional()
+  @IsIn(PAGE_FRAMES)
+  frame?: PageFrame;
+}
+
+export class CreateCmsPageDto extends PageInputDto {
   @ApiPropertyOptional({ enum: [...SUPPORTED_LOCALES], default: 'ar' })
   @IsOptional()
   @IsIn(SUPPORTED_LOCALES)
   locale?: Locale;
 }
 
-export class UpdateCmsPageDto extends PartialType(ContentInputDto) {
+export class UpdateCmsPageDto extends PartialType(PageInputDto) {
   @ApiProperty({ description: 'The version that was opened: a newer one refuses the save' })
   @Type(() => Number)
   @IsInt()
@@ -147,6 +162,7 @@ export class CmsPageSummaryDto {
   })
   translatedTo: string[];
   @ApiProperty({ description: 'Its address on the site' }) url: string;
+  @ApiProperty({ description: 'The page the home page shows, or its translation' }) isHome: boolean;
   @ApiProperty({ type: PersonRefDto, nullable: true }) updatedBy: PersonRefDto | null;
   @ApiProperty() updatedAt: Date;
 }
@@ -156,6 +172,12 @@ export class CmsPageDto extends CmsPageSummaryDto {
   @ApiBlocks() blocks: BlockDto[];
   @ApiProperty({ type: [MediaRefDto], description: 'The images its blocks show' })
   media: MediaRefDto[];
+  @ApiProperty({
+    type: [LinkTargetDto],
+    description: 'The pages of the site its blocks lead to, each once',
+  })
+  links: LinkTargetDto[];
+  @ApiProperty(FRAME_PROPERTY) frame: PageFrame;
   @ApiProperty({ type: String, nullable: true }) seoTitle: string | null;
   @ApiProperty({ type: String, nullable: true }) seoDescription: string | null;
   @ApiProperty() noindex: boolean;

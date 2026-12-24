@@ -64,6 +64,30 @@ links, files). `phoneData(block)` is what a phone shows, `hasPhone(block)` wheth
 A `media` field holds `{ id, x, y }`: a file of the library and the point of it that stays in view
 when a screen crops it. `mediaIdsOf` finds them all.
 
+## Links
+
+A link is picked, not typed: `readLink` says what an address opens and `writeLink` writes what was
+picked, one way for every screen.
+
+```ts
+import { contactHref, linksOf, readLink, sitePathsOf, writeLink } from '@rawasi/cms';
+
+readLink('/من-نحن?from=bar'); // { kind: 'site', path: '/من-نحن' }
+writeLink({ kind: 'whatsapp', number: '', text: 'أبي عرض سعر' }); // '/whatsapp?text=…'
+writeLink({ kind: 'web', url: 'example.com/offer' }); // 'https://example.com/offer'
+
+// The site's own contacts are addresses of its own (/whatsapp, /call, /email): a button that opens
+// one follows the settings, so a number is changed once. Null: nothing to open, leave the button out.
+contactHref('/whatsapp?text=…', { whatsapp: '+966551234567' }); // 'https://wa.me/966551234567?text=…'
+
+// Every link a body has, in its buttons, its texts and its sections, with where it stands.
+const links = linksOf(blocks, SECTIONS); // [{ path: '2.href', href: '/contact' }]
+sitePathsOf(links.map((l) => l.href)); // the site's pages among them, decoded, once each
+```
+
+Keep `sitePathsOf` beside each entry when it is saved: which pages lead to a page, and which links
+open nothing, are then one query. `sitePathOf(href)` is the address two links are compared by.
+
 ## Slugs
 
 ```ts

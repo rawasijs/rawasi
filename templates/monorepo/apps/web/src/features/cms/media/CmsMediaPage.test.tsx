@@ -1,5 +1,5 @@
 import { HttpError } from '@rawasi/http';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CmsMedia } from '@starter/api-types';
@@ -12,7 +12,10 @@ vi.mock('@/api/client', async (original) => ({
   ...(await original<typeof Client>()),
   api: {
     cms: {
-      media: { list: vi.fn(), get: vi.fn(), upload: vi.fn(), update: vi.fn(), remove: vi.fn() },
+      media: {
+        ...{ list: vi.fn(), get: vi.fn(), uses: vi.fn() },
+        ...{ upload: vi.fn(), update: vi.fn(), remove: vi.fn() },
+      },
     },
   },
 }));
@@ -70,8 +73,40 @@ describe('the media library', () => {
     expect(api.cms.media.list).toHaveBeenCalledWith({ page: 1, limit: 24 });
   });
 
+  it('names what still shows a file, which keeps it', async () => {
+    const { api } = await import('@/api/client');
+    vi.mocked(api.cms.media.get).mockResolvedValue(media());
+    vi.mocked(api.cms.media.uses).mockResolvedValue({
+      data: [
+        { kind: 'look', title: null, locale: null, id: null },
+        { kind: 'page', title: 'من نحن', locale: 'ar', id: 'p1' },
+      ],
+      meta: { total: 7, page: 1, limit: 5, totalPages: 2 },
+    });
+    renderScreen(<CmsFilePage />, { path: '/cms/media/:id', at: '/cms/media/m1' });
+    const card = await screen.findByRole('region', { name: 'أين يظهر' });
+    expect(await within(card).findByRole('link', { name: /من نحن/ })).toHaveAttribute(
+      'href',
+      '/cms/pages/p1',
+    );
+    expect(within(card).getByRole('link', { name: 'شعارات الموقع' })).toHaveAttribute(
+      'href',
+      '/cms/look?tab=logos',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'حذف' }));
+    expect(
+      await screen.findByText('يظهر في 7 أماكن، ولا يُحذف حتى تزيله منها:'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'نعم، احذف' })).not.toBeInTheDocument();
+  });
+
   it('changes alt text, and says why a file in use stays', async () => {
     const { api } = await import('@/api/client');
+    // Nowhere as this page asked; somewhere by the time it is deleted.
+    vi.mocked(api.cms.media.uses).mockResolvedValue({
+      data: [],
+      meta: { total: 0, page: 1, limit: 5, totalPages: 0 },
+    });
     vi.mocked(api.cms.media.update).mockResolvedValue(media({ alt: 'جديد' }));
     vi.mocked(api.cms.media.remove).mockRejectedValue(
       new HttpError({ status: 409, code: 'CMS_MEDIA_IN_USE', message: 'in use' }),

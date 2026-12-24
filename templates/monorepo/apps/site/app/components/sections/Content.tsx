@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useStrings } from '../../lib/i18n';
+import { useLinkTo } from '../../lib/links';
 import { iconName } from '../../lib/site';
 import { ContentLink } from '../ContentLink';
 import { Icon } from '../Icon';
@@ -19,7 +20,7 @@ function Linked({
   children: ReactNode;
 }) {
   const href = str(data, 'href');
-  return href ? (
+  return useLinkTo(href) ? (
     <ContentLink href={href} className={className}>
       {children}
     </ContentLink>

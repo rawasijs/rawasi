@@ -43,6 +43,24 @@ export const look: Site['look'] = {
   icon: null,
 };
 
+/** The options before anyone changed them. */
+export const options: Site['options'] = {
+  pages: (['blog', 'contact', 'search'] as const).map((key) => ({
+    ...{ key, enabled: true, title: null, intro: null },
+  })),
+  whatsapp: { enabled: true, label: null, message: null },
+  closed: { enabled: false, title: null, text: null },
+};
+
+/** The options with one of the site's own pages changed (closed, given its own words). */
+export const optionsWith = (
+  key: Site['options']['pages'][number]['key'],
+  change: Partial<Site['options']['pages'][number]>,
+): Site['options'] => ({
+  ...options,
+  pages: options.pages.map((p) => (p.key === key ? { ...p, ...change } : p)),
+});
+
 export const seo: Site['seo'] = {
   titlePattern: null,
   organizationType: 'Organization',

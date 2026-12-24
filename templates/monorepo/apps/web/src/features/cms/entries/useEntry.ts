@@ -7,10 +7,11 @@ import { useNavigate } from 'react-router';
 import type { CmsPage, CmsPost, MediaRef } from '@starter/api-types';
 import { api } from '@/api/client';
 import { useToast } from '@/components/useToast';
+import { sameData } from '@/lib/same';
 import { bodyFrom, type Body } from '../builder/body';
 import { useHistory } from '../builder/history';
 import { bodyOf, draftOf, EMPTY, type Draft } from './draft';
-import { ENTRY_KINDS, type EntryKind } from './kinds';
+import { ENTRY_KINDS, refreshEntries, type EntryKind } from './kinds';
 
 export type Entry = CmsPage | CmsPost;
 
@@ -67,10 +68,7 @@ export function useEntry(
     reset(heldOf(draftOf(e)));
   };
 
-  const dirty = useMemo(
-    () => JSON.stringify(draft) !== JSON.stringify(entry ? draftOf(entry) : EMPTY),
-    [draft, entry],
-  );
+  const dirty = useMemo(() => !sameData(draft, entry ? draftOf(entry) : EMPTY), [draft, entry]);
   const save = useMutation({
     mutationFn: async (sent: Draft): Promise<Entry> => {
       const body = bodyOf(kind, sent);
@@ -84,7 +82,7 @@ export function useEntry(
         : api.cms.posts.update(entry.id, update);
     },
     onSuccess: (saved, sent) => {
-      void client.invalidateQueries({ queryKey: k.key });
+      refreshEntries(client, kind);
       toast(entry ? t('cms.editor.saved') : t('cms.editor.created'));
       setEntry(saved);
       keepMedia(saved.media);
@@ -109,7 +107,14 @@ export function useEntry(
     set,
     setBody,
     load,
+    /** What the entry is now, where its content did not change (it became the home): the draft stays. */
+    renew: setEntry,
     dirty,
+    /** Back to how it was opened, or last saved. */
+    revert: () => {
+      save.reset();
+      reset(heldOf(entry ? draftOf(entry) : EMPTY));
+    },
     editable: can(k.permission(entry ? 'update' : 'create')),
     save: { ...save, mutate: () => save.mutate(draft), mutateAsync: () => save.mutateAsync(draft) },
     conflict: isHttpError(save.error) && save.error.code === 'CMS_EDIT_CONFLICT',

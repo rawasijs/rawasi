@@ -74,6 +74,8 @@ export const ERROR_CODES = {
   CMS_PREVIEW_INVALID: 'CMS_PREVIEW_INVALID',
   /** A redirect from an address that has one already. */
   CMS_REDIRECT_TAKEN: 'CMS_REDIRECT_TAKEN',
+  /** The home page is an Arabic page: the English home shows its translation. */
+  CMS_HOME_NOT_ARABIC: 'CMS_HOME_NOT_ARABIC',
   /** A contact message with neither an email nor a mobile to answer it on. */
   CMS_MESSAGE_CONTACT_REQUIRED: 'CMS_MESSAGE_CONTACT_REQUIRED',
   // rawasi:end cms

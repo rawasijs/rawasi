@@ -103,6 +103,26 @@ export class CmsPagesController {
     return this.pages.update(id, dto, me.userId);
   }
 
+  @Post(':id/duplicate')
+  @RequirePermissions(P.create)
+  @ApiOperation({ summary: 'Copy a page: a draft at an address of its own' })
+  @ApiCreatedResponse({ type: CmsPageDto })
+  @ApiNotFoundResponse()
+  duplicate(@Param('id', ParseUUIDPipe) id: string, @CurrentPrincipal() me: Principal) {
+    return this.pages.duplicate(id, me.userId);
+  }
+
+  @Post(':id/home')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermissions(P.view, PERMISSIONS.cmsSettings.update)
+  @ApiOperation({ summary: 'Make a page the site’s home (its Arabic page, when a translation)' })
+  @ApiOkResponse({ type: CmsPageDto })
+  @ApiNotFoundResponse()
+  @ApiBadRequestResponse({ description: 'CMS_HOME_NOT_ARABIC' })
+  makeHome(@Param('id', ParseUUIDPipe) id: string) {
+    return this.pages.makeHome(id);
+  }
+
   @Post(':id/publish')
   @HttpCode(HttpStatus.OK)
   @RequirePermissions(P.publish)

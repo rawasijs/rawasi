@@ -22,6 +22,7 @@ vi.mock('@/api/client', async (original) => ({
 }));
 
 const look: CmsLook = {
+  links: [],
   brand: null,
   accent: null,
   adminBrand: null,

@@ -1,8 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useBlocker } from 'react-router';
 import { Button } from './Button';
-import { ConfirmDialog } from './Dialog';
+import { LeaveGuard } from './LeaveGuard';
 import { FormError } from './States';
 
 /**
@@ -14,33 +13,29 @@ export function SaveBar({
   dirty,
   busy,
   error,
+  mend,
   onUndo,
   form,
   fresh,
+  wholeAddress,
 }: {
   dirty: boolean;
   busy: boolean;
   /** The API's refusal of the last save. */
   error: unknown;
+  /** What puts it right, beside its words (someone else saved meanwhile: open it again). */
+  mend?: ReactNode;
   onUndo: () => void;
   /** The form it saves, by its id, where the bar is not inside it. */
   form?: string;
   /** Not saved yet: the words of its button, and what else may be pressed beside it. */
   fresh?: { submit: string; beside?: ReactNode };
+  /** What is open here is in the address's search too (`LeaveGuard`). */
+  wholeAddress?: boolean;
 }) {
   const { t } = useTranslation();
   const save = useRef<HTMLButtonElement>(null);
   const shown = dirty || Boolean(fresh);
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      dirty && !busy && currentLocation.pathname !== nextLocation.pathname,
-  );
-  useEffect(() => {
-    if (!dirty) return;
-    const stay = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', stay);
-    return () => window.removeEventListener('beforeunload', stay);
-  }, [dirty]);
   useEffect(() => {
     if (!shown) return;
     const onKey = (e: KeyboardEvent) => {
@@ -56,7 +51,16 @@ export function SaveBar({
     <>
       {shown && (
         <div className="sticky bottom-3 z-20 flex flex-col gap-2 rounded-2xl border border-line-strong bg-surface px-4 py-3 shadow-xl">
-          <FormError error={error} />
+          {mend ? (
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="min-w-0 flex-1">
+                <FormError error={error} />
+              </div>
+              {mend}
+            </div>
+          ) : (
+            <FormError error={error} />
+          )}
           <div className="flex flex-wrap items-center gap-2.5">
             <span role="status" className="me-auto font-medium">
               {dirty && t('common.unsaved.now')}
@@ -75,14 +79,7 @@ export function SaveBar({
           </div>
         </div>
       )}
-      <ConfirmDialog
-        open={blocker.state === 'blocked'}
-        title={t('common.unsaved.title')}
-        text={t('common.unsaved.text')}
-        confirm={t('common.unsaved.confirm')}
-        onConfirm={() => blocker.proceed?.()}
-        onClose={() => blocker.reset?.()}
-      />
+      <LeaveGuard dirty={dirty} busy={busy} wholeAddress={wholeAddress} />
     </>
   );
 }

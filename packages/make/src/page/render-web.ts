@@ -1,611 +1,525 @@
 import { humanize, lines } from '../render';
-import type { PageField, PageSpec } from './openapi';
+import { MakeError } from '../write';
+import type { PageField, PageFilter, PageSpec } from './openapi';
 import { sampleBody, typeNames, type PageNames } from './render-shared';
 
-/** A table cell's content for a field of `row`, as people read it. */
-function cell(f: PageField, p: PageNames): string {
-  const v = `r.${f.name}`;
-  const empty = f.optional;
+/** A yes/no by this name is whether the site shows it: a switch in the row, as the CMS has. */
+const PUBLISHED = 'isPublished';
+/** Text written left to right in an Arabic form: an address of the web, a name in English. */
+const LEFT_TO_RIGHT = /(?:[uU]rl|[lL]ink|[wW]ebsite|En)$/;
+
+const labelOf = (name: string, p: PageNames) => `t('${p.camel}.fields.${name}')`;
+const valueOf = (f: { name: string }, value: string, p: PageNames) =>
+  `t('${p.camel}.values.${f.name}.${value}')`;
+const isPublished = (f: { name: string; kind: string }) =>
+  f.name === PUBLISHED && f.kind === 'boolean';
+
+/** What a module's pages are, by the routes it has. */
+export function webShape(spec: PageSpec) {
+  const form = spec.schemas.create !== undefined && (spec.routes.create || spec.routes.update);
+  if (form && !spec.routes.get)
+    throw new MakeError(
+      `GET ${spec.path}/{id} is missing: a record opens on a page of its own, read by its id`,
+    );
+  return {
+    /** Each record has a page of its own. */
+    record: spec.routes.get,
+    /** … with fields to type in; without, what is known of it. */
+    form,
+    /** Its files are added and exported. */
+    imports: spec.routes.export && spec.routes.create,
+  };
+}
+
+/** A field of `r` as text: a record's name, where only words may be. */
+function textOf(f: PageField, r: string, p: PageNames): string {
+  const v = `${r}.${f.name}`;
   switch (f.kind) {
-    case 'money':
-      return empty
-        ? `{${v} === null || ${v} === undefined ? '—' : \`\${money(${v})} \${t('common.sar')}\`}`
-        : `{money(${v})} {t('common.sar')}`;
+    case 'money': {
+      const amount = `\`\${money(${v})} \${t('common.sar')}\``;
+      return f.optional ? `${v} === null || ${v} === undefined ? '—' : ${amount}` : amount;
+    }
     case 'int':
-      return `{${v} ?? '—'}`;
+      return f.optional ? `String(${v} ?? '—')` : `String(${v})`;
     case 'boolean':
-      return `<Chip tone={${v} ? 'brand' : 'stone'}>{${v} ? t('common.yes') : t('common.no')}</Chip>`;
+      return `t(${v} ? 'common.yes' : 'common.no')`;
     case 'date':
-      return `{civilDate(${v})}`;
+      return `civilDate(${v})`;
     case 'datetime':
-      return `{instantDate(${v})}`;
+      return `instantDate(${v})`;
     case 'mobile':
-      return `<bdi dir="ltr">{mobile(${v})}</bdi>`;
+      return `mobile(${v})`;
     case 'enum':
-      return empty
-        ? `{${v} ? <Chip>{t(\`${p.camel}.values.${f.name}.\${${v}}\`)}</Chip> : '—'}`
-        : `<Chip>{t(\`${p.camel}.values.${f.name}.\${${v}}\`)}</Chip>`;
+      return f.optional
+        ? `${v} ? t(\`${p.camel}.values.${f.name}.\${${v}}\`) : '—'`
+        : `t(\`${p.camel}.values.${f.name}.\${${v}}\`)`;
+    case 'uuid':
+    case 'ref':
+      return `${f.optional ? `(${v} ?? ${r}.id)` : v}.slice(0, 8)`;
     default:
-      return empty ? `{${v} || '—'}` : `{${v}}`;
+      return f.optional ? `${v} || '—'` : v;
   }
 }
 
-/** The formatting helpers the cells use. */
-const cellHelpers = (shown: PageField[]) =>
+/** A field of `r` as a list or a page shows it: a state on a chip, a mobile left to right. */
+function shownOf(f: PageField, r: string, p: PageNames): string {
+  const v = `${r}.${f.name}`;
+  switch (f.kind) {
+    case 'int':
+      return f.optional ? `${v} ?? '—'` : v;
+    case 'boolean':
+      return `<Chip tone={${v} ? 'brand' : 'stone'}>{${textOf(f, r, p)}}</Chip>`;
+    case 'mobile':
+      return `<bdi dir="ltr">{${textOf(f, r, p)}}</bdi>`;
+    case 'enum': {
+      const chip = `<Chip>{t(\`${p.camel}.values.${f.name}.\${${v}}\`)}</Chip>`;
+      return f.optional ? `${v} ? ${chip} : '—'` : chip;
+    }
+    default:
+      return textOf(f, r, p);
+  }
+}
+
+/** The formatting helpers some fields are shown with. */
+const helpers = (shown: PageField[]) =>
   [
     shown.some((f) => f.kind === 'date') ? 'civilDate' : null,
     shown.some((f) => f.kind === 'datetime') ? 'instantDate' : null,
     shown.some((f) => f.kind === 'mobile') ? 'mobile' : null,
     shown.some((f) => f.kind === 'money') ? 'money' : null,
   ].filter((x): x is string => x !== null);
+const chipped = (shown: PageField[]) =>
+  shown.some((f) => f.kind === 'boolean' || f.kind === 'enum');
 
-const tabsConst = (name: string) =>
-  `${name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase()}_TABS`;
+/** What a record is called: its first short text, else the first thing its list shows. */
+const leadOf = (spec: PageSpec) => spec.label ?? spec.columns[0] ?? spec.fields[0];
+const nameOf = (spec: PageSpec, r: string, p: PageNames) => {
+  const lead = leadOf(spec);
+  return lead ? textOf(lead, r, p) : `${r}.id.slice(0, 8)`;
+};
 
-export function webPage(spec: PageSpec, p: PageNames): string {
-  const t = typeNames(p);
-  const first = spec.label ?? spec.columns[0] ?? spec.fields[0];
-  const others = spec.label ? spec.columns : spec.columns.slice(1);
-  const shown = [first, ...others].filter((f): f is PageField => f !== undefined);
-  const helpers = cellHelpers(shown);
-  const filter = spec.filter;
-  const tabs = filter ? tabsConst(filter.name) : '';
-  const usesChip = shown.some((f) => f.kind === 'boolean' || f.kind === 'enum');
-  const width = Math.floor(84 / Math.max(shown.length, 1));
-  const editable = spec.routes.update && spec.permissions.update;
-  const removable = spec.routes.remove && spec.permissions.remove;
-  const creatable = spec.routes.create && spec.permissions.create;
-  // The list as a file, and records from one: the module has its sheet (GET …/export).
-  const exports = spec.routes.export;
-  const imports = exports && creatable;
-  const reload = removable || imports;
+// ── The list ──────────────────────────────────────────────────────────────────
+
+/** One filter of the list, as `RecordsPage` takes it. */
+function filterOf(f: PageFilter, spec: PageSpec, p: PageNames): string[] {
+  if (isPublished(f)) return ["          { kind: 'published' },"];
+  const label = labelOf(f.name, p);
+  // «العميل: الكل»: beside others, «الكل» alone would not say of what.
+  const all = `            all: \`\${${label}}: \${t('common.all')}\`,`;
+  if (f.kind === 'ref')
+    return [
+      '          {',
+      "            kind: 'lookup',",
+      `            key: '${f.name}',`,
+      `            label: ${label},`,
+      all,
+      `            resource: '${f.ref!.resource}',`,
+      '          },',
+    ];
+  // One of them shows its choices as tabs; the rest open theirs.
+  const tabs = f.name === spec.filter?.name;
+  return [
+    '          {',
+    `            kind: '${tabs ? 'tabs' : 'select'}',`,
+    `            key: '${f.name}',`,
+    `            label: ${label},`,
+    ...(tabs ? [] : [all]),
+    '            options: [',
+    ...(f.kind === 'enum'
+      ? f.values!.map((v) => `              { value: '${v}', label: ${valueOf(f, v, p)} },`)
+      : ['true', 'false'].map(
+          (v) =>
+            `              { value: '${v}', label: \`\${${label}}: \${t('common.${v === 'true' ? 'yes' : 'no'}')}\` },`,
+        )),
+    '            ],',
+    '          },',
+  ];
+}
+
+export function webList(spec: PageSpec, p: PageNames): string {
+  const shape = webShape(spec);
+  const lead = leadOf(spec);
+  const published = spec.routes.update ? spec.fields.find(isPublished) : undefined;
+  const columns = (spec.label ? spec.columns : spec.columns.slice(1)).filter(
+    (f) => f.name !== published?.name,
+  );
+  const shown = [lead, ...columns].filter((f): f is PageField => f !== undefined);
+  const uses = helpers(shown);
   return lines(
-    "import { useState } from 'react';",
-    "import { useCan, useListState } from '@rawasi/react-hooks';",
-    `import { keepPreviousData, ${removable ? 'useMutation, ' : ''}useQuery${reload ? ', useQueryClient' : ''} } from '@tanstack/react-query';`,
     "import { useTranslation } from 'react-i18next';",
-    "import { useSearchParams } from 'react-router';",
-    `import type { ${t.row} } from '${p.scope}/api-types';`,
-    helpers.length ? `import { ${helpers.join(', ')} } from '${p.scope}/shared';` : null,
+    uses.length ? `import { ${uses.join(', ')} } from '${p.scope}/shared';` : null,
     "import { api } from '@/api/client';",
     "import { keys } from '@/api/keys';",
-    `import { ${creatable ? 'Button, ' : ''}IconButton } from '@/components/Button';`,
-    usesChip ? "import { Chip } from '@/components/Chip';" : null,
-    removable ? "import { ConfirmDialog } from '@/components/Dialog';" : null,
-    spec.search || filter
-      ? `import { ${[filter ? 'FilterTabs' : null, spec.search ? 'SearchBox' : null].filter(Boolean).join(', ')} } from '@/components/Filters';`
-      : null,
-    "import { Card, PageHeader, TableBox, VisuallyHidden } from '@/components/Layout';",
-    "import { Pagination } from '@/components/Pagination';",
-    exports ? "import { ExportButton } from '@/components/sheets/ExportButton';" : null,
-    imports ? "import { ImportButton } from '@/components/sheets/ImportButton';" : null,
-    "import { EmptyState, ErrorState, Skeleton } from '@/components/States';",
-    removable ? "import { useToast } from '@/components/useToast';" : null,
-    spec.routes.create || spec.routes.update
-      ? `import { ${p.model}Form } from './${p.model}Form';`
-      : null,
+    chipped(columns) ? "import { Chip } from '@/components/Chip';" : null,
+    "import { RecordsPage } from '@/components/records/RecordsPage';",
     '',
-    filter
-      ? filter.kind === 'enum'
-        ? `const ${tabs} = ['all', ${filter.values!.map((v) => `'${v}'`).join(', ')}] as const;`
-        : `const ${tabs} = ['all', 'yes', 'no'] as const;`
-      : null,
-    filter ? `const FILTERS = ['${filter.name}'] as const;` : null,
-    filter ? '' : null,
-    `/** ${humanize(p.camel)}: the list (search, filter, 20 a page), and adding, changing and deleting. Made by \`rawasi make:page ${p.kebab}\`. */`,
+    `/** ${humanize(p.camel)}: the list (search, filters, 20 a page)${shape.record ? ', each opened on a page of its own' : ''}. Made by \`rawasi make:page ${p.kebab}\`. */`,
     `export function ${p.pascal}Page() {`,
     '  const { t } = useTranslation();',
-    '  const { can } = useCan();',
-    removable ? '  const toast = useToast();' : null,
-    reload ? '  const client = useQueryClient();' : null,
-    '  const [params, setParams] = useSearchParams();',
-    '  const list = useListState({',
-    '    searchParams: params,',
-    '    setSearchParams: (next) => setParams(next, { replace: true }),',
-    filter ? '    filterKeys: FILTERS,' : null,
-    '  });',
-    filter
-      ? `  const ${filter.name} = ${tabs}.find((s) => s === list.filters.${filter.name}?.[0]) ?? 'all';`
-      : null,
-    exports
-      ? '  const filters = {'
-      : ['  const query = {', '    page: list.page,', '    limit: list.limit,'],
-    spec.search ? '    search: list.search || undefined,' : null,
-    filter
-      ? filter.kind === 'enum'
-        ? `    ${filter.name}: ${filter.name} === 'all' ? undefined : ${filter.name},`
-        : `    ${filter.name}: ${filter.name} === 'all' ? undefined : ${filter.name} === 'yes',`
-      : null,
-    '  };',
-    exports ? '  const query = { page: list.page, limit: list.limit, ...filters };' : null,
-    '  const q = useQuery({',
-    `    queryKey: [...keys.${p.camel}, query],`,
-    `    queryFn: () => api.${p.camel}.list(query),`,
-    '    placeholderData: keepPreviousData,',
-    '  });',
-    spec.routes.create || spec.routes.update
-      ? `  const [editing, setEditing] = useState<${t.row} | 'new' | null>(null);`
-      : null,
-    removable ? `  const [removing, setRemoving] = useState<${t.row} | null>(null);` : null,
-    removable
-      ? [
-          '  const remove = useMutation({',
-          `    mutationFn: (r: ${t.row}) => api.${p.camel}.remove(r.id),`,
-          '    onSuccess: () => {',
-          `      void client.invalidateQueries({ queryKey: keys.${p.camel} });`,
-          "      toast(t('common.remove.done'));",
-          '      setRemoving(null);',
-          '    },',
-          '  });',
-        ]
-      : null,
-    '',
     '  return (',
-    '    <>',
-    '      <PageHeader',
-    `        title={t('${p.camel}.title')}`,
-    creatable || exports
-      ? [
-          '        actions={',
-          exports ? '          <>' : null,
-          exports
-            ? [
-                '            <ExportButton',
-                `              name={t('${p.camel}.title')}`,
-                `              download={(format) => api.${p.camel}.export({ ...filters, format })}`,
-                '            />',
-              ]
-            : null,
-          imports
-            ? [
-                '            <ImportButton',
-                `              resource="${p.kebab}"`,
-                `              name={t('${p.camel}.title')}`,
-                `              onDone={() => void client.invalidateQueries({ queryKey: keys.${p.camel} })}`,
-                '            />',
-              ]
-            : null,
-          creatable
-            ? [
-                `          ${exports ? '{' : ''}can('${spec.permissions.create}') && (`,
-                '            <Button icon="plus" onClick={() => setEditing(\'new\')}>',
-                "              {t('common.add')}",
-                '            </Button>',
-                `          )${exports ? '}' : ''}`,
-              ]
-            : null,
-          exports ? '          </>' : null,
-          '        }',
-        ]
+    '    <RecordsPage',
+    `      resource="${spec.permissions.view.split(':')[0]!}"`,
+    `      queryKey={keys.${p.camel}}`,
+    `      source={api.${p.camel}}`,
+    shape.record ? `      to="/${p.kebab}"` : null,
+    `      title={t('${p.camel}.title')}`,
+    shape.form && spec.routes.create ? "      add={t('common.add')}" : null,
+    "      empty={t('common.empty')}",
+    '      icon="list"',
+    spec.search ? "      searchPlaceholder={t('common.searchPlaceholder')}" : null,
+    spec.filters.length
+      ? ['      filters={[', spec.filters.map((f) => filterOf(f, spec, p)), '      ]}']
       : null,
-    '      />',
-    spec.search || filter
-      ? [
-          '      <div className="flex flex-wrap items-center gap-3">',
-          spec.search
-            ? [
-                '        <SearchBox',
-                '          value={list.search}',
-                '          onSearch={list.setSearch}',
-                "          placeholder={t('common.searchPlaceholder')}",
-                '        />',
-              ]
-            : null,
-          filter
-            ? [
-                '        <FilterTabs',
-                `          label={t('${p.camel}.fields.${filter.name}')}`,
-                `          value={${filter.name}}`,
-                `          options={${tabs}.map((s) => ({`,
-                '            value: s,',
-                filter.kind === 'enum'
-                  ? `            label: s === 'all' ? t('common.all') : t(\`${p.camel}.values.${filter.name}.\${s}\`),`
-                  : `            label: s === 'all' ? t('common.all') : \`\${t('${p.camel}.fields.${filter.name}')}: \${t(\`common.\${s}\`)}\`,`,
-                '          }))}',
-                `          onChange={(s) => list.setFilter('${filter.name}', s === 'all' ? undefined : s)}`,
-                '        />',
-              ]
-            : null,
-          '      </div>',
-        ]
-      : null,
-    '      <div className="flex flex-wrap items-start gap-4">',
-    `        <Card className="min-w-0 flex-[999_1_560px] overflow-hidden" aria-label={t('${p.camel}.title')}>`,
-    '          {q.isPending ? (',
-    '            <Skeleton rows={6} />',
-    '          ) : q.isError ? (',
-    '            <ErrorState error={q.error} onRetry={() => void q.refetch()} />',
-    '          ) : q.data.data.length === 0 ? (',
-    '            <EmptyState>',
-    "              {list.activeFilterCount ? t('common.noMatch') : t('common.empty')}",
-    '            </EmptyState>',
-    '          ) : (',
-    '            <>',
-    '              <TableBox>',
-    `                <table className="t min-w-[${Math.max(480, shown.length * 150)}px]">`,
-    '                  <thead>',
-    '                    <tr>',
-    shown.map((f) => [
-      `                      <th scope="col" style={{ width: '${width}%' }}>`,
-      `                        {t('${p.camel}.fields.${f.name}')}`,
-      '                      </th>',
+    '      lead={{',
+    `        label: ${lead ? labelOf(lead.name, p) : `t('${p.camel}.title')`},`,
+    `        title: (r) => ${nameOf(spec, 'r', p)},`,
+    '      }}',
+    '      columns={[',
+    columns.map((f) => [
+      '        {',
+      `          key: '${f.name}',`,
+      `          label: ${labelOf(f.name, p)},`,
+      ['money', 'int'].includes(f.kind) ? "          className: 'num'," : null,
+      `          cell: (r) => ${shownOf(f, 'r', p)},`,
+      '        },',
     ]),
-    '                      <th scope="col" style={{ width: \'16%\' }}>',
-    "                        <VisuallyHidden>{t('common.edit')}</VisuallyHidden>",
-    '                      </th>',
-    '                    </tr>',
-    '                  </thead>',
-    '                  <tbody>',
-    '                    {q.data.data.map((r) => (',
-    '                      <tr key={r.id}>',
-    `                        <th scope="row" className="font-semibold">`,
-    `                          ${cell(shown[0]!, p)}`,
-    '                        </th>',
-    others.map((f) => [
-      `                        <td${['money', 'int'].includes(f.kind) ? ' className="num"' : ''}>`,
-      `                          ${cell(f, p)}`,
-      '                        </td>',
-    ]),
-    '                        <td>',
-    '                          <span className="flex justify-end gap-1.5">',
-    editable
+    '      ]}',
+    published
       ? [
-          `                            {can('${spec.permissions.update}') && (`,
-          '                              <IconButton',
-          '                                icon="edit"',
-          "                                label={t('common.edit')}",
-          '                                onClick={() => setEditing(r)}',
-          '                              />',
-          '                            )}',
+          '      publish={{',
+          `        of: (r) => r.${PUBLISHED}${published.optional ? ' ?? false' : ''},`,
+          `        save: (id, on) => api.${p.camel}.update(id, { ${PUBLISHED}: on }),`,
+          '      }}',
         ]
       : null,
-    removable
-      ? [
-          `                            {can('${spec.permissions.remove}') && (`,
-          '                              <IconButton',
-          '                                icon="trash"',
-          '                                tone="danger"',
-          "                                label={t('common.delete')}",
-          '                                onClick={() => {',
-          '                                  remove.reset();',
-          '                                  setRemoving(r);',
-          '                                }}',
-          '                              />',
-          '                            )}',
-        ]
-      : null,
-    '                          </span>',
-    '                        </td>',
-    '                      </tr>',
-    '                    ))}',
-    '                  </tbody>',
-    '                </table>',
-    '              </TableBox>',
-    '              <Pagination',
-    '                page={list.page}',
-    '                limit={list.limit}',
-    '                total={q.data.meta.total}',
-    '                onPage={list.setPage}',
-    '              />',
-    '            </>',
-    '          )}',
-    '        </Card>',
-    spec.routes.create || spec.routes.update
-      ? [
-          '        {editing && (',
-          `          <${p.model}Form`,
-          "            key={editing === 'new' ? 'new' : editing.id}",
-          "            row={editing === 'new' ? undefined : editing}",
-          '            onClose={() => setEditing(null)}',
-          '          />',
-          '        )}',
-        ]
-      : null,
-    '      </div>',
-    removable
-      ? [
-          '      <ConfirmDialog',
-          '        open={removing !== null}',
-          "        title={t('common.remove.title')}",
-          "        text={t('common.remove.text')}",
-          "        confirm={t('common.remove.confirm')}",
-          '        busy={remove.isPending}',
-          '        error={remove.error}',
-          '        onConfirm={() => removing && remove.mutate(removing)}',
-          '        onClose={() => setRemoving(null)}',
-          '      />',
-        ]
-      : null,
-    '    </>',
+    shape.imports ? '      imports' : null,
+    '    />',
     '  );',
     '}',
   );
 }
 
-/** The control for one field of the form. */
-function control(f: PageField, p: PageNames): string[] {
-  const label = `t('${p.camel}.fields.${f.name}')`;
-  const field = (inner: string[]) => [
-    `      <Field label={${label}} error={error('${f.name}')}>`,
-    '        {(props) => (',
-    ...inner.map((l) => `          ${l}`),
-    '        )}',
-    '      </Field>',
-  ];
-  const value = `values.${f.name}`;
-  const change = `onChange={(e) => set('${f.name}', e.target.value)}`;
+// ── A record's own page ───────────────────────────────────────────────────────
+
+/** The part one field is typed in, and the parts a form needs. */
+function control(f: PageField, p: PageNames): { part: string; code: string[] } {
+  const own = `form={form} name="${f.name}" label={${labelOf(f.name, p)}}`;
+  const optional = f.optional ? ' optional' : '';
+  const text = (more: string) => ({
+    part: 'TextField',
+    code: [`<TextField ${own}${more}${optional} />`],
+  });
   switch (f.kind) {
     case 'boolean':
-      return [
-        '      <label className="flex items-center gap-2.5">',
-        '        <input',
-        '          type="checkbox"',
-        '          className="size-4 accent-brand"',
-        `          checked={${value}}`,
-        `          onChange={(e) => set('${f.name}', e.target.checked)}`,
-        '        />',
-        `        <span className="font-medium">{${label}}</span>`,
-        '      </label>',
-      ];
-    case 'text':
-      return field([`<Textarea {...props} value={${value}} ${change} />`]);
+      return { part: 'SwitchField', code: [`<SwitchField ${own} />`] };
     case 'money':
-      return field([
-        `<MoneyInput {...props} currency={t('common.sar')} value={${value}} ${change} />`,
-      ]);
+      return { part: 'MoneyField', code: [`<MoneyField ${own}${optional} />`] };
+    case 'text':
+      return text(' rows={4} wide');
     case 'int':
-      return field([
-        `<Input {...props} inputMode="numeric" dir="ltr" className="text-end" value={${value}} ${change} />`,
-      ]);
+      return text(' numeric');
     case 'mobile':
-      return field([
-        `<Input {...props} type="tel" dir="ltr" className="text-end" value={${value}} ${change} />`,
-      ]);
+      return text(' type="tel" ltr');
     case 'uuid':
-      return field([
-        `<Input {...props} dir="ltr" className="text-end" value={${value}} ${change} />`,
-      ]);
+      return text(' ltr');
     case 'date':
-      return field([`<Input {...props} type="date" dir="ltr" value={${value}} ${change} />`]);
+      return text(' type="date" ltr');
     case 'datetime':
-      return field([
-        `<Input {...props} type="datetime-local" dir="ltr" value={${value}} ${change} />`,
-      ]);
+      return text(' type="datetime-local" ltr');
     case 'enum':
-      return field([
-        `<Select {...props} value={${value}} ${change}>`,
-        '  <option value="">{t(\'common.pick\')}</option>',
-        ...f.values!.map(
-          (v) => `  <option value="${v}">{t('${p.camel}.values.${f.name}.${v}')}</option>`,
-        ),
-        '</Select>',
-      ]);
+      return {
+        part: 'ChoiceField',
+        code: [
+          `<ChoiceField ${own}${optional}`,
+          "  empty={t('common.pick')}",
+          '  options={[',
+          ...f.values!.map((v) => `    { value: '${v}', label: ${valueOf(f, v, p)} },`),
+          '  ]}',
+          '/>',
+        ],
+      };
     case 'ref':
-      return [
-        '      <Combobox<LookupRow>',
-        `        label={${label}}`,
-        `        value={${value} || null}`,
-        `        valueLabel={chosen.${f.name} ?? ${f.name}Label.data}`,
-        "        placeholder={t('common.pick')}",
-        "        searchPlaceholder={t('common.searchPlaceholder')}",
-        '        onChange={(r) => {',
-        `          set('${f.name}', r.id);`,
-        `          setChosen((c) => ({ ...c, ${f.name}: pickLabel(r, '${f.ref!.labelKey}') }));`,
-        '        }}',
-        `        fetchPage={(q) => api.lookup('${f.ref!.resource}', { ...q, includeIds: q.includeIds?.join(',') })}`,
-        '        getId={(r) => r.id}',
-        `        render={(r) => ({ primary: pickLabel(r, '${f.ref!.labelKey}') })}`,
-        `        error={error('${f.name}')}`,
-        '      />',
-      ];
+      return {
+        part: 'LookupField',
+        code: [
+          `<LookupField ${own} resource="${f.ref!.resource}"${f.optional ? " none={t('common.none')}" : ''} />`,
+        ],
+      };
     default:
-      return field([`<Input {...props} value={${value}} ${change} />`]);
+      if (/[eE]mail$/.test(f.name)) return text(' type="email" ltr');
+      return text(LEFT_TO_RIGHT.test(f.name) ? ' ltr' : '');
   }
 }
 
 /**
- * The form. `attachments`: the project has them (components/Attachments.tsx), and a saved
- * record's form shows its files under the fields.
+ * A record's page: a new one's at `/<resource>/new`, a saved one's at `/<resource>/<id>`.
+ * `attachments`: the project has them (components/Attachments.tsx), and a saved record shows its
+ * files beside its fields.
  */
-export function webForm(spec: PageSpec, p: PageNames, attachments = false): string {
+export function webRecord(spec: PageSpec, p: PageNames, attachments = false): string {
   const t = typeNames(p);
-  const refs = spec.fields.filter((f) => f.kind === 'ref');
-  const kinds = new Set(spec.fields.map((f) => f.kind));
-  const fieldParts = [
-    kinds.has('string') ||
-    kinds.has('int') ||
-    kinds.has('mobile') ||
-    kinds.has('uuid') ||
-    kinds.has('date') ||
-    kinds.has('datetime') ||
-    kinds.has('text') ||
-    kinds.has('money') ||
-    kinds.has('enum')
-      ? 'Field'
+  const shape = webShape(spec);
+  const resource = spec.permissions.view.split(':')[0]!;
+  const lead = leadOf(spec);
+  const removable = spec.routes.remove;
+  const fields = shape.form ? spec.fields.map((f) => control(f, p)) : [];
+  const parts = [...new Set(fields.map((f) => f.part))].sort();
+  // Nothing to type: what is known of it, but the ids of others.
+  const facts = shape.form
+    ? []
+    : spec.fields.filter((f) => f !== lead && f.kind !== 'uuid' && f.kind !== 'ref');
+  const uses = helpers([...(lead ? [lead] : []), ...facts]);
+  const aside = [
+    spec.dated ? '<AboutCard row={row} />' : null,
+    attachments
+      ? `<AsideCard><Attachments entityType="${p.kebab}" entityId={row.id} /></AsideCard>`
       : null,
-    kinds.has('string') ||
-    kinds.has('int') ||
-    kinds.has('mobile') ||
-    kinds.has('uuid') ||
-    kinds.has('date') ||
-    kinds.has('datetime')
-      ? 'Input'
-      : null,
-    kinds.has('money') ? 'MoneyInput' : null,
-    kinds.has('enum') ? 'Select' : null,
-    kinds.has('text') ? 'Textarea' : null,
-  ].filter(Boolean);
-  const write = spec.routes.update && spec.routes.create;
+  ].filter((x): x is string => x !== null);
+  const layout = [
+    spec.dated ? 'AboutCard' : null,
+    attachments || !shape.form ? 'AsideCard' : null,
+    shape.form ? 'FormSection' : null,
+    'OpenRecord',
+    'RecordPage',
+    'type ListLink',
+  ].filter((x): x is string => x !== null);
+  // A page that only shows a record has it, always: there is no new one to make here.
+  const opened = `<${p.model}Record row={row} back={back} />`;
   return lines(
-    "import { useState } from 'react';",
-    `import { useMutation, ${refs.length ? 'useQuery, ' : ''}useQueryClient } from '@tanstack/react-query';`,
     "import { useTranslation } from 'react-i18next';",
-    `import type { ${t.create}, ${refs.length ? 'LookupRow, ' : ''}${t.row} } from '${p.scope}/api-types';`,
-    `import { ${refs.length ? 'pickLabel, ' : ''}${p.modelCamel}Body, ${p.modelCamel}Values, type ${p.model}Values } from '${p.scope}/shared';`,
+    `import type { ${t.row} } from '${p.scope}/api-types';`,
+    uses.length || shape.form
+      ? `import { ${[...uses, ...(shape.form ? [`${p.modelCamel}Body`, `${p.modelCamel}Values`] : [])].sort().join(', ')} } from '${p.scope}/shared';`
+      : null,
     "import { api } from '@/api/client';",
     "import { keys } from '@/api/keys';",
-    "import { Button } from '@/components/Button';",
-    refs.length ? "import { Combobox } from '@/components/Combobox';" : null,
-    fieldParts.length ? `import { ${fieldParts.join(', ')} } from '@/components/Field';` : null,
     attachments ? "import { Attachments } from '@/components/Attachments';" : null,
-    "import { Panel } from '@/components/Panel';",
-    "import { FormError } from '@/components/States';",
-    "import { useToast } from '@/components/useToast';",
-    "import { fieldError } from '@/lib/errors';",
+    chipped(facts) ? "import { Chip } from '@/components/Chip';" : null,
+    shape.form ? null : "import { Facts } from '@/components/Facts';",
+    parts.length ? `import { ${parts.join(', ')} } from '@/components/records/fields';` : null,
+    `import { ${layout.join(', ')} } from '@/components/records/RecordPage';`,
+    shape.form ? "import { useRecord } from '@/components/records/useRecord';" : null,
     '',
-    `/** A new ${humanize(p.modelCamel).toLowerCase()}, or one being changed. Made by \`rawasi make:page ${p.kebab}\`. */`,
-    `export function ${p.model}Form({ row, onClose }: { row?: ${t.row}; onClose: () => void }) {`,
+    `/** One of the ${humanize(p.camel).toLowerCase()} on a page of its own${shape.form && spec.routes.create ? ', a new one or a saved one' : ''}. Made by \`rawasi make:page ${p.kebab}\`. */`,
+    `export function ${p.model}Page() {`,
     '  const { t } = useTranslation();',
-    '  const toast = useToast();',
-    '  const client = useQueryClient();',
-    `  const [values, setValues] = useState<${p.model}Values>(() => ${p.modelCamel}Values(row));`,
-    '  const [checked, setChecked] = useState(false);',
-    `  const { body, errors } = ${p.modelCamel}Body(values);`,
-    `  const set = <K extends keyof ${p.model}Values>(field: K, value: ${p.model}Values[K]) =>`,
-    '    setValues((v) => ({ ...v, [field]: value }));',
-    refs.length
+    '  return (',
+    '    <OpenRecord',
+    `      queryKey={keys.${p.camel}}`,
+    `      read={api.${p.camel}.get}`,
+    `      back={{ to: '/${p.kebab}', label: t('${p.camel}.title') }}`,
+    '    >',
+    `      {(row, back) => ${shape.form ? opened : `row && ${opened}`}}`,
+    '    </OpenRecord>',
+    '  );',
+    '}',
+    '',
+    `function ${p.model}Record({ row, back }: { row: ${t.row}${shape.form ? ' | undefined' : ''}; back: ListLink }) {`,
+    '  const { t } = useTranslation();',
+    shape.form
       ? [
-          "  // A picked record's name, for the picker's closed box; a saved one's is asked for once.",
-          '  const [chosen, setChosen] = useState<Record<string, string>>({});',
-          refs.map((f) => [
-            `  const ${f.name}Label = useQuery({`,
-            `    queryKey: ['${f.ref!.resource}', 'lookup', row?.${f.name}],`,
-            '    queryFn: async () => {',
-            `      const page = await api.lookup('${f.ref!.resource}', { includeIds: row?.${f.name} ?? '', limit: 1 });`,
-            `      return page.data[0] ? pickLabel(page.data[0], '${f.ref!.labelKey}') : '';`,
-            '    },',
-            `    enabled: Boolean(row?.${f.name}),`,
-            '    staleTime: Infinity,',
-            '  });',
-          ]),
+          '  const form = useRecord({',
+          '    row,',
+          `    start: ${p.modelCamel}Values,`,
+          `    check: ${p.modelCamel}Body,`,
+          spec.routes.create ? `    create: api.${p.camel}.create,` : null,
+          spec.routes.update ? `    update: api.${p.camel}.update,` : null,
+          `    queryKey: keys.${p.camel},`,
+          '  });',
         ]
       : null,
-    '  const save = useMutation({',
-    write
-      ? `    mutationFn: (b: ${t.create}) => (row ? api.${p.camel}.update(row.id, b) : api.${p.camel}.create(b)),`
-      : spec.routes.create
-        ? `    mutationFn: (b: ${t.create}) => api.${p.camel}.create(b),`
-        : `    mutationFn: (b: ${t.create}) => api.${p.camel}.update(row!.id, b),`,
-    '    onSuccess: () => {',
-    `      void client.invalidateQueries({ queryKey: keys.${p.camel} });`,
-    "      toast(row ? t('common.saved') : t('common.created'));",
-    '      onClose();',
-    '    },',
-    '  });',
-    `  const error = (field: keyof ${p.model}Values) => {`,
-    '    const key = checked ? errors[field] : undefined;',
-    '    return key ? t(key) : fieldError(save.error, field);',
-    '  };',
-    '',
+    shape.form
+      ? `  const name = row ? ${nameOf(spec, 'row', p)} : '';`
+      : `  const name = ${nameOf(spec, 'row', p)};`,
     '  return (',
-    '    <Panel',
-    `      title={\`\${t('${p.camel}.title')} — \${row ? t('common.edit') : t('common.add')}\`}`,
-    '      onClose={onClose}',
+    '    <RecordPage',
+    `      resource="${resource}"`,
+    `      queryKey={keys.${p.camel}}`,
+    '      row={row}',
+    shape.form ? '      form={form}' : null,
+    '      back={back}',
+    shape.form
+      ? `      title={row ? name : t('records.addTo', { list: t('${p.camel}.title') })}`
+      : '      title={name}',
+    shape.form && spec.routes.create ? '      again' : null,
+    shape.form && !spec.routes.update ? '      editable={!row}' : null,
+    removable
+      ? [
+          '      remove={',
+          `        ${shape.form ? 'row && ' : ''}{`,
+          `          run: () => api.${p.camel}.remove(row.id),`,
+          "          title: t('records.removeTitle', { name }),",
+          '        }',
+          '      }',
+        ]
+      : null,
+    aside.length
+      ? [
+          '      aside={',
+          shape.form ? '        row && (' : null,
+          aside.length > 1 ? ['<>', aside, '</>'] : aside,
+          shape.form ? '        )' : null,
+          '      }',
+        ]
+      : null,
     '    >',
-    '      <form',
-    '        noValidate',
-    '        className="flex flex-col gap-3.5"',
-    '        onSubmit={(e) => {',
-    '          e.preventDefault();',
-    '          setChecked(true);',
-    '          if (body) save.mutate(body);',
-    '        }}',
-    '      >',
-    spec.fields.flatMap((f) => control(f, p).map((l) => `  ${l}`)),
-    '        <FormError error={save.error} />',
-    '        <Button type="submit" busy={save.isPending}>',
-    "          {row ? t('common.save') : t('common.add')}",
-    '        </Button>',
-    '      </form>',
-    attachments ? `      {row && <Attachments entityType="${p.kebab}" entityId={row.id} />}` : null,
-    '    </Panel>',
+    shape.form
+      ? [
+          "      <FormSection title={t('records.details')}>",
+          fields.map((f) => f.code.map((l) => `        ${l}`)),
+          '      </FormSection>',
+        ]
+      : [
+          "      <AsideCard title={t('records.details')}>",
+          '        <Facts',
+          '          facts={[',
+          facts.map((f) => `            [${labelOf(f.name, p)}, ${shownOf(f, 'row', p)}],`),
+          '          ]}',
+          '        />',
+          '      </AsideCard>',
+        ],
+    '    </RecordPage>',
     '  );',
     '}',
   );
 }
 
+// ── Their test ────────────────────────────────────────────────────────────────
+
 export function webTest(spec: PageSpec, p: PageNames, attachments = false): string {
   const t = typeNames(p);
+  const shape = webShape(spec);
+  const routes = Object.entries({
+    list: true,
+    get: spec.routes.get,
+    create: spec.routes.create,
+    update: spec.routes.update,
+    remove: spec.routes.remove,
+    export: spec.routes.export,
+  }).flatMap(([name, has]) => (has ? [`${name}: vi.fn()`] : []));
+  const refs = spec.fields.some((f) => f.kind === 'ref');
   const required = spec.fields.some((f) => !f.optional && f.kind !== 'boolean');
-  const group = [
-    'list: vi.fn()',
-    spec.routes.create ? 'create: vi.fn()' : null,
-    spec.routes.update ? 'update: vi.fn()' : null,
-    spec.routes.remove ? 'remove: vi.fn()' : null,
-    spec.routes.export ? 'export: vi.fn()' : null,
-  ].filter(Boolean);
-  const first = spec.label;
+  const label = spec.label;
+  const called = label?.kind === 'mobile' ? "'055 123 4567'" : "'Sample one'";
+  // A line of text to change; its sample is the same in every one.
+  const text = shape.form ? spec.fields.find((f) => f.kind === 'string') : undefined;
+  const user =
+    Boolean(text && spec.routes.update) || (shape.form && spec.routes.create && required);
+  const list = `<${p.pascal}Page />`;
+  const record = `<${p.model}Page />`;
+  const saved = `path: '/${p.kebab}/:id', at: '/${p.kebab}/r1'`;
+  const api = "    const { api } = await import('@/api/client');";
   return lines(
-    "import { screen, within } from '@testing-library/react';",
-    "import userEvent from '@testing-library/user-event';",
+    "import { screen } from '@testing-library/react';",
+    user || spec.routes.export ? "import userEvent from '@testing-library/user-event';" : null,
     "import { beforeEach, describe, expect, it, vi } from 'vitest';",
     `import type { ${t.row} } from '${p.scope}/api-types';`,
     "import type * as Client from '@/api/client';",
     "import { renderScreen } from '@/test/render';",
+    shape.record ? `import { ${p.model}Page } from './${p.model}Page';` : null,
     `import { ${p.pascal}Page } from './${p.pascal}Page';`,
     '',
     "vi.mock('@/api/client', async (original) => ({",
     '  ...(await original<typeof Client>()),',
-    `  api: { ${p.camel}: { ${group.join(', ')} }, lookup: vi.fn()${attachments ? ', attachments: { list: vi.fn().mockResolvedValue([]) }' : ''} },`,
+    '  api: {',
+    `    ${p.camel}: { ${routes.join(', ')} },`,
+    refs
+      ? '    lookup: vi.fn().mockResolvedValue({ data: [], meta: { total: 0, page: 1, limit: 15, totalPages: 0 } }),'
+      : null,
+    attachments && shape.record
+      ? '    attachments: { list: vi.fn().mockResolvedValue([]) },'
+      : null,
+    '  },',
     '}));',
     '',
     `const row = { id: 'r1', ...(${sampleBody(spec.fields)} as const), createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' } as ${t.row};`,
     '',
-    `describe('${p.pascal}Page', () => {`,
+    `describe('the ${humanize(p.camel).toLowerCase()} pages', () => {`,
     '  beforeEach(async () => {',
-    "    const { api } = await import('@/api/client');",
+    api,
     `    vi.mocked(api.${p.camel}.list).mockResolvedValue({`,
     '      data: [row],',
     '      meta: { total: 1, page: 1, limit: 20, totalPages: 1 },',
     '    });',
+    shape.record ? `    vi.mocked(api.${p.camel}.get).mockResolvedValue(row);` : null,
     '  });',
     '',
-    "  it('lists the API’s rows, 20 a page', async () => {",
-    "    const { api } = await import('@/api/client');",
-    `    renderScreen(<${p.pascal}Page />);`,
-    first
-      ? `    expect(await screen.findByRole('rowheader', { name: ${first.kind === 'mobile' ? "'055 123 4567'" : "'Sample one'"} })).toBeInTheDocument();`
-      : "    expect(await screen.findAllByRole('row')).toHaveLength(2);",
+    `  it('list the API’s rows, 20 a page${shape.record ? ', each opened on its own page' : ''}', async () => {`,
+    api,
+    `    renderScreen(${list});`,
+    shape.record
+      ? `    expect(${label ? `await screen.findByRole('link', { name: ${called} })` : "(await screen.findAllByRole('link')).at(-1)"}).toHaveAttribute('href', '/${p.kebab}/r1');`
+      : label
+        ? `    expect(await screen.findByRole('rowheader', { name: ${called} })).toBeInTheDocument();`
+        : "    expect(await screen.findAllByRole('row')).toHaveLength(2);",
     `    expect(api.${p.camel}.list).toHaveBeenCalledWith({ page: 1, limit: 20 });`,
     '  });',
-    spec.routes.create && required
+    shape.form && spec.routes.create && required
       ? [
           '',
-          "  it('says what is missing before asking the API', async () => {",
-          "    const { api } = await import('@/api/client');",
-          `    renderScreen(<${p.pascal}Page />);`,
-          "    await userEvent.click(await screen.findByRole('button', { name: 'إضافة' }));",
-          "    const form = screen.getByRole('complementary');",
-          "    await userEvent.click(within(form).getByRole('button', { name: 'إضافة' }));",
-          "    expect(within(form).getAllByText('هذا الحقل مطلوب.').length).toBeGreaterThan(0);",
+          "  it('say what is missing before asking the API', async () => {",
+          api,
+          `    renderScreen(${record}, { path: '/${p.kebab}/new' });`,
+          "    await userEvent.click(screen.getByRole('button', { name: 'إضافة' }));",
+          "    expect(screen.getAllByText('هذا الحقل مطلوب.').length).toBeGreaterThan(0);",
           `    expect(api.${p.camel}.create).not.toHaveBeenCalled();`,
           '  });',
         ]
       : null,
-    '',
+    text && spec.routes.update
+      ? [
+          '',
+          "  it('save what is changed', async () => {",
+          api,
+          `    vi.mocked(api.${p.camel}.update).mockResolvedValue(row);`,
+          `    renderScreen(${record}, { ${saved} });`,
+          "    const [text] = await screen.findAllByDisplayValue('Sample one');",
+          "    await userEvent.type(text!, ' changed');",
+          "    await userEvent.click(screen.getByRole('button', { name: 'احفظ' }));",
+          `    expect(api.${p.camel}.update).toHaveBeenCalledWith(`,
+          "      'r1',",
+          `      expect.objectContaining({ ${text.name}: 'Sample one changed' }),`,
+          '    );',
+          '  });',
+        ]
+      : null,
     spec.routes.export
       ? [
-          "  it('exports the list with the search it shows, not a page of it', async () => {",
-          "    const { api } = await import('@/api/client');",
+          '',
+          "  it('export the list with the search it shows, not a page of it', async () => {",
+          api,
           `    vi.mocked(api.${p.camel}.export).mockResolvedValue(new Blob(['x']));`,
-          `    renderScreen(<${p.pascal}Page />${spec.search ? ", { path: '/', at: '/?search=one' }" : ''});`,
+          `    renderScreen(${list}${spec.search ? ", { path: '/', at: '/?search=one' }" : ''});`,
           "    await userEvent.click(await screen.findByRole('button', { name: 'تصدير' }));",
           "    await userEvent.click(screen.getByRole('button', { name: 'ملف Excel' }));",
           `    expect(api.${p.camel}.export).toHaveBeenCalledWith({ ${spec.search ? "search: 'one', " : ''}format: 'xlsx' });`,
           '  });',
-          '',
         ]
       : null,
-    "  it('shows only what the person may do', async () => {",
-    `    renderScreen(<${p.pascal}Page />, { permissions: ['${spec.permissions.view}'] });`,
+    '',
+    "  it('show only what the person may do', async () => {",
+    `    const permissions = ['${spec.permissions.view}'];`,
+    `    const { unmount } = renderScreen(${list}, { permissions });`,
     "    await screen.findAllByRole('row');",
-    "    expect(screen.queryByRole('button', { name: 'إضافة' })).not.toBeInTheDocument();",
-    "    expect(screen.queryByRole('button', { name: 'تعديل' })).not.toBeInTheDocument();",
-    "    expect(screen.queryByRole('button', { name: 'حذف' })).not.toBeInTheDocument();",
+    "    expect(screen.queryByRole('link', { name: 'إضافة' })).not.toBeInTheDocument();",
+    "    expect(screen.queryByRole('button', { name: /^حذف/ })).not.toBeInTheDocument();",
     spec.routes.export
       ? [
           "    expect(screen.queryByRole('button', { name: 'تصدير' })).not.toBeInTheDocument();",
           "    expect(screen.queryByRole('button', { name: 'استيراد' })).not.toBeInTheDocument();",
+        ]
+      : null,
+    '    unmount();',
+    shape.record
+      ? [
+          `    renderScreen(${record}, { ${saved}, permissions });`,
+          label
+            ? `    await screen.findByRole('heading', { level: 1, name: ${called} });`
+            : "    await screen.findByRole('complementary');",
+          text
+            ? "    for (const field of screen.getAllByDisplayValue('Sample one')) expect(field).toBeDisabled();"
+            : null,
+          "    expect(screen.queryByRole('button', { name: 'حذف' })).not.toBeInTheDocument();",
         ]
       : null,
     '  });',
@@ -615,8 +529,18 @@ export function webTest(spec: PageSpec, p: PageNames, attachments = false): stri
 
 // ── Edits to the web app's own files ──────────────────────────────────────────
 
-export const webRoute = (p: PageNames) =>
-  `  { path: '${p.kebab}', lazy: page(() => import('@/features/${p.kebab}/${p.pascal}Page'), '${p.pascal}Page') },\n`;
+/** `helper`: the router has `records(path, list, record)`, which gives a list its three routes. */
+export function webRoutes(spec: PageSpec, p: PageNames, helper: boolean): string {
+  const page = (name: string) =>
+    `page(() => import('@/features/${p.kebab}/${name}Page'), '${name}Page')`;
+  if (!webShape(spec).record) return `  { path: '${p.kebab}', lazy: ${page(p.pascal)} },\n`;
+  if (helper) return `  ...records('${p.kebab}', ${page(p.pascal)}, ${page(p.model)}),\n`;
+  return lines(
+    `  { path: '${p.kebab}', lazy: ${page(p.pascal)} },`,
+    `  { path: '${p.kebab}/new', lazy: ${page(p.model)} },`,
+    `  { path: '${p.kebab}/:id', lazy: ${page(p.model)} },`,
+  );
+}
 
 export const webLink = (spec: PageSpec, p: PageNames) =>
   `  { to: '/${p.kebab}', key: '${p.camel}', icon: 'list', permission: '${spec.permissions.view}' },\n`;

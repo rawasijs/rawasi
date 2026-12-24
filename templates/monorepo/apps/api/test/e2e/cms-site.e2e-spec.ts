@@ -217,8 +217,11 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
     const list = (await http().get('/api/v1/cms/redirects').set(bearer(viewer)).expect(200))
       .body as { meta: { total: number } };
     expect(list.meta.total).toBe(2);
+    const one = () => http().get(`/api/v1/cms/redirects/${r.id}`).set(bearer(viewer));
+    expect((await one().expect(200)).body).toMatchObject({ fromPath: '/about-us.html' });
     await http().delete(`/api/v1/cms/redirects/${r.id}`).set(bearer(viewer)).expect(403);
     await http().delete(`/api/v1/cms/redirects/${r.id}`).set(bearer(admin)).expect(204);
+    await one().expect(404);
   });
 
   it('takes messages from the contact form, emails them to the site’s address', async () => {

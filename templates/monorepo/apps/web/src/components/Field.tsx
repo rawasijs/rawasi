@@ -6,6 +6,7 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react';
+import { Icon } from './Icon';
 
 const CONTROL =
   'min-h-11 w-full rounded-[10px] border bg-surface px-3 text-ink placeholder:text-faint disabled:bg-sunken';
@@ -65,7 +66,20 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
 
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(
   function Select({ className = '', ...rest }, ref) {
-    return <select ref={ref} {...rest} className={`${CONTROL} border-field ${className}`} />;
+    return (
+      <span className={`relative block min-w-0 ${className}`}>
+        <select
+          ref={ref}
+          {...rest}
+          className={`${CONTROL} cursor-pointer appearance-none truncate border-field pe-10 disabled:cursor-default`}
+        />
+        <Icon
+          name="down"
+          size={18}
+          className="pointer-events-none absolute inset-y-0 end-3 my-auto text-muted"
+        />
+      </span>
+    );
   },
 );
 

@@ -8,10 +8,12 @@ import { instantDate } from '@starter/shared';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { Chip } from '@/components/Chip';
+import { Select } from '@/components/Field';
 import { FilterTabs } from '@/components/Filters';
-import { Card, PageHeader, TableBox } from '@/components/Layout';
+import { Card, PageHeader } from '@/components/Layout';
 import { Pagination } from '@/components/Pagination';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
+import { useBackToSettings } from '@/layout/settings';
 
 const STATUSES = ['sent', 'skipped', 'failed'] as const;
 type Status = (typeof STATUSES)[number];
@@ -23,6 +25,7 @@ const TONES: Record<Status, Tone> = { sent: 'brand', skipped: 'stone', failed: '
 /** Every message the app tried to send, newest first: for the staff who answer "I got nothing". */
 export function DeliveriesPage() {
   const { t } = useTranslation();
+  const back = useBackToSettings();
   const [params, setParams] = useSearchParams();
   const list = useListState({
     searchParams: params,
@@ -45,7 +48,11 @@ export function DeliveriesPage() {
 
   return (
     <>
-      <PageHeader title={t('notifications.log.title')} subtitle={t('notifications.log.subtitle')} />
+      <PageHeader
+        back={back}
+        title={t('notifications.log.title')}
+        subtitle={t('notifications.log.subtitle')}
+      />
       <div className="flex flex-wrap items-center gap-3">
         <FilterTabs<'' | Status>
           label={t('notifications.log.status')}
@@ -56,10 +63,9 @@ export function DeliveriesPage() {
           ]}
           onChange={(v) => list.setFilter('status', v || undefined)}
         />
-        <label className="flex items-center gap-2">
-          <span className="text-muted">{t('notifications.log.channel')}</span>
-          <select
-            className="min-h-11 rounded-lg border border-line-strong bg-surface px-3"
+        <span className="w-44">
+          <Select
+            aria-label={t('notifications.log.channel')}
             value={channel ?? ''}
             onChange={(e) => list.setFilter('channel', e.target.value || undefined)}
           >
@@ -69,8 +75,8 @@ export function DeliveriesPage() {
                 {t(`notifications.channels.${c}`)}
               </option>
             ))}
-          </select>
-        </label>
+          </Select>
+        </span>
       </div>
       <Card className="overflow-hidden" aria-label={t('notifications.log.title')}>
         {q.isPending ? (
@@ -78,30 +84,42 @@ export function DeliveriesPage() {
         ) : q.isError ? (
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />
         ) : q.data.data.length === 0 ? (
-          <EmptyState>
+          <EmptyState icon="mail">
             {status || channel ? t('notifications.log.noMatch') : t('notifications.log.empty')}
           </EmptyState>
         ) : (
           <>
-            <TableBox>
-              <table className="t min-w-[760px]">
-                <thead>
-                  <tr>
-                    <th scope="col">{t('notifications.log.when')}</th>
-                    <th scope="col">{t('notifications.log.template')}</th>
-                    <th scope="col">{t('notifications.log.channel')}</th>
-                    <th scope="col">{t('notifications.log.recipient')}</th>
-                    <th scope="col">{t('notifications.log.status')}</th>
-                    <th scope="col">{t('notifications.log.reason')}</th>
+            <div className="relative md:overflow-x-auto">
+              <table role="table" className="t records">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th role="columnheader" scope="col">
+                      {t('notifications.log.template')}
+                    </th>
+                    <th role="columnheader" scope="col">
+                      {t('notifications.log.channel')}
+                    </th>
+                    <th role="columnheader" scope="col">
+                      {t('notifications.log.recipient')}
+                    </th>
+                    <th role="columnheader" scope="col">
+                      {t('notifications.log.status')}
+                    </th>
+                    <th role="columnheader" scope="col">
+                      {t('notifications.log.reason')}
+                    </th>
+                    <th role="columnheader" scope="col">
+                      {t('notifications.log.when')}
+                    </th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {q.data.data.map((d) => (
                     <Row key={d.id} delivery={d} />
                   ))}
                 </tbody>
               </table>
-            </TableBox>
+            </div>
             <Pagination
               page={list.page}
               limit={list.limit}
@@ -119,12 +137,11 @@ function Row({ delivery: d }: { delivery: NotificationDelivery }) {
   const { t } = useTranslation();
   const status = d.status;
   return (
-    <tr>
-      <td className="num text-muted">{instantDate(d.at)}</td>
-      <th scope="row" dir="ltr" className="text-start">
+    <tr role="row">
+      <th role="rowheader" scope="row" dir="ltr" className="text-start">
         {d.templateKey}
       </th>
-      <td>
+      <td role="cell" data-phone="label" data-label={t('notifications.log.channel')}>
         {t(`notifications.channels.${d.channel}`)}
         {/* What an SMS cost: an Arabic one is 70 characters a message. */}
         {d.segments ? (
@@ -133,14 +150,34 @@ function Row({ delivery: d }: { delivery: NotificationDelivery }) {
           </span>
         ) : null}
       </td>
-      <td dir="ltr" className="text-start">
+      <td
+        role="cell"
+        data-phone="label"
+        data-label={t('notifications.log.recipient')}
+        dir="ltr"
+        className="text-start"
+      >
         {d.recipient}
       </td>
-      <td>
+      <td role="cell" data-phone="label" data-label={t('notifications.log.status')}>
         <Chip tone={TONES[status]}>{t(`notifications.log.statuses.${status}`)}</Chip>
       </td>
-      <td dir="ltr" className="text-start text-faint">
+      <td
+        role="cell"
+        data-phone="label"
+        data-label={t('notifications.log.reason')}
+        dir="ltr"
+        className="text-start text-faint"
+      >
         {d.reason ?? '—'}
+      </td>
+      <td
+        role="cell"
+        data-phone="label"
+        data-label={t('notifications.log.when')}
+        className="num text-muted"
+      >
+        {instantDate(d.at)}
       </td>
     </tr>
   );

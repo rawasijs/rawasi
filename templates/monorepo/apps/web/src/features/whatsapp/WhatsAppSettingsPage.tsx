@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useCan } from '@rawasi/react-hooks';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import type { WhatsAppNumber } from '@starter/api-types';
 import { instantDate } from '@starter/shared';
 import { api, API_BASE_URL } from '@/api/client';
@@ -21,10 +20,10 @@ export function WhatsAppSettingsPage() {
   const number = useQuery({ queryKey: [...keys.whatsapp, 'number'], queryFn: api.whatsapp.number });
   return (
     <>
-      <Link to="/whatsapp" className="text-[13.5px]">
-        {t('whatsapp.title')}
-      </Link>
-      <PageHeader title={t('whatsapp.settings')} />
+      <PageHeader
+        back={{ to: '/whatsapp', label: t('whatsapp.title') }}
+        title={t('whatsapp.settings')}
+      />
       {number.isPending ? (
         <Skeleton rows={4} />
       ) : number.isError ? (

@@ -13,19 +13,22 @@ export function renderScreen(
   ui: ReactElement,
   {
     path = '/',
-    at = path,
+    at = [path].flat()[0]!,
     permissions,
-  }: { path?: string; at?: string; permissions?: string[] } = {},
+  }: {
+    /** The screen's address; several where each shows it (`/teams/new` and `/teams/:id`). */
+    path?: string | string[];
+    /** Where the screen is opened: an address, or one with what the screen before handed over. */
+    at?: string | { pathname: string; state?: unknown };
+    permissions?: string[];
+  } = {},
 ) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   // Anywhere else the screen sends the person (after a sign-in, a reset) is a blank page here.
   const router = createMemoryRouter(
-    [
-      { path, element: ui },
-      { path: '*', element: null },
-    ],
+    [...[path].flat().map((p) => ({ path: p, element: ui })), { path: '*', element: null }],
     { initialEntries: [at] },
   );
   return render(

@@ -83,7 +83,7 @@ describe('the site in search', () => {
     await userEvent.click(await screen.findByRole('radio', { name: 'إعدادات الموقع' }));
     await userEvent.click(await screen.findByRole('switch', { name: /أخفِ الموقع كله/ }));
     await userEvent.type(screen.getByLabelText('Google Analytics 4'), 'G-AB12CD34EF');
-    await userEvent.click(screen.getByRole('button', { name: 'احفظ الإعدادات' }));
+    await userEvent.click(screen.getByRole('button', { name: 'احفظ' }));
     await waitFor(() =>
       expect(api.cms.seo.save).toHaveBeenCalledWith({
         ...settings,
@@ -152,7 +152,7 @@ describe('the site in search', () => {
       'https://www.google.com/maps/place/x/@24.7136,46.6753,15z',
     );
     expect(screen.getByText('محفوظ: 24.7136، 46.6753')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'احفظ الإعدادات' }));
+    await userEvent.click(screen.getByRole('button', { name: 'احفظ' }));
     await waitFor(() => expect(api.cms.seo.save).toHaveBeenCalled());
     expect(vi.mocked(api.cms.seo.save).mock.calls[0]![0].business).toEqual({
       hours: [{ days: ['Sa', 'Su', 'Mo', 'Tu', 'We', 'Fr'], opens: '09:00', closes: '22:00' }],

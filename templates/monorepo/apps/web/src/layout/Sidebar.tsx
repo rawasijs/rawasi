@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink, useLocation } from 'react-router';
+import { Link, useLocation } from 'react-router';
 // rawasi:feature accounts
 import { initialsOf } from '@starter/shared';
 // rawasi:end accounts
@@ -16,6 +16,9 @@ import { api, session } from '@/api/client';
 import { usePreference } from '@/lib/preference';
 import { Brand } from './Brand';
 import { isAt, useMenu, type NavGroup, type NavItem } from './links';
+// rawasi:feature accounts
+import { isSetting, SETTINGS_LINK, useSettings } from './settings';
+// rawasi:end accounts
 import { useBadges } from './useBadges';
 
 const ROW =
@@ -24,8 +27,9 @@ const REST = 'font-medium text-nav-muted hover:bg-nav-raised hover:text-nav-ink'
 const HERE = 'bg-nav-raised font-semibold text-nav-ink';
 
 /**
- * The menu (its pages in `links.ts`): the app's own pages, then the rest in groups that fold, the
- * one holding the current page open. As a rail it is icons only; a group opens it again.
+ * The menu (its pages in `links.ts`): the day's work, then the rest in groups that fold, the one
+ * holding the current page open, then the settings. As a rail it is icons only; a group opens it
+ * again.
  */
 export function Sidebar({
   rail = false,
@@ -44,6 +48,7 @@ export function Sidebar({
   const { pathname } = useLocation();
   const [folds, setFolds] = usePreference<Record<string, boolean>>('app.menu', {});
   // rawasi:feature accounts
+  const settings = useSettings();
   const { user } = useSession();
   // rawasi:feature organizations
   const { active } = useActiveOrganization();
@@ -80,6 +85,7 @@ export function Sidebar({
       {/* rawasi:end organizations */}
       <ul className="flex flex-col gap-0.5">
         {links.map(item)}
+        {groups.length > 0 && <Rule />}
         {groups.map((g) => {
           if (g.links.length === 1) return item(g.links[0]!);
           const here = g.links.some((l) => isAt(pathname, l.to));
@@ -101,18 +107,30 @@ export function Sidebar({
             </Group>
           );
         })}
+        {/* rawasi:feature accounts */}
+        {settings.length > 0 && (
+          <>
+            <Rule />
+            <MenuLink
+              link={SETTINGS_LINK}
+              rail={rail}
+              here={isSetting(pathname)}
+              onClick={onNavigate}
+            />
+          </>
+        )}
+        {/* rawasi:end accounts */}
       </ul>
       <div className="mt-auto flex flex-col gap-1 border-t border-nav-raised pt-3">
         {/* rawasi:feature accounts */}
         <div className={`flex items-center gap-1 ${rail ? 'flex-col' : ''}`}>
-          <NavLink
+          <Link
             to="/account"
             onClick={onNavigate}
+            aria-current={isAt(pathname, '/account') ? 'page' : undefined}
             aria-label={`${t('nav.account')}: ${user.name}`}
             title={rail ? user.name : undefined}
-            className={({ isActive }) =>
-              `flex min-w-0 flex-1 items-center gap-2.5 rounded-[10px] p-1.5 no-underline ${isActive ? HERE : 'text-nav-ink hover:bg-nav-raised'}`
-            }
+            className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-[10px] p-1.5 no-underline ${isAt(pathname, '/account') ? HERE : 'text-nav-ink hover:bg-nav-raised'}`}
           >
             <span
               aria-hidden="true"
@@ -128,7 +146,7 @@ export function Sidebar({
                 </span>
               </span>
             )}
-          </NavLink>
+          </Link>
           <button
             type="button"
             onClick={signOut}
@@ -157,6 +175,9 @@ export function Sidebar({
   );
 }
 
+/** A line between the menu's parts. */
+const Rule = () => <li role="presentation" className="mx-3 my-2 border-t border-nav-raised" />;
+
 function Badge({ count }: { count?: number }) {
   if (!count) return null;
   return (
@@ -170,31 +191,34 @@ function MenuLink({
   link,
   rail,
   badge,
+  here = false,
   onClick,
 }: {
   link: NavItem;
   rail: boolean;
   badge?: number;
+  /** The page on screen belongs to it, though its address is not under it. */
+  here?: boolean;
   onClick?: () => void;
 }) {
   const { t } = useTranslation();
+  const { pathname } = useLocation();
   const name = t(`nav.${link.key}`);
+  const current = here || isAt(pathname, link.to);
   return (
     <li>
-      <NavLink
+      <Link
         to={link.to}
-        end={link.to === '/'}
+        aria-current={current ? 'page' : undefined}
         onClick={onClick}
         aria-label={rail ? name : undefined}
         title={rail ? name : undefined}
-        className={({ isActive }) =>
-          `${ROW} ${isActive ? HERE : REST} ${rail ? 'justify-center' : ''}`
-        }
+        className={`${ROW} ${current ? HERE : REST} ${rail ? 'justify-center' : ''}`}
       >
         <Icon name={link.icon} />
         {!rail && <span className="min-w-0 flex-1">{name}</span>}
         {!rail && <Badge count={badge} />}
-      </NavLink>
+      </Link>
     </li>
   );
 }

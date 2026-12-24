@@ -118,8 +118,8 @@ purpose: restyle `apps/site/app/components` freely.
    types both apps use. `pnpm verify` fails until it is run after a change to a route.
 3. **The screens:** `pnpm rawasi make:page invoices --labels-ar "number=رقم الفاتورة, …"` reads
    that document and writes the calls (`packages/api-client`), the form's checks
-   (`packages/shared`), the words (`packages/strings`), the web page
-   (`apps/web/src/features/invoices`, with its route, menu link and test) and the phone's list and
+   (`packages/shared`), the words (`packages/strings`), the web app's list and a page for each record
+   (`apps/web/src/features/invoices`, with their routes, menu link and test) and the phone's list and
    form (`apps/mobile/src/app/invoices`, with their hooks, slice, test and a link under «المزيد»).
    The words it was not given stay in English until written; the command lists them.
 4. **Then by hand:** the pages are the feature's own from here, the generator never touches them

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fileSize, publishTone, toContentFilter } from './cms';
+import { fileSize, publishTone } from './cms';
 import { localePath, sitePaths, splitLocale, switchLocale } from './site';
 
 describe('the site’s addresses', () => {
@@ -34,13 +34,11 @@ describe('the site’s addresses', () => {
 });
 
 describe('the content lists', () => {
-  it('tints each state, reads a view from the URL, sizes files', () => {
+  it('tints each state, sizes files', () => {
     expect(publishTone('published')).toBe('brand');
     expect(publishTone('scheduled')).toBe('amber');
     expect(publishTone('archived')).toBe('stone');
     expect(publishTone('draft')).toBe('plain');
-    expect(toContentFilter('scheduled')).toBe('scheduled');
-    expect(toContentFilter('x')).toBe('all');
     expect(fileSize(820)).toBe('820 B');
     expect(fileSize(14_336)).toBe('14 KB');
     expect(fileSize(2_516_582)).toBe('2.4 MB');

@@ -16,10 +16,12 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
-import { SearchPaginationQueryDto } from '@rawasi/nest-common';
+import { LookupQueryDto, SearchPaginationQueryDto } from '@rawasi/nest-common';
 import { ZATCA_VAT_CATEGORIES } from '@rawasi/zatca';
 
 export const INVOICE_KINDS = ['invoice', 'credit-note'] as const;
+/** The categories that carry no VAT: each needs its reason. */
+export const UNTAXED_CATEGORIES = ['Z', 'E', 'O'] as const;
 export const INVOICE_STATUSES = ['draft', 'issued'] as const;
 export const INVOICE_TYPES = ['standard', 'simplified'] as const;
 export const ZATCA_STATUSES = ['off', 'pending', 'cleared', 'reported', 'rejected'] as const;
@@ -195,6 +197,18 @@ export class VatExemptionsDto {
   @ValidateNested()
   @Type(() => VatExemptionDto)
   O?: VatExemptionDto;
+}
+
+/** A picker's page of ZATCA's reasons, for one category of untaxed lines. */
+export class LookupExemptionReasonDto extends LookupQueryDto {
+  @ApiProperty({ enum: UNTAXED_CATEGORIES, description: 'Z zero rated, E exempt, O out of scope' })
+  @IsIn(UNTAXED_CATEGORIES)
+  category: (typeof UNTAXED_CATEGORIES)[number];
+}
+
+export class ExemptionReasonDto {
+  @ApiProperty({ example: 'VATEX-SA-30', description: 'ZATCA’s code' }) id: string;
+  @ApiProperty({ example: 'التوريدات العقارية (السكنية)' }) label: string;
 }
 
 /** A draft, whole: saving it again replaces it. */

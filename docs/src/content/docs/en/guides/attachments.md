@@ -1,6 +1,6 @@
 ---
 title: Attachments
-description: PDFs and images on any record, in every generated form.
+description: PDFs and images on any record, on every generated record page.
 ---
 
 A project made with attachments (the `attachments` feature: on by default, or `pnpm rawasi add
@@ -9,8 +9,8 @@ contract's scan.
 
 ## What people see
 
-Every form `make:page` writes shows, once the record is saved, its files: the newest first, who
-attached each and its size, a button to attach another, download and delete. The same
+Every record's page `make:page` writes shows, once it is saved, its files beside its fields: the newest
+first, who attached each and its size, a button to attach another, download and delete. The same
 `<Attachments entityType="invoices" entityId={row.id} />` (`apps/web/src/components`) goes on any
 other screen.
 

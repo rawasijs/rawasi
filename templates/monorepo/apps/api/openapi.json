@@ -888,16 +888,88 @@
     "/api/v1/audit/entity-types": {
       "get": {
         "operationId": "Audit_entityTypes",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 15,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeIds",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated ids to include first",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AuditTypeOptionDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
                   }
                 }
               }
@@ -914,7 +986,7 @@
             "organization": []
           }
         ],
-        "summary": "The kinds of records in the log, for its filter",
+        "summary": "The kinds of records in the log, for its filter: 15 per page, search, includeIds",
         "tags": [
           "audit"
         ],
@@ -8277,6 +8349,51 @@
       }
     },
     "/api/v1/cms/redirects/{id}": {
+      "get": {
+        "operationId": "CmsRedirects_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsRedirectDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "A redirect",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-redirects:view"
+          ]
+        }
+      },
       "patch": {
         "operationId": "CmsRedirects_update",
         "parameters": [
@@ -9485,6 +9602,132 @@
         "x-permissions": {
           "all": [
             "invoicing-invoices:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/invoicing/invoices/exemption-reasons": {
+      "get": {
+        "operationId": "TaxInvoices_exemptionReasons",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 15,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeIds",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated ids to include first",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": true,
+            "in": "query",
+            "description": "Z zero rated, E exempt, O out of scope",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Z",
+                "E",
+                "O"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ExemptionReasonDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "ZATCA’s reasons for the untaxed lines of a category: 15 per page, search, includeIds",
+        "tags": [
+          "invoicing"
+        ],
+        "x-permissions": {
+          "all": [
+            "invoicing-invoices:view"
           ]
         }
       }
@@ -12513,6 +12756,11 @@
             "type": "string",
             "example": "roles"
           },
+          "entityLabel": {
+            "type": "string",
+            "example": "الأدوار والصلاحيات",
+            "description": "What that kind of record is called"
+          },
           "entityId": {
             "type": "string"
           },
@@ -12572,6 +12820,7 @@
         "required": [
           "id",
           "entityType",
+          "entityLabel",
           "entityId",
           "action",
           "description",
@@ -12581,6 +12830,24 @@
           "actorId",
           "actorName",
           "at"
+        ]
+      },
+      "AuditTypeOptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "cities",
+            "description": "The resource"
+          },
+          "label": {
+            "type": "string",
+            "example": "المدن"
+          }
+        },
+        "required": [
+          "id",
+          "label"
         ]
       },
       "LoginDto": {
@@ -19338,6 +19605,24 @@
           "issuedAt",
           "zatcaStatus",
           "createdAt"
+        ]
+      },
+      "ExemptionReasonDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "VATEX-SA-30",
+            "description": "ZATCA’s code"
+          },
+          "label": {
+            "type": "string",
+            "example": "التوريدات العقارية (السكنية)"
+          }
+        },
+        "required": [
+          "id",
+          "label"
         ]
       },
       "NationalAddressDto": {

@@ -7,7 +7,7 @@ Every project started from `create-rawasi` has a full content management system,
 
 ```
 apps/api    modules/cms: pages, posts, categories, media, menus, settings, messages, redirects
-apps/web    the admin's «الموقع» group: all of the above, with a drag and drop editor, the identity and SEO
+apps/web    the admin's «الموقع», «الرسائل» and «الإعدادات»: all of the above, with a drag and drop editor, the identity and SEO
 apps/site   the public site: server-rendered (React Router), Arabic at the root and English under /en
 ```
 

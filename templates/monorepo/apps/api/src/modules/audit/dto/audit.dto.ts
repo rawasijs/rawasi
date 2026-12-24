@@ -58,6 +58,9 @@ export class AuditEntryDto {
   @ApiProperty({ example: 'roles' })
   entityType: string;
 
+  @ApiProperty({ example: 'الأدوار والصلاحيات', description: 'What that kind of record is called' })
+  entityLabel: string;
+
   @ApiProperty()
   entityId: string;
 
@@ -89,4 +92,10 @@ export class AuditEntryDto {
 
   @ApiProperty({ type: String, format: 'date-time' })
   at: Date;
+}
+
+/** A kind of record in a picker (`GET /audit/entity-types`). */
+export class AuditTypeOptionDto {
+  @ApiProperty({ example: 'cities', description: 'The resource' }) id: string;
+  @ApiProperty({ example: 'المدن' }) label: string;
 }

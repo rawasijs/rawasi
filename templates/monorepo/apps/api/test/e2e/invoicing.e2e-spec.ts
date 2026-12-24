@@ -130,6 +130,28 @@ describe('invoicing', () => {
     expect((res.body as ErrorBody).errors[0]!.field).toBe('exemptions.E');
   });
 
+  it('lists ZATCA’s reasons for a category of untaxed lines, searched', async () => {
+    const REASONS = `${URL}/invoices/exemption-reasons`;
+    const reasons = async (query: string) =>
+      (await http().get(`${REASONS}?${query}`).set(bearer(viewer)).expect(200)).body as {
+        data: { id: string; label: string }[];
+        meta: { total: number; limit: number };
+      };
+    expect((await reasons('category=E')).data).toContainEqual({
+      id: 'VATEX-SA-30',
+      label: 'التوريدات العقارية (السكنية)',
+    });
+    const page = await reasons('category=Z&page=2&limit=5');
+    expect(page).toMatchObject({ meta: { total: 12, limit: 5 } });
+    expect(page.data).toHaveLength(5);
+    const found = await reasons(`category=Z&search=${encodeURIComponent('ادوية')}`);
+    expect(found.data.map((r) => r.id)).toEqual(['VATEX-SA-35']);
+    // Which reasons depends on the category: none is offered before it.
+    await http().get(REASONS).set(bearer(viewer)).expect(400);
+    await http().get(`${REASONS}?category=S`).set(bearer(viewer)).expect(400);
+    await http().get(`${REASONS}?category=E`).expect(401);
+  });
+
   it('issues only once the seller’s legal details are complete', async () => {
     const draft = (await http().post(`${URL}/invoices`).set(bearer(owner)).send(DRAFT).expect(201))
       .body as Invoice;

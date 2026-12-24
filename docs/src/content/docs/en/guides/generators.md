@@ -74,8 +74,11 @@ It reads the API's own document (`apps/api/openapi.json`) and writes:
 
 - the types and calls, the form's checks in `packages/shared` (one copy for both apps) with their
   test, and the Arabic words;
-- **on the web:** a page with search, a filter, paging, the form to add and change, and delete; its
-  route, menu link and test;
+- **on the web:** a list with search, every filter the module has and paging (each row is a card on a
+  phone), and **a full-width page for each record** at an address of its own: `/invoices/new` for a
+  new one and `/invoices/<id>` for one there is, so its link can be copied and sent, and the way back
+  leads to the list as it was left. It has the fields with a save bar, what is known about the record
+  and its files beside them, and delete. With them, their routes, the menu link and the test;
 - **on the phone:** the list and form screens, their store, a test and a link under «المزيد».
 
 In a project with only one of the two apps (`--apps api,web`, say), it writes only that one's screens.
@@ -83,6 +86,14 @@ In a project with only one of the two apps (`--apps api,web`, say), it writes on
 Each field gets its control: text, numbers, money in riyals, yes or no, dates, a fixed list, a
 Saudi mobile, and a picker that searches the other module for a ref. What a person may not do is
 not shown to them.
+
+A yes-or-no field called `isPublished` becomes a switch in the row itself, to publish and hide from
+the list. A module with no route for one record (`GET /invoices/{id}`) gets its list only.
+
+:::note[A project made with 0.34 or older]
+Its admin has the earlier shape: a record opens in a pane beside the list. The generator can tell, and
+writes its screens in the shape it has.
+:::
 
 Labels you don't give stay in English in `packages/strings/src/ar.ts`, and the command lists them.
 The pages are the start of the feature's screens: change them freely, the generator never touches

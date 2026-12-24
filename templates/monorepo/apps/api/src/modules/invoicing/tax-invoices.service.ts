@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import type { HtmlToPdf } from '@rawasi/invoicing';
+import type { ListQuery } from '@rawasi/nest-common';
 import { JOB_QUEUE, type JobQueue } from '@rawasi/nest-jobs';
 import { businessToday, formatSequence, paginated, zatcaQr, type Paginated } from '@rawasi/shared';
 import {
@@ -12,12 +13,15 @@ import {
 } from '@rawasi/zatca';
 import { CLOCK, type Clock } from '../../common/clock';
 import { AppError, ERROR_CODES } from '../../common/error-codes';
+import { pageOfHeld } from '../../common/held-list';
 import type { Db } from '../../database/prisma.service';
 import { Prisma } from '../../generated/prisma';
 // rawasi:feature audit
 import { AUDIT, type IAuditTrail } from '../audit/interfaces/audit-trail.interface';
 // rawasi:end audit
 import type {
+  ExemptionReasonDto,
+  LookupExemptionReasonDto,
   TaxCreditNoteDto,
   TaxInvoiceDto,
   TaxInvoiceSummaryDto,
@@ -35,6 +39,7 @@ import {
   type Exemptions,
   type InvoiceLine,
 } from './invoice-math';
+import { exemptionReasons } from './exemption-reasons';
 import {
   INVOICING_REPOSITORY,
   type IInvoicingRepository,
@@ -186,6 +191,13 @@ export class TaxInvoicesService implements ITaxInvoicesService {
 
   async get(sellerId: string, id: string): Promise<TaxInvoiceDto> {
     return dto(await this.find(sellerId, id));
+  }
+
+  exemptionReasons(q: ListQuery<LookupExemptionReasonDto>): Paginated<ExemptionReasonDto> {
+    return pageOfHeld(exemptionReasons(q.category), q, {
+      id: (r) => r.id,
+      words: (r) => `${r.label} ${r.id}`,
+    });
   }
 
   async create(sellerId: string, body: SaveTaxInvoiceDto): Promise<TaxInvoiceDto> {

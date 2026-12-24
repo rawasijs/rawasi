@@ -13,7 +13,8 @@ import { Card, CardHeader, PageHeader } from '@/components/Layout';
 import { ErrorState, FormError, Skeleton } from '@/components/States';
 import { useToast } from '@/components/useToast';
 import { fieldError } from '@/lib/errors';
-import { EXEMPTION_CODES, UNTAXED, VAT_CATEGORIES, type Untaxed, type VatCategory } from './values';
+import { ExemptionReason } from './ExemptionReason';
+import { UNTAXED, VAT_CATEGORIES, type Untaxed, type VatCategory } from './values';
 
 const ADDRESS = [
   'street',
@@ -337,36 +338,22 @@ function InvoiceForm({ invoice }: { invoice?: TaxInvoice }) {
           </div>
           {untaxed.map((c) => (
             <div key={c} className="flex flex-wrap gap-2.5">
-              <Field
-                className="flex-[2_1_260px]"
-                label={t('invoicing.form.exemption', {
-                  category: t(`invoicing.form.categories.${c}`),
-                })}
-                error={err(`exemptions.${c}`)}
-              >
-                {(p) => (
-                  <Select
-                    {...p}
-                    value={v.exemptions[c]?.code ?? ''}
-                    onChange={(e) =>
-                      setV({
-                        ...v,
-                        exemptions: {
-                          ...v.exemptions,
-                          [c]: { code: e.target.value, reason: v.exemptions[c]?.reason ?? '' },
-                        },
-                      })
-                    }
-                  >
-                    <option value="">{t('common.pick')}</option>
-                    {EXEMPTION_CODES[c].map((r) => (
-                      <option key={r.code} value={r.code}>
-                        {r.label} ({r.code})
-                      </option>
-                    ))}
-                  </Select>
-                )}
-              </Field>
+              <div className="flex-[2_1_260px]">
+                <ExemptionReason
+                  category={c}
+                  value={v.exemptions[c]?.code ?? ''}
+                  onChange={(code) =>
+                    setV({
+                      ...v,
+                      exemptions: {
+                        ...v.exemptions,
+                        [c]: { code, reason: v.exemptions[c]?.reason ?? '' },
+                      },
+                    })
+                  }
+                  error={err(`exemptions.${c}`)}
+                />
+              </div>
               {c === 'O' && (
                 <Field className="flex-[1_1_200px]" label={t('invoicing.form.exemptionReason')}>
                   {(p) => (

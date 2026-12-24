@@ -1,215 +1,95 @@
-import { useState } from 'react';
-import { useCan, useListState } from '@rawasi/react-hooks';
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCan } from '@rawasi/react-hooks';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router';
-import type { Member } from '@starter/api-types';
 import { instantDate } from '@starter/shared';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
-import { Button, IconButton } from '@/components/Button';
+import { ButtonLink } from '@/components/Button';
 import { Chip } from '@/components/Chip';
-import { ConfirmDialog } from '@/components/Dialog';
-import { SearchBox } from '@/components/Filters';
-import { Card, PageHeader, TableBox, VisuallyHidden } from '@/components/Layout';
-import { Pagination } from '@/components/Pagination';
-import { EmptyState, ErrorState, Skeleton } from '@/components/States';
-import { useToast } from '@/components/useToast';
+import { RecordsPage } from '@/components/records/RecordsPage';
+import type { Filter } from '@/components/records/types';
 import { useSession } from '@/features/auth/useSession';
 import { InvitationsCard } from './InvitationsCard';
-import { InviteForm } from './InviteForm';
-import { MemberRoleForm } from './MemberRoleForm';
 
 /**
- * The organization's people: their role and teams, 20 a page with search; invite someone,
- * change a role, let someone go. The invitations not accepted yet sit under the list.
+ * The organization's people, with their role and teams: each opened to change their role or let
+ * them go. The invitations not accepted yet sit under the list.
  */
 export function MembersPage() {
   const { t } = useTranslation();
   const { can } = useCan();
   const { user: me } = useSession();
-  const toast = useToast();
-  const client = useQueryClient();
-  const [params, setParams] = useSearchParams();
-  const list = useListState({
-    searchParams: params,
-    setSearchParams: (next) => setParams(next, { replace: true }),
-  });
-  const query = { page: list.page, limit: list.limit, search: list.search || undefined };
-  const q = useQuery({
-    queryKey: [...keys.members, query],
-    queryFn: () => api.members.list(query),
-    placeholderData: keepPreviousData,
-  });
-  const [changing, setChanging] = useState<Member | null>(null);
-  // Inviting is in the address (`?invite=1`): the home page and the search open it.
-  const editing = params.has('invite') && can('members:create') ? 'invite' : changing;
-  const setEditing = (next: Member | 'invite' | null) => {
-    setChanging(next === 'invite' ? null : next);
-    setParams(
-      (now) => {
-        if (next === 'invite') now.set('invite', '1');
-        else now.delete('invite');
-        return now;
-      },
-      { replace: true },
-    );
-  };
-  const [removing, setRemoving] = useState<Member | null>(null);
-  const remove = useMutation({
-    mutationFn: (m: Member) => api.members.remove(m.id),
-    onSuccess: (_, m) => {
-      void client.invalidateQueries({ queryKey: keys.members });
-      void client.invalidateQueries({ queryKey: keys.roles });
-      void client.invalidateQueries({ queryKey: keys.teams });
-      toast(t('members.remove.done', { name: m.name }));
-      setRemoving(null);
-    },
-  });
-
+  const filters: Filter[] = [];
+  if (can('roles:view'))
+    filters.push({
+      kind: 'lookup',
+      key: 'roleId',
+      label: t('members.role'),
+      all: t('members.allRoles'),
+      resource: 'roles',
+    });
+  if (can('teams:view'))
+    filters.push({
+      kind: 'lookup',
+      key: 'teamId',
+      label: t('members.teams'),
+      all: t('members.allTeams'),
+      resource: 'teams',
+    });
   return (
     <>
-      <PageHeader
+      <RecordsPage
+        resource="members"
+        queryKey={keys.members}
+        // They leave from their own page: it is more than deleting a row.
+        source={{ list: api.members.list }}
+        to="/members"
         title={t('members.title')}
         subtitle={t('members.subtitle')}
         actions={
           can('members:create') && (
-            <Button icon="mail" onClick={() => setEditing('invite')}>
+            <ButtonLink to="/members/invite" icon="mail">
               {t('members.invite')}
-            </Button>
+            </ButtonLink>
           )
         }
+        empty={t('members.empty')}
+        icon="user"
+        searchPlaceholder={t('members.searchPlaceholder')}
+        filters={filters}
+        lead={{
+          label: t('members.person'),
+          title: (m) => m.name,
+          mark: (m) => (
+            <>
+              {m.userId === me?.id && (
+                <span className="text-[13px] font-normal text-faint">{t('common.you')}</span>
+              )}
+              {!m.isActive && <Chip tone="stone">{t('members.suspended')}</Chip>}
+            </>
+          ),
+          note: (m) => <bdi dir="ltr">{m.email}</bdi>,
+        }}
+        columns={[
+          {
+            key: 'role',
+            label: t('members.role'),
+            cell: (m) => <Chip tone={m.role.isOwner ? 'brand' : 'plain'}>{m.role.name}</Chip>,
+          },
+          {
+            key: 'teams',
+            label: t('members.teams'),
+            className: 'text-muted',
+            cell: (m) => m.teams.map((team) => team.name).join('، ') || '—',
+          },
+          {
+            key: 'joined',
+            label: t('members.joined'),
+            className: 'text-muted',
+            cell: (m) => instantDate(m.joinedAt),
+          },
+        ]}
       />
-      <div className="flex flex-wrap items-center gap-3">
-        <SearchBox
-          value={list.search}
-          onSearch={list.setSearch}
-          placeholder={t('members.searchPlaceholder')}
-        />
-      </div>
-      <div className="flex flex-wrap items-start gap-4">
-        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
-          <Card className="overflow-hidden" aria-label={t('members.title')}>
-            {q.isPending ? (
-              <Skeleton rows={6} />
-            ) : q.isError ? (
-              <ErrorState error={q.error} onRetry={() => void q.refetch()} />
-            ) : q.data.data.length === 0 ? (
-              <EmptyState>{list.search ? t('members.noMatch') : t('members.empty')}</EmptyState>
-            ) : (
-              <>
-                <TableBox>
-                  <table className="t min-w-[640px]">
-                    <thead>
-                      <tr>
-                        <th scope="col" style={{ width: '36%' }}>
-                          {t('members.person')}
-                        </th>
-                        <th scope="col" style={{ width: '18%' }}>
-                          {t('members.role')}
-                        </th>
-                        <th scope="col" style={{ width: '20%' }}>
-                          {t('members.teams')}
-                        </th>
-                        <th scope="col" style={{ width: '14%' }}>
-                          {t('members.joined')}
-                        </th>
-                        <th scope="col" style={{ width: '12%' }}>
-                          <VisuallyHidden>{t('common.edit')}</VisuallyHidden>
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {q.data.data.map((m) => {
-                        const self = m.userId === me?.id;
-                        return (
-                          <tr key={m.id}>
-                            <th scope="row">
-                              <span className="flex flex-col">
-                                <span className="font-semibold">
-                                  {m.name}{' '}
-                                  {self && (
-                                    <span className="font-normal text-faint">
-                                      {t('common.you')}
-                                    </span>
-                                  )}{' '}
-                                  {!m.isActive && (
-                                    <Chip tone="stone">{t('members.suspended')}</Chip>
-                                  )}
-                                </span>
-                                <span className="text-[12.5px] font-normal text-faint">
-                                  <bdi dir="ltr">{m.email}</bdi>
-                                </span>
-                              </span>
-                            </th>
-                            <td>
-                              <Chip tone={m.role.isOwner ? 'brand' : 'plain'}>{m.role.name}</Chip>
-                            </td>
-                            <td className="text-muted">
-                              {m.teams.map((team) => team.name).join('، ') || '—'}
-                            </td>
-                            <td className="text-muted">{instantDate(m.joinedAt)}</td>
-                            <td>
-                              <span
-                                className="flex justify-end gap-1.5"
-                                role="group"
-                                aria-label={t('members.actions', { name: m.name })}
-                              >
-                                {can('members:update') && !self && (
-                                  <IconButton
-                                    icon="roles"
-                                    label={t('members.changeRoleLabel', { name: m.name })}
-                                    onClick={() => setEditing(m)}
-                                  />
-                                )}
-                                {can('members:delete') && !self && (
-                                  <IconButton
-                                    icon="trash"
-                                    tone="danger"
-                                    label={t('members.remove.label', { name: m.name })}
-                                    onClick={() => {
-                                      remove.reset();
-                                      setRemoving(m);
-                                    }}
-                                  />
-                                )}
-                              </span>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </TableBox>
-                <Pagination
-                  page={list.page}
-                  limit={list.limit}
-                  total={q.data.meta.total}
-                  onPage={list.setPage}
-                />
-              </>
-            )}
-          </Card>
-          <InvitationsCard />
-        </div>
-        {editing === 'invite' ? (
-          <InviteForm onClose={() => setEditing(null)} />
-        ) : (
-          editing && (
-            <MemberRoleForm key={editing.id} member={editing} onClose={() => setEditing(null)} />
-          )
-        )}
-      </div>
-      <ConfirmDialog
-        open={removing !== null}
-        title={t('members.remove.title', { name: removing?.name ?? '' })}
-        text={t('members.remove.text')}
-        confirm={t('members.remove.confirm')}
-        busy={remove.isPending}
-        error={remove.error}
-        onConfirm={() => removing && remove.mutate(removing)}
-        onClose={() => setRemoving(null)}
-      />
+      <InvitationsCard />
     </>
   );
 }

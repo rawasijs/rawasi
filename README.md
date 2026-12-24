@@ -50,7 +50,7 @@ Then a feature, from its table to its screens:
 cd apps/api
 pnpm rawasi make:module invoices --fields "number:string amount:money dueDate:date status:enum:draft|paid"
 pnpm db:migrate && pnpm -w api:types
-pnpm -w rawasi make:page invoices        # its list and form, on the web and the phone
+pnpm -w rawasi make:page invoices        # its list and each record's page, on the web and the phone
 ```
 
 ## What you get

@@ -16,7 +16,12 @@ export function FilterTabs<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+    <div
+      role="group"
+      aria-label={label}
+      // One line on a phone, moved by a finger; as many as it needs elsewhere.
+      className="-mx-4 flex max-w-[100vw] gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
+    >
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -25,7 +30,7 @@ export function FilterTabs<T extends string>({
             type="button"
             aria-pressed={on}
             onClick={() => onChange(o.value)}
-            className={`min-h-11 rounded-full border px-3.5 font-semibold ${on ? 'border-brand bg-brand text-on-brand' : 'border-line-strong bg-surface text-ink-2 hover:bg-sunken'}`}
+            className={`min-h-10 shrink-0 rounded-full border px-3.5 font-semibold ${on ? 'border-brand bg-brand text-on-brand' : 'border-line-strong bg-surface text-ink-2 hover:bg-sunken'}`}
           >
             {o.label}
           </button>

@@ -33,7 +33,7 @@ Every command runs at the project's root.
 | `pnpm rawasi`                                         | A menu that asks: a module, its screens, a background job, or removing         |
 | `pnpm rawasi make:module invoices --fields "…"`       | A whole module in the API (the menu's work, as options)                        |
 | `pnpm api:types`                                      | After changing a route or a DTO: `openapi.json` and the apps' types            |
-| `pnpm rawasi make:page invoices`                      | The module's screens on the web and the phone                                  |
+| `pnpm rawasi make:page invoices`                      | The module's screens: its list, and a page for each record                     |
 | `pnpm rawasi make:job send-receipt --module invoices` | A background job, or a scheduled one with `--cron`                             |
 | `pnpm rawasi make:factory lease_items`                | Made-up records for [a table you wrote yourself](../../guides/seed/)           |
 | `pnpm rawasi remove:module invoices`                  | Takes a module out, with a migration dropping its table                        |

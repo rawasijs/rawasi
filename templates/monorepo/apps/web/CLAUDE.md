@@ -8,10 +8,10 @@ monorepo; this file covers the web app. Commands run in `apps/web`.
 src/
 ├── api/          # client.ts (the session in localStorage, the shared client), keys.ts (query keys)
 ├── app/          # router.tsx (every route), queryClient.ts
-├── components/   # UI: Button, Field/Input, Panel, Dialog/ConfirmDialog, Combobox, Filters, …
+├── components/   # UI: Button, Field/Input, SaveBar, Dialog/ConfirmDialog, Combobox, Filters, …
 ├── features/<area>/  # one folder per screen, with its forms and its *.test.tsx
-├── layout/       # the frame: AppShell, Sidebar, links.ts (the menu's pages), CommandMenu (⌘K), actions.ts
-├── lib/          # errors.ts (messages in the person's language), theme.ts, preference.ts (this browser's)
+├── layout/       # the frame: AppShell, Sidebar, links.ts (the menu's pages), settings.ts (the settings page's), CommandMenu (⌘K), actions.ts
+├── lib/          # errors.ts (messages in the person's language), loadPage.ts, theme.ts, preference.ts (this browser's)
 ├── i18n/         # i18next with the copy from @starter/strings
 └── styles/       # index.css: Tailwind with the colours from @starter/tokens (theme.css, dark.css)
 e2e/              # admin.spec.ts (Playwright, against the real API)
@@ -24,13 +24,23 @@ e2e/              # admin.spec.ts (Playwright, against the real API)
 - **A new page:** `features/<area>/<Area>Page.tsx`, its route in `app/router.tsx`, its link in
   `layout/links.ts` with the permission that opens it (in `LINKS` at the top, or in a group), its words in `@starter/strings`. For an
   API module, `pnpm rawasi make:page <resource>` writes all of it from `apps/api/openapi.json` (the
-  list, its filter and paging, the form, delete, a test); the page is then yours to change. Keep
-  the `rawasi:` marker comments: the generator adds its lines above them.
+  list, its filters and paging, each record's page, delete, a test); the pages are then yours to
+  change. Keep the `rawasi:` marker comments: the generator adds its lines above them.
+- **A page that fails** is replaced by `PageError` inside the shell (`AppError` around everything
+  else), both set in `app/router.tsx`. A chunk that did not arrive (`loadPage`) first loads the app
+  again by itself, once: after a release, an open tab still asks for the old files.
 - **Calls** go through `api` with their `keys`; screens never call `fetch`. One call per view:
   when a screen needs more, the API's response grows (list rows carry their figures), never a call
   per row.
 - **Lists** keep page, search and filters in the address (`useListState`) and ask the API to
-  filter; entity pickers use `Combobox` on a `/lookup` route (15, `search`, `includeIds`).
+  filter.
+- **A dropdown of data** is a `Combobox` on a `/lookup` route: fifteen at a time, searched by the API
+  (`search`, `includeIds`), more as it is scrolled. `Select` is only for the few fixed values of the
+  code itself (a status, a language).
+- **Tables on a phone:** a table with `className="t records"` turns its rows into cards, each cell
+  saying its part with `data-phone` (`label` with `data-label`, `actions`, `hide`).
+- **Saving** a page is `SaveBar`: in sight while something is unsaved, at Ctrl S too, and leaving the
+  page asks first. One bar a page.
 - **Forms:** react-hook-form + zod; the API's field errors (`fieldError`) show under their field.
 - **Text** is a key in `@starter/strings`; an API error is shown by its `errors[].code`
   (`errors.<CODE>`), never by its message text. Dates through the `@starter/shared` formatters.
@@ -48,11 +58,23 @@ e2e/              # admin.spec.ts (Playwright, against the real API)
 
 <!-- rawasi:feature accounts -->
 
+**A list of records** is a `RecordsPage` (`components/records`): described, not drawn (its columns, its
+filters: `tabs`, `select`, `lookup`, `published`); the search, paging, the publish switch, the order
+and Excel come with it. **A record opens on a page of its own, the whole width of it:** `/roles/new`
+and `/roles/:id` (`records()` in `app/router.tsx`), never a side pane or a dialog. `OpenRecord` reads
+it and `RecordPage` draws it: `useRecord` holds the form (its check, its save, what the API refused),
+`FormSection` and `fields.tsx` its fields, `AboutCard` and `AsideCard` what stands beside them. A field
+picked inside another (a region's cities) is a `LookupField` with `within` and `locked`: its value goes
+when the other changes. What may be done with a record besides deleting it (suspend, resend) is a button
+on its page, not in the row.
+
 **Permissions:** `useCan()` hides what the API would refuse; the API still decides. What the
 person may do is their staff role's keys (`permissionsIn`, in `RequireAuth`, the route in front of
-the shell). The app's own pages (and what `make:page` writes) sit at the top of the menu; the
-staff's (`/platform/users`, `/platform/roles`) in the group «إدارة التطبيق». `/sign-up` shows only while the
-API takes sign-ups (`GET /auth/sign-up`).
+the shell). The menu (`layout/links.ts`) is for what is used every day: what comes in and is answered
+at the top (with what `make:page` writes; `permission` is one key, or any of several), then the
+groups. Whatever is set once in a while is a card on «الإعدادات» (`/settings`, listed in
+`layout/settings.ts`): the accounts, the staff's roles, the log; such a page leads back there
+(`useBackToSettings`). `/sign-up` shows only while the API takes sign-ups (`GET /auth/sign-up`).
 
 <!-- rawasi:end accounts -->
 <!-- rawasi:feature organizations -->
@@ -61,9 +83,9 @@ API takes sign-ups (`GET /auth/sign-up`).
 the browser), and the shared client sends it with every request (`x-organization-id`); a person's
 keys there join their staff role's (`permissionsIn`). Someone in more than one switches in the
 menu (`OrganizationSwitcher`): `useSwitchOrganization()` clears every query, so a page never shows
-one organization's data in another. The organization's pages (`members`, `teams`, `roles`,
-`organization`) are in the groups «الفريق» and «الإعدادات», and `/platform/organizations` with the
-staff's.
+one organization's data in another. Its people (`members`, `teams`, `roles`) are the group «الفريق»,
+its own details (`/organization`) a card on «الإعدادات», and every organization
+(`/platform/organizations`) is in «إدارة التطبيق», for the staff.
 
 <!-- rawasi:end organizations -->
 

@@ -97,10 +97,14 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/api/test/e2e/search-key.e2e-spec.ts',
       'apps/api/test/e2e/sound-key.e2e-spec.ts',
       'apps/api/test/e2e/arabic-input.e2e-spec.ts',
+      'apps/web/src/app/router.test.tsx',
+      'apps/web/src/components/records',
       'apps/web/src/features/auth',
       'apps/web/src/features/account',
       'apps/web/src/features/platform',
       'apps/web/src/features/roles',
+      'apps/web/src/features/settings',
+      'apps/web/src/layout/settings.ts',
       'apps/web/e2e',
       'apps/mobile/src/app/sign-in.tsx',
       'apps/mobile/src/app/forgot-password.tsx',
@@ -164,7 +168,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/web/src/features/teams',
       'apps/web/src/features/auth/InvitePage.tsx',
       'apps/web/src/features/auth/InvitePage.test.tsx',
-      'apps/web/src/features/platform/OrganizationForm.tsx',
+      'apps/web/src/features/platform/OrganizationPage.tsx',
       'apps/web/src/features/platform/OrganizationsPage.tsx',
       'apps/web/src/features/platform/OrganizationsPage.test.tsx',
       'apps/mobile/src/app/(tabs)/members.tsx',
@@ -275,6 +279,8 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
   audit: {
     paths: [
       'apps/api/src/modules/audit',
+      'apps/api/src/common/held-list*',
+      'apps/api/src/common/request-locale.ts',
       'apps/api/test/e2e/audit.e2e-spec.ts',
       'apps/api/prisma/migrations/*_audit_logs',
       'apps/web/src/features/audit',
@@ -327,6 +333,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
   invoicing: {
     paths: [
       'apps/api/src/modules/invoicing',
+      'apps/api/src/common/held-list*',
       'apps/api/test/e2e/invoicing.e2e-spec.ts',
       'apps/api/test/e2e/invoicing-zatca.e2e-spec.ts',
       'apps/api/prisma/migrations/*_invoicing',

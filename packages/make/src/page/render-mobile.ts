@@ -83,12 +83,14 @@ export function mobileSlice(spec: PageSpec, p: PageNames): string {
 
 export function mobileListHook(spec: PageSpec, p: PageNames): string {
   const filter = spec.filter;
+  const create = spec.routes.create && spec.permissions.create;
+  const update = spec.routes.update && spec.permissions.update;
   return lines(
     "import { router } from 'expo-router';",
     "import { api } from '@/services/api';",
     `import { PAGE_SIZE, use${p.pascal}Store, type ${p.pascal}Filters } from '@/store';`,
     "import { usePagedList } from './usePagedList';",
-    "import { useCan } from './useSession';",
+    create || update ? "import { useCan } from './useSession';" : null,
     '',
     `const fetchPage = (${spec.search || filter ? 'f' : '_'}: ${p.pascal}Filters, page: number) =>`,
     `  api.${p.camel}.list({`,
@@ -105,7 +107,7 @@ export function mobileListHook(spec: PageSpec, p: PageNames): string {
     `/** The ${humanize(p.camel).toLowerCase()} screen: the list, its search and view, and the way to add or change. */`,
     `export function use${p.pascal}Data() {`,
     `  const list = usePagedList(use${p.pascal}Store, fetchPage);`,
-    '  const { can } = useCan();',
+    create || update ? '  const { can } = useCan();' : null,
     '  return {',
     '    ...list,',
     spec.search
@@ -114,8 +116,8 @@ export function mobileListHook(spec: PageSpec, p: PageNames): string {
     filter
       ? `    set${cap(filter.name)}: (${filter.name}: ${p.pascal}Filters['${filter.name}']) =>\n      list.setFilters({ ...list.filters, ${filter.name} }),`
       : null,
-    `    canCreate: ${spec.routes.create && spec.permissions.create ? `can('${spec.permissions.create}')` : 'false'},`,
-    `    canUpdate: ${spec.routes.update && spec.permissions.update ? `can('${spec.permissions.update}')` : 'false'},`,
+    `    canCreate: ${create ? `can('${create}')` : 'false'},`,
+    `    canUpdate: ${update ? `can('${update}')` : 'false'},`,
     `    add: () => router.push('/${p.kebab}/form'),`,
     `    open: (id: string) => router.push({ pathname: '/${p.kebab}/form', params: { id } }),`,
     '  };',

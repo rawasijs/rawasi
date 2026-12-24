@@ -4,13 +4,6 @@ import type { Tone } from './status';
 export const PUBLISH_STATES = ['draft', 'scheduled', 'published', 'archived'] as const;
 export type PublishStateName = (typeof PUBLISH_STATES)[number];
 
-/** The list's views by state: all, or one state. */
-export const CONTENT_FILTERS = ['all', ...PUBLISH_STATES] as const;
-export type ContentFilter = (typeof CONTENT_FILTERS)[number];
-
-export const toContentFilter = (value: string | null | undefined): ContentFilter =>
-  CONTENT_FILTERS.find((s) => s === value) ?? 'all';
-
 /** The tint of a state: public in brand blue, waiting in amber, taken down in stone. */
 export function publishTone(state: string): Tone {
   if (state === 'published') return 'brand';

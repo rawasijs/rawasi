@@ -98,9 +98,10 @@ rawasi make:page <resource> [--label-ar <title>] [--labels-ar "<field>=<label>, 
 
 In a monorepo made by create-rawasi, after the module exists in apps/api/openapi.json (pnpm
 api:types): the module's screens in the web and phone apps it has, read from the API's document. The types and the
-client's routes, the form's checks (packages/shared, with a test), the Arabic words, the web page
-(list with search, filter and paging, form, delete, test; its route and menu link) and the phone's
-list and form screens (hooks, slice, test, a link under «المزيد»). Each control follows its field:
+client's routes, the form's checks (packages/shared, with a test), the Arabic words, the web app's
+list (search, filters, paging) and a full-width page for each record (the form, the save bar, delete),
+with their routes, menu link and test, and the phone's list and form screens (hooks, slice, test, a
+link under «المزيد»). Each control follows its field:
 text, numbers, money, yes/no, dates, a fixed list, a Saudi mobile, a picker for a ref.
 
   --label-ar   the page's title (default: the module's Arabic name in the permission catalog)

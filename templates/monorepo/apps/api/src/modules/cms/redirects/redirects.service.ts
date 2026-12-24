@@ -38,6 +38,10 @@ export class CmsRedirectsService implements ICmsRedirectsService {
     return paginated<CmsRedirectDto>(rows, total, q.page, q.limit);
   }
 
+  get(id: string): Promise<CmsRedirectDto> {
+    return this.row(id);
+  }
+
   async create(dto: CreateCmsRedirectDto): Promise<CmsRedirectDto> {
     const data = this.checked(dto.fromPath, dto.toPath);
     return this.write(() => this.redirects.create(data));

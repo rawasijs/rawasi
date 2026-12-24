@@ -13,25 +13,17 @@ export const ar = {
     teams: 'الفرق',
     roles: 'الأدوار والصلاحيات',
     // rawasi:end organizations
-    // rawasi:feature billing
-    subscription: 'الاشتراك',
-    // rawasi:end billing
-    // rawasi:feature organizations
-    organization: 'المنشأة',
-    // rawasi:end organizations
     // rawasi:feature accounts
+    settings: 'الإعدادات',
     account: 'حسابي',
     signOut: 'تسجيل الخروج',
     // rawasi:end accounts
     skip: 'تخطَّ إلى المحتوى',
-    // rawasi:feature accounts
-    platform: 'إدارة التطبيق',
     // rawasi:feature organizations
+    platform: 'إدارة التطبيق',
     organizations: 'المنشآت',
-    // rawasi:end organizations
     users: 'الحسابات',
-    staffRoles: 'أدوار الفريق',
-    // rawasi:end accounts
+    // rawasi:end organizations
     // rawasi:feature cms
     site: 'الموقع',
     cmsPages: 'الصفحات',
@@ -39,21 +31,14 @@ export const ar = {
     cmsCategories: 'التصنيفات',
     cmsMedia: 'الوسائط',
     cmsMenus: 'القوائم',
-    cmsMessages: 'الرسائل',
-    cmsRedirects: 'التحويلات',
+    cmsMessages: 'رسائل الموقع',
     cmsLook: 'الهوية',
-    cmsSeo: 'الظهور في البحث',
-    cmsSettings: 'إعدادات الموقع',
     // rawasi:end cms
-    // rawasi:feature audit
-    audit: 'سجل النشاطات',
-    // rawasi:end audit
     // rawasi:feature invoicing
     invoicing: 'الفواتير',
     // rawasi:end invoicing
     // rawasi:feature notifications
     notifications: 'الإشعارات',
-    notificationLog: 'الرسائل المرسلة',
     // rawasi:end notifications
     // rawasi:feature assistant
     assistant: 'المساعد',
@@ -65,12 +50,6 @@ export const ar = {
     // rawasi:feature organizations
     team: 'الفريق',
     // rawasi:end organizations
-    // rawasi:feature billing|invoicing
-    money: 'المالية',
-    // rawasi:end billing|invoicing
-    // rawasi:feature organizations|audit
-    workspace: 'الإعدادات',
-    // rawasi:end organizations|audit
     // rawasi:nav — `pnpm rawasi make:page` adds each page's menu entry above this line
   },
   // The frame around every page: the menu, the bar above, the search (⌘K).
@@ -129,6 +108,7 @@ export const ar = {
     optional: '(اختياري)',
     you: '(أنت)',
     noResults: 'لا نتائج.',
+    listFailed: 'تعذّر تحميل القائمة.',
     showing: 'عرض {{from}}–{{to}} من {{total}}',
     // What every list and form says (the generated pages use these).
     add: 'إضافة',
@@ -137,15 +117,25 @@ export const ar = {
     no: 'لا',
     sar: 'ر.س',
     pick: 'اختر',
+    none: 'بدون',
     searchPlaceholder: 'ابحث',
     empty: 'لا شيء هنا بعد.',
     noMatch: 'لا نتائج لهذا البحث.',
     created: 'تمت الإضافة.',
     saved: 'حُفظت التغييرات.',
+    copied: 'نُسخ.',
     required: 'هذا الحقل مطلوب.',
     invalidNumber: 'اكتب رقمًا صحيحًا.',
     invalidAmount: 'اكتب مبلغًا صحيحًا.',
     invalidDate: 'اختر تاريخًا صحيحًا.',
+    // A form left with what was typed in it.
+    unsaved: {
+      title: 'تخرج بلا حفظ؟',
+      text: 'كتبت تغييرات لم تُحفظ بعد، وستضيع إن خرجت الآن.',
+      confirm: 'اخرج بلا حفظ',
+      now: 'لديك تغييرات لم تُحفظ.',
+      undo: 'تراجع',
+    },
     remove: {
       title: 'حذف هذا السجل؟',
       text: 'لا رجعة في الحذف.',
@@ -154,6 +144,103 @@ export const ar = {
     },
   },
   // rawasi:feature accounts
+  // A list of records, and the page of one of them (`components/records`).
+  records: {
+    actions: 'الإجراءات',
+    addTo: 'إضافة إلى {{list}}',
+    remove: 'حذف {{name}}',
+    removeTitle: 'حذف «{{name}}»؟',
+    onSite: 'افتح {{name}} في الموقع',
+    clear: 'امسح البحث والتصفية',
+    again: 'احفظ وأضف آخر',
+    missing: 'لم نجد هذا السجل',
+    missingText: 'ربما حُذف، أو في الرابط خطأ.',
+    details: 'البيانات',
+    about: 'عن هذا السجل',
+    created: 'أُضيف',
+    updated: 'آخر تعديل',
+    shown: 'صار ظاهرًا في الموقع.',
+    hidden: 'أُخفي من الموقع.',
+    notSaved: 'لم يُحفظ التغيير. أعد المحاولة.',
+    published: {
+      label: 'الظهور في الموقع',
+      column: 'في الموقع',
+      all: 'الظاهر والمخفي',
+      on: 'ظاهر',
+      off: 'مخفي',
+      of: '{{name}} ظاهر في الموقع',
+    },
+    order: {
+      action: 'رتّب',
+      title: 'ترتيب {{name}}',
+      hint: 'اسحب كل سطر إلى مكانه: هكذا يظهر الترتيب.',
+      few: 'يحتاج الترتيب إلى سطرين على الأقل.',
+      most: 'تظهر هنا أول {{count}} فقط. صفِّ القائمة لترتيب الباقي.',
+      save: 'احفظ الترتيب',
+      saved: 'حُفظ الترتيب.',
+    },
+  },
+  // Everything that is set once and rarely touched, in one place (`layout/settings.ts`).
+  settings: {
+    title: 'الإعدادات',
+    subtitle: 'كل ما يُضبط مرة ويُترك، في مكان واحد.',
+    groups: {
+      // rawasi:feature organizations|invoicing
+      workspace: 'العمل',
+      // rawasi:end organizations|invoicing
+      // rawasi:feature cms
+      site: 'الموقع',
+      // rawasi:end cms
+      system: 'الفريق والنظام',
+    },
+    items: {
+      // rawasi:feature organizations
+      organization: {
+        name: 'بيانات المنشأة',
+        about: 'اسمها ولغتها، والسجل التجاري والرقم الضريبي.',
+      },
+      // rawasi:end organizations
+      // rawasi:feature billing
+      subscription: { name: 'الاشتراك', about: 'باقة المنشأة وفواتيرها وطريقة دفعها.' },
+      // rawasi:end billing
+      // rawasi:feature invoicing
+      invoicing: {
+        name: 'إعدادات الفواتير',
+        about: 'بيانات البائع وترقيم الفواتير، والربط مع زاتكا.',
+      },
+      // rawasi:end invoicing
+      // rawasi:feature whatsapp
+      whatsapp: { name: 'ربط واتساب', about: 'رقم واتساب للأعمال الذي يصلكم منه العملاء.' },
+      // rawasi:end whatsapp
+      // rawasi:feature cms
+      site: {
+        name: 'بيانات الموقع',
+        about: 'الاسم والوصف، وأرقام التواصل، والعنوان، وحسابات التواصل الاجتماعي.',
+      },
+      look: {
+        name: 'الهوية والمظهر',
+        about: 'الشعار والألوان والخطوط، وأعلى الموقع وأسفله.',
+      },
+      menus: { name: 'القوائم', about: 'روابط أعلى الموقع وأسفله وترتيبها، بكل لغة.' },
+      seo: {
+        name: 'الظهور في البحث',
+        about: 'ظهور صفحاتك في Google، وإثبات ملكية الموقع، ومواعيد العمل.',
+      },
+      redirects: {
+        name: 'تحويل الروابط',
+        about: 'عنوان قديم يفتح صفحة جديدة، وروابط قصيرة للحملات.',
+      },
+      // rawasi:end cms
+      users: { name: 'الحسابات', about: 'من يدخل التطبيق، ودور كل واحد في فريقه.' },
+      roles: { name: 'أدوار الفريق', about: 'ما يراه كل دور في فريق التطبيق وما يعدّله.' },
+      // rawasi:feature notifications
+      messages: { name: 'سجل الرسائل', about: 'ما أُرسل من بريد ورسائل، وما وصل وما تعذّر.' },
+      // rawasi:end notifications
+      // rawasi:feature audit
+      audit: { name: 'سجل النشاطات', about: 'من غيّر ماذا ومتى.' },
+      // rawasi:end audit
+    },
+  },
   auth: {
     headline: 'كل ما يحتاجه فريقك، في مكان واحد.',
     title: 'تسجيل الدخول',
@@ -407,19 +494,18 @@ export const ar = {
     // rawasi:end organizations
     searchPlaceholder: 'ابحث بالاسم أو البريد',
     filter: 'الحالة',
-    status: { all: 'الكل', active: 'يدخل', inactive: 'موقوف' },
+    status: { active: 'يدخل', inactive: 'موقوف' },
     person: 'الشخص',
     role: 'دور الفريق',
     state: 'الحالة',
     lastLogin: 'آخر دخول',
     never: 'لم يدخل بعد',
     noRole: 'ليس من الفريق',
+    allRoles: 'كل أدوار الفريق',
     empty: 'لا حسابات بعد.',
-    noMatch: 'لا حساب يطابق هذا البحث.',
-    actions: 'إجراءات {{name}}',
     form: {
       newTitle: 'شخص جديد',
-      editTitle: 'تعديل {{name}}',
+      signIn: 'الدخول',
       name: 'الاسم',
       shortName: 'الاسم حرفان على الأقل.',
       email: 'البريد الإلكتروني',
@@ -436,17 +522,13 @@ export const ar = {
       twoFactorOffHint: 'إن فقد جواله ورموزه الاحتياطية: يدخل بكلمة المرور، ثم يفعّله من جديد.',
       role: 'دوره في فريق التطبيق',
       rolePlaceholder: 'ليس من الفريق',
-      roleSearch: 'ابحث في أدوار الفريق',
       active: 'يستطيع الدخول',
       activeHint: 'الإيقاف يُخرجه من كل أجهزته، ويبقى سجله.',
-      submitNew: 'أضف',
-      created: 'أُضيف {{name}}.',
-      saved: 'حُفظت التغييرات.',
+      submit: 'أضف الحساب',
     },
     remove: {
       title: 'حذف {{name}}؟',
       text: 'لن يستطيع الدخول بعد الآن، ولا رجعة في الحذف. للإيقاف المؤقت أوقفه بدل حذفه.',
-      confirm: 'نعم، احذف',
       done: 'حُذف {{name}}.',
     },
   },
@@ -464,11 +546,12 @@ export const ar = {
     suspended: 'موقوف',
     defaultRole: 'الدور الافتراضي',
     roleSearch: 'ابحث في الأدوار',
+    allRoles: 'كل الأدوار',
+    allTeams: 'كل الفرق',
+    email: 'البريد',
+    mobile: 'الجوال',
     empty: 'لا أحد هنا بعد.',
     noMatch: 'لا أحد يطابق هذا البحث.',
-    actions: 'إجراءات {{name}}',
-    changeRole: 'غيّر الدور',
-    changeRoleLabel: 'غيّر دور {{name}}',
     roleForm: {
       title: 'دور {{name}}',
       text: 'ما يستطيعه في المنشأة. المالك وحده يعيّن مالكًا.',
@@ -494,26 +577,20 @@ export const ar = {
     leads: 'القادة',
     noLeads: 'بلا قائد',
     empty: 'لا فرق بعد.',
-    noMatch: 'لا فريق يطابق هذا البحث.',
     members_zero: 'لا أعضاء',
     members_one: 'عضو واحد',
     members_two: 'عضوان',
     members_few: '{{count}} أعضاء',
     members_many: '{{count}} عضوًا',
     members_other: '{{count}} عضو',
-    open: 'الأعضاء',
-    openLabel: 'أعضاء {{name}}',
     form: {
-      newTitle: 'فريق جديد',
-      editTitle: 'تعديل {{name}}',
+      text: 'سمِّه أولًا، ثم أضف إليه أعضاءه.',
       name: 'اسم الفريق',
       description: 'الوصف',
-      submitNew: 'أنشئ الفريق',
-      created: 'أُنشئ فريق {{name}}.',
-      saved: 'حُفظ الفريق.',
+      submit: 'أنشئ الفريق',
     },
     people: {
-      title: 'أعضاء {{name}}',
+      title: 'الأعضاء',
       add: 'أضف عضوًا',
       pick: 'اختر من أعضاء المنشأة',
       search: 'ابحث بالاسم أو البريد',
@@ -531,7 +608,6 @@ export const ar = {
     remove: {
       title: 'حذف فريق {{name}}؟',
       text: 'يبقى أعضاؤه في المنشأة؛ يذهب الفريق وحده.',
-      confirm: 'نعم، احذف',
       done: 'حُذف فريق {{name}}.',
     },
   },
@@ -563,7 +639,6 @@ export const ar = {
     create: {
       title: 'منشأة جديدة',
       text: 'منشأة أخرى أنت مالكها، بأعضائها وأدوارها واشتراكها.',
-      open: 'أنشئ منشأة',
       submit: 'أنشئ',
       created: 'أُنشئت {{name}}، وتعمل فيها الآن.',
     },
@@ -588,26 +663,22 @@ export const ar = {
       add: 'منشأة جديدة',
       searchPlaceholder: 'ابحث باسم المنشأة',
       filter: 'الحالة',
-      status: { all: 'الكل', active: 'تعمل', inactive: 'موقوفة' },
+      status: { active: 'تعمل', inactive: 'موقوفة' },
       name: 'المنشأة',
       owners: 'الملّاك',
       members: 'الأعضاء',
       created: 'أُنشئت',
       empty: 'لا منشآت بعد.',
-      noMatch: 'لا منشأة تطابق هذا البحث.',
-      suspend: 'أوقف',
-      suspendLabel: 'أوقف {{name}}',
+      suspend: 'أوقفها',
       activate: 'أعد تشغيلها',
       activateLabel: 'أعد تشغيل {{name}}',
       suspended: 'أُوقفت {{name}}: لا يدخلها أعضاؤها.',
       activated: 'عادت {{name}} تعمل.',
       form: {
-        title: 'منشأة جديدة',
         text: 'تُنشأ بأدوارها الأولى، ويصير صاحب البريد مالكها: يُضاف إن كان له حساب، ويُدعى إن لم يكن.',
         name: 'اسم المنشأة',
         ownerEmail: 'بريد مالكها',
         submit: 'أنشئ المنشأة',
-        created: 'أُنشئت {{name}}.',
       },
       suspendDialog: {
         title: 'إيقاف {{name}}؟',
@@ -621,8 +692,6 @@ export const ar = {
   invitations: {
     title: 'الدعوات',
     subtitle: 'من دُعي ولم يقبل بعد. يعمل رابط الدعوة مرة واحدة، لسبعة أيام.',
-    email: 'البريد',
-    status: 'الحالة',
     pending: 'بانتظار القبول',
     expired: 'انتهت مدتها',
     notSent: 'لم يُرسل البريد',
@@ -631,7 +700,6 @@ export const ar = {
     resend: 'أعد الإرسال',
     resendLabel: 'أعد إرسال دعوة {{email}}',
     resent: 'أُعيد إرسال الدعوة إلى {{email}}.',
-    cancel: 'ألغِ الدعوة',
     cancelLabel: 'ألغِ دعوة {{email}}',
     form: {
       title: 'دعوة شخص',
@@ -639,6 +707,7 @@ export const ar = {
       email: 'البريد الإلكتروني',
       role: 'الدور',
       submit: 'أرسل الدعوة',
+      again: 'أرسلها وادعُ آخر',
       sent: 'أُرسلت الدعوة إلى {{email}}.',
       notSent: 'حُفظت الدعوة، لكن البريد لم يُرسل. أعد إرسالها بعد قليل.',
     },
@@ -661,7 +730,6 @@ export const ar = {
     ownerKeys: 'كل الصلاحيات',
     holdersTitle: 'من يحمله',
     empty: 'لا أدوار بعد.',
-    noMatch: 'لا دور يطابق هذا البحث.',
     holders_zero: 'لا أحد يحمله',
     holders_one: 'يحمله شخص واحد',
     holders_two: 'يحمله شخصان',
@@ -675,8 +743,6 @@ export const ar = {
     permissions_many: '{{count}} صلاحية',
     permissions_other: '{{count}} صلاحية',
     form: {
-      newTitle: 'دور جديد',
-      editTitle: 'تعديل {{name}}',
       name: 'اسم الدور',
       description: 'الوصف',
       permissions: 'الصلاحيات',
@@ -696,22 +762,29 @@ export const ar = {
         import: 'استيراد',
         export: 'تصدير',
         // rawasi:end spreadsheets
+        // rawasi:feature invoicing
+        issue: 'إصدار',
+        // rawasi:end invoicing
+        // rawasi:feature assistant
+        use: 'استخدام',
+        // rawasi:end assistant
+        // rawasi:feature whatsapp
+        send: 'إرسال',
+        // rawasi:end whatsapp
       },
-      submitNew: 'أنشئ الدور',
-      created: 'أُنشئ دور {{name}}.',
-      saved: 'حُفظ الدور.',
+      all: 'اختر الكل',
+      none: 'امسح الكل',
+      submit: 'أنشئ الدور',
     },
     remove: {
       title: 'حذف دور {{name}}؟',
       text: 'يُحذف الدور الذي لا يحمله أحد فقط.',
-      confirm: 'نعم، احذف',
       done: 'حُذف دور {{name}}.',
     },
   },
   staffRoles: {
     title: 'أدوار فريق التطبيق',
     subtitle: 'أدوار من يدير التطبيق نفسه، وما يستطيعه كل دور.',
-    empty: 'لا أدوار بعد.',
   },
   // rawasi:end accounts
   // rawasi:feature billing
@@ -778,6 +851,14 @@ export const ar = {
     title: 'الصفحة غير موجودة',
     text: 'ربما نُقلت، أو في العنوان خطأ.',
     home: 'إلى الرئيسية',
+  },
+  // In a page's place, when it cannot be shown.
+  pageError: {
+    notLoaded: 'لم تُفتح الصفحة',
+    notLoadedText: 'انقطع الاتصال، أو نزل تحديث جديد. تأكد من اتصالك ثم أعد تحميلها.',
+    broken: 'حدث خطأ في هذه الصفحة',
+    brokenText: 'أعد تحميلها. إن تكرر الخطأ، فأبلغ مسؤول التطبيق بما كنت تفعله.',
+    reload: 'أعد تحميل الصفحة',
   },
   errors: {
     title: 'تعذّر ذلك',
@@ -913,8 +994,8 @@ export const ar = {
   cms: {
     locales: { ar: 'العربية', en: 'English' },
     language: 'اللغة',
+    allLanguages: 'كل اللغات',
     states: {
-      all: 'الكل',
       draft: 'مسودة',
       scheduled: 'مجدولة',
       published: 'منشورة',
@@ -932,14 +1013,11 @@ export const ar = {
       add: 'صفحة جديدة',
       searchPlaceholder: 'ابحث بالعنوان أو المحتوى',
       empty: 'لا صفحات بعد.',
-      noMatch: 'لا صفحة تطابق هذا البحث.',
       page: 'الصفحة',
       newTitle: 'صفحة جديدة',
       remove: {
         title: 'حذف صفحة «{{name}}»؟',
         text: 'تُحذف الصفحة وكل نسخها السابقة، ولا رجعة في الحذف. لإخفائها فقط أرشفها.',
-        confirm: 'نعم، احذفها',
-        done: 'حُذفت الصفحة.',
       },
     },
     posts: {
@@ -948,11 +1026,11 @@ export const ar = {
       add: 'مقالة جديدة',
       searchPlaceholder: 'ابحث بالعنوان أو المحتوى أو الوسم',
       empty: 'لا مقالات بعد.',
-      noMatch: 'لا مقالة تطابق هذا البحث.',
       post: 'المقالة',
       newTitle: 'مقالة جديدة',
       featured: 'مميزة',
       category: 'التصنيف',
+      allCategories: 'كل التصنيفات',
       categoryPlaceholder: 'بلا تصنيف',
       categorySearch: 'ابحث في التصنيفات',
       tags: 'الوسوم',
@@ -960,12 +1038,9 @@ export const ar = {
       removeTag: 'احذف الوسم {{tag}}',
       featuredLabel: 'مقالة مميزة',
       featuredHint: 'تظهر أولًا في الصفحة الرئيسية.',
-      author: 'الكاتب',
       remove: {
         title: 'حذف مقالة «{{name}}»؟',
         text: 'تُحذف المقالة وكل نسخها السابقة، ولا رجعة في الحذف. لإخفائها فقط أرشفها.',
-        confirm: 'نعم، احذفها',
-        done: 'حُذفت المقالة.',
       },
     },
     editor: {
@@ -996,7 +1071,6 @@ export const ar = {
       publish: {
         title: 'النشر',
         now: 'انشر الآن',
-        update: 'غيّر وقت النشر',
         at: 'وقت النشر',
         atHint: 'وقت في المستقبل يجدولها، وفي الماضي يؤرّخها به.',
         schedule: 'جدولها',
@@ -1057,7 +1131,6 @@ export const ar = {
       items: 'العناصر',
       itemsHint: 'عنصر في كل سطر.',
       cite: 'القائل',
-      image: 'الصورة',
       pickImage: 'اختر صورة',
       changeImage: 'غيّر الصورة',
       alt: 'وصف الصورة',
@@ -1478,21 +1551,18 @@ export const ar = {
       searchPlaceholder: 'ابحث بالاسم أو الوصف',
       empty: 'المكتبة فارغة: ارفع أول صورة.',
       noMatch: 'لا ملف يطابق هذا البحث.',
-      details: 'تفاصيل الملف',
       alt: 'وصف الصورة',
       altHint: 'لمن لا يرى الصورة، ولمحركات البحث.',
       name: 'الاسم',
-      url: 'الرابط',
       copy: 'انسخ الرابط',
       copied: 'نُسخ الرابط.',
+      openFile: 'افتح الملف',
       size: 'الحجم',
       dimensions: 'الأبعاد',
-      saved: 'حُفظ.',
       open: 'افتح {{name}}',
       remove: {
         title: 'حذف «{{name}}»؟',
         text: 'يُحذف الملف نهائيًا. الملف الذي يعرضه الموقع لا يُحذف.',
-        confirm: 'نعم، احذفه',
         done: 'حُذف الملف.',
       },
       picker: {
@@ -1506,9 +1576,9 @@ export const ar = {
       title: 'التصنيفات',
       subtitle: 'مجموعات المقالات في المدونة، لكل لغة تصنيفاتها.',
       add: 'تصنيف جديد',
+      submit: 'أضف التصنيف',
       searchPlaceholder: 'ابحث بالاسم',
       empty: 'لا تصنيفات بعد.',
-      noMatch: 'لا تصنيف يطابق هذا البحث.',
       name: 'الاسم',
       slug: 'العنوان في الرابط',
       description: 'الوصف',
@@ -1518,17 +1588,10 @@ export const ar = {
       posts_few: '{{count}} مقالات',
       posts_many: '{{count}} مقالة',
       posts_other: '{{count}} مقالة',
-      form: {
-        newTitle: 'تصنيف جديد',
-        editTitle: 'تعديل {{name}}',
-        submitNew: 'أضف التصنيف',
-        created: 'أُضيف تصنيف {{name}}.',
-        saved: 'حُفظ التصنيف.',
-      },
+      openPosts: 'مقالات هذا التصنيف',
       remove: {
         title: 'حذف تصنيف «{{name}}»؟',
         text: 'يُحذف التصنيف الذي لا مقالات فيه فقط.',
-        confirm: 'نعم، احذفه',
         done: 'حُذف التصنيف.',
       },
     },
@@ -1606,13 +1669,16 @@ export const ar = {
       statuses: { all: 'الكل', new: 'جديدة', read: 'مقروءة' },
       searchPlaceholder: 'ابحث بالاسم أو البريد أو النص',
       empty: 'لا رسائل بعد.',
-      noMatch: 'لا رسالة تطابق هذا البحث.',
       from: 'المرسل',
+      name: 'الاسم',
+      email: 'البريد',
+      mobile: 'الجوال',
+      text: 'نص الرسالة',
+      sent: 'من {{name}}، {{when}}',
       subject: 'الموضوع',
       noSubject: 'بلا موضوع',
       received: 'وصلت',
       new: 'جديدة',
-      open: 'افتح رسالة {{name}}',
       markRead: 'علّمها مقروءة',
       markNew: 'علّمها جديدة',
       reply: 'رد بالبريد',
@@ -1620,7 +1686,6 @@ export const ar = {
       remove: {
         title: 'حذف رسالة {{name}}؟',
         text: 'لا رجعة في الحذف.',
-        confirm: 'نعم، احذفها',
         done: 'حُذفت الرسالة.',
       },
     },
@@ -1629,24 +1694,16 @@ export const ar = {
       subtitle: 'عناوين قديمة يُحوَّل زائرها إلى عنوان جديد، كصفحات موقع سابق.',
       note: 'تغيير عنوان صفحة أو مقالة منشورة لا يحتاج تحويلًا: عنوانها القديم يتبعها وحده.',
       add: 'تحويل جديد',
+      submit: 'أضف التحويل',
       searchPlaceholder: 'ابحث في العناوين',
       empty: 'لا تحويلات بعد.',
-      noMatch: 'لا تحويل يطابق هذا البحث.',
       from: 'من',
       to: 'إلى',
       fromHint: 'مسار في الموقع يبدأ بـ / مثل /about-us.html',
       toHint: 'مسار في الموقع، أو رابط كامل.',
-      form: {
-        newTitle: 'تحويل جديد',
-        editTitle: 'تعديل التحويل',
-        submitNew: 'أضف التحويل',
-        created: 'أُضيف التحويل.',
-        saved: 'حُفظ التحويل.',
-      },
       remove: {
         title: 'حذف تحويل {{name}}؟',
         text: 'يصل زائر العنوان القديم إلى صفحة «غير موجودة».',
-        confirm: 'نعم، احذفه',
         done: 'حُذف التحويل.',
       },
     },
@@ -1905,7 +1962,6 @@ export const ar = {
     unread: 'غير المقروءة',
     readAll: 'علّم الكل مقروءًا',
     readAllDone: 'عُلّمت كلها مقروءة.',
-    markRead: 'علّمه مقروءًا',
     empty: 'لا إشعارات بعد.',
     noUnread: 'لا إشعارات غير مقروءة.',
     preferences: 'ما يصلني',

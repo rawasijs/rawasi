@@ -54,11 +54,14 @@ export interface PageField {
   ref?: { resource: string; labelKey: string };
 }
 
-/** The list's one filter shown as tabs: an enum or a yes/no. */
+/** What a list may be filtered by: one of a fixed list, a yes/no, or another record. */
 export interface PageFilter {
   name: string;
-  kind: 'enum' | 'boolean';
+  kind: 'enum' | 'boolean' | 'ref';
+  /** An enum's values, in order. */
   values?: string[];
+  /** A ref's module and the property its picker rows are named by. */
+  ref?: PageField['ref'];
 }
 
 export interface PageSpec {
@@ -74,7 +77,12 @@ export interface PageSpec {
   /** The list's other columns, at most four. */
   columns: PageField[];
   search: boolean;
-  filter?: PageFilter;
+  /** The one that reads best as tabs: a fixed list (مسودة، مرسلة…), else a yes/no. */
+  filter?: PageFilter & { kind: 'enum' | 'boolean' };
+  /** Every one the list takes, in the API's order, `filter` among them. */
+  filters: PageFilter[];
+  /** A row says when it was made (`createdAt`). */
+  dated: boolean;
   routes: {
     get: boolean;
     create: boolean;
@@ -226,10 +234,15 @@ export function describeResource(
   const params = (list.get?.parameters ?? []).filter(
     (q) => q.in === 'query' && !SKIP_PARAMS.has(q.name),
   );
-  // A fixed list reads best as tabs (مسودة، مرسلة…); a yes/no only when there is none.
-  const filterParam =
-    params.find((q) => (q.schema?.enum?.length ?? 0) > 0) ??
-    params.find((q) => q.schema?.type === 'boolean');
+  const filters = params.flatMap((q): PageFilter[] => {
+    if (q.schema?.enum?.length)
+      return [{ name: q.name, kind: 'enum', values: q.schema.enum.map(String) }];
+    if (q.schema?.type === 'boolean') return [{ name: q.name, kind: 'boolean' }];
+    const ref = fields.find((f) => f.name === q.name)?.ref;
+    return ref ? [{ name: q.name, kind: 'ref', ref }] : [];
+  });
+  const tabs = (kind: 'enum' | 'boolean') =>
+    filters.find((f): f is PageFilter & { kind: typeof kind } => f.kind === kind);
 
   const view = permission(list.get);
   if (!view) throw new MakeError(`GET ${path} names no permission (x-permissions)`);
@@ -241,11 +254,9 @@ export function describeResource(
     label,
     columns,
     search: (list.get?.parameters ?? []).some((q) => q.name === 'search'),
-    filter: filterParam
-      ? filterParam.schema?.type === 'boolean'
-        ? { name: filterParam.name, kind: 'boolean' }
-        : { name: filterParam.name, kind: 'enum', values: filterParam.schema!.enum!.map(String) }
-      : undefined,
+    filter: tabs('enum') ?? tabs('boolean'),
+    filters,
+    dated: rowProps.createdAt !== undefined,
     routes: {
       get: Boolean(item.get),
       create: Boolean(list.post && create),

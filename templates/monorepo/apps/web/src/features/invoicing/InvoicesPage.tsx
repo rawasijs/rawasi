@@ -9,7 +9,7 @@ import { keys } from '@/api/keys';
 import { ButtonLink } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { FilterTabs, SearchBox } from '@/components/Filters';
-import { Card, PageHeader, TableBox } from '@/components/Layout';
+import { Card, PageHeader } from '@/components/Layout';
 import { Pagination } from '@/components/Pagination';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 
@@ -83,32 +83,42 @@ export function InvoicesPage() {
         ) : q.isError ? (
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />
         ) : q.data.data.length === 0 ? (
-          <EmptyState>
+          <EmptyState icon="card">
             {status || list.search ? t('invoicing.noMatch') : t('invoicing.empty')}
           </EmptyState>
         ) : (
           <>
-            <TableBox>
-              <table className="t min-w-[760px]">
-                <thead>
-                  <tr>
-                    <th scope="col">{t('invoicing.number')}</th>
-                    <th scope="col">{t('invoicing.buyer')}</th>
-                    <th scope="col" className="text-end">
+            <div className="relative md:overflow-x-auto">
+              <table role="table" className="t records">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th role="columnheader" scope="col">
+                      {t('invoicing.number')}
+                    </th>
+                    <th role="columnheader" scope="col">
+                      {t('invoicing.buyer')}
+                    </th>
+                    <th role="columnheader" scope="col" className="text-end">
                       {t('invoicing.total')} ({t('common.sar')})
                     </th>
-                    <th scope="col">{t('invoicing.issuedAt')}</th>
-                    <th scope="col">{t('invoicing.status')}</th>
-                    <th scope="col">{t('invoicing.zatca')}</th>
+                    <th role="columnheader" scope="col">
+                      {t('invoicing.issuedAt')}
+                    </th>
+                    <th role="columnheader" scope="col">
+                      {t('invoicing.status')}
+                    </th>
+                    <th role="columnheader" scope="col">
+                      {t('invoicing.zatca')}
+                    </th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {q.data.data.map((row) => (
                     <Row key={row.id} row={row} />
                   ))}
                 </tbody>
               </table>
-            </TableBox>
+            </div>
             <Pagination
               page={list.page}
               limit={list.limit}
@@ -125,8 +135,8 @@ export function InvoicesPage() {
 function Row({ row }: { row: TaxInvoiceSummary }) {
   const { t } = useTranslation();
   return (
-    <tr>
-      <th scope="row">
+    <tr role="row">
+      <th role="rowheader" scope="row">
         <Link to={`/invoicing/${row.id}`} className="flex flex-col font-semibold">
           <span dir="ltr" className="num text-start">
             {row.number ?? t('invoicing.draftNumber')}
@@ -136,13 +146,24 @@ function Row({ row }: { row: TaxInvoiceSummary }) {
           </span>
         </Link>
       </th>
-      <td>{row.buyerName ?? <span className="text-faint">{t('invoicing.noBuyer')}</span>}</td>
-      <td className="num text-end">{money(row.grandTotal)}</td>
-      <td className="num text-muted">{row.issuedAt ? instantDate(row.issuedAt) : '—'}</td>
-      <td>
+      <td role="cell" data-phone="label" data-label={t('invoicing.buyer')}>
+        {row.buyerName ?? <span className="text-faint">{t('invoicing.noBuyer')}</span>}
+      </td>
+      <td role="cell" data-phone="label" data-label={t('invoicing.total')} className="num text-end">
+        {money(row.grandTotal)}
+      </td>
+      <td
+        role="cell"
+        data-phone="label"
+        data-label={t('invoicing.issuedAt')}
+        className="num text-muted"
+      >
+        {row.issuedAt ? instantDate(row.issuedAt) : '—'}
+      </td>
+      <td role="cell" data-phone="label" data-label={t('invoicing.status')}>
         <Chip tone={invoiceStatusTone(row.status)}>{t(`invoicing.statuses.${row.status}`)}</Chip>
       </td>
-      <td>
+      <td role="cell" data-phone="label" data-label={t('invoicing.zatca')}>
         <Chip tone={zatcaTone[row.zatcaStatus]}>
           {t(`invoicing.zatcaStatuses.${row.zatcaStatus}`)}
         </Chip>

@@ -83,7 +83,9 @@ export function NotificationsPage() {
         ) : q.isError ? (
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />
         ) : q.data.data.length === 0 ? (
-          <EmptyState>{unread ? t('notifications.noUnread') : t('notifications.empty')}</EmptyState>
+          <EmptyState icon="bell">
+            {unread ? t('notifications.noUnread') : t('notifications.empty')}
+          </EmptyState>
         ) : (
           <>
             <ul className="flex flex-col divide-y divide-line">

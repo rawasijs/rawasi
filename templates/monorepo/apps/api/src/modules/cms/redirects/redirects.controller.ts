@@ -45,6 +45,15 @@ export class CmsRedirectsController {
     return this.redirects.list(q);
   }
 
+  @Get(':id')
+  @RequirePermissions(P.view)
+  @ApiOperation({ summary: 'A redirect' })
+  @ApiOkResponse({ type: CmsRedirectDto })
+  @ApiNotFoundResponse()
+  get(@Param('id', ParseUUIDPipe) id: string) {
+    return this.redirects.get(id);
+  }
+
   @Post()
   @RequirePermissions(P.create)
   @ApiOperation({ summary: 'Send an old address on to another (301)' })

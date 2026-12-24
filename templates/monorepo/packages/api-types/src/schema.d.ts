@@ -216,7 +216,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The kinds of records in the log, for its filter */
+        /** The kinds of records in the log, for its filter: 15 per page, search, includeIds */
         get: operations["Audit_entityTypes"];
         put?: never;
         post?: never;
@@ -1723,7 +1723,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** A redirect */
+        get: operations["CmsRedirects_get"];
         put?: never;
         post?: never;
         /** Delete a redirect */
@@ -2037,6 +2038,23 @@ export interface paths {
         put?: never;
         /** A draft invoice: its totals and type worked out here */
         post: operations["TaxInvoices_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoicing/invoices/exemption-reasons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ZATCA’s reasons for the untaxed lines of a category: 15 per page, search, includeIds */
+        get: operations["TaxInvoices_exemptionReasons"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2769,6 +2787,11 @@ export interface components {
             id: string;
             /** @example roles */
             entityType: string;
+            /**
+             * @description What that kind of record is called
+             * @example الأدوار والصلاحيات
+             */
+            entityLabel: string;
             entityId: string;
             /**
              * @example updated
@@ -2789,6 +2812,15 @@ export interface components {
             actorName: string | null;
             /** Format: date-time */
             at: string;
+        };
+        AuditTypeOptionDto: {
+            /**
+             * @description The resource
+             * @example cities
+             */
+            id: string;
+            /** @example المدن */
+            label: string;
         };
         LoginDto: {
             /** @example admin@example.com */
@@ -4948,6 +4980,15 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        ExemptionReasonDto: {
+            /**
+             * @description ZATCA’s code
+             * @example VATEX-SA-30
+             */
+            id: string;
+            /** @example التوريدات العقارية (السكنية) */
+            label: string;
+        };
         NationalAddressDto: {
             /** @example King Fahd Road */
             street?: string;
@@ -6022,7 +6063,13 @@ export interface operations {
     };
     Audit_entityTypes: {
         parameters: {
-            query?: never;
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Comma-separated ids to include first */
+                includeIds?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -6034,7 +6081,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": string[];
+                    "application/json": {
+                        data: components["schemas"]["AuditTypeOptionDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
                 };
             };
         };
@@ -9765,6 +9820,33 @@ export interface operations {
             };
         };
     };
+    CmsRedirects_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsRedirectDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     CmsRedirects_remove: {
         parameters: {
             query?: never;
@@ -10369,6 +10451,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TaxInvoiceDto"];
+                };
+            };
+        };
+    };
+    TaxInvoices_exemptionReasons: {
+        parameters: {
+            query: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Comma-separated ids to include first */
+                includeIds?: string;
+                /** @description Z zero rated, E exempt, O out of scope */
+                category: "Z" | "E" | "O";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ExemptionReasonDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
                 };
             };
         };

@@ -29,7 +29,7 @@ const ACTIONS: QuickAction[] = [
   // rawasi:feature organizations
   {
     name: 'shell.actions.invite',
-    to: '/members?invite=1',
+    to: '/members/invite',
     icon: 'users',
     permission: 'members:create',
   },

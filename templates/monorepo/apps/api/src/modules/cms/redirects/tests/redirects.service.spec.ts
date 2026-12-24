@@ -58,6 +58,14 @@ describe('CmsRedirectsService', () => {
     });
   });
 
+  it('reads one, and says when there is none', async () => {
+    await expect(service.get('r1')).resolves.toMatchObject({ fromPath: '/a', toPath: '/b' });
+    repo.findById.mockResolvedValue(null);
+    await expect(service.get('r2')).rejects.toMatchObject({
+      items: [expect.objectContaining({ code: 'NOT_FOUND' })],
+    });
+  });
+
   it('resolves an address the way it was stored', async () => {
     repo.findByPath.mockResolvedValue(redirect('/قديم', '/new'));
     expect(await service.resolve('/%D9%82%D8%AF%D9%8A%D9%85/?a=1')).toBe('/new');

@@ -45,9 +45,9 @@ pnpm -w rawasi make:page bookings --labels-ar "customerId=العميل, startsAt
 ```
 
 From the menu, answering yes to «apply its migration, update the types and write its screens» does
-all of it. The web app now has both pages in its menu (search, filter, form, delete), the phone
-app both lists and forms under «المزيد», each with its test. The customer is chosen in the
-booking's form with a picker that searches.
+all of it. The web app now has both lists in its menu (search, filters), and a full-width page with an
+address of its own for each customer and each booking; the phone app has both lists and forms under
+«المزيد»; each with its test. The customer is chosen on the booking's page with a picker that searches.
 
 To see the screens full, add [made-up customers and bookings, in Arabic](../seed/):
 

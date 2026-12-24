@@ -29,3 +29,24 @@ export function Icon({
     </svg>
   );
 }
+
+/** An icon on its own tint: what a list, a setting or an empty page is about. */
+export function IconTile({
+  name,
+  size = 'md',
+  className = '',
+}: {
+  name: IconName;
+  size?: 'sm' | 'md' | 'lg';
+  className?: string;
+}) {
+  const box = { sm: 'size-10 rounded-[10px]', md: 'size-11 rounded-xl', lg: 'size-14 rounded-2xl' };
+  return (
+    <span
+      aria-hidden="true"
+      className={`flex shrink-0 items-center justify-center bg-brand-wash text-brand ${box[size]} ${className}`}
+    >
+      <Icon name={name} size={size === 'lg' ? 26 : size === 'md' ? 20 : 18} />
+    </span>
+  );
+}

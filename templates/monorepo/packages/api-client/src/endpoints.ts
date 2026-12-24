@@ -143,6 +143,7 @@ import type {
   // rawasi:feature audit
   AuditEntry,
   AuditQuery,
+  AuditTypeOption,
   // rawasi:end audit
   // rawasi:feature attachments
   Attachment,
@@ -156,6 +157,8 @@ import type {
   // rawasi:end spreadsheets
   // rawasi:feature invoicing
   ConfigureZatca,
+  ExemptionReason,
+  ExemptionReasonQuery,
   TaxCreditNote,
   TaxInvoice,
   TaxInvoicesQuery,
@@ -375,7 +378,8 @@ export function createApi(http: HttpClient) {
     /** The activity log: who changed what (read only). */
     audit: {
       list: (query: AuditQuery = {}) => http.get<Page<AuditEntry>>('audit', { query }),
-      entityTypes: () => http.get<string[]>('audit/entity-types'),
+      entityTypes: (query: LookupQuery = {}) =>
+        http.get<Page<AuditTypeOption>>('audit/entity-types', { query }),
     },
     // rawasi:end audit
     // rawasi:feature attachments
@@ -427,6 +431,8 @@ export function createApi(http: HttpClient) {
     invoicing: {
       list: (query: TaxInvoicesQuery = {}) =>
         http.get<Page<TaxInvoiceSummary>>('invoicing/invoices', { query }),
+      exemptionReasons: (query: ExemptionReasonQuery) =>
+        http.get<Page<ExemptionReason>>('invoicing/invoices/exemption-reasons', { query }),
       get: (id: string) => http.get<TaxInvoice>(`invoicing/invoices/${id}`),
       create: (body: SaveTaxInvoice) => http.post<TaxInvoice>('invoicing/invoices', body),
       update: (id: string, body: SaveTaxInvoice) =>
@@ -580,6 +586,7 @@ export function createCmsApi(http: HttpClient) {
         http.get<Page<CmsCategory>>('cms/categories', { query }),
       lookup: (query: CmsCategoryLookupQuery = {}) =>
         http.get<Page<CmsCategoryOption>>('cms/categories/lookup', { query }),
+      get: (categoryId: string) => http.get<CmsCategory>(`cms/categories/${id(categoryId)}`),
       create: (body: CreateCmsCategory) => http.post<CmsCategory>('cms/categories', body),
       update: (categoryId: string, body: UpdateCmsCategory) =>
         http.patch<CmsCategory>(`cms/categories/${id(categoryId)}`, body),
@@ -587,6 +594,7 @@ export function createCmsApi(http: HttpClient) {
     },
     media: {
       list: (query: CmsMediaQuery = {}) => http.get<Page<CmsMedia>>('cms/media', { query }),
+      get: (mediaId: string) => http.get<CmsMedia>(`cms/media/${id(mediaId)}`),
       /** A file from a file input (or a drop), its alt text with it. */
       upload: (file: Blob, fields: CmsUploadFields = {}) => {
         const form = new FormData();
@@ -612,6 +620,7 @@ export function createCmsApi(http: HttpClient) {
     redirects: {
       list: (query: CmsRedirectQuery = {}) =>
         http.get<Page<CmsRedirect>>('cms/redirects', { query }),
+      get: (redirectId: string) => http.get<CmsRedirect>(`cms/redirects/${id(redirectId)}`),
       create: (body: CreateCmsRedirect) => http.post<CmsRedirect>('cms/redirects', body),
       update: (redirectId: string, body: UpdateCmsRedirect) =>
         http.patch<CmsRedirect>(`cms/redirects/${id(redirectId)}`, body),
@@ -619,6 +628,7 @@ export function createCmsApi(http: HttpClient) {
     },
     messages: {
       list: (query: CmsMessageQuery = {}) => http.get<Page<CmsMessage>>('cms/messages', { query }),
+      get: (messageId: string) => http.get<CmsMessage>(`cms/messages/${id(messageId)}`),
       update: (messageId: string, body: UpdateCmsMessage) =>
         http.patch<CmsMessage>(`cms/messages/${id(messageId)}`, body),
       remove: (messageId: string) => http.delete<void>(`cms/messages/${id(messageId)}`),

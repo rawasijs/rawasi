@@ -10,3 +10,23 @@ export async function openPage(page: Page, name: string, group?: string) {
   // A link may carry a count after its name.
   await menu.getByRole('link', { name: new RegExp(`^${name}( ?\\d+)?$`) }).click();
 }
+
+/** Opens a page of «الإعدادات» by its card. */
+export async function openSetting(page: Page, name: string) {
+  await openPage(page, 'الإعدادات');
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: new RegExp(`^${name}`) })
+    .click();
+}
+
+/** From a record's page back to its list, by the link above its name. */
+export const backTo = (page: Page, list: string) =>
+  page.getByRole('main').getByRole('link', { name: list, exact: true }).click();
+
+/** What was just said, in the corner of the screen. */
+export const said = (page: Page, text: string) =>
+  page.getByRole('status').filter({ hasText: text });
+
+/** A record's own page, by its name. */
+export const opened = (page: Page, name: string) => page.getByRole('heading', { level: 1, name });

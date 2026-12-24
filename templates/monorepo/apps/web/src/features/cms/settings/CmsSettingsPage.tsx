@@ -11,8 +11,10 @@ import { Combobox } from '@/components/Combobox';
 import { Field, Input, Textarea } from '@/components/Field';
 import { Icon } from '@/components/Icon';
 import { Card, CardHeader, PageHeader } from '@/components/Layout';
-import { ErrorState, FormError, Skeleton } from '@/components/States';
+import { SaveBar } from '@/components/SaveBar';
+import { ErrorState, Skeleton } from '@/components/States';
 import { useToast } from '@/components/useToast';
+import { useBackToSettings } from '@/layout/settings';
 import { fieldError } from '@/lib/errors';
 
 const NETWORKS = [
@@ -84,6 +86,7 @@ function SettingsForm({ settings }: { settings: CmsSettings }) {
     },
   });
   const editable = can('cms-settings:update');
+  const back = useBackToSettings();
 
   const set = (patch: Partial<Values>) => setValues({ ...values, ...patch });
   const setText = (k: Text, lang: 'ar' | 'en', text: string) =>
@@ -143,30 +146,23 @@ function SettingsForm({ settings }: { settings: CmsSettings }) {
       }}
     >
       <PageHeader
+        back={back}
         title={t('cms.settings.title')}
         subtitle={t('cms.settings.subtitle')}
         actions={
-          <>
-            {settings.siteUrl && (
-              <a
-                href={settings.siteUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex min-h-11 items-center gap-2 rounded-[10px] px-3 font-semibold text-brand no-underline hover:bg-brand-wash"
-              >
-                <Icon name="globe" size={18} />
-                {t('cms.openSite')}
-              </a>
-            )}
-            {editable && (
-              <Button type="submit" busy={save.isPending}>
-                {t('cms.settings.save')}
-              </Button>
-            )}
-          </>
+          settings.siteUrl && (
+            <a
+              href={settings.siteUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-11 items-center gap-2 rounded-[10px] px-3 font-semibold text-brand no-underline hover:bg-brand-wash"
+            >
+              <Icon name="globe" size={18} />
+              {t('cms.openSite')}
+            </a>
+          )
         }
       />
-      <FormError error={save.error} />
       <Card className="flex flex-col gap-3.5 pb-4">
         <CardHeader title={t('cms.settings.identity')} />
         <div className="flex flex-col gap-3.5 px-4">
@@ -182,7 +178,7 @@ function SettingsForm({ settings }: { settings: CmsSettings }) {
       </Card>
       <Card className="flex flex-col gap-3.5 pb-4">
         <CardHeader title={t('cms.settings.home')} />
-        <div className="flex max-w-xl flex-col gap-2 px-4">
+        <div className="flex flex-col gap-2 px-4">
           <Combobox<CmsEntryOption>
             label={t('cms.settings.home')}
             value={values.homePage?.id ?? null}
@@ -292,6 +288,15 @@ function SettingsForm({ settings }: { settings: CmsSettings }) {
           ))}
         </div>
       </Card>
+      <SaveBar
+        dirty={JSON.stringify(values) !== JSON.stringify(valuesOf(settings))}
+        busy={save.isPending}
+        error={save.error}
+        onUndo={() => {
+          setValues(valuesOf(settings));
+          save.reset();
+        }}
+      />
     </form>
   );
 }

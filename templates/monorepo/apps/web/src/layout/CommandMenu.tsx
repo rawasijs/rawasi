@@ -5,6 +5,9 @@ import { normalizeArabic } from '@rawasi/shared';
 import { Icon, type IconName } from '@/components/Icon';
 import { useQuickActions } from './actions';
 import { useMenu } from './links';
+// rawasi:feature accounts
+import { useSettings } from './settings';
+// rawasi:end accounts
 
 const SHOWN = 9;
 
@@ -49,6 +52,10 @@ function Finder({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const { links, groups } = useMenu();
   const actions = useQuickActions();
+  // rawasi:feature accounts
+  const settings = useSettings();
+  const inMenu = new Set([...links, ...groups.flatMap((g) => g.links)].map((l) => l.to));
+  // rawasi:end accounts
   const [query, setQuery] = useState('');
   const [at, setAt] = useState(0);
   const id = useId();
@@ -58,6 +65,14 @@ function Finder({ onClose }: { onClose: () => void }) {
     ...groups.flatMap((g) =>
       g.links.map((l) => ({ ...l, name: t(`nav.${l.key}`), where: t(g.name) })),
     ),
+    // rawasi:feature accounts
+    // What the menu already names is not said twice.
+    ...settings.flatMap((g) =>
+      g.items
+        .filter((x) => !inMenu.has(x.to))
+        .map((x) => ({ ...x, name: t(`settings.items.${x.key}.name`), where: t('nav.settings') })),
+    ),
+    // rawasi:end accounts
     ...actions.map((a) => ({ ...a, name: t(a.name), where: t('shell.action') })),
   ];
   const wanted = normalizeArabic(query);

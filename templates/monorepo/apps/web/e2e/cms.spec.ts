@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openPage } from './menu';
+import { opened, openPage, said } from './menu';
 
 /**
  * The site's editor at work, against the real API (started beforehand on a database that
@@ -123,9 +123,10 @@ test('uploads an image to the media library', async () => {
     mimeType: 'image/png',
     buffer: png(1200, 630),
   });
-  await expect(page.getByRole('status')).toContainText('رُفع ملف واحد.');
-  await page.getByRole('button', { name: `افتح cover-${run}.png` }).click();
-  await expect(page.getByRole('complementary', { name: 'تفاصيل الملف' })).toContainText('1200×630');
+  await expect(said(page, 'رُفع ملف واحد.')).toBeVisible();
+  await page.getByRole('link', { name: `افتح cover-${run}.png` }).click();
+  await expect(opened(page, `cover-${run}.png`)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'عن هذا السجل' })).toContainText('1200×630');
 });
 
 test('adds the page to the header menu', async () => {
@@ -146,8 +147,11 @@ test('reads a message a visitor sent from the site', async () => {
     data: { name: `زائر ${run}`, mobile: '0551234567', body: 'أود حجز موعد للاستشارة.' },
   });
   expect(sent.status()).toBe(202);
-  await openPage(page, 'الرسائل', 'الموقع');
-  await page.getByRole('button', { name: `افتح رسالة زائر ${run}` }).click();
-  await expect(page.getByRole('complementary')).toContainText('أود حجز موعد للاستشارة.');
+  await openPage(page, 'رسائل الموقع');
+  await page.getByRole('link', { name: `زائر ${run}` }).click();
+  await expect(page.getByRole('region', { name: 'نص الرسالة' })).toContainText(
+    'أود حجز موعد للاستشارة.',
+  );
+  // Opening it reads it.
   await expect(page.getByRole('button', { name: 'علّمها جديدة' })).toBeVisible();
 });

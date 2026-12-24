@@ -34,13 +34,11 @@ interface Block {
 
 /** The page's cards in the order a person first sees them. Add the project's own. */
 const BLOCKS: Block[] = [
-  // rawasi:feature cms
-  { id: 'visits', Card: VisitsCard, permission: 'cms-pages:view' },
-  // rawasi:end cms
-  { id: 'attention', Card: AttentionCard, side: true },
   { id: 'figures', Card: FiguresCard },
+  { id: 'attention', Card: AttentionCard, side: true },
   { id: 'quick', Card: QuickCard, side: true },
   // rawasi:feature cms
+  { id: 'visits', Card: VisitsCard, permission: 'cms-pages:view' },
   { id: 'messages', Card: MessagesCard, permission: 'cms-messages:view' },
   // rawasi:end cms
   // rawasi:feature audit
@@ -85,7 +83,11 @@ export function HomePage() {
     <>
       <PageHeader
         title={
-          waiting > 0 ? `${greeting}، ${t('home.waitingCount', { count: waiting })}` : greeting
+          <>
+            {/* A name in English must not pull the count after it to its side. */}
+            <bdi>{greeting}</bdi>
+            {waiting > 0 && `، ${t('home.waitingCount', { count: waiting })}`}
+          </>
         }
         subtitle={civilDate(today())}
         actions={

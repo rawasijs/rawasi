@@ -30,25 +30,30 @@ export function MessagesCard() {
       ) : q.isError ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : q.data.data.length === 0 ? (
-        <EmptyState>{t('cms.messages.empty')}</EmptyState>
+        <EmptyState icon="mail">{t('cms.messages.empty')}</EmptyState>
       ) : (
         <ul>
           {q.data.data.map((m) => (
-            <li key={m.id} className="flex items-center gap-3 border-t border-line-soft px-4 py-3">
-              <span
-                aria-hidden="true"
-                className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[13px] font-semibold text-brand"
+            <li key={m.id} className="border-t border-line-soft">
+              <Link
+                to={`/cms/messages/${m.id}`}
+                className="flex items-center gap-3 px-4 py-3 text-ink no-underline hover:bg-sunken"
               >
-                {initialsOf(m.name)}
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span>
-                  <span className="font-semibold">{m.name}</span>{' '}
-                  <span className="text-[13px] text-faint">{ago(m.createdAt)}</span>
+                <span
+                  aria-hidden="true"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[13px] font-semibold text-brand"
+                >
+                  {initialsOf(m.name)}
                 </span>
-                <span className="truncate text-muted">{m.subject ?? m.body}</span>
-              </span>
-              {!m.readAt && <Chip tone="brand">{t('cms.messages.new')}</Chip>}
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span>
+                    <span className="font-semibold">{m.name}</span>{' '}
+                    <span className="text-[13px] text-faint">{ago(m.createdAt)}</span>
+                  </span>
+                  <span className="truncate text-muted">{m.subject ?? m.body}</span>
+                </span>
+                {!m.readAt && <Chip tone="brand">{t('cms.messages.new')}</Chip>}
+              </Link>
             </li>
           ))}
         </ul>

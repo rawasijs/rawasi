@@ -1,12 +1,14 @@
 import { Controller, Get, Inject, Query } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { RequirePermissions } from '@rawasi/nest-auth';
-import { ApiPaginatedResponse } from '@rawasi/nest-common';
+import { ApiPaginatedResponse, LookupQueryDto } from '@rawasi/nest-common';
 // rawasi:feature organizations
 import { OrganizationId } from '@rawasi/nest-organizations';
 // rawasi:end organizations
+import type { Locale } from '@rawasi/shared';
 import { PERMISSIONS } from '../../common/permissions';
-import { AuditEntryDto, AuditQueryDto } from './dto/audit.dto';
+import { RequestLocale } from '../../common/request-locale';
+import { AuditEntryDto, AuditQueryDto, AuditTypeOptionDto } from './dto/audit.dto';
 import { AUDIT_SERVICE, type IAuditService } from './interfaces/audit.service.interface';
 
 /**
@@ -29,10 +31,12 @@ export class AuditController {
     // rawasi:feature organizations
     @OrganizationId() organizationId: string,
     // rawasi:end organizations
+    @RequestLocale() locale: Locale,
     @Query() q: AuditQueryDto,
   ) {
     return this.audit.list(
       q,
+      locale,
       // rawasi:feature organizations
       organizationId,
       // rawasi:end organizations
@@ -41,14 +45,20 @@ export class AuditController {
 
   @Get('entity-types')
   @RequirePermissions(PERMISSIONS.audit.view)
-  @ApiOperation({ summary: 'The kinds of records in the log, for its filter' })
-  @ApiOkResponse({ type: [String] })
+  @ApiOperation({
+    summary: 'The kinds of records in the log, for its filter: 15 per page, search, includeIds',
+  })
+  @ApiPaginatedResponse(AuditTypeOptionDto)
   entityTypes(
     // rawasi:feature organizations
     @OrganizationId() organizationId: string,
     // rawasi:end organizations
+    @RequestLocale() locale: Locale,
+    @Query() q: LookupQueryDto,
   ) {
     return this.audit.entityTypes(
+      q,
+      locale,
       // rawasi:feature organizations
       organizationId,
       // rawasi:end organizations

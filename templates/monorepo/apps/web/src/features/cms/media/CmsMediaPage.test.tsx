@@ -5,11 +5,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CmsMedia } from '@starter/api-types';
 import type * as Client from '@/api/client';
 import { renderScreen } from '@/test/render';
+import { CmsFilePage } from './CmsFilePage';
 import { CmsMediaPage } from './CmsMediaPage';
 
 vi.mock('@/api/client', async (original) => ({
   ...(await original<typeof Client>()),
-  api: { cms: { media: { list: vi.fn(), upload: vi.fn(), update: vi.fn(), remove: vi.fn() } } },
+  api: {
+    cms: {
+      media: { list: vi.fn(), get: vi.fn(), upload: vi.fn(), update: vi.fn(), remove: vi.fn() },
+    },
+  },
 }));
 
 const media = (over: Partial<CmsMedia> = {}): CmsMedia => ({
@@ -52,6 +57,10 @@ describe('the media library', () => {
     vi.mocked(api.cms.media.upload).mockResolvedValue(media());
     renderScreen(<CmsMediaPage />);
     expect(await screen.findByText('240 KB · 1200×630')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'افتح واجهة.png' })).toHaveAttribute(
+      'href',
+      '/cms/media/m1',
+    );
     const file = new File(['abc'], 'شعار.png', { type: 'image/png' });
     await userEvent.upload(screen.getByLabelText('ارفع ملفات'), file);
     await waitFor(() =>
@@ -67,9 +76,9 @@ describe('the media library', () => {
     vi.mocked(api.cms.media.remove).mockRejectedValue(
       new HttpError({ status: 409, code: 'CMS_MEDIA_IN_USE', message: 'in use' }),
     );
-    renderScreen(<CmsMediaPage />);
-    await userEvent.click(await screen.findByRole('button', { name: 'افتح واجهة.png' }));
-    const alt = screen.getByLabelText('وصف الصورة');
+    vi.mocked(api.cms.media.get).mockResolvedValue(media());
+    renderScreen(<CmsFilePage />, { path: '/cms/media/:id', at: '/cms/media/m1' });
+    const alt = await screen.findByLabelText('وصف الصورة');
     await userEvent.clear(alt);
     await userEvent.type(alt, 'جديد');
     await userEvent.click(screen.getByRole('button', { name: 'احفظ' }));
@@ -77,7 +86,7 @@ describe('the media library', () => {
       expect(api.cms.media.update).toHaveBeenCalledWith('m1', { name: 'واجهة.png', alt: 'جديد' }),
     );
     await userEvent.click(screen.getByRole('button', { name: 'حذف' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'نعم، احذفه' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'نعم، احذف' }));
     expect(await screen.findByText(/الموقع يعرض هذا الملف/)).toBeInTheDocument();
   });
 });

@@ -1,14 +1,15 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CmsMessage } from '@starter/api-types';
 import type * as Client from '@/api/client';
 import { renderScreen } from '@/test/render';
+import { CmsMessagePage } from './CmsMessagePage';
 import { CmsMessagesPage } from './CmsMessagesPage';
 
 vi.mock('@/api/client', async (original) => ({
   ...(await original<typeof Client>()),
-  api: { cms: { messages: { list: vi.fn(), update: vi.fn(), remove: vi.fn() } } },
+  api: { cms: { messages: { list: vi.fn(), get: vi.fn(), update: vi.fn(), remove: vi.fn() } } },
 }));
 
 const message = (over: Partial<CmsMessage> = {}): CmsMessage => ({
@@ -23,6 +24,8 @@ const message = (over: Partial<CmsMessage> = {}): CmsMessage => ({
   createdAt: '2026-12-15T09:00:00Z',
   ...over,
 });
+const read = message({ readAt: '2026-12-16T09:00:00Z' });
+const AT = { path: '/cms/messages/:id', at: '/cms/messages/msg1' };
 
 describe('the contact messages', () => {
   beforeEach(async () => {
@@ -32,32 +35,42 @@ describe('the contact messages', () => {
       data: [message()],
       meta: { total: 1, page: 1, limit: 20, totalPages: 1 },
     });
+    vi.mocked(api.cms.messages.get).mockResolvedValueOnce(message()).mockResolvedValue(read);
+    vi.mocked(api.cms.messages.update).mockResolvedValue(read);
   });
 
-  it('reads a new message when it is opened, with a way to answer on WhatsApp', async () => {
+  it('are listed with what each is about, and asked for by whether they were read', async () => {
     const { api } = await import('@/api/client');
-    vi.mocked(api.cms.messages.update).mockResolvedValue(
-      message({ readAt: '2026-12-16T09:00:00Z' }),
-    );
     renderScreen(<CmsMessagesPage />);
-    await userEvent.click(await screen.findByRole('button', { name: 'افتح رسالة سارة' }));
+    const row = (await screen.findByRole('rowheader', { name: /سارة/ })).closest('tr')!;
+    expect(within(row).getByText('استفسار عن الأسعار')).toBeInTheDocument();
+    expect(within(row).getByRole('link', { name: 'سارة' })).toHaveAttribute('href', AT.at);
+    await userEvent.click(screen.getByRole('button', { name: 'جديدة' }));
+    await waitFor(() =>
+      expect(api.cms.messages.list).toHaveBeenLastCalledWith({ page: 1, limit: 20, status: 'new' }),
+    );
+  });
+
+  it('are read when opened, with a way to answer on WhatsApp', async () => {
+    const { api } = await import('@/api/client');
+    renderScreen(<CmsMessagePage />, AT);
+    expect(await screen.findByText('أود معرفة الأسعار.')).toBeInTheDocument();
     await waitFor(() =>
       expect(api.cms.messages.update).toHaveBeenCalledWith('msg1', { read: true }),
     );
-    expect(screen.getByText('أود معرفة الأسعار.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'راسله على واتساب' })).toHaveAttribute(
       'href',
       'https://wa.me/966551234567',
     );
     expect(await screen.findByRole('button', { name: 'علّمها جديدة' })).toBeInTheDocument();
+    expect(api.cms.messages.update).toHaveBeenCalledTimes(1);
   });
 
-  it('asks the API for new messages only', async () => {
+  it('stay as they are for someone who may only look', async () => {
     const { api } = await import('@/api/client');
-    renderScreen(<CmsMessagesPage />);
-    await userEvent.click(await screen.findByRole('button', { name: 'جديدة' }));
-    await waitFor(() =>
-      expect(api.cms.messages.list).toHaveBeenLastCalledWith({ page: 1, limit: 20, status: 'new' }),
-    );
+    renderScreen(<CmsMessagePage />, { ...AT, permissions: ['cms-messages:view'] });
+    expect(await screen.findByText('أود معرفة الأسعار.')).toBeInTheDocument();
+    expect(api.cms.messages.update).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'حذف' })).not.toBeInTheDocument();
   });
 });

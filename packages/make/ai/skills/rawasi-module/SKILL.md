@@ -27,7 +27,9 @@ Never write a module by hand: generate it, then add its business rules.
    project's own database's SQL (what each database does its own way: «The database» in
    `apps/api/CLAUDE.md`).
 4. **Generate the screens:** `pnpm rawasi make:page invoices` (the labels above are used; the rest
-   are listed to write). With the `spreadsheets` feature the list exports and imports already: a
+   are listed to write). On the web that is the list and a full-width page for each record
+   (`/invoices/new`, `/invoices/:id`): what a screen lacks is added to those two, in the parts of
+   `apps/web/src/components/records`. With the `spreadsheets` feature the list exports and imports already: a
    field added later gets its line in `<module>.sheet.ts`, and a rule of `create()` that is not in
    the DTO does not run on imported rows (put it in the DTO or a database constraint).
 5. **Add the rules** in the generated service (never the controller): checks that answer with an

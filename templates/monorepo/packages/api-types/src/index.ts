@@ -199,6 +199,7 @@ export type CityLookupQuery = QueryOf<'/api/v1/cities/lookup'>;
 /** The activity log: an entry, and the list's filters. */
 export type AuditEntry = Schemas['AuditEntryDto'];
 export type AuditQuery = QueryOf<'/api/v1/audit'>;
+export type AuditTypeOption = Schemas['AuditTypeOptionDto'];
 // rawasi:end audit
 // rawasi:feature attachments
 /** A file attached to a record, and the record it belongs to. */
@@ -223,6 +224,8 @@ export type SaveTaxInvoice = Schemas['SaveTaxInvoiceDto'];
 export type TaxInvoiceBuyer = Schemas['TaxInvoiceBuyerDto'];
 export type TaxCreditNote = Schemas['TaxCreditNoteDto'];
 export type TaxInvoicesQuery = QueryOf<'/api/v1/invoicing/invoices'>;
+export type ExemptionReason = Schemas['ExemptionReasonDto'];
+export type ExemptionReasonQuery = QueryOf<'/api/v1/invoicing/invoices/exemption-reasons'>;
 export type InvoicingSeller = Schemas['InvoicingSellerDto'];
 export type UpdateInvoicingSeller = Schemas['UpdateInvoicingSellerDto'];
 export type ZatcaState = Schemas['ZatcaStateDto'];

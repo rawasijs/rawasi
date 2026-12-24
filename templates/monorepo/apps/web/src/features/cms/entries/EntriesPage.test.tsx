@@ -9,6 +9,7 @@ import { CmsPagesPage, CmsPostsPage } from '../CmsEntriesPages';
 vi.mock('@/api/client', async (original) => ({
   ...(await original<typeof Client>()),
   api: {
+    lookup: vi.fn(),
     cms: {
       pages: { list: vi.fn(), remove: vi.fn() },
       posts: { list: vi.fn(), remove: vi.fn() },
@@ -62,12 +63,12 @@ describe('the site’s pages and posts', () => {
     const row = (await screen.findByRole('rowheader', { name: /من نحن/ })).closest('tr')!;
     expect(within(row).getByText('منشورة')).toBeInTheDocument();
     expect(within(row).getByText('English')).toBeInTheDocument();
-    expect(within(row).getByRole('link', { name: /اعرضها في الموقع/ })).toHaveAttribute(
+    expect(within(row).getByRole('link', { name: /في الموقع/ })).toHaveAttribute(
       'href',
       summary().url,
     );
     const draft = screen.getByRole('rowheader', { name: /مسودة/ }).closest('tr')!;
-    expect(within(draft).queryByRole('link', { name: /اعرضها في الموقع/ })).not.toBeInTheDocument();
+    expect(within(draft).queryByRole('link', { name: /في الموقع/ })).not.toBeInTheDocument();
     expect(api.cms.pages.list).toHaveBeenCalledWith({ page: 1, limit: 20 });
   });
 
@@ -91,9 +92,9 @@ describe('the site’s pages and posts', () => {
     vi.mocked(api.cms.pages.remove).mockResolvedValue(undefined);
     renderScreen(<CmsPagesPage />);
     await userEvent.click(await screen.findByRole('button', { name: 'حذف من نحن' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'نعم، احذفها' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'نعم، احذف' }));
     await waitFor(() => expect(api.cms.pages.remove).toHaveBeenCalledWith('p1'));
-    expect(await screen.findByText('حُذفت الصفحة.')).toBeInTheDocument();
+    expect(await screen.findByText('تم الحذف.')).toBeInTheDocument();
   });
 
   it('shows posts with their category and flag, and only what the person may do', async () => {

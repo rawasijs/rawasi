@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '@/lib/errors';
 import { Button } from './Button';
+import { IconTile, type IconName } from './Icon';
 
 /** Grey bars in the shape of what is coming. */
 export function Skeleton({ rows = 5 }: { rows?: number }) {
@@ -30,10 +31,20 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
   );
 }
 
-export function EmptyState({ children, action }: { children: ReactNode; action?: ReactNode }) {
+export function EmptyState({
+  children,
+  action,
+  icon,
+}: {
+  children: ReactNode;
+  action?: ReactNode;
+  /** What the list is of. */
+  icon?: IconName;
+}) {
   return (
     <div className="flex flex-col items-center gap-3 px-4 py-12 text-center text-muted">
-      <p>{children}</p>
+      {icon && <IconTile name={icon} size="lg" />}
+      <p className="max-w-md">{children}</p>
       {action}
     </div>
   );

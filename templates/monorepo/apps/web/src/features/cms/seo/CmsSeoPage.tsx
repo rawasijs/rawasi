@@ -7,13 +7,14 @@ import { Link, useSearchParams } from 'react-router';
 import type { CmsSeoSettings } from '@starter/api-types';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
-import { Button } from '@/components/Button';
 import { Field, Input, Select } from '@/components/Field';
 import { Card, CardHeader, PageHeader } from '@/components/Layout';
 import { Pagination } from '@/components/Pagination';
-import { EmptyState, ErrorState, FormError, Skeleton } from '@/components/States';
+import { SaveBar } from '@/components/SaveBar';
+import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { Switch } from '@/components/Switch';
 import { useToast } from '@/components/useToast';
+import { useBackToSettings } from '@/layout/settings';
 import { fieldError } from '@/lib/errors';
 import { TabsLine } from '../components/Choice';
 import { SeoChecks } from '../components/SeoChecks';
@@ -34,7 +35,11 @@ export function CmsSeoPage() {
   const tab = tabs.find((x) => x === params.get('tab')) ?? 'page';
   return (
     <>
-      <PageHeader title={t('cms.seo.title')} subtitle={t('cms.seo.subtitle')} />
+      <PageHeader
+        back={useBackToSettings()}
+        title={t('cms.seo.title')}
+        subtitle={t('cms.seo.subtitle')}
+      />
       <TabsLine
         label={t('cms.seo.part')}
         value={tab}
@@ -135,12 +140,14 @@ function SettingsForm({ initial }: { initial: CmsSeoSettings }) {
   const toast = useToast();
   const client = useQueryClient();
   const site = useSite().data;
-  const [values, setValues] = useState(initial);
+  const [saved, setSaved] = useState(initial);
+  const [values, setValues] = useState(saved);
   const set = (patch: Partial<CmsSeoSettings>) => setValues((v) => ({ ...v, ...patch }));
   const save = useMutation({
     mutationFn: () => api.cms.seo.save(values),
-    onSuccess: (saved) => {
-      setValues(saved);
+    onSuccess: (now) => {
+      setSaved(now);
+      setValues(now);
       void client.invalidateQueries({ queryKey: keys.cms.seo });
       void client.invalidateQueries({ queryKey: keys.cms.site });
       toast(t('cms.settings.saved'));
@@ -150,6 +157,7 @@ function SettingsForm({ initial }: { initial: CmsSeoSettings }) {
   return (
     <form
       noValidate
+      className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         save.mutate();
@@ -157,7 +165,6 @@ function SettingsForm({ initial }: { initial: CmsSeoSettings }) {
     >
       <fieldset disabled={!can('cms-settings:update')} className="flex min-w-0 flex-col gap-4">
         <legend className="sr-only">{t('cms.seo.tabs.settings')}</legend>
-        <FormError error={save.error} />
         <Card className="flex flex-col gap-4 pb-4">
           <CardHeader title={t('cms.seo.engines')} />
           <div className="flex flex-col gap-4 px-4">
@@ -206,7 +213,7 @@ function SettingsForm({ initial }: { initial: CmsSeoSettings }) {
                 )}
               </Field>
             </div>
-            <div className="flex max-w-xl flex-col">
+            <div className="flex flex-col">
               {(['hideSite', 'blockAi', 'indexNow'] as const).map((name) => (
                 <Switch key={name} checked={values[name]} onChange={(on) => set({ [name]: on })}>
                   <span className="flex flex-col py-1">
@@ -276,12 +283,16 @@ function SettingsForm({ initial }: { initial: CmsSeoSettings }) {
             ))}
           </div>
         </Card>
-        {can('cms-settings:update') && (
-          <Button type="submit" busy={save.isPending} className="self-start">
-            {t('cms.settings.save')}
-          </Button>
-        )}
       </fieldset>
+      <SaveBar
+        dirty={JSON.stringify(values) !== JSON.stringify(saved)}
+        busy={save.isPending}
+        error={save.error}
+        onUndo={() => {
+          setValues(saved);
+          save.reset();
+        }}
+      />
     </form>
   );
 }

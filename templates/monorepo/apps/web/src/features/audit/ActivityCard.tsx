@@ -6,6 +6,7 @@ import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { Card, CardHeader } from '@/components/Layout';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
+import { recordName } from './values';
 
 /** Who did what last, from the activity log. */
 export function ActivityCard() {
@@ -39,7 +40,7 @@ export function ActivityCard() {
             >
               <span className="font-semibold">{entry.actorName ?? t('audit.system')}</span>
               <span className="text-muted">{t(`audit.actions.${entry.action}`)}</span>
-              <bdi className="min-w-0 truncate">{entry.description ?? entry.entityType}</bdi>
+              <bdi className="min-w-0 truncate">{recordName(entry) ?? entry.entityLabel}</bdi>
               <span className="ms-auto text-[13px] text-faint">{ago(entry.at)}</span>
             </li>
           ))}

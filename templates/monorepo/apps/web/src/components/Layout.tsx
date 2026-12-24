@@ -1,24 +1,40 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
+import { Icon } from './Icon';
 
 export function PageHeader({
   title,
   subtitle,
   eyebrow,
+  back,
   actions,
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
   eyebrow?: ReactNode;
+  /** The page this one belongs to («الإعدادات»), one press away above the title. */
+  back?: { to: string; label: string };
   actions?: ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4">
+    <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
       <div className="flex min-w-0 flex-col gap-0.5">
+        {back && (
+          <Link
+            to={back.to}
+            className="-ms-1 inline-flex min-h-8 items-center gap-1 self-start rounded-md pe-2 text-[13px] font-semibold text-brand no-underline hover:underline"
+          >
+            <Icon name="back" size={15} />
+            {back.label}
+          </Link>
+        )}
         {eyebrow && <p className="text-[13px] text-faint">{eyebrow}</p>}
-        <h1 className="font-display text-[28px] leading-[1.35] font-semibold">{title}</h1>
+        <h1 className="font-display text-[25px] leading-[1.35] font-semibold sm:text-[28px]">
+          {title}
+        </h1>
         {subtitle && <p className="max-w-3xl text-sm text-muted">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2.5">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
     </header>
   );
 }
@@ -36,7 +52,7 @@ export function Card({
   'aria-labelledby'?: string;
 }) {
   return (
-    <Tag {...rest} className={`rounded-[14px] border border-line bg-surface ${className}`}>
+    <Tag {...rest} className={`rounded-2xl border border-line bg-surface ${className}`}>
       {children}
     </Tag>
   );

@@ -8,15 +8,15 @@ import { keys } from '@/api/keys';
 import { Button, IconButton } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { Combobox } from '@/components/Combobox';
+import { Card, CardHeader } from '@/components/Layout';
 import { Pagination } from '@/components/Pagination';
-import { Panel } from '@/components/Panel';
 import { EmptyState, ErrorState, FormError, Skeleton } from '@/components/States';
 import { useToast } from '@/components/useToast';
 
 const LIMIT = 10;
 
 /** Who is in a team, and its leads: add one of the organization's members, lead, take out. */
-export function TeamMembersPanel({ team, onClose }: { team: Team; onClose: () => void }) {
+export function TeamMembers({ team }: { team: Team }) {
   const { t } = useTranslation();
   const { can } = useCan();
   const toast = useToast();
@@ -59,29 +59,34 @@ export function TeamMembersPanel({ team, onClose }: { team: Team; onClose: () =>
   const canChange = can('teams:update');
 
   return (
-    <Panel title={t('teams.people.title', { name: team.name })} onClose={onClose}>
+    <Card aria-labelledby="team-people" className="min-w-0 overflow-hidden">
+      <CardHeader id="team-people" title={t('teams.people.title')} />
       {canChange && (
         <form
           noValidate
-          className="flex flex-col gap-3"
+          className="flex flex-wrap items-end gap-3 border-t border-line-soft px-4 py-3.5"
           onSubmit={(e) => {
             e.preventDefault();
             if (picked) add.mutate(picked);
           }}
         >
-          <Combobox<Member>
-            label={t('teams.people.add')}
-            value={picked?.id ?? null}
-            valueLabel={picked?.name}
-            placeholder={t('teams.people.pick')}
-            searchPlaceholder={t('teams.people.search')}
-            onChange={setPicked}
-            // The members list, not their picker: a team holds memberships, not people.
-            fetchPage={(p) => api.members.list({ page: p.page, limit: p.limit, search: p.search })}
-            getId={(m) => m.id}
-            render={(m) => ({ primary: m.name, secondary: <bdi dir="ltr">{m.email}</bdi> })}
-          />
-          <label className="flex items-center gap-2.5 text-[13.5px]">
+          <div className="min-w-[240px] flex-1 sm:max-w-[420px]">
+            <Combobox<Member>
+              label={t('teams.people.add')}
+              value={picked?.id ?? null}
+              valueLabel={picked?.name}
+              placeholder={t('teams.people.pick')}
+              searchPlaceholder={t('teams.people.search')}
+              onChange={setPicked}
+              // The members list, not their picker: a team holds memberships, not people.
+              fetchPage={(p) =>
+                api.members.list({ page: p.page, limit: p.limit, search: p.search })
+              }
+              getId={(m) => m.id}
+              render={(m) => ({ primary: m.name, secondary: <bdi dir="ltr">{m.email}</bdi> })}
+            />
+          </div>
+          <label className="flex min-h-11 items-center gap-2.5 text-[13.5px]">
             <input
               type="checkbox"
               className="size-4 accent-brand"
@@ -90,26 +95,33 @@ export function TeamMembersPanel({ team, onClose }: { team: Team; onClose: () =>
             />
             {t('teams.people.asLead')}
           </label>
-          <FormError error={add.error} />
-          <Button type="submit" icon="plus" busy={add.isPending} disabled={!picked}>
+          <Button
+            type="submit"
+            variant="secondary"
+            icon="plus"
+            busy={add.isPending}
+            disabled={!picked}
+          >
             {t('teams.people.add')}
           </Button>
         </form>
       )}
-      <FormError error={lead.error ?? remove.error} />
+      <div className="px-4 pb-3 empty:hidden">
+        <FormError error={add.error ?? lead.error ?? remove.error} />
+      </div>
       {q.isPending ? (
         <Skeleton rows={3} />
       ) : q.isError ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : q.data.data.length === 0 ? (
-        <EmptyState>{t('teams.people.empty')}</EmptyState>
+        <EmptyState icon="users">{t('teams.people.empty')}</EmptyState>
       ) : (
         <>
           <ul className="flex flex-col">
             {q.data.data.map((m) => (
               <li
                 key={m.membershipId}
-                className="flex flex-wrap items-center gap-2.5 border-t border-line-soft py-2.5"
+                className="flex flex-wrap items-center gap-2.5 border-t border-line-soft px-4 py-2.5"
               >
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="flex items-center gap-2 font-semibold">
@@ -149,6 +161,6 @@ export function TeamMembersPanel({ team, onClose }: { team: Team; onClose: () =>
           <Pagination page={page} limit={LIMIT} total={q.data.meta.total} onPage={setPage} />
         </>
       )}
-    </Panel>
+    </Card>
   );
 }

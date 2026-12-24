@@ -78,17 +78,16 @@ describe('AppShell', () => {
   });
   // rawasi:feature cms
 
-  it('opens the group holding the current page, and counts what waits inside a closed one', async () => {
+  it('opens the group holding the current page, and counts what waits on a page’s link', async () => {
     vi.spyOn(api.cms.messages, 'list').mockResolvedValue({
       data: [],
       meta: { total: 3, page: 1, limit: 1, totalPages: 3 },
     });
     const { unmount } = renderScreen(<AppShell />, { path: '/cms/pages/:id', at: '/cms/pages/p1' });
     expect(menu().getByRole('link', { name: 'الصفحات' })).toHaveAttribute('aria-current', 'page');
-    expect(await menu().findByRole('link', { name: /الرسائل 3|الرسائل3/ })).toBeInTheDocument();
+    expect(await menu().findByRole('link', { name: /رسائل الموقع ?3/ })).toBeInTheDocument();
     await userEvent.click(menu().getByRole('button', { name: 'الموقع' }));
     expect(menu().queryByRole('link', { name: 'الصفحات' })).not.toBeInTheDocument();
-    expect(menu().getByRole('button', { name: /الموقع ?3/ })).toBeInTheDocument();
     unmount();
   });
 
@@ -99,6 +98,11 @@ describe('AppShell', () => {
   });
   // rawasi:end cms
   // rawasi:feature accounts
+
+  it('keeps «الإعدادات» the current page inside a setting the menu has no link of its own to', () => {
+    renderScreen(<AppShell />, { path: '/platform/roles/:id', at: '/platform/roles/r1' });
+    expect(menu().getByRole('link', { name: 'الإعدادات' })).toHaveAttribute('aria-current', 'page');
+  });
 
   it('signs out', async () => {
     renderScreen(<AppShell />);

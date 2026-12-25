@@ -64,6 +64,11 @@ export class CreateCmsMessageDto {
   website?: string;
 }
 
+/** What the site is answered: the message's number, by which an advert's platform is told of it. */
+export class CmsMessageReceivedDto {
+  @ApiProperty({ format: 'uuid' }) id: string;
+}
+
 export const MESSAGE_STATUSES = ['new', 'read'] as const;
 
 export class CmsMessageFilterDto extends SearchPaginationQueryDto {

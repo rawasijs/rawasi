@@ -61,6 +61,12 @@ export const optionsWith = (
   pages: options.pages.map((p) => (p.key === key ? { ...p, ...change } : p)),
 });
 
+/** A site that measures nobody, and would ask first. */
+export const tracking: Site['tracking'] = {
+  codes: {},
+  consent: { mode: 'ask', text: null, link: null },
+};
+
 export const seo: Site['seo'] = {
   titlePattern: null,
   organizationType: 'Organization',
@@ -68,6 +74,5 @@ export const seo: Site['seo'] = {
   blockAi: false,
   indexNow: true,
   verification: {},
-  analytics: {},
   business: { hours: [], geo: null, priceRange: null, city: null },
 };

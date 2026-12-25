@@ -60,7 +60,8 @@ tellTags(window, codes, 'lead', { id: message.id });
 ```
 
 Google Analytics, Google Ads and Tag Manager, Meta, TikTok, Snapchat, X, LinkedIn and Microsoft
-Clarity. `TAG_CODES` holds each code's shape: check it where the owner saves it. The moments are
+Clarity. `TAG_CODES` holds each code's shape: check it where the owner saves it; `tagCodeIn(key,
+pasted)` reads it out of the platform's whole snippet, which is what they are given. The moments are
 `view`, `search`, `contact`, `start`, `lead` and `application`; `momentKey` says which are told once.
 
 ## Telling the platforms from the server

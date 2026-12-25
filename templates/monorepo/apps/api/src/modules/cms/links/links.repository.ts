@@ -86,6 +86,7 @@ export class CmsLinksRepository implements ICmsLinksRepository {
       select: {
         options: true,
         look: true,
+        tracking: true,
         homePageId: true,
         email: true,
         phone: true,

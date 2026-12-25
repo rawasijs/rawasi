@@ -7,6 +7,7 @@ import { isClosed, whatsappChat } from '../lib/options';
 import { SiteDetails, type RootData } from '../lib/site';
 import { Bar } from './Bar';
 import { Closed } from './Closed';
+import { ConsentBar } from './Consent';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { Icon } from './Icon';
@@ -49,7 +50,7 @@ function ChatButton({ href, label }: { href: string; label: string }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="fixed end-4 bottom-4 z-40 flex min-h-13 min-w-13 items-center justify-center gap-2.5 rounded-full border border-white/25 bg-accent-fill px-3.5 font-semibold text-on-accent shadow-lg transition-opacity hover:opacity-90 sm:end-6 sm:bottom-6 sm:px-5 print:hidden"
+      className="fixed end-4 bottom-[calc(1rem+var(--consent-bar,0px))] z-40 flex min-h-13 min-w-13 items-center justify-center gap-2.5 rounded-full border border-white/25 bg-accent-fill px-3.5 font-semibold text-on-accent shadow-lg transition-opacity hover:opacity-90 sm:end-6 sm:bottom-6 sm:px-5 print:hidden"
     >
       <Icon name="whatsapp" size={24} />
       <span className="max-sm:sr-only">{label}</span>
@@ -58,8 +59,8 @@ function ChatButton({ href, label }: { href: string; label: string }) {
 }
 
 /**
- * What stands around every page: the skip link, the header, the page itself (`#main`), the footer
- * and the WhatsApp button. A page may keep only the logo and the rights line (`minimal`), or stand
+ * What stands around every page: the skip link, what the visitor is asked before they are measured,
+ * the header, the page itself (`#main`), the footer and the WhatsApp button. A page may keep only the logo and the rights line (`minimal`), or stand
  * alone (`none`). While the staff have closed the site, its sign takes the place of it all.
  */
 export function Shell({ data, children }: { data: RootData; children: ReactNode }) {
@@ -82,6 +83,7 @@ export function Shell({ data, children }: { data: RootData; children: ReactNode 
             {words.nav.skip}
           </a>
         )}
+        <ConsentBar tracking={site.tracking} locale={locale} />
         {frame === 'site' && <Header site={site} locale={locale} film={film} />}
         {frame === 'minimal' && <LogoBar data={data} film={film} />}
         <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">

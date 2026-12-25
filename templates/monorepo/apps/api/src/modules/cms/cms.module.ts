@@ -74,6 +74,9 @@ import { CMS_SITE_SERVICE } from './site/interfaces/site.service.interface';
 import { CmsSiteController } from './site/site.controller';
 import { CmsSiteRepository } from './site/site.repository';
 import { CmsSiteService } from './site/site.service';
+import { CMS_TRACKING_SERVICE } from './tracking/interfaces/tracking.service.interface';
+import { CmsTrackingController } from './tracking/tracking.controller';
+import { CmsTrackingService } from './tracking/tracking.service';
 import { CMS_VISITS_REPOSITORY } from './visits/interfaces/visits.repository.interface';
 import { CMS_VISITS_SERVICE } from './visits/interfaces/visits.service.interface';
 import { CmsVisitsController } from './visits/visits.controller';
@@ -108,6 +111,7 @@ import { CmsVisitsService } from './visits/visits.service';
     CmsSettingsController,
     CmsLookController,
     CmsOptionsController,
+    CmsTrackingController,
     CmsLinksController,
     CmsChecklistController,
     CmsSeoController,
@@ -137,6 +141,7 @@ import { CmsVisitsService } from './visits/visits.service';
     { provide: CMS_SETTINGS_SERVICE, useClass: CmsSettingsService },
     { provide: CMS_LOOK_SERVICE, useClass: CmsLookService },
     { provide: CMS_OPTIONS_SERVICE, useClass: CmsOptionsService },
+    { provide: CMS_TRACKING_SERVICE, useClass: CmsTrackingService },
     { provide: CMS_LINKS_REPOSITORY, useClass: CmsLinksRepository },
     { provide: CMS_LINKS_SERVICE, useClass: CmsLinksService },
     { provide: CMS_CHECKLIST_REPOSITORY, useClass: CmsChecklistRepository },

@@ -42,6 +42,7 @@ export const ICON_PATHS = {
   image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9.5h.01',
   menu: 'M4 7h16M4 12h16M4 17h10',
   settings: 'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4',
+  chart: 'M3 12h4v8H3zM10 8h4v12h-4zM17 4h4v16h-4z',
   message: 'M4 13h4l2 3h4l2-3h4M4 13l2-8h12l2 8v6H4z',
   redirect: 'M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4',
   globe:

@@ -259,6 +259,31 @@ CREATE TABLE \`pets\` (
       `ALTER TABLE \`people\` ADD COLUMN \`search_text\` ${mysqlSearchColumn("CONCAT(`name`, ' ', `email`)")},\n    MODIFY \`email\` VARCHAR(300) COLLATE utf8mb4_bin NOT NULL;\n\n-- CreateIndex\nCREATE INDEX \`people_email_idx\` ON \`people\`(\`email\`);\n`,
     );
   });
+
+  it('gives the records already there a new list’s default, which Prisma leaves out', () => {
+    const lists = `${datasource('postgresql')}
+model Pet {
+  id    Int  @id
+  tags  Json @default("[]")
+  looks Json @default("{\\"colour\\":\\"it's red\\"}") @map("looks_like")
+  owner Json
+
+  @@map("pets")
+}
+`;
+    const add = 'ALTER TABLE `pets` ADD COLUMN `tags` JSON NOT NULL';
+    expect(
+      mysqlMigration(
+        `-- AlterTable\n${add},\n    ADD COLUMN \`looks_like\` JSON NOT NULL,\n    ADD COLUMN \`owner\` JSON NOT NULL;\n`,
+        lists,
+      ),
+    ).toBe(
+      `-- AlterTable\n${add},\n    ADD COLUMN \`looks_like\` JSON NOT NULL,\n    ADD COLUMN \`owner\` JSON NOT NULL;\nUPDATE \`pets\` SET \`tags\` = '[]', \`looks_like\` = '{"colour":"it''s red"}';\n`,
+    );
+    // A new table has no records.
+    const made = '-- CreateTable\nCREATE TABLE `pets` (\n    `tags` JSON NOT NULL\n);\n';
+    expect(mysqlMigration(made, lists)).toBe(made);
+  });
 });
 
 describe('the starter’s MySQL side', () => {

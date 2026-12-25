@@ -1,8 +1,7 @@
 import type { CmsOptions, LocalizedText, SitePageOption } from '@starter/api-types';
 import { sitePaths } from '@starter/shared';
-import { siteAr, siteEn, type SiteStrings } from '@starter/strings';
 import { sameData } from '@/lib/same';
-import { localized, wordsOf, type Words } from '../words';
+import { localized, usually, wordsOf, type Words } from '../words';
 
 /** Every text of the options a text to type in, nothing missing. */
 type Typed<T> = {
@@ -46,9 +45,6 @@ export function mergeOptions(now: CmsOptions, first: OptionValues, typed: Option
   const changed = PARTS.filter((part) => !sameData(was[part], is[part]));
   return { ...now, ...Object.fromEntries(changed.map((part) => [part, is[part]])) };
 }
-
-/** A word of the site's own, in both languages. */
-const usually = (of: (site: SiteStrings) => string): Words => ({ ar: of(siteAr), en: of(siteEn) });
 
 /** The site's ready pages: what each says until the staff write theirs, and where it is. */
 export const READY_PAGES: Record<

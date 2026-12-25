@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import type { ListQuery } from '@rawasi/nest-common';
 import { JOB_QUEUE, type JobQueue } from '@rawasi/nest-jobs';
@@ -7,6 +8,7 @@ import { AppError, ERROR_CODES } from '../../../common/error-codes';
 import type {
   CmsMessageDto,
   CmsMessageFilterDto,
+  CmsMessageReceivedDto,
   CreateCmsMessageDto,
   UpdateCmsMessageDto,
 } from './dto/message.dto';
@@ -52,9 +54,9 @@ export class CmsMessagesService implements ICmsMessagesService {
     await this.messages.delete(id);
   }
 
-  async receive(dto: CreateCmsMessageDto): Promise<void> {
+  async receive(dto: CreateCmsMessageDto): Promise<CmsMessageReceivedDto> {
     // A robot filled the field people never see: answered like anyone, kept by no one.
-    if (dto.website) return;
+    if (dto.website) return { id: randomUUID() };
     if (!dto.email && !dto.mobile)
       throw AppError.of(
         HttpStatus.BAD_REQUEST,
@@ -71,6 +73,7 @@ export class CmsMessagesService implements ICmsMessagesService {
       locale: dto.locale ?? 'ar',
     });
     await this.jobs.enqueue(CMS_MESSAGE_RECEIVED, { messageId: message.id });
+    return { id: message.id };
   }
 
   private async row(id: string): Promise<CmsMessageRow> {

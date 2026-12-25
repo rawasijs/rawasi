@@ -58,6 +58,14 @@ route that needs them asks `siteOf({ request, context })`: they are fetched once
   and takes its title and first words from `pageWords(options, 'blog', words)`: whatever leads there
   asks `isOpen` first. A closed site answers every page 503 with the sign (`Closed`; previews and the
   studio stay open): a sign, not a lock, since the API still answers what is published.
+- **What is measured** (`site.tracking`, «القياس والخصوصية» in the admin; the rules are
+  `@rawasi/marketing`'s): the platforms' tags are one script in the head (`AnalyticsTags`) that waits for
+  the visitor's word where they are asked. The bar is `ConsentBar` (in `Shell`), the way back to it
+  `ConsentLink` (in the footer). What happens on a page is told with `useTell('lead', { id })`
+  (`lib/moments.ts`), once a number; a press on WhatsApp or the phone is told by itself. Never add a
+  platform's script by hand: it would run before the visitor agrees. A page kept by a CDN is the same
+  for everyone, so only the browser knows the answer (`lib/consent.ts`); a preview, the studio
+  (`isStaffPage`) and the closed site measure nobody.
 - **What stands around a page** is its `frame` (`Shell`'s `usePage`): the site's header and footer,
   `minimal` (an offer: the logo, the number to call, the policies) or `none`.
 - **Links to the site's people** are `/whatsapp`, `/call` and `/email`: `useLinkTo(href)` turns one

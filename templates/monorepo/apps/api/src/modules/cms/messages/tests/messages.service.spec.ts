@@ -43,7 +43,9 @@ describe('CmsMessagesService', () => {
   });
 
   it('keeps a message and has it emailed in the background', async () => {
-    await service.receive({ name: 'سارة', email: 'Sara@Example.com', body: 'مرحبا بكم' });
+    expect(
+      await service.receive({ name: 'سارة', email: 'Sara@Example.com', body: 'مرحبا بكم' }),
+    ).toEqual({ id: 'msg1' });
     expect(repo.create).toHaveBeenCalledWith({
       name: 'سارة',
       email: 'sara@example.com',
@@ -56,7 +58,9 @@ describe('CmsMessagesService', () => {
   });
 
   it('drops what a robot sends, refuses a message with no way to answer', async () => {
-    await service.receive({ name: 'Bot', email: 'b@x.com', body: 'spam spam', website: 'x' });
+    const spam = { name: 'Bot', email: 'b@x.com', body: 'spam spam', website: 'x' };
+    // Answered with a number like anyone's.
+    expect((await service.receive(spam)).id).toMatch(/^[0-9a-f-]{36}$/);
     expect(repo.create).not.toHaveBeenCalled();
     await expect(service.receive({ name: 'نواف', body: 'مرحبا بكم' })).rejects.toMatchObject({
       items: [expect.objectContaining({ code: 'CMS_MESSAGE_CONTACT_REQUIRED' })],

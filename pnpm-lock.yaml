@@ -1678,6 +1678,9 @@ importers:
       '@rawasi/http':
         specifier: workspace:^
         version: link:../../../../packages/http
+      '@rawasi/marketing':
+        specifier: workspace:^
+        version: link:../../../../packages/marketing
       '@rawasi/react-hooks':
         specifier: workspace:^
         version: link:../../../../packages/react-hooks

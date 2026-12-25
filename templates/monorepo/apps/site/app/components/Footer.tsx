@@ -8,6 +8,7 @@ import { stringsFor, t } from '../lib/i18n';
 import { isCurrent, isLegal } from '../lib/links';
 import { GROUNDS } from '../lib/look';
 import { isOpen, whatsappChat } from '../lib/options';
+import { ConsentLink } from './Consent';
 import { ContentLink } from './ContentLink';
 import { Icon } from './Icon';
 
@@ -56,7 +57,8 @@ function MenuLink({ item, pathname }: { item: MenuItem; pathname: string }) {
  * The foot of every page: the rows the identity chose, each split as it said, each cell its items
  * one under the other (the name and its line, the footer menu, how to reach the site's people, its
  * accounts and RSS, its hours, words or a button of its own), then the rights line (the year in
- * Riyadh, `year`), the footer menu beside it if wanted. Nothing with nothing to show takes room.
+ * Riyadh, `year`), the footer menu beside it if wanted, and the way back to what the visitor said
+ * of being measured. Nothing with nothing to show takes room.
  */
 export function Footer({
   site,
@@ -291,6 +293,7 @@ export function Footer({
               {link.label}
             </ContentLink>
           ))}
+          <ConsentLink tracking={site.tracking} locale={locale} />
         </p>
       </div>
     </footer>

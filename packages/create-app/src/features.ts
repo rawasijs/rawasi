@@ -256,7 +256,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
         '@aws-sdk/client-s3',
         '@aws-sdk/s3-request-presigner',
       ],
-      'apps/web/package.json': ['@rawasi/cms'],
+      'apps/web/package.json': ['@rawasi/cms', '@rawasi/marketing'],
     },
     routes: ['/api/v1/cms', '/api/v1/site'],
     needs: ['accounts'],

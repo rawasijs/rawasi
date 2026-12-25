@@ -20,11 +20,12 @@ import type { LookChoicesDto, LookLinkDto } from '../look/dto/look.dto';
 import { lookLinks, readLook } from '../look/look';
 import { pageIsOpen, readOptions } from '../options/options';
 import { readSeo } from '../seo/seo';
+import { readTracking } from '../tracking/tracking';
 import type { PageFrame } from '../common/cms.constants';
 import { MediaUrls } from '../common/media-urls';
 import { PreviewTokens } from '../common/preview-tokens';
 import { CMS_STORAGE } from '../common/storage';
-import type { SocialLinksDto } from '../settings/dto/settings.dto';
+import type { LocalizedTextDto, SocialLinksDto } from '../settings/dto/settings.dto';
 import type {
   AlternateDto,
   FeedItemDto,
@@ -60,6 +61,10 @@ const localized = (value: Prisma.JsonValue | null | undefined): Localized | null
     ? { ar: value.ar, en: typeof value.en === 'string' ? value.en : null }
     : null;
 
+/** The staff's words in a language; null for the site's own: never Arabic ones in English. */
+const ownWords = (words: LocalizedTextDto | null | undefined, locale: Locale) =>
+  words?.[locale] || null;
+
 /**
  * What the public site reads, with no sign-in: published entries whose time has come, the site's
  * details and menus, search, the sitemap and the feed, previews by link, and the library's files.
@@ -82,11 +87,13 @@ export class CmsSiteService implements ICmsSiteService {
       (menus.find((m) => m.key === key)?.items as unknown as MenuItem[] | undefined) ?? [];
     const [header, footer] = [itemsOf('header'), itemsOf('footer')];
     const look = readLook(settings?.look);
+    const { codes, consent } = readTracking(settings?.tracking);
     // A page that is not open is not led to from every page of the site.
     const links = await this.links.visitorLinks(
       [
         ...[...header, ...footer].flatMap((i) => [i, ...(i.children ?? [])]).map((i) => i.href),
         ...lookLinks(look).map((l) => l.href),
+        ...(consent.link ? [consent.link] : []),
       ],
       locale,
     );
@@ -110,13 +117,20 @@ export class CmsSiteService implements ICmsSiteService {
       look: this.look(settings, look, links, locale),
       options: this.options(settings, locale),
       seo: readSeo(settings?.seo),
+      tracking: {
+        codes,
+        consent: {
+          mode: consent.mode,
+          text: ownWords(consent.text, locale),
+          link: consent.link ? links.translated(consent.link) : null,
+        },
+      },
     };
   }
 
   private options(settings: SiteSettingsRow | null, locale: Locale): SiteOptionsDto {
     const { pages, buttons, closed } = readOptions(settings?.options);
-    // The staff's words in this language, or the site's own: never Arabic ones in English.
-    const own = (v: { ar: string; en?: string | null } | null) => v?.[locale] || null;
+    const own = (words: LocalizedTextDto | null) => ownWords(words, locale);
     return {
       pages: pages.map((p) => ({ ...p, title: own(p.title), intro: own(p.intro) })),
       whatsapp: {

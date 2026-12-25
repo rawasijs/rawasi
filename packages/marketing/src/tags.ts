@@ -26,6 +26,36 @@ export const TAG_CODES = {
 export type TagCode = keyof typeof TAG_CODES;
 export type TagCodes = { readonly [K in TagCode]?: string | null };
 
+const ADS_LABEL = /AW-\d+\/([\w-]{8,40})/;
+const X_EVENT = /\b(tw-[a-z0-9]{4,12}-[a-z0-9]{4,12})\b/i;
+const LINKEDIN_CONVERSION = /conversion_id['"]?\s*:\s*['"]?(\d{4,12})/;
+/** Where each code stands in the snippet its platform gives to paste. */
+const IN_SNIPPET: Readonly<Record<TagCode, RegExp>> = {
+  ga4: /\b(G-[A-Z0-9]{4,20})\b/,
+  gtm: /\b(GTM-[A-Z0-9]{4,12})\b/,
+  googleAds: /\b(AW-\d{6,16})\b/,
+  googleAdsLead: ADS_LABEL,
+  googleAdsContact: ADS_LABEL,
+  googleAdsApplication: ADS_LABEL,
+  metaPixel: /['"]init['"]\s*,\s*['"](\d{8,20})/,
+  tiktokPixel: /\.load\(\s*['"]([A-Z0-9]{12,30})/,
+  snapPixel: /['"]init['"]\s*,\s*['"]([0-9a-f-]{36})/i,
+  xPixel: /['"]config['"]\s*,\s*['"]([a-z0-9]{4,12})/i,
+  xLead: X_EVENT,
+  xApplication: X_EVENT,
+  linkedin: /_linkedin_partner_id\s*=\s*['"]?(\d{4,12})/,
+  linkedinLead: LINKEDIN_CONVERSION,
+  linkedinApplication: LINKEDIN_CONVERSION,
+  clarity: /['"]script['"]\s*,\s*['"]([a-z0-9]{8,14})['"]/i,
+};
+
+/**
+ * The code in what was pasted: a platform gives its whole snippet, not the code alone. Anything else
+ * comes back trimmed, for its shape to be checked.
+ */
+export const tagCodeIn = (key: TagCode, pasted: string): string =>
+  IN_SNIPPET[key].exec(pasted)?.[1] ?? pasted.trim();
+
 /** The codes that start a tag of their own; the rest are labels inside one of these. */
 const PLATFORMS = [
   'ga4',

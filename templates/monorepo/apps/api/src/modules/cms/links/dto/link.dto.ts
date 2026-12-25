@@ -15,7 +15,15 @@ export const LINK_STATES = ['open', 'scheduled', 'draft', 'archived', 'closed', 
 export type LinkState = (typeof LINK_STATES)[number];
 
 /** Where a link to it stands. */
-export const LINK_SOURCES = ['home', 'menu', 'look', 'redirect', 'page', 'post'] as const;
+export const LINK_SOURCES = [
+  'home',
+  'menu',
+  'look',
+  'consent',
+  'redirect',
+  'page',
+  'post',
+] as const;
 export type LinkSourceKind = (typeof LINK_SOURCES)[number];
 
 /** A page of the site, by its title: what a link shows in the admin in place of its address. */
@@ -65,7 +73,8 @@ export class LinkSourcesQueryDto extends PaginationQueryDto {
 export class LinkSourceDto {
   @ApiProperty({
     enum: [...LINK_SOURCES],
-    description: '`home`: the home page shows it; `look`: a button of the header or the footer',
+    description:
+      '`home`: the home page shows it; `look`: a button of the header or the footer; `consent`: what the site asks its visitors',
   })
   kind: LinkSourceKind;
   @ApiProperty({

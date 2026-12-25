@@ -32,7 +32,7 @@ import { IndexNow } from '../seo/indexnow/indexnow';
 import { ApiPaginatedResponse } from '@rawasi/nest-common';
 import { contentDisposition } from '@rawasi/storage';
 import { BLOCK_DTOS } from '../common/content.dto';
-import { CreateCmsMessageDto } from '../messages/dto/message.dto';
+import { CmsMessageReceivedDto, CreateCmsMessageDto } from '../messages/dto/message.dto';
 import {
   CMS_MESSAGES_SERVICE,
   type ICmsMessagesService,
@@ -197,7 +197,7 @@ export class CmsSiteController {
   @ApiOperation({
     summary: 'Send a message from the contact form (an email or a mobile to answer)',
   })
-  @ApiAcceptedResponse()
+  @ApiAcceptedResponse({ type: CmsMessageReceivedDto })
   @ApiTooManyRequestsResponse()
   message(@Body() dto: CreateCmsMessageDto) {
     return this.messages.receive(dto);

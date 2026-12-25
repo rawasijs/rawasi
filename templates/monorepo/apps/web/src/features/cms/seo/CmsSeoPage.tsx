@@ -28,7 +28,7 @@ import { useSite } from '../useSite';
 const TABS = ['page', 'health', 'settings'] as const;
 const PAGE_SIZE = 20;
 
-/** The site in search: how ready each page is, and what search engines and analytics are told. */
+/** The site in search: how ready each page is, and what search engines are told. */
 export function CmsSeoPage() {
   const { t } = useTranslation();
   const { can } = useCan();
@@ -136,14 +136,6 @@ function Settings() {
 }
 
 const VERIFICATION = ['google', 'bing', 'meta', 'pinterest'] as const;
-const ANALYTICS = ['ga4', 'gtm', 'metaPixel', 'tiktokPixel', 'snapPixel'] as const;
-const EXAMPLES = {
-  ga4: 'G-AB12CD34EF',
-  gtm: 'GTM-AB12CD3',
-  metaPixel: '123456789012345',
-  tiktokPixel: 'C4ABCDEF1234567890',
-  snapPixel: '00000000-0000-0000-0000-000000000000',
-} as const;
 
 function SettingsForm({ initial }: { initial: CmsSeoSettings }) {
   const { t } = useTranslation();
@@ -262,31 +254,6 @@ function SettingsForm({ initial }: { initial: CmsSeoSettings }) {
                       set({
                         verification: { ...values.verification, [name]: e.target.value || null },
                       })
-                    }
-                  />
-                )}
-              </Field>
-            ))}
-          </div>
-        </Card>
-        <Card className="flex flex-col gap-3 pb-4">
-          <CardHeader title={t('cms.seo.analytics')} />
-          <p className="px-4 text-muted">{t('cms.seo.analyticsHint')}</p>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3 px-4">
-            {ANALYTICS.map((name) => (
-              <Field
-                key={name}
-                label={t(`cms.seo.tools.${name}`)}
-                error={fieldError(save.error, `analytics.${name}`)}
-              >
-                {(p) => (
-                  <Input
-                    {...p}
-                    dir="ltr"
-                    placeholder={EXAMPLES[name]}
-                    value={values.analytics[name] ?? ''}
-                    onChange={(e) =>
-                      set({ analytics: { ...values.analytics, [name]: e.target.value || null } })
                     }
                   />
                 )}

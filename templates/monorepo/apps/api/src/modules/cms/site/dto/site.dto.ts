@@ -4,6 +4,7 @@ import { IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validato
 import { PAGE_FRAMES, TAG_MAX_LENGTH, type PageFrame } from '../../common/cms.constants';
 import { OPTION_PAGES, type OptionPageKey } from '../../common/site-pages';
 import { SLUG_MAX_LENGTH } from '@rawasi/cms';
+import { CONSENT_MODES, type ConsentMode } from '@rawasi/marketing';
 import { PaginationQueryDto } from '@rawasi/nest-common';
 import { SUPPORTED_LOCALES, type Locale } from '@rawasi/shared';
 import { ApiBlocks, MediaRefDto, type BlockDto } from '../../common/content.dto';
@@ -19,6 +20,7 @@ import {
 } from '../../look/dto/look.dto';
 import { CmsSeoSettingsDto } from '../../seo/dto/seo.dto';
 import { SocialLinksDto } from '../../settings/dto/settings.dto';
+import { TrackingCodesDto } from '../../tracking/dto/tracking.dto';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
@@ -155,6 +157,19 @@ export class SiteOptionsDto {
   @ApiProperty({ type: SiteClosedSignDto }) closed: SiteClosedSignDto;
 }
 
+/** How visitors are asked before anything measures them, in one language. */
+export class SiteConsentDto {
+  @ApiProperty({ enum: [...CONSENT_MODES] }) mode: ConsentMode;
+  @ApiProperty({ type: String, nullable: true, description: 'Null: the site’s own words' })
+  text: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'The privacy page, while it is open' })
+  link: string | null;
+}
+export class SiteTrackingDto {
+  @ApiProperty({ type: TrackingCodesDto }) codes: TrackingCodesDto;
+  @ApiProperty({ type: SiteConsentDto }) consent: SiteConsentDto;
+}
+
 /** What every page of the site shows: the site's name, logo, contact, accounts and menus. */
 export class SiteDto {
   @ApiProperty({ enum: [...SUPPORTED_LOCALES] }) locale: string;
@@ -171,6 +186,7 @@ export class SiteDto {
   @ApiProperty({ type: SiteLookDto }) look: SiteLookDto;
   @ApiProperty({ type: SiteOptionsDto }) options: SiteOptionsDto;
   @ApiProperty({ type: CmsSeoSettingsDto }) seo: CmsSeoSettingsDto;
+  @ApiProperty({ type: SiteTrackingDto }) tracking: SiteTrackingDto;
 }
 
 export class PostCardDto {

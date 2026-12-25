@@ -15,6 +15,7 @@ type SettingsPart =
   | LookData
   | { seo: Prisma.InputJsonValue }
   | { options: Prisma.InputJsonValue }
+  | { tracking: Prisma.InputJsonValue }
   | { homePageId: string | null };
 
 /** The one row's id. */
@@ -70,6 +71,10 @@ export class CmsSettingsRepository implements ICmsSettingsRepository {
 
   saveOptions(options: Prisma.InputJsonValue, db: Db = this.prisma) {
     return this.patch({ options }, db);
+  }
+
+  saveTracking(tracking: Prisma.InputJsonValue, db: Db = this.prisma) {
+    return this.patch({ tracking }, db);
   }
 
   saveHome(homePageId: string | null, db: Db = this.prisma) {

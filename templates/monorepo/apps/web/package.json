@@ -22,6 +22,7 @@
     "@hookform/resolvers": "^7.0.18",
     "@rawasi/cms": "workspace:^",
     "@rawasi/http": "workspace:^",
+    "@rawasi/marketing": "workspace:^",
     "@rawasi/react-hooks": "workspace:^",
     "@rawasi/shared": "workspace:^",
     "@starter/api-client": "workspace:*",

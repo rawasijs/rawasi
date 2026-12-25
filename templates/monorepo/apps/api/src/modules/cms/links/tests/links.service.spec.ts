@@ -16,7 +16,8 @@ const entry = (over: Partial<LinkEntryRow> = {}): LinkEntryRow => ({
   ...over,
 });
 const settings = (over: Partial<LinkSettingsRow> = {}): LinkSettingsRow => ({
-  ...{ options: {}, look: {}, homePageId: null, email: null, phone: null, whatsapp: null },
+  ...{ options: {}, look: {}, tracking: {}, homePageId: null },
+  ...{ email: null, phone: null, whatsapp: null },
   ...over,
 });
 const blogClosed = { pages: [{ key: 'blog', enabled: false }] };
@@ -148,20 +149,22 @@ describe('CmsLinksService', () => {
     repo.settings.mockResolvedValue(
       settings({
         look: json({ header: { button: { label: { ar: 'تعرّف علينا' }, href: '/about-us' } } }),
+        tracking: json({ consent: { mode: 'ask', link: '/من-نحن' } }),
       }),
     );
     repo.redirectsTo.mockResolvedValue([{ id: 'r1', fromPath: '/us', toPath: '/من-نحن' }]);
     repo.linkingCount.mockResolvedValueOnce(2).mockResolvedValueOnce(5);
     repo.linkingTo.mockResolvedValue([{ id: 'x', title: 'الرئيسية', locale: 'ar' }]);
-    const { data, meta } = await service.sources({ path: '/من-نحن', page: 1, limit: 5 });
+    const { data, meta } = await service.sources({ path: '/من-نحن', page: 1, limit: 6 });
     expect(data.map((s) => [s.kind, s.title, s.place])).toEqual([
       ['home', null, null],
       ['menu', 'عنّا', 'header'],
       ['look', 'تعرّف علينا', 'header'],
+      ['consent', null, null],
       ['redirect', '/us', null],
       ['page', 'الرئيسية', null],
     ]);
-    expect(meta.total).toBe(11);
+    expect(meta.total).toBe(12);
     // By every address it has or had, the home page's too, and never itself.
     const paths = ['/من-نحن', '/about-us', '/'];
     expect(repo.linkingCount).toHaveBeenCalledWith('page', paths, 'p1');

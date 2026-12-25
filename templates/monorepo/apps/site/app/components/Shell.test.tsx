@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, createRoutesStub, MemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import type { PublicPage } from '@starter/api-types';
-import { look, options, optionsWith, seo } from '../test/site';
+import { look, options, optionsWith, seo, tracking } from '../test/site';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { Shell } from './Shell';
@@ -26,6 +26,7 @@ const site: Site = {
   look,
   options,
   seo,
+  tracking,
   menus: {
     header: [
       { label: 'الرئيسية', href: '/' },

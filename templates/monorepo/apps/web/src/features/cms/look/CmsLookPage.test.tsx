@@ -86,7 +86,6 @@ const seo: CmsSeoSettings = {
   blockAi: false,
   indexNow: true,
   verification: {},
-  analytics: {},
   business: { hours: [], geo: null, priceRange: null, city: null },
 };
 

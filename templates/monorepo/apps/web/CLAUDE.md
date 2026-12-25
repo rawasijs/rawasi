@@ -108,6 +108,7 @@ page. The API does the work in the background; the dialog asks how it stands eve
 **The site's content** is `features/cms`: the page builder (`builder/`: the parts' list,
 the site in a frame, a form for the chosen part), the post editor, what both keep of an entry
 (`entries/useEntry`: the draft, its steps back, its save), the identity (`look/`), search (`seo/`),
+measuring and the visitor's consent (`tracking/`),
 categories, media (library and picker, films with their still), menus, settings, options (the site's
 ready pages, its buttons, the closed sign), messages, redirects, and what the site still lacks
 (`home/ChecklistCard`, on the home page).

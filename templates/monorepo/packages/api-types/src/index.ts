@@ -126,6 +126,7 @@ export type CreateCmsRedirect = Schemas['CreateCmsRedirectDto'];
 export type UpdateCmsRedirect = Schemas['UpdateCmsRedirectDto'];
 export type CmsMessage = Schemas['CmsMessageDto'];
 export type CreateCmsMessage = Schemas['CreateCmsMessageDto'];
+export type CmsMessageReceived = Schemas['CmsMessageReceivedDto'];
 export type UpdateCmsMessage = Schemas['UpdateCmsMessageDto'];
 export type CmsVisits = Schemas['CmsVisitsDto'];
 export type CmsLook = Schemas['CmsLookDto'];
@@ -133,6 +134,9 @@ export type UpdateCmsLook = Schemas['UpdateCmsLookDto'];
 export type SiteLook = Schemas['SiteLookDto'];
 export type CmsSeoSettings = Schemas['CmsSeoSettingsDto'];
 export type CmsSeoHealth = Schemas['CmsSeoHealthDto'];
+/** What measures the site's visitors, and how they are asked. */
+export type CmsTracking = Schemas['CmsTrackingDto'];
+export type UpdateCmsTracking = Schemas['UpdateCmsTrackingDto'];
 export type IndexNowKey = Schemas['IndexNowKeyDto'];
 export type CmsSections = Schemas['CmsSectionsDto'];
 export type SectionDefinition = Schemas['SectionDefinitionDto'];

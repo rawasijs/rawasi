@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { hasTags } from '@rawasi/marketing';
 import { CLOCK, type Clock } from '../../../common/clock';
 import {
   CMS_LINKS_SERVICE,
@@ -8,11 +9,11 @@ import {
   CMS_MENUS_REPOSITORY,
   type ICmsMenusRepository,
 } from '../menus/interfaces/menus.repository.interface';
-import { readSeo } from '../seo/seo';
 import {
   CMS_SETTINGS_REPOSITORY,
   type ICmsSettingsRepository,
 } from '../settings/interfaces/settings.repository.interface';
+import { readTracking } from '../tracking/tracking';
 import { CHECKLIST, type ChecklistKey, type CmsChecklistDto } from './checklist.dto';
 import { CMS_CHECKLIST_REPOSITORY, type ICmsChecklistRepository } from './checklist.repository';
 
@@ -43,7 +44,6 @@ export class CmsChecklistService implements ICmsChecklistService {
       this.checklist.pagesWithoutEnglish(),
       this.checklist.homeIsLive(this.now()),
     ]);
-    const { analytics } = readSeo(row?.seo);
     const left: Record<ChecklistKey, number> = {
       logo: missing(!!row?.logoId),
       home: missing(home),
@@ -53,7 +53,7 @@ export class CmsChecklistService implements ICmsChecklistService {
       social: missing(Object.values((row?.social ?? {}) as Record<string, unknown>).some(Boolean)),
       links: broken.meta.total,
       english,
-      analytics: missing(Object.values(analytics).some(Boolean)),
+      analytics: missing(hasTags(readTracking(row?.tracking).codes)),
     };
     return { items: CHECKLIST.map((key) => ({ key, left: left[key] })) };
   }

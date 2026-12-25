@@ -17,6 +17,7 @@ import {
 import { BUSINESS_DAYS, ORGANIZATION_TYPES, type BusinessDay } from '@rawasi/cms';
 import { PaginationQueryDto } from '@rawasi/nest-common';
 import { SUPPORTED_LOCALES, type Locale } from '@rawasi/shared';
+import { Code } from '../../common/code.decorator';
 
 /** A time of day, 24 hours. */
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -24,32 +25,16 @@ const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const trimOrNull = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() || null : value;
 /** A verification code, or the whole `<meta>` tag a search engine gives to paste. */
-const code = ({ value }: { value: unknown }) => {
-  if (typeof value !== 'string') return value;
-  return (/content\s*=\s*["']([^"']+)["']/i.exec(value)?.[1] ?? value).trim() || null;
-};
-
-/** A code the site writes in its pages: letters, digits and a few signs, so it is only a code. */
-const Code = (pattern: RegExp, example: string) => (target: object, key: string) => {
-  ApiPropertyOptional({ type: String, nullable: true, example })(target, key);
-  IsOptional()(target, key);
-  Transform(code)(target, key);
-  Matches(pattern, { message: `This is not a code like ${example}` })(target, key);
-};
+const Verification = (shape: RegExp, example: string) =>
+  Code({ shape, example }, (pasted) =>
+    (/content\s*=\s*["']([^"']+)["']/i.exec(pasted)?.[1] ?? pasted).trim(),
+  );
 
 export class SeoVerificationDto {
-  @Code(/^[\w-]{10,100}$/, 'a1B2c3-D4e5') google?: string | null;
-  @Code(/^[0-9A-F]{16,64}$/i, '0123456789ABCDEF') bing?: string | null;
-  @Code(/^[\w-]{10,64}$/, 'abc123def456') meta?: string | null;
-  @Code(/^[\w-]{10,64}$/, '0123456789abcdef') pinterest?: string | null;
-}
-
-export class SeoAnalyticsDto {
-  @Code(/^G-[A-Z0-9]{4,20}$/, 'G-AB12CD34EF') ga4?: string | null;
-  @Code(/^GTM-[A-Z0-9]{4,12}$/, 'GTM-AB12CD3') gtm?: string | null;
-  @Code(/^\d{8,20}$/, '123456789012345') metaPixel?: string | null;
-  @Code(/^[A-Z0-9]{12,30}$/, 'C4ABCDEF1234567890') tiktokPixel?: string | null;
-  @Code(/^[0-9a-f-]{36}$/i, '00000000-0000-0000-0000-000000000000') snapPixel?: string | null;
+  @Verification(/^[\w-]{10,100}$/, 'a1B2c3-D4e5') google?: string | null;
+  @Verification(/^[0-9A-F]{16,64}$/i, '0123456789ABCDEF') bing?: string | null;
+  @Verification(/^[\w-]{10,64}$/, 'abc123def456') meta?: string | null;
+  @Verification(/^[\w-]{10,64}$/, '0123456789abcdef') pinterest?: string | null;
 }
 
 export class BusinessHoursDto {
@@ -100,7 +85,7 @@ export class BusinessDetailsDto {
   city?: string | null;
 }
 
-/** What search engines and analytics need to know of the whole site. */
+/** What search engines need to know of the whole site. */
 export class CmsSeoSettingsDto {
   @ApiPropertyOptional({
     type: String,
@@ -135,11 +120,6 @@ export class CmsSeoSettingsDto {
   @ValidateNested()
   @Type(() => SeoVerificationDto)
   verification: SeoVerificationDto;
-
-  @ApiProperty({ type: SeoAnalyticsDto })
-  @ValidateNested()
-  @Type(() => SeoAnalyticsDto)
-  analytics: SeoAnalyticsDto;
 
   @ApiProperty({ type: BusinessDetailsDto })
   @ValidateNested()

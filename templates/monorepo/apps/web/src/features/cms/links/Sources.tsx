@@ -11,6 +11,7 @@ const ICONS: Record<Source['kind'], IconName> = {
   home: 'home',
   menu: 'menu',
   look: 'palette',
+  consent: 'chart',
   film: 'film',
   redirect: 'swap',
   page: 'page',
@@ -29,6 +30,8 @@ function placeOf(s: Source): string {
       return `/cms/menus?menu=${s.place}&locale=${s.locale}`;
     case 'look':
       return `/cms/look?tab=${lookPart(s)}`;
+    case 'consent':
+      return '/cms/tracking';
     case 'film':
       return `/cms/media/${s.id}`;
     case 'redirect':

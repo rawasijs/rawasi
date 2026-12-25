@@ -31,9 +31,13 @@ export function whatsappChat(
   return { href: whatsappHref(site.whatsapp, message ?? ''), label };
 }
 
-/** What stays open while the whole site is closed: the staff's previews, the admin's studio. */
-const ALWAYS_OPEN = /^\/(en\/)?(preview|studio)(\/|$)/;
+/**
+ * The staff's previews and the admin's studio: open while the whole site is closed, counted as no
+ * visit, and seen by no outside tag (a preview's address is the key to it).
+ */
+export const isStaffPage = (pathname: string): boolean =>
+  /^\/(en\/)?(preview|studio)(\/|$)/.test(pathname);
 
 /** Whether visitors read the closed sign in place of this address. */
 export const isClosed = (options: Options | undefined, pathname: string): boolean =>
-  !!options?.closed.enabled && !ALWAYS_OPEN.test(pathname);
+  !!options?.closed.enabled && !isStaffPage(pathname);

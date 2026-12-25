@@ -20,7 +20,7 @@ export class CmsSeoController {
 
   @Get()
   @RequirePermissions(PERMISSIONS.cmsSettings.view)
-  @ApiOperation({ summary: 'The site’s search settings: title pattern, verification, analytics' })
+  @ApiOperation({ summary: 'The site’s search settings: title pattern, verification, business' })
   @ApiOkResponse({ type: CmsSeoSettingsDto })
   settings() {
     return this.seo.settings();

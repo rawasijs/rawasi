@@ -107,8 +107,10 @@ import type {
   IndexNowKey,
   CmsSeoSettings,
   UpdateCmsLook,
+  CmsTracking,
   CmsVisits,
   CmsVisitsQuery,
+  CmsMessageReceived,
   CreateCmsMessage,
   RecordSiteVisit,
   CreateCmsPage,
@@ -138,6 +140,7 @@ import type {
   UpdateCmsPost,
   UpdateCmsRedirect,
   UpdateCmsSettings,
+  UpdateCmsTracking,
   // rawasi:end cms
   // rawasi:feature places
   CityLookupQuery,
@@ -677,6 +680,11 @@ export function createCmsApi(http: HttpClient) {
       health: (query: CmsSeoHealthQuery = {}) =>
         http.get<CmsSeoHealth>('cms/seo/health', { query }),
     },
+    /** The platforms that measure the site's visitors, and how visitors are asked. */
+    tracking: {
+      get: () => http.get<CmsTracking>('cms/tracking'),
+      save: (body: UpdateCmsTracking) => http.put<CmsTracking>('cms/tracking', body),
+    },
     /** The section types a page is built from, each with its fields. */
     sections: () => http.get<CmsSections>('cms/sections'),
     visits: (query: CmsVisitsQuery = {}) => http.get<CmsVisits>('cms/visits', { query }),
@@ -711,7 +719,8 @@ export function createSiteApi(http: HttpClient) {
       http.get<{ to: string }>('site/redirect', { ...open, query: { path } }),
     preview: (token: string) => http.get<Preview>('site/preview', { ...open, query: { token } }),
     visited: (body: RecordSiteVisit) => http.post<void>('site/visits', body, open),
-    sendMessage: (body: CreateCmsMessage) => http.post<void>('site/messages', body, open),
+    sendMessage: (body: CreateCmsMessage) =>
+      http.post<CmsMessageReceived>('site/messages', body, open),
   };
 }
 

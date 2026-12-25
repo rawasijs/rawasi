@@ -5,6 +5,7 @@ import {
   isSlug,
   linksOf,
   readingMinutes,
+  safeHref,
   sitePathsOf,
   slugify,
   validateBlocks,
@@ -123,6 +124,18 @@ export const translationInvalid = (reason: string) =>
     { field: 'translationOfId', meta: { reason } },
   );
 
+/** A link as the site may follow it, or a 400 on its field. */
+export function soundLink(value: string, field: string): string {
+  const href = safeHref(value);
+  if (href) return href;
+  throw AppError.of(
+    HttpStatus.BAD_REQUEST,
+    ERROR_CODES.VALIDATION_ERROR,
+    'A link is a path on the site or an https:// address',
+    { field },
+  );
+}
+
 /** A reference to a record that does not exist: a 400 on its field. */
 export const missing = (field: string, what: string) =>
   AppError.of(HttpStatus.BAD_REQUEST, ERROR_CODES.NOT_FOUND, `${what} not found`, { field });
@@ -178,5 +191,10 @@ export function sitePath(kind: ContentKind | 'category', locale: string, slug: s
 /** Content written in JSON columns, read back. */
 export const blocksOf = (value: Prisma.JsonValue): Block[] =>
   Array.isArray(value) ? (value as unknown as Block[]) : [];
+/** What is stored as an object, or an empty one: settings are read a key at a time. */
+export const recordOf = (value: unknown): Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
 
 export const asJson = (value: unknown) => value as Prisma.InputJsonValue;

@@ -19,6 +19,7 @@ import {
 } from '../lib/contact';
 import { stringsFor, useStrings } from '../lib/i18n';
 import { everyLanguage } from '../lib/languages';
+import { useTell } from '../lib/moments';
 import { pageWords } from '../lib/options';
 import { metaFor } from '../lib/seo';
 import { openPage } from '../lib/site.server';
@@ -29,26 +30,28 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   await openPage('contact', { request, context });
   return {
     locale,
-    sent: url.searchParams.get('sent') === '1',
+    /** The number of the message that arrived, once it has. */
+    sent: url.searchParams.get('sent'),
     languages: everyLanguage(sitePaths.contact),
   };
 }
 
 /**
- * The form's message to the API; then back to the page with `?sent=1` (Post/Redirect/Get, so a
- * reload sends nothing twice), or the form again with what to correct, in the page's words.
+ * The form's message to the API; then back to the page with its number (`?sent=`: Post/Redirect/Get,
+ * so a reload sends nothing twice), or the form again with what to correct, in the page's words.
  */
 export async function action({ request, context }: Route.ActionArgs) {
   const { locale } = splitLocale(new URL(request.url).pathname);
   await openPage('contact', { request, context });
   const { values, website } = readContactForm(await request.formData());
   try {
-    await siteApi(locale, request).sendMessage(contactMessage(values, website, locale));
+    const message = contactMessage(values, website, locale);
+    const { id } = await siteApi(locale, request).sendMessage(message);
+    return redirect(`${sitePaths.contact(locale)}?sent=${id}`, 303);
   } catch (error) {
     const errors = contactErrors(error, values, stringsFor(locale).contact);
     return data({ values, errors }, { status: errors.status });
   }
-  return redirect(`${sitePaths.contact(locale)}?sent=1`, 303);
 }
 
 export const headers = privateHeaders;
@@ -186,6 +189,8 @@ export default function Contact({ loaderData, actionData, matches }: Route.Compo
   const words = useStrings();
   const { site } = matches[0].loaderData;
   const sending = useNavigation().state === 'submitting';
+  const { sent } = loaderData;
+  useTell(sent ? 'lead' : null, sent ? { id: sent, method: 'form' } : {});
   const form = useRef<HTMLFormElement>(null);
   const errors = actionData?.errors;
   // After a refused send, the first field to correct takes the focus.
@@ -196,7 +201,7 @@ export default function Contact({ loaderData, actionData, matches }: Route.Compo
     <>
       <PageTitle {...pageWords(site.options, 'contact', words.contact)} />
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1fr_20rem]">
-        {loaderData.sent ? (
+        {sent ? (
           <p
             role="status"
             className="flex items-start gap-3 self-start rounded-card border border-brand-muted bg-brand-wash p-6 text-lg text-ink"

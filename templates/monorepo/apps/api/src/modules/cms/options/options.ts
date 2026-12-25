@@ -1,4 +1,5 @@
 import type { Prisma } from '../../../generated/prisma';
+import { recordOf } from '../common/content';
 import { OPTION_PAGES, type OptionPageKey } from '../common/site-pages';
 import type { LocalizedTextDto } from '../settings/dto/settings.dto';
 import type { CmsOptionsDto } from './dto/options.dto';
@@ -10,11 +11,9 @@ export const DEFAULT_OPTIONS: CmsOptionsDto = {
   closed: { enabled: false, title: null, text: null },
 };
 
-const record = (v: unknown): Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
 const flag = (v: unknown, usual: boolean) => (typeof v === 'boolean' ? v : usual);
 const words = (v: unknown): LocalizedTextDto | null => {
-  const { ar, en } = record(v);
+  const { ar, en } = recordOf(v);
   return typeof ar === 'string' && ar ? { ar, en: typeof en === 'string' && en ? en : null } : null;
 };
 
@@ -23,13 +22,13 @@ const words = (v: unknown): LocalizedTextDto | null => {
  * and what the site no longer has is left out. So a new option needs no migration.
  */
 export function readOptions(stored: Prisma.JsonValue | null | undefined): CmsOptionsDto {
-  const s = record(stored);
+  const s = recordOf(stored);
   const usual = DEFAULT_OPTIONS;
   const saved = new Map(
-    (Array.isArray(s.pages) ? s.pages : []).map((p) => [record(p).key, record(p)]),
+    (Array.isArray(s.pages) ? s.pages : []).map((p) => [recordOf(p).key, recordOf(p)]),
   );
-  const whatsapp = record(record(s.buttons).whatsapp);
-  const closed = record(s.closed);
+  const whatsapp = recordOf(recordOf(s.buttons).whatsapp);
+  const closed = recordOf(s.closed);
   return {
     pages: usual.pages.map((page) => {
       const own = saved.get(page.key) ?? {};

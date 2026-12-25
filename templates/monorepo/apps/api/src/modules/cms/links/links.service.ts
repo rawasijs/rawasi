@@ -17,10 +17,12 @@ import { slicesOf, type Slice } from '../common/slices';
 import { lookLinks, readLook } from '../look/look';
 import type { CmsOptionsDto } from '../options/dto/options.dto';
 import { pageIsOpen, readOptions } from '../options/options';
+import { readTracking } from '../tracking/tracking';
 import type {
   BrokenLinkDto,
   LinkLookupQueryDto,
   LinkSourceDto,
+  LinkSourceKind,
   LinkSourcesQueryDto,
   LinkState,
   LinkTargetDto,
@@ -50,11 +52,19 @@ const itemsOf = (items: Prisma.JsonValue): MenuItem[] =>
     ...(i.children ?? []),
   ]);
 
-const buttonsOf = (settings: LinkSettingsRow | null) =>
-  lookLinks(readLook(settings?.look)).map(({ href, ...at }) => ({
-    href,
-    source: source({ kind: 'look', ...at }),
-  }));
+/** The links the settings hold: the identity's buttons, and where the site's privacy is told. */
+function settingsLinks(settings: LinkSettingsRow | null) {
+  const { link } = readTracking(settings?.tracking).consent;
+  return [
+    ...lookLinks(readLook(settings?.look)).map(({ href, ...at }) => ({
+      href,
+      source: source({ kind: 'look', ...at }),
+    })),
+    ...(link ? [{ href: link, source: source({ kind: 'consent' }) }] : []),
+  ];
+}
+/** Around every page of the site, which leaves out what leads to a page that is closed. */
+const AROUND: readonly LinkSourceKind[] = ['menu', 'look', 'consent'];
 
 const notOnTheSite = () =>
   AppError.of(
@@ -159,7 +169,7 @@ export class CmsLinksService implements ICmsLinksService {
           .filter((i) => leads(i.href))
           .map((i) => menuSource(menu, i)),
       ),
-      ...buttonsOf(settings).flatMap((b) => (leads(b.href) ? [b.source] : [])),
+      ...settingsLinks(settings).flatMap((b) => (leads(b.href) ? [b.source] : [])),
       ...redirects.map((r) => source({ kind: 'redirect', title: r.fromPath, id: r.id })),
     ];
     const [a, b, c] = slicesOf(
@@ -198,16 +208,15 @@ export class CmsLinksService implements ICmsLinksService {
     for (const menu of menus)
       for (const item of itemsOf(menu.items))
         meet(sitePathsOf([item.href]), menuSource(menu, item));
-    for (const b of buttonsOf(settings)) meet(sitePathsOf([b.href]), b.source);
+    for (const b of settingsLinks(settings)) meet(sitePathsOf([b.href]), b.source);
     for (const { kind, links, ...entry } of entries) meet(links, source({ kind, ...entry }));
     for (const r of redirects)
       meet(sitePathsOf([r.toPath]), source({ kind: 'redirect', title: r.fromPath, id: r.id }));
     const broken = (await this.resolve([...places.keys()]))
       .filter((target) => target.state !== 'open')
       .flatMap((target): BrokenLinkDto[] => {
-        // The site itself hides its menus' and its buttons' links to a page closed on purpose.
         const all = (places.get(target.path) ?? []).filter(
-          (from) => target.state !== 'closed' || (from.kind !== 'menu' && from.kind !== 'look'),
+          (from) => target.state !== 'closed' || !AROUND.includes(from.kind),
         );
         return all.length > 0
           ? [{ target, sources: all.slice(0, SOURCES_SHOWN), sourcesCount: all.length }]

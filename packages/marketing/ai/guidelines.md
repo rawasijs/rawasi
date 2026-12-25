@@ -2,7 +2,8 @@ What adverts bring, measured with the visitor's consent.
 
 - **Nothing is measured before the visitor may be:** `mayMeasure(mode, answer)` (`ask` waits for a
   yes, `notice` stops at a no, `off` asks nothing). Never add a platform's snippet to a page by hand:
-  its code goes in `tagsScript(codes, mode)`, which starts on the yes.
+  its code goes in `tagsScript(codes, mode)`, which starts on the yes. A code is read with
+  `tagCodeIn(key, pasted)` (owners paste the whole snippet) and checked by `TAG_CODES[key].shape`.
 - **Where they came from:** `rememberSource` in the browser, sent with the form; `attributionOf(source,
 mode, visitor)` in the API works the channel out and drops the platforms' ids where the visitor may
   not be measured. Show people `shownSource(…)`, never `adSignals`.

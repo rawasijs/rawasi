@@ -44,7 +44,7 @@ describe('CmsChecklistService', () => {
     settings.find.mockResolvedValue({
       ...{ logoId: 'm1', email: 'info@acme.sa', phone: '+966500000000', whatsapp: '+966500000000' },
       social: { x: 'https://x.com/a' },
-      seo: { analytics: { ga4: 'G-1' } },
+      tracking: { codes: { ga4: 'G-AB12CD34' } },
     });
     menus.find.mockResolvedValue({ items: [{ label: 'x', href: '/' }] });
     links.broken.mockResolvedValue({ data: [], meta: { total: 4 } });

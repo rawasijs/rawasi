@@ -1715,6 +1715,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cms/tracking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What measures the site’s visitors: the platforms’ codes, and how visitors are asked */
+        get: operations["CmsTracking_get"];
+        /** Save what measures the site’s visitors (all of it) */
+        put: operations["CmsTracking_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cms/links": {
         parameters: {
             query?: never;
@@ -1824,7 +1842,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The site’s search settings: title pattern, verification, analytics */
+        /** The site’s search settings: title pattern, verification, business */
         get: operations["CmsSeo_settings"];
         /** Save the site’s search settings (all of them) */
         put: operations["CmsSeo_update"];
@@ -4700,12 +4718,61 @@ export interface components {
             buttons: components["schemas"]["SiteButtonsDto"];
             closed: components["schemas"]["SiteClosedDto"];
         };
-        LinkSourceDto: {
+        TrackingCodesDto: {
+            /** @example G-AB12CD34EF */
+            ga4?: string | null;
+            /** @example GTM-AB12CD3 */
+            gtm?: string | null;
+            /** @example AW-12345678901 */
+            googleAds?: string | null;
+            /** @example aBcDeFgHiJkLmNoPqR */
+            googleAdsLead?: string | null;
+            /** @example aBcDeFgHiJkLmNoPqR */
+            googleAdsContact?: string | null;
+            /** @example 123456789012345 */
+            metaPixel?: string | null;
+            /** @example 00000000-0000-0000-0000-000000000000 */
+            snapPixel?: string | null;
+            /** @example C4ABCDEF1234567890 */
+            tiktokPixel?: string | null;
+            /** @example abcdefghij */
+            clarity?: string | null;
+            /** @example o1abc */
+            xPixel?: string | null;
+            /** @example tw-o1abc-o1def */
+            xLead?: string | null;
+            /** @example 1234567 */
+            linkedin?: string | null;
+            /** @example 12345678 */
+            linkedinLead?: string | null;
+        };
+        TrackingConsentDto: {
             /**
-             * @description `home`: the home page shows it; `look`: a button of the header or the footer
+             * @description `ask`: nothing measures them before they agree; `notice`: until they refuse; `off`: they are not asked
              * @enum {string}
              */
-            kind: "home" | "menu" | "look" | "redirect" | "page" | "post";
+            mode: "ask" | "notice" | "off";
+            /** @description What the bar says; null: the site’s own words */
+            text?: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description The privacy page */
+            link?: string | null;
+        };
+        CmsTrackingDto: {
+            codes: components["schemas"]["TrackingCodesDto"];
+            consent: components["schemas"]["TrackingConsentDto"];
+            /** @description What the privacy page’s link opens */
+            links: components["schemas"]["LinkTargetDto"][];
+        };
+        UpdateCmsTrackingDto: {
+            codes: components["schemas"]["TrackingCodesDto"];
+            consent: components["schemas"]["TrackingConsentDto"];
+        };
+        LinkSourceDto: {
+            /**
+             * @description `home`: the home page shows it; `look`: a button of the header or the footer; `consent`: what the site asks its visitors
+             * @enum {string}
+             */
+            kind: "home" | "menu" | "look" | "consent" | "redirect" | "page" | "post";
             /** @description The entry’s title, the link’s words, a redirect’s old address */
             title: string | null;
             /** @enum {string|null} */
@@ -4780,18 +4847,6 @@ export interface components {
             /** @example 0123456789abcdef */
             pinterest?: string | null;
         };
-        SeoAnalyticsDto: {
-            /** @example G-AB12CD34EF */
-            ga4?: string | null;
-            /** @example GTM-AB12CD3 */
-            gtm?: string | null;
-            /** @example 123456789012345 */
-            metaPixel?: string | null;
-            /** @example C4ABCDEF1234567890 */
-            tiktokPixel?: string | null;
-            /** @example 00000000-0000-0000-0000-000000000000 */
-            snapPixel?: string | null;
-        };
         BusinessHoursDto: {
             /**
              * @example [
@@ -4841,7 +4896,6 @@ export interface components {
             /** @description Tells search engines at once of each page published or changed */
             indexNow: boolean;
             verification: components["schemas"]["SeoVerificationDto"];
-            analytics: components["schemas"]["SeoAnalyticsDto"];
             business: components["schemas"]["BusinessDetailsDto"];
         };
         SectionFieldDto: {
@@ -5081,6 +5135,18 @@ export interface components {
             whatsapp: components["schemas"]["SiteWhatsappDto"];
             closed: components["schemas"]["SiteClosedSignDto"];
         };
+        SiteConsentDto: {
+            /** @enum {string} */
+            mode: "ask" | "notice" | "off";
+            /** @description Null: the site’s own words */
+            text: string | null;
+            /** @description The privacy page, while it is open */
+            link: string | null;
+        };
+        SiteTrackingDto: {
+            codes: components["schemas"]["TrackingCodesDto"];
+            consent: components["schemas"]["SiteConsentDto"];
+        };
         SiteDto: {
             /** @enum {string} */
             locale: "ar" | "en";
@@ -5097,6 +5163,7 @@ export interface components {
             look: components["schemas"]["SiteLookDto"];
             options: components["schemas"]["SiteOptionsDto"];
             seo: components["schemas"]["CmsSeoSettingsDto"];
+            tracking: components["schemas"]["SiteTrackingDto"];
         };
         AlternateDto: {
             /** @enum {string} */
@@ -5285,6 +5352,10 @@ export interface components {
             locale?: "ar" | "en";
             /** @description Leave empty: a field only robots fill */
             website?: string;
+        };
+        CmsMessageReceivedDto: {
+            /** Format: uuid */
+            id: string;
         };
         RecordSiteVisitDto: {
             /** @description Whether this is the first page of the visit */
@@ -10139,6 +10210,55 @@ export interface operations {
             };
         };
     };
+    CmsTracking_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsTrackingDto"];
+                };
+            };
+        };
+    };
+    CmsTracking_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCmsTrackingDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsTrackingDto"];
+                };
+            };
+            /** @description VALIDATION_ERROR on a code that is not one, or a link the site cannot follow */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     CmsLinks_lookup: {
         parameters: {
             query?: {
@@ -10987,7 +11107,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CmsMessageReceivedDto"];
+                };
             };
             429: {
                 headers: {

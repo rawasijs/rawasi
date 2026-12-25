@@ -9,6 +9,7 @@ import { siteApi } from '../lib/api.server';
 import { privateHeaders } from '../lib/cache';
 import { stringsFor, t, useStrings } from '../lib/i18n';
 import { everyLanguage } from '../lib/languages';
+import { useTell } from '../lib/moments';
 import { pageWords } from '../lib/options';
 import { metaFor } from '../lib/seo';
 import { pageNumber, useSite } from '../lib/site';
@@ -73,6 +74,7 @@ function Hit({ hit }: { hit: SearchHit }) {
 export default function Search({ loaderData }: Route.ComponentProps) {
   const words = useStrings();
   const { locale, q, results } = loaderData;
+  useTell(results ? 'search' : null, { term: q });
   return (
     <>
       <PageTitle {...pageWords(useSite()?.options, 'search', words.search)}>

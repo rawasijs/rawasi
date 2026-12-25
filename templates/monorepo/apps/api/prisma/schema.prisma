@@ -642,10 +642,12 @@ model CmsSettings {
   icon        CmsMedia? @relation("CmsSettingsIcon", fields: [iconId], references: [id], onDelete: SetNull)
   /// The identity: colours, fonts, corners, the header and the footer (`readLook`).
   look        Json      @default("{}")
-  /// What search engines and analytics need to know (`readSeo`).
+  /// What search engines need to know (`readSeo`).
   seo         Json      @default("{}")
   /// The site's own pages, its buttons, and whether it is closed (`readOptions`).
   options     Json      @default("{}")
+  /// What measures its visitors, and how they are asked (`readTracking`).
+  tracking    Json      @default("{}")
   homePage    CmsPage?  @relation("CmsSettingsHome", fields: [homePageId], references: [id], onDelete: SetNull)
   /// Where the contact form's messages are emailed, and the address the site shows.
   email       String?

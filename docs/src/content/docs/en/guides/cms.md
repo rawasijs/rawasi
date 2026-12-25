@@ -25,7 +25,7 @@ pnpm dev        # the API, the admin (web: «الموقع» in the menu) and the
 
 **«أكمل موقعك»** on the admin's home page says what the site still lacks: its logo, its home page, its
 menu, an email, a mobile, WhatsApp and accounts, links that open nothing, pages with no English
-version, an analytics tool. Each line opens where it is done, and goes once it is.
+version, a tool that measures. Each line opens where it is done, and goes once it is.
 
 ## The page editor: drag and drop on the site itself
 
@@ -211,8 +211,47 @@ The API checks every block (`validateBlocks`), and each problem comes back as
   point on the map (a Google Maps link pasted), the city and the price range, told as structured data.
 - **For the whole site:** the shape of titles in results, what the business is (schema.org data, with
   questions, articles and breadcrumbs), hidden before a launch, AI training robots asked to stay out,
-  ownership codes for Google, Bing, Meta and Pinterest, and Google Analytics, Tag Manager and the
-  Meta, TikTok and Snapchat pixels.
+  and ownership codes for Google, Bing, Meta and Pinterest.
+
+## Measuring, and the visitor's consent
+
+«القياس والخصوصية» (measuring and privacy) in the settings connects the site to the platforms that
+measure and advertise: Google (Analytics, Tag Manager, Google Ads), Meta, Snapchat, TikTok, X, LinkedIn
+and Microsoft Clarity.
+
+- **Write the code, or paste the whole snippet** as the platform gives it: the code is read out of it,
+  and no outside script enters the site.
+- **The visitor's consent first.** One of three is chosen:
+
+| Choice                  | What the visitor sees                 | When the platforms run                |
+| ----------------------- | ------------------------------------- | ------------------------------------- |
+| Once they agree (usual) | a bar that asks: agree, or don't      | from the moment they agree            |
+| From the start, told so | a bar that says so, with a button off | from the first page, until turned off |
+| Neither asked nor told  | nothing                               | always                                |
+
+- **The bar** says your words in Arabic and English, or the ready ones, with a link to the privacy
+  policy. It is not shown while no platform is connected. Whoever changes their mind finds «privacy
+  settings» at the foot of every page.
+- **What the platforms are told:** each page opened, a search on the site, a press on WhatsApp or the
+  phone, and a message that arrived from the contact form. Each platform hears it by its own name, and a
+  message by its number, so it is counted once. In Tag Manager they are events ready for triggers:
+  `search`, `contact` and `lead`.
+- **Never measured:** previews of drafts, the admin, and the site while it is closed.
+
+Asking first, the default, is the safest under the Saudi Personal Data Protection Law. What the
+privacy policy says of the platforms you connect stays yours to write: the ready page is a start.
+
+In the code, `site.tracking` is what was chosen, and `AnalyticsTags` writes the platforms' tags as one
+script that waits for the consent. To tell the platforms of something on a page of your own, `useTell`
+of `apps/site/app/lib/moments.ts`:
+
+```tsx
+// When the page opens, or when the visitor agrees while on it, once for each number.
+useTell(booking ? 'lead' : null, { id: booking?.id, method: 'booking' });
+```
+
+All the rules (consent, the tags, each platform's names) are in
+[`@rawasi/marketing`](https://github.com/rawasijs/rawasi/tree/main/packages/marketing#readme).
 
 ## Media
 
@@ -248,8 +287,9 @@ limit, so in production the API does not start without it.
 The admin's home page shows the site's visits day by day, against the period before (for those with
 `cms-pages:view`). The browser tells the site's server of each page (`POST /visit`), so a visitor is
 counted even when a CDN answered the page. Two counts a day are kept, visits and pages: no cookie, no
-address, nothing about the visitor. Known robots are not counted. It is a quick gauge, not an
-analytics tool.
+address, nothing about the visitor. Known robots are not counted. It is a quick gauge that waits for no
+consent, since it knows nobody, and does not replace
+[a tool that measures](#measuring-and-the-visitors-consent).
 
 ## Permissions
 

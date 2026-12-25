@@ -24,7 +24,8 @@ import { CACHE } from './lib/cache';
 import { env } from './lib/env.server';
 import { stringsFor, useLocale } from './lib/i18n';
 import { fontsHref, lookCss, themeColor } from './lib/look';
-import { isClosed, isOpen } from './lib/options';
+import { useMoments } from './lib/moments';
+import { isClosed, isOpen, isStaffPage } from './lib/options';
 import { metaFor } from './lib/seo';
 import type { RootData } from './lib/site';
 import { rememberSite, siteOf } from './lib/site.server';
@@ -93,7 +94,8 @@ export function Layout({ children }: { children: ReactNode }) {
   const locale = useLocale();
   const words = stringsFor(locale);
   const site = useRouteLoaderData<typeof loader>('root')?.site;
-  const studio = useStudioRoute();
+  const { pathname } = useLocation();
+  const measured = site && !isStaffPage(pathname) && !isClosed(site.options, pathname);
   const icon = site?.look.icon;
   return (
     // The script below adds `js` before anything is drawn.
@@ -118,7 +120,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <Meta />
         <Links />
         {site && <style dangerouslySetInnerHTML={{ __html: lookCss(site.look) }} />}
-        {site && !studio && <AnalyticsTags ids={site.seo.analytics} />}
+        {measured && <AnalyticsTags tracking={site.tracking} />}
         {site && isOpen(site.options, 'blog') && (
           <link
             rel="alternate"
@@ -145,7 +147,9 @@ function useStudioRoute(): { admin: string } | null {
 }
 
 export default function App({ loaderData }: Route.ComponentProps) {
-  useVisits(!isClosed(loaderData.site.options, useLocation().pathname));
+  const { options, tracking } = loaderData.site;
+  useVisits(!isClosed(options, useLocation().pathname));
+  useMoments(tracking.codes);
   const studio = useStudioRoute();
   if (studio)
     return (

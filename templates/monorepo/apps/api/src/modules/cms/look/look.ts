@@ -1,4 +1,5 @@
 import type { Prisma } from '../../../generated/prisma';
+import { recordOf } from '../common/content';
 import {
   cellsOf,
   FOOTER_ITEMS,
@@ -49,9 +50,6 @@ export const DEFAULT_LOOK: LookChoicesDto = {
     ],
   },
 };
-
-const record = (v: unknown) =>
-  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
 
 /** A row with as many cells as its layout has: missing ones empty, more ones left out. */
 export function fitRow(row: FooterRowDto): FooterRowDto {
@@ -104,13 +102,13 @@ export function lookLinks({ header, footer }: LookChoicesDto) {
 
 /** The identity as stored, a choice made since it was saved at its default. */
 export function readLook(stored: Prisma.JsonValue | null | undefined): LookChoicesDto {
-  const s = record(stored);
-  const footer = record(s.footer);
+  const s = recordOf(stored);
+  const footer = recordOf(s.footer);
   const { columns: _columns, ...rest } = footer;
   return {
     ...DEFAULT_LOOK,
     ...s,
-    header: { ...DEFAULT_LOOK.header, ...record(s.header) },
+    header: { ...DEFAULT_LOOK.header, ...recordOf(s.header) },
     footer: { ...DEFAULT_LOOK.footer, ...rest, rows: rowsOf(footer) },
   };
 }

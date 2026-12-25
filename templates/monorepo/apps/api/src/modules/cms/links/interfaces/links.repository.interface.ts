@@ -41,6 +41,7 @@ export type Addresses = readonly {
 export interface LinkSettingsRow {
   options: Prisma.JsonValue;
   look: Prisma.JsonValue;
+  tracking: Prisma.JsonValue;
   homePageId: string | null;
   email: string | null;
   phone: string | null;

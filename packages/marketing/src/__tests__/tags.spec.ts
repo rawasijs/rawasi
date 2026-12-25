@@ -9,6 +9,7 @@ import {
   momentKey,
   sourceIn,
   TAG_CODES,
+  tagCodeIn,
   tagsScript,
   tellPage,
   tellTags,
@@ -58,6 +59,44 @@ describe('the platforms’ codes', () => {
     expect(hasTags({ clarity: 'abcdefghij' })).toBe(true);
     // A label without its account counts nothing.
     expect(hasTags({ googleAdsLead: 'leadLabel1' })).toBe(false);
+  });
+
+  it('are read out of what each platform gives to paste', () => {
+    const adsEvent = `<script>gtag('event', 'conversion', {'send_to': 'AW-12345678901/aBc-DeF_12gH'});</script>`;
+    const pasted: Record<TagCode, [snippet: string, code: string]> = {
+      ga4: [
+        `<script async src="https://www.googletagmanager.com/gtag/js?id=G-AB12CD34EF"></script>`,
+        'G-AB12CD34EF',
+      ],
+      gtm: [`(window,document,'script','dataLayer','GTM-AB12CD3');</script>`, 'GTM-AB12CD3'],
+      googleAds: [`gtag('config', 'AW-12345678901');`, 'AW-12345678901'],
+      googleAdsLead: [adsEvent, 'aBc-DeF_12gH'],
+      googleAdsContact: [adsEvent, 'aBc-DeF_12gH'],
+      googleAdsApplication: [adsEvent, 'aBc-DeF_12gH'],
+      metaPixel: [`n.version='2.0'; fbq('init', '123456789012345');`, '123456789012345'],
+      tiktokPixel: [`ttq.load('C4ABCDEF1234567890'); ttq.page();`, 'C4ABCDEF1234567890'],
+      snapPixel: [
+        `snaptr('init', '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0', { user_email: '' });`,
+        '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0',
+      ],
+      xPixel: [`s.version='1.1'; twq('config','o1abc');`, 'o1abc'],
+      xLead: [`twq('event', 'tw-o1abc-o1def', { value: null });`, 'tw-o1abc-o1def'],
+      xApplication: [`twq('event', 'tw-o1abc-o1def', {});`, 'tw-o1abc-o1def'],
+      linkedin: [`_linkedin_partner_id = "1234567"; window._linkedin_data…`, '1234567'],
+      linkedinLead: [`window.lintrk('track', { conversion_id: 12345678 });`, '12345678'],
+      linkedinApplication: [`lintrk('track', { conversion_id: 12345678 });`, '12345678'],
+      clarity: [
+        `t.src="https://www.clarity.ms/tag/"+i;})(window, document, "clarity", "script", "ab1cd2ef3g");`,
+        'ab1cd2ef3g',
+      ],
+    };
+    for (const [key, [snippet, code]] of Object.entries(pasted) as [TagCode, [string, string]][]) {
+      expect(tagCodeIn(key, snippet), key).toBe(code);
+      expect(code, key).toMatch(TAG_CODES[key].shape);
+      expect(tagCodeIn(key, ` ${TAG_CODES[key].example}\n`), key).toBe(TAG_CODES[key].example);
+    }
+    // What is no code is left as it was written, to be refused by its shape.
+    expect(tagCodeIn('metaPixel', ' my pixel ')).toBe('my pixel');
   });
 });
 

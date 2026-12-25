@@ -8295,6 +8295,87 @@
         }
       }
     },
+    "/api/v1/cms/tracking": {
+      "get": {
+        "operationId": "CmsTracking_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsTrackingDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "What measures the site’s visitors: the platforms’ codes, and how visitors are asked",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-settings:view"
+          ]
+        }
+      },
+      "put": {
+        "operationId": "CmsTracking_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCmsTrackingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsTrackingDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR on a code that is not one, or a link the site cannot follow"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Save what measures the site’s visitors (all of it)",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-settings:update"
+          ]
+        }
+      }
+    },
     "/api/v1/cms/links": {
       "get": {
         "operationId": "CmsLinks_lookup",
@@ -8799,7 +8880,7 @@
             "api-key": []
           }
         ],
-        "summary": "The site’s search settings: title pattern, verification, analytics",
+        "summary": "The site’s search settings: title pattern, verification, business",
         "tags": [
           "cms"
         ],
@@ -10072,7 +10153,14 @@
         },
         "responses": {
           "202": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsMessageReceivedDto"
+                }
+              }
+            }
           },
           "429": {
             "description": ""
@@ -18733,6 +18821,146 @@
           "closed"
         ]
       },
+      "TrackingCodesDto": {
+        "type": "object",
+        "properties": {
+          "ga4": {
+            "type": "string",
+            "nullable": true,
+            "example": "G-AB12CD34EF"
+          },
+          "gtm": {
+            "type": "string",
+            "nullable": true,
+            "example": "GTM-AB12CD3"
+          },
+          "googleAds": {
+            "type": "string",
+            "nullable": true,
+            "example": "AW-12345678901"
+          },
+          "googleAdsLead": {
+            "type": "string",
+            "nullable": true,
+            "example": "aBcDeFgHiJkLmNoPqR"
+          },
+          "googleAdsContact": {
+            "type": "string",
+            "nullable": true,
+            "example": "aBcDeFgHiJkLmNoPqR"
+          },
+          "metaPixel": {
+            "type": "string",
+            "nullable": true,
+            "example": "123456789012345"
+          },
+          "snapPixel": {
+            "type": "string",
+            "nullable": true,
+            "example": "00000000-0000-0000-0000-000000000000"
+          },
+          "tiktokPixel": {
+            "type": "string",
+            "nullable": true,
+            "example": "C4ABCDEF1234567890"
+          },
+          "clarity": {
+            "type": "string",
+            "nullable": true,
+            "example": "abcdefghij"
+          },
+          "xPixel": {
+            "type": "string",
+            "nullable": true,
+            "example": "o1abc"
+          },
+          "xLead": {
+            "type": "string",
+            "nullable": true,
+            "example": "tw-o1abc-o1def"
+          },
+          "linkedin": {
+            "type": "string",
+            "nullable": true,
+            "example": "1234567"
+          },
+          "linkedinLead": {
+            "type": "string",
+            "nullable": true,
+            "example": "12345678"
+          }
+        }
+      },
+      "TrackingConsentDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "ask",
+              "notice",
+              "off"
+            ],
+            "description": "`ask`: nothing measures them before they agree; `notice`: until they refuse; `off`: they are not asked"
+          },
+          "text": {
+            "nullable": true,
+            "description": "What the bar says; null: the site’s own words",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "link": {
+            "type": "string",
+            "nullable": true,
+            "description": "The privacy page"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "CmsTrackingDto": {
+        "type": "object",
+        "properties": {
+          "codes": {
+            "$ref": "#/components/schemas/TrackingCodesDto"
+          },
+          "consent": {
+            "$ref": "#/components/schemas/TrackingConsentDto"
+          },
+          "links": {
+            "description": "What the privacy page’s link opens",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkTargetDto"
+            }
+          }
+        },
+        "required": [
+          "codes",
+          "consent",
+          "links"
+        ]
+      },
+      "UpdateCmsTrackingDto": {
+        "type": "object",
+        "properties": {
+          "codes": {
+            "$ref": "#/components/schemas/TrackingCodesDto"
+          },
+          "consent": {
+            "$ref": "#/components/schemas/TrackingConsentDto"
+          }
+        },
+        "required": [
+          "codes",
+          "consent"
+        ]
+      },
       "LinkSourceDto": {
         "type": "object",
         "properties": {
@@ -18742,11 +18970,12 @@
               "home",
               "menu",
               "look",
+              "consent",
               "redirect",
               "page",
               "post"
             ],
-            "description": "`home`: the home page shows it; `look`: a button of the header or the footer"
+            "description": "`home`: the home page shows it; `look`: a button of the header or the footer; `consent`: what the site asks its visitors"
           },
           "title": {
             "type": "string",
@@ -18978,36 +19207,6 @@
           }
         }
       },
-      "SeoAnalyticsDto": {
-        "type": "object",
-        "properties": {
-          "ga4": {
-            "type": "string",
-            "nullable": true,
-            "example": "G-AB12CD34EF"
-          },
-          "gtm": {
-            "type": "string",
-            "nullable": true,
-            "example": "GTM-AB12CD3"
-          },
-          "metaPixel": {
-            "type": "string",
-            "nullable": true,
-            "example": "123456789012345"
-          },
-          "tiktokPixel": {
-            "type": "string",
-            "nullable": true,
-            "example": "C4ABCDEF1234567890"
-          },
-          "snapPixel": {
-            "type": "string",
-            "nullable": true,
-            "example": "00000000-0000-0000-0000-000000000000"
-          }
-        }
-      },
       "BusinessHoursDto": {
         "type": "object",
         "properties": {
@@ -19135,9 +19334,6 @@
           "verification": {
             "$ref": "#/components/schemas/SeoVerificationDto"
           },
-          "analytics": {
-            "$ref": "#/components/schemas/SeoAnalyticsDto"
-          },
           "business": {
             "$ref": "#/components/schemas/BusinessDetailsDto"
           }
@@ -19148,7 +19344,6 @@
           "blockAi",
           "indexNow",
           "verification",
-          "analytics",
           "business"
         ]
       },
@@ -19959,6 +20154,49 @@
           "closed"
         ]
       },
+      "SiteConsentDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "ask",
+              "notice",
+              "off"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null: the site’s own words"
+          },
+          "link": {
+            "type": "string",
+            "nullable": true,
+            "description": "The privacy page, while it is open"
+          }
+        },
+        "required": [
+          "mode",
+          "text",
+          "link"
+        ]
+      },
+      "SiteTrackingDto": {
+        "type": "object",
+        "properties": {
+          "codes": {
+            "$ref": "#/components/schemas/TrackingCodesDto"
+          },
+          "consent": {
+            "$ref": "#/components/schemas/SiteConsentDto"
+          }
+        },
+        "required": [
+          "codes",
+          "consent"
+        ]
+      },
       "SiteDto": {
         "type": "object",
         "properties": {
@@ -20019,6 +20257,9 @@
           },
           "seo": {
             "$ref": "#/components/schemas/CmsSeoSettingsDto"
+          },
+          "tracking": {
+            "$ref": "#/components/schemas/SiteTrackingDto"
           }
         },
         "required": [
@@ -20035,7 +20276,8 @@
           "menus",
           "look",
           "options",
-          "seo"
+          "seo",
+          "tracking"
         ]
       },
       "AlternateDto": {
@@ -20774,6 +21016,18 @@
         "required": [
           "name",
           "body"
+        ]
+      },
+      "CmsMessageReceivedDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id"
         ]
       },
       "RecordSiteVisitDto": {

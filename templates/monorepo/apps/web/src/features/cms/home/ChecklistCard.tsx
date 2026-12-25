@@ -18,7 +18,7 @@ const PLACES: Record<ChecklistKey, { to: string; permission: string }> = {
   social: { to: '/cms/settings', permission: 'cms-settings:view' },
   links: { to: '/cms/seo?tab=health', permission: 'cms-pages:view' },
   english: { to: '/cms/pages?locale=ar', permission: 'cms-pages:view' },
-  analytics: { to: '/cms/seo?tab=settings', permission: 'cms-settings:view' },
+  analytics: { to: '/cms/tracking', permission: 'cms-settings:view' },
 };
 
 /** What the site still lacks to look finished, each with where to add it; gone once nothing is left. */

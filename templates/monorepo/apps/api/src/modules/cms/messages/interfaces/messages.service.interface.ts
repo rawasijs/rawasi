@@ -3,6 +3,7 @@ import type { Paginated } from '@rawasi/shared';
 import type {
   CmsMessageDto,
   CmsMessageFilterDto,
+  CmsMessageReceivedDto,
   CreateCmsMessageDto,
   UpdateCmsMessageDto,
 } from '../dto/message.dto';
@@ -15,5 +16,5 @@ export interface ICmsMessagesService {
   update(id: string, dto: UpdateCmsMessageDto): Promise<CmsMessageDto>;
   remove(id: string): Promise<void>;
   /** A message from the site's form: kept, and emailed to the site's address in the background. */
-  receive(dto: CreateCmsMessageDto): Promise<void>;
+  receive(dto: CreateCmsMessageDto): Promise<CmsMessageReceivedDto>;
 }

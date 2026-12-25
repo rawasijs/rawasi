@@ -226,19 +226,20 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
 
   it('takes messages from the contact form, emails them to the site’s address', async () => {
     const send = (body: Record<string, unknown>) => http().post('/api/v1/site/messages').send(body);
-    await send({
+    const kept = await send({
       name: 'سارة',
       email: 'sara@example.com',
       subject: 'استفسار',
       body: 'أود معرفة الأسعار.',
     }).expect(202);
     // A robot filled the hidden field: answered the same, kept by no one.
-    await send({
+    const spam = await send({
       name: 'Bot',
       email: 'bot@example.com',
       body: 'Buy now!!!',
       website: 'http://spam.example',
     }).expect(202);
+    expect(spam.body).toEqual({ id: expect.stringMatching(/^[0-9a-f-]{36}$/) as string });
     const none = await send({ name: 'نواف', body: 'رسالة بلا وسيلة رد' }).expect(400);
     expect(errors(none)[0]).toMatchObject({ code: 'CMS_MESSAGE_CONTACT_REQUIRED', field: 'email' });
     await send({ name: 'نواف', mobile: '0551234567', body: 'اتصلوا بي' }).expect(202);
@@ -257,6 +258,7 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
       meta: { total: number };
     };
     expect(inbox.data.map((m) => m.name)).toEqual(['نواف', 'سارة']);
+    expect(inbox.data[1]!.id).toBe((kept.body as { id: string }).id);
     expect(inbox.data[0]!.mobile).toBe('+966551234567');
     expect(JSON.stringify(inbox)).not.toMatch(/(?:search|sound)Text/);
     // By the sender's name in the other language, by the mobile, by what the message says.
@@ -576,6 +578,57 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
       expect((await site('ar')).logo.id).toBe(logoId);
     });
 
+    it('keeps what measures the visitors, only codes in it, and how they are asked', async () => {
+      const get = () => http().get('/api/v1/cms/tracking').set(bearer(admin)).expect(200);
+      const put = (body: object) =>
+        http().put('/api/v1/cms/tracking').set(bearer(admin)).send(body);
+      await http().get('/api/v1/cms/tracking').expect(401);
+      await http().put('/api/v1/cms/tracking').set(bearer(viewer)).send({}).expect(403);
+      expect((await get()).body).toEqual({
+        codes: {},
+        consent: { mode: 'ask', text: null, link: null },
+        links: [],
+      });
+      const privacy = await page({ title: 'سياسة الخصوصية', slug: 'privacy' });
+      const twin = { title: 'Privacy', slug: 'privacy', locale: 'en', translationOfId: privacy.id };
+      await page(twin);
+      const tracking = {
+        // A whole snippet, as the platform gives it.
+        codes: { ga4: 'G-AB12CD34', metaPixel: `fbq('init', '123456789012345');` },
+        consent: { mode: 'ask', text: { ar: 'نقيس زياراتك إن وافقت.' }, link: '/privacy' },
+      };
+      expect((await put(tracking).expect(200)).body).toMatchObject({
+        codes: { ga4: 'G-AB12CD34', metaPixel: '123456789012345' },
+        links: [{ path: '/privacy', title: 'سياسة الخصوصية', state: 'open' }],
+      });
+      const bad = { codes: { ga4: "G-1');alert(1)//" }, consent: { mode: 'later' } };
+      expect(errors(await put(bad).expect(400)).map((e) => e.field)).toEqual(
+        expect.arrayContaining(['codes.ga4', 'consent.mode']),
+      );
+      const unsafe = { ...tracking.consent, link: 'javascript:alert(1)' };
+      expect(errors(await put({ ...tracking, consent: unsafe }).expect(400))[0]!.field).toBe(
+        'consent.link',
+      );
+
+      // The visitor's language: the site's own words where none were written, the page translated.
+      const site = async (locale: string) =>
+        (
+          (await http().get(`/api/v1/site?locale=${locale}`).expect(200)).body as {
+            tracking: object;
+          }
+        ).tracking;
+      expect(await site('ar')).toEqual({
+        codes: { ga4: 'G-AB12CD34', metaPixel: '123456789012345' },
+        consent: { mode: 'ask', text: 'نقيس زياراتك إن وافقت.', link: '/privacy' },
+      });
+      expect(await site('en')).toMatchObject({ consent: { text: null, link: '/en/privacy' } });
+      const leads = await http()
+        .get('/api/v1/cms/links/sources?path=/privacy')
+        .set(bearer(viewer))
+        .expect(200);
+      expect((leads.body as { data: object[] }).data).toMatchObject([{ kind: 'consent' }]);
+    });
+
     it('keeps the search settings, only codes in them, and scores what is published', async () => {
       const seo = {
         titlePattern: '{title} — {site}',
@@ -585,7 +638,6 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
         verification: {
           google: '<meta name="google-site-verification" content="abc_DEF-123456" />',
         },
-        analytics: { ga4: 'G-AB12CD34' },
         indexNow: true,
         business: {
           hours: [{ days: ['Sa', 'Su'], opens: '07:00', closes: '01:00' }],
@@ -601,11 +653,11 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
       expect((await put(seo).expect(200)).body).toMatchObject({
         verification: { google: 'abc_DEF-123456' },
       });
-      const bad = await put({ ...seo, analytics: { ga4: "G-1');alert(1)//" } }).expect(400);
-      expect(errors(bad)[0]!.field).toBe('analytics.ga4');
+      const bad = await put({ ...seo, verification: { bing: 'not a code' } }).expect(400);
+      expect(errors(bad)[0]!.field).toBe('verification.bing');
       await put({ ...seo, titlePattern: 'no place' }).expect(400);
       expect((await http().get('/api/v1/site').expect(200)).body).toMatchObject({
-        seo: { blockAi: true, analytics: { ga4: 'G-AB12CD34' }, business: { city: 'الرياض' } },
+        seo: { blockAi: true, business: { city: 'الرياض' } },
       });
       expect((await http().get('/api/v1/site/indexnow').expect(200)).body).toEqual(key);
       expect(

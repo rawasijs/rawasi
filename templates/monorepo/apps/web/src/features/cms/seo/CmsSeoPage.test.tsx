@@ -25,7 +25,6 @@ const settings: CmsSeoSettings = {
   blockAi: false,
   indexNow: true,
   verification: {},
-  analytics: {},
   business: { hours: [], geo: null, priceRange: null, city: null },
 };
 
@@ -127,18 +126,18 @@ describe('the site in search', () => {
     );
   });
 
-  it('saves what search engines and analytics are told', async () => {
+  it('saves what search engines are told', async () => {
     const { api } = await import('@/api/client');
     renderScreen(<CmsSeoPage />, { path: '/cms/seo' });
     await userEvent.click(await screen.findByRole('radio', { name: 'إعدادات الموقع' }));
     await userEvent.click(await screen.findByRole('switch', { name: /أخفِ الموقع كله/ }));
-    await userEvent.type(screen.getByLabelText('Google Analytics 4'), 'G-AB12CD34EF');
+    await userEvent.type(screen.getByLabelText('بينغ Webmaster'), 'AB12CD34EF');
     await userEvent.click(screen.getByRole('button', { name: 'احفظ' }));
     await waitFor(() =>
       expect(api.cms.seo.save).toHaveBeenCalledWith({
         ...settings,
         hideSite: true,
-        analytics: { ga4: 'G-AB12CD34EF' },
+        verification: { bing: 'AB12CD34EF' },
       }),
     );
   });

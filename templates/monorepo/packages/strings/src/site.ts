@@ -86,6 +86,18 @@ export const siteAr = {
     whatsapp: 'واتساب',
     address: 'العنوان',
   },
+  /** What measures the visit, and the visitor's word on it, until the staff write theirs. */
+  consent: {
+    label: 'الخصوصية وأدوات القياس',
+    ask: 'نستخدم أدوات قياس وإعلان لنعرف ما الذي أوصلك إلينا ونحسّن الموقع. لا تعمل إلا بموافقتك.',
+    notice: 'نستخدم أدوات قياس وإعلان لنعرف ما الذي أوصلك إلينا ونحسّن الموقع، ويمكنك إيقافها.',
+    accept: 'أوافق',
+    refuse: 'لا أوافق',
+    ok: 'حسنًا',
+    stop: 'أوقفها',
+    more: 'سياسة الخصوصية',
+    settings: 'إعدادات الخصوصية',
+  },
   footer: {
     rights: '© {{year}} {{name}}. جميع الحقوق محفوظة.',
     menu: 'روابط الموقع',
@@ -239,6 +251,18 @@ export const siteEn: SiteStrings = {
     phone: 'Phone',
     whatsapp: 'WhatsApp',
     address: 'Address',
+  },
+  consent: {
+    label: 'Privacy and measurement',
+    ask: 'We use measurement and advertising tools to learn what brought you here and improve the site. They run only if you agree.',
+    notice:
+      'We use measurement and advertising tools to learn what brought you here and improve the site. You can stop them.',
+    accept: 'I agree',
+    refuse: 'I don’t agree',
+    ok: 'OK',
+    stop: 'Stop them',
+    more: 'Privacy policy',
+    settings: 'Privacy settings',
   },
   footer: {
     rights: '© {{year}} {{name}}. All rights reserved.',

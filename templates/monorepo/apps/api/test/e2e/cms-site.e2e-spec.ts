@@ -214,6 +214,9 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
     expect(await to('/قديم')).toBe('https://example.com/new');
     expect(await to('/%D9%82%D8%AF%D9%8A%D9%85')).toBe('https://example.com/new');
     await http().get('/api/v1/site/redirect?path=/nothing').expect(404);
+    // Asked for by what looks for ways in: not found, never a failure of the database.
+    for (const path of ['redirect?path=/%2500', 'redirect?path=/%00a', 'pages/%00', 'posts/a%00b'])
+      await http().get(`/api/v1/site/${path}`).expect(404);
     const list = (await http().get('/api/v1/cms/redirects').set(bearer(viewer)).expect(200))
       .body as { meta: { total: number } };
     expect(list.meta.total).toBe(2);

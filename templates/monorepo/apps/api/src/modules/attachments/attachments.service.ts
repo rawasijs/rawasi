@@ -32,7 +32,8 @@ export function cleanFileName(name: string): string {
   const last = name.split(/[\\/]/).pop() ?? '';
   // eslint-disable-next-line no-control-regex
   const clean = last.replace(/[\u0000-\u001f\u007f]/g, '').trim();
-  return (clean || 'file').slice(-200);
+  // Whole characters: half an emoji is no text to a database.
+  return [...(clean || 'file')].slice(-200).join('');
 }
 
 /**

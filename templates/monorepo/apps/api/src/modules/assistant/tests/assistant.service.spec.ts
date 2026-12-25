@@ -130,6 +130,28 @@ describe('AssistantService', () => {
     expect(store.append).toHaveBeenCalledTimes(2);
   });
 
+  it('cuts a long title or result without leaving half an emoji, which no database keeps', async () => {
+    const words = `${'x'.repeat(79)}😀 and more`;
+    const { service, store } = serviceWith({
+      complete: vi.fn().mockResolvedValue({
+        content: [{ type: 'text', text: 'ok' }],
+        stopReason: 'end_turn',
+        usage: { inputTokens: 1, outputTokens: 1 },
+      }),
+    });
+    await service.send(caller, null, words);
+    expect(store.create).toHaveBeenCalledWith('u1', 's1', 'x'.repeat(79));
+
+    const proposal = { id: 'p1', tool: 'Things_create', title: 'Create', input: {} };
+    const confirmed = serviceWith(null, {
+      find: vi.fn().mockResolvedValue({ ...conversation, proposal }),
+    });
+    const text = `${'x'.repeat(1_999)}😀`;
+    vi.mocked(confirmed.tools.call).mockResolvedValue({ text, isError: false, status: 200 });
+    expect((await confirmed.service.confirm(caller, 'c1', 'p1')).text).toBe('x'.repeat(1_999));
+    expect(JSON.stringify(vi.mocked(confirmed.store.append).mock.calls)).not.toMatch(/\\ud83d/);
+  });
+
   it('shows the words of a conversation, never its tool calls or notes', async () => {
     const at = NOW;
     const { service } = serviceWith(null, {

@@ -164,15 +164,23 @@ export function mysqlSearchKey(sql: string): string {
   return `TRIM(REGEXP_REPLACE(${mapped}, '[${mysqlClass(SEPARATORS)}]+', ' '))`;
 }
 
-/** Invisible characters that only cause trouble in what people type (not ZWJ or ZWNJ: they join). */
-const STRAY: readonly Range[] = INVISIBLE.flatMap(([a, b]): Range[] =>
-  a <= 0x200c && b >= 0x200d
-    ? [
-        [a, 0x200b],
-        [0x200e, b],
-      ]
-    : [[a, b]],
-);
+/**
+ * Invisible characters that only cause trouble in what people type (not ZWJ or ZWNJ: they join), and
+ * what no database keeps in a text: U+0000, and half an emoji (a surrogate on its own), left by a
+ * text cut in the middle of one. The other controls stay: a barcode's fields are parted by one.
+ */
+const STRAY: readonly Range[] = [
+  [0x0000, 0x0000],
+  [0xd800, 0xdfff],
+  ...INVISIBLE.flatMap(([a, b]): Range[] =>
+    a <= 0x200c && b >= 0x200d
+      ? [
+          [a, 0x200b],
+          [0x200e, b],
+        ]
+      : [[a, b]],
+  ),
+];
 const STRAY_RE = new RegExp(`[${jsClass(STRAY)}]`, 'gu');
 
 /**
@@ -183,9 +191,10 @@ const SHAPES_RE = /[\u{fb50}-\u{fbb1}\u{fbd3}-\u{fbff}\u{fe80}-\u{fefc}]/gu;
 
 /**
  * What a person typed or pasted, cleaned the same way every time: NFC, the direction marks,
- * zero-width spaces and BOM that come with text copied from chats and PDFs removed, the letter
- * shapes a PDF is copied with made plain letters, and trimmed. «أحمد\u200f», «ﺃﺣﻤﺪ» and «أحمد» are
- * then the same name. Letters, digits and line breaks are kept.
+ * zero-width spaces and BOM that come with text copied from chats and PDFs removed (with U+0000 and
+ * half an emoji, which no database keeps), the letter shapes a PDF is copied with made plain letters,
+ * and trimmed. «أحمد\u200f», «ﺃﺣﻤﺪ» and «أحمد» are then the same name. Letters, digits and line
+ * breaks are kept.
  */
 export function cleanText(input: string): string {
   return input

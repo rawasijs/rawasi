@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { normalizePhone } from '@rawasi/shared';
+import { cutText, normalizePhone } from '@rawasi/shared';
 import type { AdSignals, ShownSource } from '../attribution';
 
 /** What a platform is told of: details left, a whole request handed in, a payment made. */
@@ -92,8 +92,8 @@ export const isOk = ({ status }: HttpAnswer): boolean => status >= 200 && status
 
 /** What went wrong, short enough to keep and show. */
 export const said = (answer: HttpAnswer, message: unknown): string =>
-  `${answer.status}: ${typeof message === 'string' && message ? message : answer.body}`.slice(
-    0,
+  cutText(
+    `${answer.status}: ${typeof message === 'string' && message ? message : answer.body}`,
     500,
   );
 

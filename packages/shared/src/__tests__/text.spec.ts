@@ -106,6 +106,15 @@ describe('cleanText', () => {
     expect(cleanText(' أحمد\u200f ')).toBe('أحمد');
     expect(cleanText('\ufeffسارة\u200b')).toBe('سارة');
   });
+  it('removes the character no database keeps in a text (U+0000), and no other control', () => {
+    expect(cleanText('أح\u0000مد')).toBe('أحمد');
+    // What parts a GS1 barcode's fields (a medicine's batch and number).
+    expect(cleanText('10ABC\u001d21XYZ')).toBe('10ABC\u001d21XYZ');
+  });
+  it('removes half an emoji, left where a text was cut in the middle of one', () => {
+    expect(cleanText('أهلًا \ud83d')).toBe('أهلًا');
+    expect(cleanText('\ude00أهلًا 😀')).toBe('أهلًا 😀');
+  });
   it('keeps the joiners emoji and some scripts need, and line breaks', () => {
     expect(cleanText('👨\u200d👩\u200d👧')).toBe('👨\u200d👩\u200d👧');
     expect(cleanText('سطر\nسطر')).toBe('سطر\nسطر');

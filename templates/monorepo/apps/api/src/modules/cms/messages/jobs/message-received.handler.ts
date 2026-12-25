@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { HandlesJob, type JobContext, type JobHandler } from '@rawasi/nest-jobs';
 import { Notifier } from '@rawasi/notify';
+import { truncateText } from '@rawasi/shared';
 import { ENV, type Env } from '../../../../config/env';
 import { TEMPLATES } from '../../../../notify/templates';
 import {
@@ -35,7 +36,8 @@ export class MessageReceivedHandler implements JobHandler<MessageReceivedData> {
         email: message.email ?? '—',
         mobile: message.mobile ?? '—',
         subject:
-          message.subject ?? (message.body.slice(0, 60) || (message.page?.title ?? message.name)),
+          message.subject ??
+          (truncateText(message.body, 60) || (message.page?.title ?? message.name)),
         page: message.page?.title ?? 'تواصل معنا',
         body: message.body || '—',
         link: `${this.env.APP_URL.replace(/\/+$/, '')}/cms/messages/${message.id}`,

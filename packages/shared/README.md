@@ -124,6 +124,7 @@ formatCount(11, {
   other: '{n} يوم',
 }); // '11 يومًا'
 truncateText('محمّد 👨‍👩‍👧 …', 6); // never parts a letter from its tashkeel or splits an emoji
+cutText(answer, 500); // for a column or a log: at most that long, never half an emoji
 ```
 
 Hijri dates (Umm al-Qura), both ways and as people write them:

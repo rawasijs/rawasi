@@ -1,3 +1,4 @@
+import { cutText } from '@rawasi/shared';
 import { CLICK_KINDS, CLICK_PARAMETERS, type ClickKind } from './channels';
 import {
   CONSENT_ANSWERS,
@@ -76,7 +77,7 @@ export function sourceIn(search: string): VisitSource | null {
   const query = new URLSearchParams(search);
   const found: VisitSource = {};
   for (const key of WORD_KEYS) {
-    const value = query.get(WORDS[key])?.trim().slice(0, SOURCE_LIMITS[key]);
+    const value = cutText(query.get(WORDS[key])?.trim() ?? '', SOURCE_LIMITS[key]);
     if (value) found[key] = value;
   }
   for (const key of CLICK_KINDS) {
@@ -111,15 +112,26 @@ function textsIn<K extends keyof typeof SOURCE_LIMITS>(
     const said = value[key];
     if (typeof said !== 'string' || !said) continue;
     if (said.length <= SOURCE_LIMITS[key]) found[key] = said;
-    else if (long === 'cut') found[key] = said.slice(0, SOURCE_LIMITS[key]);
+    else if (long === 'cut') found[key] = cutText(said, SOURCE_LIMITS[key]);
   }
   return found;
 }
 
-const visitIn = (value: Record<string, unknown>): VisitSource => ({
-  ...textsIn(value, [...WORD_KEYS, 'referrer', 'landingPath'], 'cut'),
-  ...textsIn(value, CLICK_KINDS, 'out'),
-});
+/** A page of the site itself, as a browser writes it: nothing that would lead to another one. */
+const OWN_PAGE = /^\/(?![/\\])\S*$/;
+
+function visitIn(value: Record<string, unknown>): VisitSource {
+  const { landingPath, ...words } = textsIn(
+    value,
+    [...WORD_KEYS, 'referrer', 'landingPath'],
+    'cut',
+  );
+  return {
+    ...words,
+    ...(landingPath && OWN_PAGE.test(landingPath) ? { landingPath } : {}),
+    ...textsIn(value, CLICK_KINDS, 'out'),
+  };
+}
 
 /** What a form or the browser kept as JSON, read back: only what a source holds, as texts. */
 export function readSource(json: string | null | undefined): VisitSource {

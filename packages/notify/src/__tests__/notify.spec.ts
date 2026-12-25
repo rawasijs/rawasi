@@ -9,6 +9,7 @@ import {
   UnifonicSms,
   WhatsAppCloud,
 } from '../drivers';
+import { post } from '../http';
 import { Notifier, type DeliveryRecord } from '../notifier';
 import { smsLength } from '../sms';
 import { maskRecipient, renderEmail, renderText, type NotificationTemplate } from '../templates';
@@ -175,6 +176,18 @@ describe('4Jawaly', () => {
       reason: 'HTTP 502 without a JSON body',
       retriable: true,
     });
+  });
+
+  it('keeps the start of a long answer, never half an emoji, which no database keeps', async () => {
+    const said = 'x'.repeat(189);
+    const f = vi.fn().mockResolvedValue(new Response(`${said}😀`, { status: 500 }));
+    await expect(
+      post('gateway', 'https://sms.example.com', { headers: {}, body: '{}' }, { fetch: f }),
+    ).rejects.toMatchObject({ reason: `HTTP 500: ${said}😀` });
+    const longer = vi.fn().mockResolvedValue(new Response(`${'x'.repeat(199)}😀`, { status: 500 }));
+    await expect(
+      post('gateway', 'https://sms.example.com', { headers: {}, body: '{}' }, { fetch: longer }),
+    ).rejects.toMatchObject({ reason: `HTTP 500: ${'x'.repeat(199)}` });
   });
 
   it('asks nothing of 4Jawaly for a number that is not international', async () => {

@@ -89,5 +89,8 @@ describe('CmsRedirectsService', () => {
     expect(await service.resolve('/%D9%82%D8%AF%D9%8A%D9%85/?a=1')).toBe('/new');
     expect(repo.findByPath).toHaveBeenCalledWith('/قديم');
     expect(await service.resolve('not-a-path')).toBeNull();
+    // `/%00`, asked for by what looks for ways in: no database keeps such a path.
+    expect(await service.resolve('/%00')).toBeNull();
+    expect(repo.findByPath).toHaveBeenCalledTimes(1);
   });
 });

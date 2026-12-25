@@ -123,6 +123,12 @@ describe('SpreadsheetsService', () => {
     expect(existsSync(bad.path)).toBe(false);
   });
 
+  it('shows the start of a long cell, never half an emoji, which no database keeps', async () => {
+    const note = `${'x'.repeat(199)}😀`;
+    const made = await service.start(caller(), 'things', upload(`الاسم;ملاحظة\nأ;${note}\n`));
+    expect(made.samples).toEqual([['أ', `${'x'.repeat(199)}…`]]);
+  });
+
   it('only into a module the person may add to', async () => {
     expect(await codeOf(service.start(caller([]), 'things', upload('a')))).toBe('FORBIDDEN');
     expect(await codeOf(service.start(caller(), 'nothing', upload('a')))).toBe('NOT_FOUND');

@@ -65,6 +65,12 @@ describe('CmsMediaService', () => {
       }),
     );
     expect(saved.url).toBe(`https://cdn.acme.sa/media/${key}`);
+    // Too long a name is cut, never through an emoji: no database keeps half of one.
+    const name = `${'x'.repeat(199)}😀.png`;
+    await service.upload({ buffer: png(1, 1), originalname: 'a.png', size: 33 }, { name });
+    expect(repo.create).toHaveBeenLastCalledWith(
+      expect.objectContaining({ name: 'x'.repeat(199) }),
+    );
   });
 
   it('refuses no file, a wrong type and a big one; leaves no file without a row', async () => {

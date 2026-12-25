@@ -38,8 +38,8 @@ export function sitePathOf(href: string): string | null {
   } catch {
     // A stray `%`: the path as it was typed.
   }
-  // `/%2Fhost` decodes to an address elsewhere.
-  if (/^\/[/\\]/.test(path)) return null;
+  // `/%2Fhost` decodes to an address elsewhere, `/%00` to one no page can have.
+  if (/^\/[/\\]/.test(path) || path.includes('\0')) return null;
   return path.replace(/\/+$/, '') || '/';
 }
 
@@ -56,8 +56,12 @@ export const hrefOfPath = (path: string): string =>
   path.replace(/%(?![0-9a-f]{2})/gi, '%25').replace(CLOSES_A_LINK, escape);
 
 const digits = (number: string) => number.replace(/\D/g, '');
-const query = (text: string) =>
-  text ? `?text=${encodeURIComponent(text).replace(CLOSES_A_LINK, escape)}` : '';
+/** Half an emoji, left by a text that was cut short: no address can hold it. */
+const HALVES = /\p{Surrogate}/gu;
+const query = (text: string) => {
+  const whole = text.replace(HALVES, '');
+  return whole ? `?text=${encodeURIComponent(whole).replace(CLOSES_A_LINK, escape)}` : '';
+};
 
 /** `https://wa.me/9665…`: a chat with a number written `+9665…`, a message started in it. */
 export const whatsappHref = (number: string, text = ''): string =>
@@ -96,7 +100,8 @@ export function readLink(value: string): LinkParts | null {
   if (path) return { kind: 'site', path };
   if (/^tel:/i.test(href)) return { kind: 'phone', number: decoded(href.slice(4)) };
   if (/^mailto:/i.test(href)) return { kind: 'email', address: decoded(href.slice(7)) };
-  return whatsappIn(href) ?? { kind: 'web', url: href };
+  // `/%2Fhost` is a path that is no page: nothing more is read in it.
+  return (/^https?:/i.test(href) && whatsappIn(href)) || { kind: 'web', url: href };
 }
 
 const decoded = (value: string) => {

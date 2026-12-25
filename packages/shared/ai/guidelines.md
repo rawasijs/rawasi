@@ -28,4 +28,5 @@ totalPages } }`, page 1-based, limit 20 (max 100); lookups 15 with `search` and 
   English spelling, and text whose encoding broke are `@rawasi/arabic`'s: add it, never write them.
 - **Arabic order:** never a plain `.sort()` on names: `sort(compareArabic)`. In Postgres, name
   columns lists sort by take `COLLATE rawasi_ar` (`ARABIC_COLLATION_SQL`). Counts in server text:
-  `formatCount(n, forms)` («3 أيام», «11 يومًا»); cutting text: `truncateText`, never `slice`.
+  `formatCount(n, forms)` («3 أيام», «11 يومًا»); cutting text: `truncateText` for what people read,
+  `cutText` for a column or a log, never `slice` (half an emoji is refused by the database).

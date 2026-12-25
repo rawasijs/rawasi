@@ -152,6 +152,8 @@ describe('what each answers', () => {
       '200: No permission',
     );
     expect(PROVIDERS.tiktok.problem({ status: 200, body: '<html>' })).toBe('200: <html>');
+    const long = 'x'.repeat(494);
+    expect(PROVIDERS.tiktok.problem({ status: 400, body: `${long}😀` })).toBe(`400: ${long}`);
     expect(PROVIDERS.snapchat.problem(said({ status: 'VALID' }))).toBeNull();
     expect(PROVIDERS.snapchat.problem(said({ status: 'INVALID', reason: 'No pixel' }))).toBe(
       '200: No pixel',

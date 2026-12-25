@@ -88,6 +88,37 @@ describe('setupApp({ cleanInput: true })', () => {
     });
   });
 
+  it('takes out what no database keeps in a text: U+0000 and half an emoji', async () => {
+    const http = request(app.getHttpServer() as Parameters<typeof request>[0]);
+    const asked = await http.get('/api/people?q=%00%D8%A3%D8%AD%D9%85%D8%AF%00').expect(200);
+    expect(asked.body).toEqual({ q: 'أحمد' });
+    const sent = await http
+      .post('/api/people')
+      .send({ name: 'سارة 😀\ud83d', age: 32, mobile: '0551234567', password: 'x' })
+      .expect(201);
+    expect(sent.body).toMatchObject({ name: 'سارة 😀' });
+  });
+
+  it('refuses a body nested deeper than any form, rather than fail on it', async () => {
+    for (const [open, close] of [
+      ['[', ']'],
+      ['{"a":', '}'],
+    ] as const) {
+      const nested = (levels: number) => `${open.repeat(levels)}1${close.repeat(levels)}`;
+      const send = (body: string) =>
+        request(app.getHttpServer() as Parameters<typeof request>[0])
+          .post('/api/people')
+          .set('content-type', 'application/json')
+          .send(body);
+      const res = await send(`{"name":${nested(8_000)}}`).expect(400);
+      expect(res.body).toMatchObject({ errors: [{ code: 'BAD_REQUEST' }] });
+      const form = await send(`{"name":${nested(20)}}`).expect(400);
+      expect((form.body as { errors: { code: string }[] }).errors[0]!.code).toBe(
+        'VALIDATION_ERROR',
+      );
+    }
+  });
+
   it('cleans the query too', async () => {
     const res = await request(app.getHttpServer() as Parameters<typeof request>[0])
       .get('/api/people')

@@ -1,7 +1,7 @@
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import type { ListQuery, PaginationQueryDto } from '@rawasi/nest-common';
 import { imageSize, sniffFileType } from '@rawasi/server';
-import { paginated } from '@rawasi/shared';
+import { cutText, paginated } from '@rawasi/shared';
 import { storeUpload, UploadRejectedError, type StorageDriver } from '@rawasi/storage';
 import { CLOCK, type Clock } from '../../../common/clock';
 import { AppError, ERROR_CODES } from '../../../common/error-codes';
@@ -129,8 +129,8 @@ export class CmsMediaService implements ICmsMediaService {
       throw e;
     }
     const size = isImage(stored.mime) ? imageSize(body) : null;
-    const name = (dto.name || uploadedName(file.originalname).trim() || `file.${stored.ext}`).slice(
-      0,
+    const name = cutText(
+      dto.name || uploadedName(file.originalname).trim() || `file.${stored.ext}`,
       200,
     );
     try {

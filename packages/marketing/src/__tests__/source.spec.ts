@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   browserSignals,
+  campaignKey,
   countedSource,
   readSource,
   referrerHost,
@@ -53,6 +54,15 @@ describe('the advert a visit came from', () => {
     expect(sourceIn(`?utm_term=${'x'.repeat(200)}&gclid=${'x'.repeat(600)}`)).toEqual({
       utmTerm: 'x'.repeat(120),
     });
+  });
+
+  it('is never cut through an emoji, which no database would keep', () => {
+    const word = `${'x'.repeat(119)}😀`;
+    expect(sourceIn(`?utm_campaign=${word}`)).toEqual({ utmCampaign: 'x'.repeat(119) });
+    expect(readSource(JSON.stringify({ utmCampaign: word }))).toEqual({
+      utmCampaign: 'x'.repeat(119),
+    });
+    expect(campaignKey(word)).toBe('x'.repeat(119));
   });
 
   it('is taken back from a form as texts alone', () => {
@@ -146,6 +156,22 @@ describe('what a request says of it', () => {
     expect(sentSource({ consent: 'yes' })).toEqual({});
     for (const nothing of [null, undefined, 'utm_source=google', 5]) {
       expect(sentSource(nothing)).toEqual({});
+    }
+  });
+
+  it('names a page of the site itself, or none: the platforms are told of it', () => {
+    for (const landingPath of ['/', '/en/summer', '/%D8%A7%D9%84%D8%B9%D8%B1%D8%B6']) {
+      expect(sentSource({ landingPath })).toEqual({ landingPath });
+    }
+    for (const landingPath of [
+      'https://elsewhere.example/offer',
+      '//elsewhere.example',
+      '/\\elsewhere.example',
+      '/\t/elsewhere.example',
+      'http://',
+      'summer',
+    ]) {
+      expect(sentSource({ utmSource: 'x', landingPath })).toEqual({ utmSource: 'x' });
     }
   });
 });

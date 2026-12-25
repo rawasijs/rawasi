@@ -41,6 +41,8 @@ describe('sitePathOf', () => {
     ])
       expect(sitePathOf(href), href).toBeNull();
     expect(sitePathOf('/%2Fexample.com')).toBeNull();
+    // No page has such an address, and PostgreSQL refuses to look for it.
+    expect(sitePathOf('/a%00b')).toBeNull();
   });
 
   it('gives the pages of a list of links once each', () => {
@@ -91,6 +93,13 @@ describe('a link as it is picked', () => {
       expect(readLink(href)).toEqual({ kind: 'whatsapp', number, text });
       expect(parseInline(`[راسلنا](${href})`)[0]).toMatchObject({ type: 'link', href });
     }
+  });
+
+  it('is read whatever it is: neither a page nor a chat, or cut through an emoji', () => {
+    same('/%2Fexample.com', { kind: 'web', url: '/%2Fexample.com' });
+    expect(writeLink({ kind: 'whatsapp', number: '', text: 'أهلًا \ud83d' })).toBe(
+      writeLink({ kind: 'whatsapp', number: '', text: 'أهلًا ' }),
+    );
   });
 
   it('knows a WhatsApp address however it was copied, and not a business’s short link', () => {

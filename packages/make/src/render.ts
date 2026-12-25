@@ -658,7 +658,8 @@ export function updateDto(n: Names): string {
     `import { PartialType } from '@nestjs/swagger';`,
     `import { Create${n.model}Dto } from './create-${singularFile(n)}.dto';`,
     '',
-    `export class Update${n.model}Dto extends PartialType(Create${n.model}Dto) {}`,
+    // What the record must have may be left out of a change, never emptied: null is a field error.
+    `export class Update${n.model}Dto extends PartialType(Create${n.model}Dto, { skipNullProperties: false }) {}`,
   );
 }
 
@@ -921,7 +922,7 @@ export function controller(n: Names, fields: Field[] = [], scoped = false, sheet
     "} from '@nestjs/swagger';",
     sheets ? "import { Throttle } from '@nestjs/throttler';" : null,
     "import { RequirePermissions } from '@rawasi/nest-auth';",
-    `import { ApiPaginatedResponse${label ? ', LookupQueryDto' : ''} } from '@rawasi/nest-common';`,
+    `import { ApiPaginatedResponse${label ? ', UuidLookupQueryDto' : ''} } from '@rawasi/nest-common';`,
     scoped ? "import { OrganizationId } from '@rawasi/nest-organizations';" : null,
     sheets ? "import type { Locale } from '@rawasi/shared';" : null,
     "import { PERMISSIONS } from '../../common/permissions';",
@@ -957,7 +958,7 @@ export function controller(n: Names, fields: Field[] = [], scoped = false, sheet
           `  @RequirePermissions(PERMISSIONS.${n.camel}.view)`,
           `  @ApiOperation({ summary: 'Pick one of the ${t}: 15 per page, search, includeIds' })`,
           `  @ApiPaginatedResponse(${n.model}OptionDto)`,
-          `  lookup(${org}@Query() q: LookupQueryDto) {`,
+          `  lookup(${org}@Query() q: UuidLookupQueryDto) {`,
           `    return this.service.lookup(${a}q);`,
           '  }',
           '',

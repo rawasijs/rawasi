@@ -1,7 +1,7 @@
 import { Controller, Get, Inject, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { SkipPermissionCheck } from '@rawasi/nest-auth';
-import { ApiPaginatedResponse, LookupQueryDto } from '@rawasi/nest-common';
+import { ApiPaginatedResponse, UuidLookupQueryDto } from '@rawasi/nest-common';
 import {
   CityLookupDto,
   CityLookupQueryDto,
@@ -23,7 +23,7 @@ export class PlacesController {
   @SkipPermissionCheck() // public knowledge: anyone signed in, whatever they may do
   @ApiOperation({ summary: 'Pick a country or a nationality: 15 per page, search, includeIds' })
   @ApiPaginatedResponse(CountryLookupDto)
-  countries(@Query() q: LookupQueryDto) {
+  countries(@Query() q: UuidLookupQueryDto) {
     return this.places.countries(q);
   }
 

@@ -20,7 +20,7 @@ export class CreateTeamDto {
   description?: string;
 }
 
-export class UpdateTeamDto extends PartialType(CreateTeamDto) {}
+export class UpdateTeamDto extends PartialType(CreateTeamDto, { skipNullProperties: false }) {}
 
 export class AddTeamMemberDto {
   @ApiProperty({ format: 'uuid', description: 'A member of this organization (`/members`)' })

@@ -13,7 +13,7 @@ import {
   Min,
 } from 'class-validator';
 import { PUBLISH_STATES, type PublishState } from '@rawasi/cms';
-import { SearchPaginationQueryDto } from '@rawasi/nest-common';
+import { IsOmittable, SearchPaginationQueryDto } from '@rawasi/nest-common';
 import { SUPPORTED_LOCALES, type Locale } from '@rawasi/shared';
 import { TAG_MAX_LENGTH, TAGS_MAX } from '../../common/cms.constants';
 import {
@@ -39,7 +39,7 @@ export class PostInputDto extends ContentInputDto {
   categoryId?: string | null;
 
   @ApiPropertyOptional({ type: [String], maxItems: TAGS_MAX, example: ['رؤية 2030'] })
-  @IsOptional()
+  @IsOmittable()
   @IsArray()
   @ArrayMaxSize(TAGS_MAX)
   @IsString({ each: true })
@@ -47,7 +47,7 @@ export class PostInputDto extends ContentInputDto {
   tags?: string[];
 
   @ApiPropertyOptional({ description: 'Shown first on the home page' })
-  @IsOptional()
+  @IsOmittable()
   @IsBoolean()
   featured?: boolean;
 }
@@ -59,7 +59,7 @@ export class CreateCmsPostDto extends PostInputDto {
   locale?: Locale;
 }
 
-export class UpdateCmsPostDto extends PartialType(PostInputDto) {
+export class UpdateCmsPostDto extends PartialType(PostInputDto, { skipNullProperties: false }) {
   @ApiProperty({ description: 'The version that was opened: a newer one refuses the save' })
   @Type(() => Number)
   @IsInt()

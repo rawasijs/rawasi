@@ -24,7 +24,9 @@ export class CreateCmsRedirectDto {
   toPath: string;
 }
 
-export class UpdateCmsRedirectDto extends PartialType(CreateCmsRedirectDto) {}
+export class UpdateCmsRedirectDto extends PartialType(CreateCmsRedirectDto, {
+  skipNullProperties: false,
+}) {}
 
 export class CmsRedirectDto {
   @ApiProperty({ format: 'uuid' }) id: string;

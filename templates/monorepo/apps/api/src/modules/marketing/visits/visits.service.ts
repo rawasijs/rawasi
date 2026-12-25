@@ -42,7 +42,8 @@ export class MarketingVisitsService implements IMarketingVisitsService {
     await this.add(await this.keyOf(at), { contacts: 1 });
   }
 
-  private async keyOf({ pageId, source = {} }: RecordMarketingContactDto): Promise<VisitKey> {
+  private async keyOf({ pageId, ...at }: RecordMarketingContactDto): Promise<VisitKey> {
+    const source = at.source ?? {};
     return {
       day: businessToday(this.now()),
       page: pageId && (await this.repo.hasPage(pageId)) ? pageId : '',

@@ -97,7 +97,9 @@ export class CreateMarketingSpendDto {
   note?: string | null;
 }
 
-export class UpdateMarketingSpendDto extends PartialType(CreateMarketingSpendDto) {}
+export class UpdateMarketingSpendDto extends PartialType(CreateMarketingSpendDto, {
+  skipNullProperties: false,
+}) {}
 
 export class MarketingSpendFilterDto extends SearchPaginationQueryDto {
   @ApiPropertyOptional({ enum: [...MARKETING_CHANNELS] })

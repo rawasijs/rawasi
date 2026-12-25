@@ -6,6 +6,7 @@ import {
   IsBoolean,
   IsIn,
   IsNumber,
+  IsObject,
   IsOptional,
   IsString,
   Matches,
@@ -60,6 +61,7 @@ export class BusinessDetailsDto {
   @ApiProperty({ type: [BusinessHoursDto] })
   @IsArray()
   @ArrayMaxSize(14)
+  @IsObject({ each: true })
   @ValidateNested({ each: true })
   @Type(() => BusinessHoursDto)
   hours: BusinessHoursDto[];

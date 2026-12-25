@@ -52,6 +52,15 @@ describe('Ad spends', () => {
       .send({ amount: 200_000, campaign: null })
       .expect(200);
     expect(changed.body).toMatchObject({ amount: 200_000, campaign: null, clicks: 1200 });
+    // What a bill must say is left as it is or changed, never emptied.
+    for (const field of ['channel', 'startsOn', 'endsOn', 'amount']) {
+      const emptied = await server()
+        .patch(`${URL}/${id}`)
+        .set(bearer(admin))
+        .send({ [field]: null })
+        .expect(400);
+      expect((emptied.body as ErrorBody).errors[0]!.field, field).toBe(field);
+    }
     await server().delete(`${URL}/${id}`).set(bearer(admin)).expect(204);
     await server().get(`${URL}/${id}`).set(bearer(admin)).expect(404);
   });

@@ -127,6 +127,8 @@ describe('Marketing', () => {
       await visit(seen).expect(204);
       await visit({ isNew: false, isNewToPage: true, pageId: page.id }).expect(204);
       await visit({ isNew: true, isNewToPage: true }).expect(204);
+      // Null is as good as left out: it says that nothing brought them.
+      await visit({ isNew: false, isNewToPage: false, source: null }).expect(204);
       await server()
         .post('/api/v1/site/marketing/contacts')
         .send({ pageId: page.id, source })

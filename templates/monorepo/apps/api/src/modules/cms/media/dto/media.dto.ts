@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
-import { SearchPaginationQueryDto } from '@rawasi/nest-common';
+import { IsOmittable, SearchPaginationQueryDto } from '@rawasi/nest-common';
 import { SUPPORTED_LOCALES } from '@rawasi/shared';
 import { MediaRefDto } from '../../common/content.dto';
 
@@ -43,14 +43,14 @@ export class UploadCmsMediaDto {
 
 export class UpdateCmsMediaDto {
   @ApiPropertyOptional({ maxLength: 300 })
-  @IsOptional()
+  @IsOmittable()
   @Transform(trim)
   @IsString()
   @MaxLength(300)
   alt?: string;
 
   @ApiPropertyOptional({ maxLength: 200 })
-  @IsOptional()
+  @IsOmittable()
   @Transform(trim)
   @IsString()
   @MinLength(1)

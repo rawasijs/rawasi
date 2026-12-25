@@ -5,6 +5,7 @@ import {
   IsArray,
   IsBoolean,
   IsIn,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -192,6 +193,7 @@ export class FooterCellDto {
   @ApiProperty({ type: [FooterItemDto], description: 'Six at most, one under the other' })
   @IsArray()
   @ArrayMaxSize(6)
+  @IsObject({ each: true })
   @ValidateNested({ each: true })
   @Type(() => FooterItemDto)
   items: FooterItemDto[];
@@ -215,6 +217,7 @@ export class FooterRowDto {
   @ApiProperty({ type: [FooterCellDto], description: 'One for each part of its layout' })
   @IsArray()
   @ArrayMaxSize(5)
+  @IsObject({ each: true })
   @ValidateNested({ each: true })
   @Type(() => FooterCellDto)
   cells: FooterCellDto[];
@@ -230,6 +233,7 @@ export class LookFooterDto {
   @ApiProperty({ type: [FooterRowDto], description: 'Its rows, top to bottom (four at most)' })
   @IsArray()
   @ArrayMaxSize(4)
+  @IsObject({ each: true })
   @ValidateNested({ each: true })
   @Type(() => FooterRowDto)
   rows: FooterRowDto[];

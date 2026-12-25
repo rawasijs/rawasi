@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsEmail, IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
-import { IsSaudiMobile } from '@rawasi/nest-common';
+import { IsOmittable, IsSaudiMobile } from '@rawasi/nest-common';
 import { MAX_PASSWORD_LENGTH } from '@rawasi/server';
 import { MIN_PASSWORD_LENGTH } from '../../../../common/passwords';
 
@@ -38,7 +38,7 @@ export class CreateUserDto {
   staffRoleId?: string;
 
   @ApiPropertyOptional({ enum: ['ar', 'en'], default: 'ar' })
-  @IsOptional()
+  @IsOmittable()
   @IsIn(['ar', 'en'])
   locale?: 'ar' | 'en';
 

@@ -167,11 +167,13 @@ describe('a generated module, in a project without organizations', () => {
         'run',
         '--project',
         'e2e',
-        ...['properties', 'units', 'leases', 'demo'].map((m) => `test/e2e/${m}.e2e-spec.ts`),
+        ...['properties', 'units', 'leases', 'demo', 'odd-input'].map(
+          (m) => `test/e2e/${m}.e2e-spec.ts`,
+        ),
       ],
       env,
     );
-    expect(out).toMatch(/Test Files {2}4 passed/);
+    expect(out).toMatch(/Test Files {2}5 passed/);
     expect(out).not.toMatch(/failed/);
   });
 });

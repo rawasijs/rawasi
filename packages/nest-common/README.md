@@ -23,7 +23,8 @@ list(@Query() q: SearchPaginationQueryDto) { … return paginated(rows, total, q
 
 Every error becomes `{ statusCode, error, message, errors: [{ code, field?, message, meta? }], timestamp, path, requestId }`,
 in Arabic for an Arabic `Accept-Language`. An `AppError` keeps its own code at any status (a 502
-`PAYMENT_PROVIDER_DOWN` stays that code); only unexpected errors become `INTERNAL_ERROR`. Also: `LookupQueryDto` (15 + `includeIds`),
+`PAYMENT_PROVIDER_DOWN` stays that code); only unexpected errors become `INTERNAL_ERROR`. Also: `LookupQueryDto` (15 + `includeIds`; `UuidLookupQueryDto`
+where the ids are uuids), `@IsOmittable()` (a field that may be left out, never null: `@IsOptional()` lets null through),
 `createEnvValidator`, `createHealthController({ checks })`, `IdempotencyInterceptor` +
 `RedisIdempotencyStore`, `RedisThrottlerStorage`, `currentContext()`/`currentActor()`,
 `pinoHttpOptions()`, `ListQuery<FilterDto>` (what a service's `list()` takes: a job can pass a

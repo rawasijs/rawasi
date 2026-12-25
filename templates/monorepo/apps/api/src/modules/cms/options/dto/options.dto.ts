@@ -6,6 +6,7 @@ import {
   IsBoolean,
   IsDefined,
   IsIn,
+  IsObject,
   IsOptional,
   ValidateNested,
 } from 'class-validator';
@@ -58,6 +59,7 @@ export class CmsOptionsDto {
   @ApiProperty({ type: [SitePageOptionDto] })
   @IsArray()
   @ArrayMaxSize(50)
+  @IsObject({ each: true })
   @ValidateNested({ each: true })
   @Type(() => SitePageOptionDto)
   pages: SitePageOptionDto[];

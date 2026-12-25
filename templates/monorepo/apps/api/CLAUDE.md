@@ -512,7 +512,11 @@ A name's other column (`sound_text`: how it sounds, in either language) is the s
 - **Errors:** `AppError` from `common/error-codes.ts` with a code from `ERROR_CODES`
   (SCREAMING_SNAKE_CASE, added, never renamed). Clients branch on `errors[].code`.
 - **Lists:** filter DTOs extend `SearchPaginationQueryDto`; answer `paginated(rows, total, page, limit)`
-  with a stable order (ending in `id`). Dropdowns use `LookupQueryDto` (15, `search`, `includeIds`).
+  with a stable order (ending in `id`). Dropdowns use `UuidLookupQueryDto` (15, `search`, `includeIds`).
+- **A change** leaves alone what is not sent, and null empties only what may be empty: its form is
+  `PartialType(Create…Dto, { skipNullProperties: false })`, and a field by hand that may be left out but
+  never emptied is `@IsOmittable()` (`@IsOptional()` lets null through, to a column that refuses it: a
+  500). A list of nested records has `@IsObject({ each: true })` beside its `@ValidateNested`.
 - **Arabic search:** never `contains` alone on text people search. The table keeps `search_text`, a
   column the database makes from its texts, and the repository matches
   `{ searchText: { contains: searchKey(search) } }` (@rawasi/shared): «احمد» finds «أحمد», «سياره»
@@ -532,7 +536,8 @@ A name's other column (`sound_text`: how it sounds, in either language) is the s
 - **Migrations:** one per table change, never edit a committed one.
 - **Swagger** on every route (`@ApiOperation`, responses): it is the apps' contract (`pnpm -w api:types`).
 - **Tests:** a service spec for every service; an e2e spec for every route (200, 401, 403, 400,
-  404 and the edge cases). No `console.*`, no `any`.
+  404 and the edge cases). With accounts, `odd-input.e2e-spec.ts` asks every route of the document what
+  no form sends (null, an id that is none), a new module's too. No `console.*`, no `any`.
 
 ## Commands
 

@@ -9,6 +9,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
+import { IsOmittable } from '@rawasi/nest-common';
 import type { Localized } from '@rawasi/shared';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
@@ -41,12 +42,12 @@ export class CreateRoleDto {
   @ApiPropertyOptional({
     description: 'The role an invitation gives when it names none (only one role has it)',
   })
-  @IsOptional()
+  @IsOmittable()
   @IsBoolean()
   isDefault?: boolean;
 }
 
-export class UpdateRoleDto extends PartialType(CreateRoleDto) {}
+export class UpdateRoleDto extends PartialType(CreateRoleDto, { skipNullProperties: false }) {}
 
 export class RoleResponseDto {
   @ApiProperty({ format: 'uuid' }) id: string;

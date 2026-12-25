@@ -453,13 +453,15 @@ describe('a generated module', () => {
           'categories',
           'tasks',
           'branches',
-          // The starter's own: with every module's rows, a second run adds nothing.
+          // The starter's own: with every module's rows, a second run adds nothing; and odd input to
+          // any of their routes is refused, never a 500.
           'demo',
+          'odd-input',
         ].map((m) => `test/e2e/${m}.e2e-spec.ts`),
       ],
       env,
     );
-    expect(out).toMatch(/Test Files {2}9 passed/);
+    expect(out).toMatch(/Test Files {2}10 passed/);
     expect(out).not.toMatch(/failed/);
   });
 

@@ -7,6 +7,7 @@ import {
   IsIn,
   IsInt,
   IsNumber,
+  IsObject,
   IsOptional,
   IsString,
   Matches,
@@ -16,7 +17,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
-import { LookupQueryDto, SearchPaginationQueryDto } from '@rawasi/nest-common';
+import { IsOmittable, LookupQueryDto, SearchPaginationQueryDto } from '@rawasi/nest-common';
 import { ZATCA_VAT_CATEGORIES } from '@rawasi/zatca';
 
 export const INVOICE_KINDS = ['invoice', 'credit-note'] as const;
@@ -221,6 +222,7 @@ export class SaveTaxInvoiceDto {
   @ApiProperty({ type: [TaxInvoiceLineInputDto] })
   @ArrayMinSize(1)
   @ArrayMaxSize(200)
+  @IsObject({ each: true })
   @ValidateNested({ each: true })
   @Type(() => TaxInvoiceLineInputDto)
   lines: TaxInvoiceLineInputDto[];
@@ -235,7 +237,7 @@ export class SaveTaxInvoiceDto {
     enum: PAYMENT_MEANS,
     description: '10 cash (default), 30 transfer, 48 card',
   })
-  @IsOptional()
+  @IsOmittable()
   @IsIn(PAYMENT_MEANS)
   paymentMeans?: string;
 
@@ -258,6 +260,7 @@ export class TaxCreditNoteDto {
   @IsOptional()
   @ArrayMinSize(1)
   @ArrayMaxSize(200)
+  @IsObject({ each: true })
   @ValidateNested({ each: true })
   @Type(() => TaxInvoiceLineInputDto)
   lines?: TaxInvoiceLineInputDto[];

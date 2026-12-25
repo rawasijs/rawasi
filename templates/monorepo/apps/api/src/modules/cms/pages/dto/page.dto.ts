@@ -13,7 +13,7 @@ import {
   MinLength,
 } from 'class-validator';
 import { PUBLISH_STATES, SLUG_MAX_LENGTH, type Block, type PublishState } from '@rawasi/cms';
-import { LookupQueryDto, SearchPaginationQueryDto } from '@rawasi/nest-common';
+import { IsOmittable, SearchPaginationQueryDto, UuidLookupQueryDto } from '@rawasi/nest-common';
 import { SUPPORTED_LOCALES, type Locale } from '@rawasi/shared';
 import { PAGE_FRAMES, type PageFrame } from '../../common/cms.constants';
 import {
@@ -50,7 +50,7 @@ export class ContentInputDto {
     description: 'Its address (`من-نحن`); made from the title when left out',
     maxLength: SLUG_MAX_LENGTH,
   })
-  @IsOptional()
+  @IsOmittable()
   @Transform(trim)
   @IsString()
   @MaxLength(SLUG_MAX_LENGTH)
@@ -64,7 +64,7 @@ export class ContentInputDto {
   summary?: string | null;
 
   @ApiBlocks({ required: false })
-  @IsOptional()
+  @IsOmittable()
   @IsArray()
   blocks?: BlockDto[] | Block[];
 
@@ -83,7 +83,7 @@ export class ContentInputDto {
   seoDescription?: string | null;
 
   @ApiPropertyOptional({ default: false, description: 'Kept out of search engines' })
-  @IsOptional()
+  @IsOmittable()
   @IsBoolean()
   noindex?: boolean;
 
@@ -106,7 +106,7 @@ export class ContentInputDto {
 /** What a page has besides: what stands around it. */
 export class PageInputDto extends ContentInputDto {
   @ApiPropertyOptional({ ...FRAME_PROPERTY, default: 'site' })
-  @IsOptional()
+  @IsOmittable()
   @IsIn(PAGE_FRAMES)
   frame?: PageFrame;
 }
@@ -118,7 +118,7 @@ export class CreateCmsPageDto extends PageInputDto {
   locale?: Locale;
 }
 
-export class UpdateCmsPageDto extends PartialType(PageInputDto) {
+export class UpdateCmsPageDto extends PartialType(PageInputDto, { skipNullProperties: false }) {
   @ApiProperty({ description: 'The version that was opened: a newer one refuses the save' })
   @Type(() => Number)
   @IsInt()
@@ -150,7 +150,7 @@ export class CmsPageFilterDto extends SearchPaginationQueryDto {
   // rawasi:end marketing
 }
 
-export class CmsEntryLookupQueryDto extends LookupQueryDto {
+export class CmsEntryLookupQueryDto extends UuidLookupQueryDto {
   @ApiPropertyOptional({ enum: [...SUPPORTED_LOCALES] })
   @IsOptional()
   @IsIn(SUPPORTED_LOCALES)

@@ -1,22 +1,22 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { LookupQueryDto } from '@rawasi/nest-common';
+import { UuidLookupQueryDto } from '@rawasi/nest-common';
 import { IsOptional, IsUUID } from 'class-validator';
 
-export class RegionLookupQueryDto extends LookupQueryDto {
+export class RegionLookupQueryDto extends UuidLookupQueryDto {
   @ApiPropertyOptional({ format: 'uuid', description: 'The regions of this country only' })
   @IsOptional()
   @IsUUID()
   countryId?: string;
 }
 
-export class GovernorateLookupQueryDto extends LookupQueryDto {
+export class GovernorateLookupQueryDto extends UuidLookupQueryDto {
   @ApiPropertyOptional({ format: 'uuid', description: 'The governorates of this region only' })
   @IsOptional()
   @IsUUID()
   regionId?: string;
 }
 
-export class CityLookupQueryDto extends LookupQueryDto {
+export class CityLookupQueryDto extends UuidLookupQueryDto {
   @ApiPropertyOptional({ format: 'uuid', description: 'The cities of this region only' })
   @IsOptional()
   @IsUUID()

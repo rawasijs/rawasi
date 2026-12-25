@@ -11,7 +11,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { LookupQueryDto, SearchPaginationQueryDto } from '@rawasi/nest-common';
+import { SearchPaginationQueryDto, UuidLookupQueryDto } from '@rawasi/nest-common';
 
 /** A civil date: `YYYY-MM-DD`. */
 const CIVIL_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -137,7 +137,7 @@ export class UpdateFollowUpDto {
   done?: boolean;
 }
 
-export class FollowUpAssigneeQueryDto extends LookupQueryDto {
+export class FollowUpAssigneeQueryDto extends UuidLookupQueryDto {
   @ApiPropertyOptional({
     type: String,
     maxLength: 100,

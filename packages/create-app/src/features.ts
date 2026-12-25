@@ -103,6 +103,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/api/test/e2e/search-key.e2e-spec.ts',
       'apps/api/test/e2e/sound-key.e2e-spec.ts',
       'apps/api/test/e2e/arabic-input.e2e-spec.ts',
+      'apps/api/test/e2e/odd-input.e2e-spec.ts',
       'apps/web/src/app/router.test.tsx',
       'apps/web/src/components/records',
       'apps/web/src/features/auth',

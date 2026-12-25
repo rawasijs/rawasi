@@ -101,7 +101,8 @@ campaignLink('https://example.sa/offer', 'snapchat', 'عرض الصيف');
 
 One for each place it is shared in: `CAMPAIGN_LINKS` (Snapchat, TikTok, Instagram, X, Google,
 WhatsApp, an influencer, print). `campaignKey(name)` joins what a campaign cost to what it brought:
-«Summer Sale» as someone typed it and `summer-sale` as the link says it are one.
+«Summer Sale» as someone typed it and `summer-sale` as the link says it are one. `campaignName(word)`
+is what a link said as people read it, for a screen.
 
 ---
 

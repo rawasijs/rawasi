@@ -134,7 +134,8 @@ describe('the contact messages', () => {
       within((await screen.findByRole('rowheader', { name })).closest('tr')!);
     const told = await row(/سارة/);
     expect(told.getByText('سناب شات')).toBeInTheDocument();
-    expect(told.getByText('افتتاح-الدمام')).toBeInTheDocument();
+    // The campaign as people call it, not as its link had to write it.
+    expect(told.getByText('افتتاح الدمام')).toBeInTheDocument();
     expect((await row(/نورة/)).getByText('—')).toBeInTheDocument();
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'القناة' }), 'واتساب');
     await waitFor(() =>
@@ -148,6 +149,7 @@ describe('the contact messages', () => {
     vi.mocked(api.cms.messages.get).mockReset().mockResolvedValue(opened);
     renderScreen(<CmsMessagePage />, AT);
     const card = within(await screen.findByRole('region', { name: 'من أين جاء' }));
+    expect(card.getByText('افتتاح الدمام')).toBeInTheDocument();
     expect(card.getByText('فيديو 15 ثانية')).toBeInTheDocument();
     // An address in its letters, as the browser shows it.
     expect(card.getByText('/العرض')).toBeInTheDocument();

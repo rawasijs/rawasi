@@ -1,3 +1,4 @@
+import { campaignName } from '@rawasi/marketing';
 import { useTranslation } from 'react-i18next';
 import type { CmsMessage } from '@starter/api-types';
 import { Facts } from '@/components/Facts';
@@ -15,7 +16,7 @@ export function SourceCard({ source: s }: { source: CmsMessage['source'] }) {
       <Facts
         facts={[
           [t('marketing.channel'), s.channel ? channelName(s.channel) : t('marketing.unknown')],
-          [t('marketing.campaign'), s.utmCampaign],
+          [t('marketing.campaign'), s.utmCampaign && campaignName(s.utmCampaign)],
           [t('marketing.source.advert'), s.utmContent],
           [t('marketing.source.words'), s.utmTerm],
           [t('marketing.source.referrer'), s.referrer],

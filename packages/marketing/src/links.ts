@@ -17,6 +17,9 @@ export const CAMPAIGN_LINK_KEYS = Object.keys(CAMPAIGN_LINKS) as readonly Campai
 /** A campaign's name as an address carries it: one word, as Google Analytics groups it. */
 export const campaignWord = (name: string): string => name.trim().replace(/\s+/g, '-');
 
+/** That word as people read it: «عرض الصيف», where the address says `عرض-الصيف`. */
+export const campaignName = (word: string): string => word.replace(/-+/g, ' ').trim();
+
 /**
  * How two names of one campaign are found to be one: «Summer Sale» as it was typed with its bill is
  * `summer-sale`, as its link says it. What it cost and what it brought are joined by this.

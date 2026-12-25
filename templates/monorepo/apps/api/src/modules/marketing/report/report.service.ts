@@ -1,5 +1,5 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { campaignKey, type MarketingChannel } from '@rawasi/marketing';
+import { campaignKey, campaignName, type MarketingChannel } from '@rawasi/marketing';
 import type { ListQuery, LookupQueryDto } from '@rawasi/nest-common';
 import { compareArabic, paginated, searchKey } from '@rawasi/shared';
 import { AppError, ERROR_CODES } from '../../../common/error-codes';
@@ -61,7 +61,7 @@ export class MarketingReportService implements IMarketingReportService {
     );
     const search = searchKey(q.search ?? '');
     const rows = [...addUp(wanted, (r) => r.campaign)]
-      .map(([key, counts]) => ({ key, counts, name: names.get(key)?.name ?? key }))
+      .map(([key, counts]) => ({ key, counts, name: names.get(key)?.name ?? campaignName(key) }))
       .filter((c) => searchKey(`${c.name} ${c.key}`).includes(search))
       .sort((a, b) => byWorth(a.counts, b.counts) || compareArabic(a.name, b.name));
     const shown = rows.slice((q.page - 1) * q.limit, q.page * q.limit);

@@ -11,6 +11,7 @@ import type { CmsMessage } from '@starter/api-types';
 import { FollowUpCell } from '@/features/follow-ups/FollowUpState';
 // rawasi:end follow-ups
 // rawasi:feature marketing
+import { campaignName } from '@rawasi/marketing';
 import { CHANNEL_OPTIONS, channelName } from '@/features/marketing/channels';
 // rawasi:end marketing
 
@@ -104,7 +105,7 @@ export function CmsMessagesPage() {
                 {channelName(source.channel)}
                 {source.utmCampaign && (
                   <span className="block text-[13px] text-faint">
-                    <bdi>{source.utmCampaign}</bdi>
+                    <bdi>{campaignName(source.utmCampaign)}</bdi>
                   </span>
                 )}
               </div>

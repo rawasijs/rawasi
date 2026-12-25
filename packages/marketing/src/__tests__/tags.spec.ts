@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   campaignKey,
   campaignLink,
+  campaignName,
   campaignWord,
   CAMPAIGN_LINK_KEYS,
   channelOf,
@@ -252,6 +253,13 @@ describe('a campaign’s links', () => {
     expect(campaignKey('عرض الصيف')).toBe('عرض-الصيف');
     expect(campaignKey(null)).toBe('');
     expect(campaignKey('x'.repeat(300))).toHaveLength(120);
+  });
+
+  it('are read back as a name, not as an address', () => {
+    expect(campaignName(campaignWord(' عرض الصيف '))).toBe('عرض الصيف');
+    expect(campaignName('ramadan--majlis-')).toBe('ramadan majlis');
+    // Another tool's own words stay as it wrote them.
+    expect(campaignName('sa_brand_search')).toBe('sa_brand_search');
   });
 });
 

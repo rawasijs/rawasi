@@ -126,6 +126,12 @@ describe('MarketingReportService', () => {
     expect((await service.campaigns({ ...page, ...january, search: 'صيف' })).meta.total).toBe(0);
   });
 
+  it('calls one that only a link names as people would read it', async () => {
+    repo.bySource.mockResolvedValue([{ channel: 'x', campaign: 'عرض-الصيف', leads: 2 }]);
+    const { data } = await service.campaigns({ ...page, ...january, search: 'عرض الصيف' });
+    expect(data).toMatchObject([{ key: 'عرض-الصيف', name: 'عرض الصيف', leads: 2, pages: [] }]);
+  });
+
   it('pages the campaigns, the most brought first', async () => {
     repo.bySource.mockResolvedValue(
       Array.from({ length: 25 }, (_, i) => ({ channel: 'x', campaign: `c-${i}`, leads: i })),

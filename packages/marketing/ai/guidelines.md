@@ -16,4 +16,5 @@ What adverts bring, measured with the visitor's consent.
   by the server alone, in halalas.
 - A webhook's address is checked by `assertSafeUrl` when it is saved, and again before each call.
 - Campaign links: `campaignLink(url, place, campaign)`; never write `utm_` parameters by hand. Two
-  names of one campaign (a bill's, a link's) are compared by `campaignKey`, never as they are.
+  names of one campaign (a bill's, a link's) are compared by `campaignKey`, never as they are; one a
+  link carried is shown with `campaignName`.

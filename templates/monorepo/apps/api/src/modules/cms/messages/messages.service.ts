@@ -2,9 +2,18 @@ import { randomUUID } from 'node:crypto';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import type { ListQuery } from '@rawasi/nest-common';
 import { JOB_QUEUE, type JobQueue } from '@rawasi/nest-jobs';
+// rawasi:feature marketing
+import type { Visitor } from '@rawasi/server';
+// rawasi:end marketing
 import { paginated } from '@rawasi/shared';
 import { CLOCK, type Clock } from '../../../common/clock';
 import { AppError, ERROR_CODES } from '../../../common/error-codes';
+// rawasi:feature marketing
+import {
+  MARKETING,
+  type IMarketing,
+} from '../../marketing/conversions/interfaces/marketing.interface';
+// rawasi:end marketing
 import type {
   CmsMessageDto,
   CmsMessageFilterDto,
@@ -27,6 +36,9 @@ export class CmsMessagesService implements ICmsMessagesService {
     @Inject(CMS_MESSAGES_REPOSITORY) private readonly messages: ICmsMessagesRepository,
     @Inject(JOB_QUEUE) private readonly jobs: JobQueue,
     @Inject(CLOCK) private readonly now: Clock,
+    // rawasi:feature marketing
+    @Inject(MARKETING) private readonly marketing: IMarketing,
+    // rawasi:end marketing
   ) {}
 
   async list(q: ListQuery<CmsMessageFilterDto>) {
@@ -34,6 +46,9 @@ export class CmsMessagesService implements ICmsMessagesService {
       search: q.search,
       status: q.status,
       pageId: q.pageId,
+      // rawasi:feature marketing
+      channel: q.channel,
+      // rawasi:end marketing
       skip: (q.page - 1) * q.limit,
       take: q.limit,
     });
@@ -55,7 +70,12 @@ export class CmsMessagesService implements ICmsMessagesService {
     await this.messages.delete(id);
   }
 
-  async receive(dto: CreateCmsMessageDto): Promise<CmsMessageReceivedDto> {
+  async receive(
+    dto: CreateCmsMessageDto,
+    // rawasi:feature marketing
+    visitor: Visitor | null = null,
+    // rawasi:end marketing
+  ): Promise<CmsMessageReceivedDto> {
     // A robot filled the field people never see: answered like anyone, kept by no one.
     if (dto.website) return { id: randomUUID() };
     if (!dto.email && !dto.mobile)
@@ -76,6 +96,16 @@ export class CmsMessagesService implements ICmsMessagesService {
       locale: dto.locale ?? 'ar',
       pageId: from,
     });
+    // rawasi:feature marketing
+    await this.marketing.happened({
+      event: 'lead',
+      entityType: 'cms-messages',
+      entityId: message.id,
+      source: dto.source,
+      visitor,
+      pageId: from,
+    });
+    // rawasi:end marketing
     await this.jobs.enqueue(CMS_MESSAGE_RECEIVED, { messageId: message.id });
     return { id: message.id };
   }

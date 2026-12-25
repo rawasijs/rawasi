@@ -81,6 +81,9 @@ describe('a page’s own form', () => {
     expect(answer).toHaveBeenCalledExactlyOnceWith({
       ...{ name: 'سارة', mobile: '0551234567', body: '', website: '' },
       ...{ at: 'form-2-data', pageId: PAGE, inline: '1' },
+      // rawasi:feature marketing
+      source: '{"utmSource":"x","landingPath":"/winter"}',
+      // rawasi:end marketing
     });
     expect(screen.queryByRole('button', { name: 'احجز' })).toBeNull();
     expect(screen.queryByText('لا نشارك رقمك')).toBeNull();

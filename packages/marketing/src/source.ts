@@ -1,5 +1,11 @@
 import { CLICK_KINDS, CLICK_PARAMETERS, type ClickKind } from './channels';
-import { mayMeasure, readConsent, type ConsentAnswer, type ConsentMode } from './consent';
+import {
+  CONSENT_ANSWERS,
+  mayMeasure,
+  readConsent,
+  type ConsentAnswer,
+  type ConsentMode,
+} from './consent';
 
 /**
  * Where a visitor came from: what the advert's link says of itself, the platform's own click id,
@@ -91,26 +97,52 @@ export function referrerHost(referrer: string, own: string): string | undefined 
   }
 }
 
+/** What a browser's own cookies are kept under. */
+const SIGNAL_KEYS = ['fbp', 'fbc', 'ttp', 'scCookie', 'gaClientId'] as const;
+
+/** Those of `keys` that are texts: one too long is cut, or left out where half of it is nothing. */
+function textsIn<K extends keyof typeof SOURCE_LIMITS>(
+  value: Record<string, unknown>,
+  keys: readonly K[],
+  long: 'cut' | 'out',
+): { [P in K]?: string } {
+  const found: { [P in K]?: string } = {};
+  for (const key of keys) {
+    const said = value[key];
+    if (typeof said !== 'string' || !said) continue;
+    if (said.length <= SOURCE_LIMITS[key]) found[key] = said;
+    else if (long === 'cut') found[key] = said.slice(0, SOURCE_LIMITS[key]);
+  }
+  return found;
+}
+
+const visitIn = (value: Record<string, unknown>): VisitSource => ({
+  ...textsIn(value, [...WORD_KEYS, 'referrer', 'landingPath'], 'cut'),
+  ...textsIn(value, CLICK_KINDS, 'out'),
+});
+
 /** What a form or the browser kept as JSON, read back: only what a source holds, as texts. */
 export function readSource(json: string | null | undefined): VisitSource {
-  let kept: Record<string, unknown>;
   try {
-    kept = (JSON.parse(json ?? '') ?? {}) as Record<string, unknown>;
+    return visitIn((JSON.parse(json ?? '') ?? {}) as Record<string, unknown>);
   } catch {
     return {};
   }
-  const found: VisitSource = {};
-  const text = (key: keyof VisitSource, cut: boolean) => {
-    const said = kept[key];
-    const max = SOURCE_LIMITS[key];
-    if (typeof said === 'string' && said && (cut || said.length <= max))
-      found[key] = said.slice(0, max);
+}
+
+/**
+ * What a request says of where it came from, for the API: anything wrong in it is left out, so a
+ * message is never refused, nor lost, over the advert that brought it.
+ */
+export function sentSource(value: unknown): SentSource {
+  if (value === null || typeof value !== 'object') return {};
+  const sent = value as Record<string, unknown>;
+  const consent = CONSENT_ANSWERS.find((answer) => answer === sent.consent);
+  return {
+    ...visitIn(sent),
+    ...textsIn(sent, SIGNAL_KEYS, 'out'),
+    ...(consent ? { consent } : {}),
   };
-  for (const key of WORD_KEYS) text(key, true);
-  for (const key of CLICK_KINDS) text(key, false);
-  text('referrer', true);
-  text('landingPath', true);
-  return found;
 }
 
 const sameAdvert = (a: VisitSource, b: VisitSource) => ADVERT.every((key) => a[key] === b[key]);

@@ -55,6 +55,9 @@ export class CmsPagesRepository implements ICmsPagesRepository {
       ...searchWhere(q.search),
       ...(q.locale ? { locale: q.locale } : {}),
       ...stateWhere(q.state, q.now),
+      // rawasi:feature marketing
+      ...(q.campaign === undefined ? {} : { marketing: q.campaign ? { isNot: null } : null }),
+      // rawasi:end marketing
     };
     const [rows, total] = await Promise.all([
       db.cmsPage.findMany({

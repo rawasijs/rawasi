@@ -38,6 +38,9 @@ import { BillingModule } from './modules/billing/billing.module';
 // rawasi:feature cms
 import { CmsModule } from './modules/cms/cms.module';
 // rawasi:end cms
+// rawasi:feature marketing
+import { MarketingModule } from './modules/marketing/marketing.module';
+// rawasi:end marketing
 // rawasi:feature invoicing
 import { InvoicingModule } from './modules/invoicing/invoicing.module';
 // rawasi:end invoicing
@@ -147,6 +150,10 @@ import { TeamsModule } from './modules/teams/teams.module';
     // The site's content (pages, posts, media, menus) and the public site's API.
     CmsModule,
     // rawasi:end cms
+    // rawasi:feature marketing
+    // What marketing costs and brings: the campaigns' pages, the ad platforms, the report.
+    MarketingModule,
+    // rawasi:end marketing
     // rawasi:feature invoicing
     // Tax invoices and credit notes, the seller's details, and its unit with ZATCA (phase 2).
     InvoicingModule,

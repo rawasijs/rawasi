@@ -170,8 +170,8 @@ pnpm rawasi remove:module invoices
 
 ## A feature added later
 
-A feature the project was made without (`accounts`, `organizations`, `billing`, `cms`, `places`,
-`audit`, `attachments`, `spreadsheets`, `invoicing`, `notifications`, `assistant`, `whatsapp`), with
+A feature the project was made without (`accounts`, `organizations`, `billing`, `cms`, `marketing`,
+`places`, `audit`, `attachments`, `spreadsheets`, `invoicing`, `notifications`, `assistant`, `whatsapp`), with
 the ones it needs, merged into its files by the create-rawasi it was made with (its root
 `package.json`'s `"rawasi"`), its own changes kept:
 

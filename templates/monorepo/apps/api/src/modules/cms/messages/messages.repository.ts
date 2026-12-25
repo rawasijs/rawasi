@@ -8,10 +8,29 @@ import type {
   NewCmsMessage,
 } from './interfaces/messages.repository.interface';
 
+// rawasi:feature marketing
+/** Where whoever sent it came from, as the staff read it. */
+const source = {
+  channel: true,
+  utmSource: true,
+  utmMedium: true,
+  utmCampaign: true,
+  utmTerm: true,
+  utmContent: true,
+  referrer: true,
+  landingPath: true,
+} as const;
+// rawasi:end marketing
+
 /** What is read of a message: its page by name, and nothing of what is kept only to search by. */
 const read = {
   omit: { searchText: true, soundText: true, pageId: true },
-  include: { page: { select: { id: true, title: true } } },
+  include: {
+    page: { select: { id: true, title: true } },
+    // rawasi:feature marketing
+    source: { select: source },
+    // rawasi:end marketing
+  },
 } as const;
 
 @Injectable()
@@ -29,6 +48,9 @@ export class CmsMessagesRepository implements ICmsMessagesRepository {
       ...(q.status === 'new' ? { readAt: null } : {}),
       ...(q.status === 'read' ? { readAt: { not: null } } : {}),
       ...(q.pageId ? { pageId: q.pageId } : {}),
+      // rawasi:feature marketing
+      ...(q.channel ? { source: { channel: q.channel } } : {}),
+      // rawasi:end marketing
     };
     const [rows, total] = await Promise.all([
       db.cmsMessage.findMany({

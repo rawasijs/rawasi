@@ -30,7 +30,13 @@ import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { Public } from '@rawasi/nest-auth';
 import { IndexNow } from '../seo/indexnow/indexnow';
 import { ApiPaginatedResponse } from '@rawasi/nest-common';
+// rawasi:feature marketing
+import { namedVisitor, type IncomingRequest } from '@rawasi/server';
+// rawasi:end marketing
 import { contentDisposition } from '@rawasi/storage';
+// rawasi:feature marketing
+import { ENV, type Env } from '../../../config/env';
+// rawasi:end marketing
 import { BLOCK_DTOS } from '../common/content.dto';
 import { CmsMessageReceivedDto, CreateCmsMessageDto } from '../messages/dto/message.dto';
 import {
@@ -90,6 +96,9 @@ export class CmsSiteController {
     @Inject(CMS_REDIRECTS_SERVICE) private readonly redirects: ICmsRedirectsService,
     @Inject(CMS_VISITS_SERVICE) private readonly visits: ICmsVisitsService,
     private readonly indexNow: IndexNow,
+    // rawasi:feature marketing
+    @Inject(ENV) private readonly env: Env,
+    // rawasi:end marketing
   ) {}
 
   @Get()
@@ -199,8 +208,18 @@ export class CmsSiteController {
   })
   @ApiAcceptedResponse({ type: CmsMessageReceivedDto })
   @ApiTooManyRequestsResponse()
-  message(@Body() dto: CreateCmsMessageDto) {
-    return this.messages.receive(dto);
+  message(
+    @Body() dto: CreateCmsMessageDto,
+    // rawasi:feature marketing
+    @Req() req: IncomingRequest,
+    // rawasi:end marketing
+  ) {
+    return this.messages.receive(
+      dto,
+      // rawasi:feature marketing
+      namedVisitor(req, this.env.SITE_API_KEY),
+      // rawasi:end marketing
+    );
   }
 
   @Post('visits')

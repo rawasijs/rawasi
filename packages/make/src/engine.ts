@@ -69,6 +69,12 @@ const STARTER: Readonly<Record<string, string>> = {
   Region: 'name nameEn',
   Governorate: 'name nameEn',
   City: 'name nameEn',
+  MarketingConversion:
+    'entityType reference channel utmSource utmMedium utmCampaign utmTerm utmContent referrer landingPath:500',
+  MarketingDelivery: 'error:500',
+  MarketingConnection: 'testCode',
+  MarketingPage: 'campaign audience',
+  MarketingSpend: 'channel campaign',
 };
 
 /** How long each of those texts is: `User.name` → 255. */

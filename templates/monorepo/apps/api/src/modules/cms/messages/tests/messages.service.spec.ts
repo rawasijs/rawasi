@@ -1,6 +1,9 @@
 import type { JobQueue } from '@rawasi/nest-jobs';
 import type { Notifier } from '@rawasi/notify';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+// rawasi:feature marketing
+import type { IMarketing } from '../../../marketing/conversions/interfaces/marketing.interface';
+// rawasi:end marketing
 import { NOW, testEnv, type Mocked } from '../../common/tests/fixtures';
 import type { ICmsMessagesRepository } from '../interfaces/messages.repository.interface';
 import { MessageReceivedHandler } from '../jobs/message-received.handler';
@@ -25,6 +28,9 @@ const PAGE = '8f2f0f3a-5f0b-4a5e-9d7e-2f4f1f0f3a5e';
 describe('CmsMessagesService', () => {
   let repo: Mocked<ICmsMessagesRepository>;
   let jobs: { enqueue: ReturnType<typeof vi.fn> };
+  // rawasi:feature marketing
+  let marketing: Mocked<IMarketing>;
+  // rawasi:end marketing
   let service: CmsMessagesService;
 
   beforeEach(() => {
@@ -38,10 +44,16 @@ describe('CmsMessagesService', () => {
       notifyEmail: vi.fn().mockResolvedValue('info@acme.sa'),
     };
     jobs = { enqueue: vi.fn() };
+    // rawasi:feature marketing
+    marketing = { happened: vi.fn(), undone: vi.fn() };
+    // rawasi:end marketing
     service = new CmsMessagesService(
       repo as unknown as ICmsMessagesRepository,
       jobs as unknown as JobQueue,
       () => NOW,
+      // rawasi:feature marketing
+      marketing as unknown as IMarketing,
+      // rawasi:end marketing
     );
   });
 
@@ -89,6 +101,27 @@ describe('CmsMessagesService', () => {
       items: [expect.objectContaining({ code: 'CMS_MESSAGE_CONTACT_REQUIRED' })],
     });
   });
+
+  // rawasi:feature marketing
+  it('says where each came from, and nothing of a robot', async () => {
+    const source = { utmSource: 'snapchat' };
+    const visitor = { ip: '203.0.113.9', userAgent: 'Mozilla/5.0' };
+    await service.receive(
+      { name: 'سارة', email: 'sara@example.com', pageId: PAGE, source },
+      visitor,
+    );
+    expect(marketing.happened).toHaveBeenCalledWith({
+      event: 'lead',
+      entityType: 'cms-messages',
+      entityId: 'msg1',
+      source,
+      visitor,
+      pageId: PAGE,
+    });
+    await service.receive({ name: 'bot', email: 'bot@example.com', website: 'https://x.test' });
+    expect(marketing.happened).toHaveBeenCalledTimes(1);
+  });
+  // rawasi:end marketing
 
   it('marks read and new again, writing only a change', async () => {
     await service.update('msg1', { read: true });

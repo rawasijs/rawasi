@@ -62,6 +62,9 @@ export class CmsPagesService implements ICmsPagesService {
       search: q.search,
       locale: q.locale,
       state: q.state,
+      // rawasi:feature marketing
+      campaign: q.campaign,
+      // rawasi:end marketing
       now: this.now(),
       skip: (q.page - 1) * q.limit,
       take: q.limit,

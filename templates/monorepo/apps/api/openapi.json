@@ -5401,6 +5401,15 @@
                 "archived"
               ]
             }
+          },
+          {
+            "name": "campaign",
+            "required": false,
+            "in": "query",
+            "description": "true: the campaigns’ pages alone; false: the site’s own alone",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -9317,6 +9326,33 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "name": "channel",
+            "required": false,
+            "in": "query",
+            "description": "Those who came by it",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "google_ads",
+                "google",
+                "meta",
+                "snapchat",
+                "tiktok",
+                "x",
+                "linkedin",
+                "youtube",
+                "whatsapp",
+                "influencer",
+                "email",
+                "sms",
+                "offline",
+                "referral",
+                "direct",
+                "other"
+              ]
+            }
           }
         ],
         "responses": {
@@ -10202,6 +10238,1526 @@
           }
         },
         "summary": "A page of the site was seen: counted for the day, nothing about who",
+        "tags": [
+          "site"
+        ]
+      }
+    },
+    "/api/v1/marketing/report": {
+      "get": {
+        "operationId": "MarketingReport_report",
+        "parameters": [
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "description": "The first day",
+            "schema": {
+              "format": "date",
+              "example": "2027-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "description": "The last, in it too: 366 days at most",
+            "schema": {
+              "format": "date",
+              "example": "2027-01-31",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingReportDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: backwards, or longer than a year"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "What marketing cost and brought in a period: its days, its channels, the one before",
+        "tags": [
+          "marketing"
+        ],
+        "x-permissions": {
+          "all": [
+            "marketing:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/marketing/campaigns": {
+      "get": {
+        "operationId": "MarketingReport_campaigns",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "description": "The first day",
+            "schema": {
+              "format": "date",
+              "example": "2027-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "description": "The last, in it too: 366 days at most",
+            "schema": {
+              "format": "date",
+              "example": "2027-01-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "channel",
+            "required": false,
+            "in": "query",
+            "description": "What it brought by this one",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "google_ads",
+                "google",
+                "meta",
+                "snapchat",
+                "tiktok",
+                "x",
+                "linkedin",
+                "youtube",
+                "whatsapp",
+                "influencer",
+                "email",
+                "sms",
+                "offline",
+                "referral",
+                "direct",
+                "other"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CampaignResultsDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: backwards, or longer than a year"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "What each campaign cost and brought in a period, by channel",
+        "tags": [
+          "marketing"
+        ],
+        "x-permissions": {
+          "all": [
+            "marketing:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/marketing/campaigns/lookup": {
+      "get": {
+        "operationId": "MarketingReport_lookup",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 15,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeIds",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated ids to include first",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CampaignOptionDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Pick a campaign pages or bills name: 15 per page, search, includeIds",
+        "tags": [
+          "marketing"
+        ],
+        "x-permissions": {
+          "any": [
+            "marketing:view",
+            "marketing-spends:view",
+            "cms-pages:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/marketing/pages": {
+      "get": {
+        "operationId": "MarketingPages_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          },
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "scheduled",
+                "published",
+                "archived"
+              ]
+            }
+          },
+          {
+            "name": "days",
+            "required": false,
+            "in": "query",
+            "description": "What its numbers count: days, today included",
+            "schema": {
+              "default": 30,
+              "type": "number",
+              "enum": [
+                7,
+                30,
+                90
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MarketingPageRowDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "List the campaigns’ pages, each with its visits and requests",
+        "tags": [
+          "marketing"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-pages:view"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "MarketingPages_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMarketingPageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR, CMS_SLUG_INVALID"
+          },
+          "409": {
+            "description": "CMS_SLUG_TAKEN"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Start a campaign’s page from a template (a draft)",
+        "tags": [
+          "marketing"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-pages:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/marketing/pages/templates": {
+      "get": {
+        "operationId": "MarketingPages_templates",
+        "parameters": [
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "ar",
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MarketingTemplateDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "What a campaign’s page starts from, each for an audience",
+        "tags": [
+          "marketing"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-pages:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/marketing/pages/{id}": {
+      "get": {
+        "operationId": "MarketingPages_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingPageDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such page, or one of the site’s own"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "A campaign’s page: where it is, and what it is for",
+        "tags": [
+          "marketing"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-pages:view"
+          ]
+        }
+      },
+      "put": {
+        "operationId": "MarketingPages_save",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMarketingPageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingPageDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Say what a page is for: its campaign and audience (any page becomes a campaign’s)",
+        "tags": [
+          "marketing"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-pages:update"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "MarketingPages_release",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Put a campaign’s page back among the site’s own: the page itself stays as it is",
+        "tags": [
+          "marketing"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-pages:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/marketing/pages/{id}/report": {
+      "get": {
+        "operationId": "MarketingPages_report",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "days",
+            "required": false,
+            "in": "query",
+            "description": "Days, today included",
+            "schema": {
+              "default": 30,
+              "type": "number",
+              "enum": [
+                7,
+                30,
+                90
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingPageReportDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "How a page of the site did: day by day, and what brought people to it",
+        "tags": [
+          "marketing"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-pages:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/marketing/pages/{id}/duplicate": {
+      "post": {
+        "operationId": "MarketingPages_duplicate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingPageDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Copy a campaign’s page as a draft, for another campaign",
+        "tags": [
+          "marketing"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-pages:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/marketing/spends": {
+      "get": {
+        "operationId": "MarketingSpends_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "channel",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "google_ads",
+                "google",
+                "meta",
+                "snapchat",
+                "tiktok",
+                "x",
+                "linkedin",
+                "youtube",
+                "whatsapp",
+                "influencer",
+                "email",
+                "sms",
+                "offline",
+                "referral",
+                "direct",
+                "other"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MarketingSpendDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "What was spent on adverts, the latest days first (search, channel)",
+        "tags": [
+          "marketing"
+        ],
+        "x-permissions": {
+          "all": [
+            "marketing-spends:view"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "MarketingSpends_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMarketingSpendDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingSpendDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Write down what was spent on adverts",
+        "tags": [
+          "marketing"
+        ],
+        "x-permissions": {
+          "all": [
+            "marketing-spends:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/marketing/spends/{id}": {
+      "get": {
+        "operationId": "MarketingSpends_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingSpendDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "A bill for adverts",
+        "tags": [
+          "marketing"
+        ],
+        "x-permissions": {
+          "all": [
+            "marketing-spends:view"
+          ]
+        }
+      },
+      "patch": {
+        "operationId": "MarketingSpends_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMarketingSpendDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingSpendDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Change a bill for adverts",
+        "tags": [
+          "marketing"
+        ],
+        "x-permissions": {
+          "all": [
+            "marketing-spends:update"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "MarketingSpends_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Delete a bill for adverts: out of the report too",
+        "tags": [
+          "marketing"
+        ],
+        "x-permissions": {
+          "all": [
+            "marketing-spends:delete"
+          ]
+        }
+      }
+    },
+    "/api/v1/marketing/connections": {
+      "get": {
+        "operationId": "Connections_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MarketingConnectionDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The ad platforms: how each is connected, and how telling it goes",
+        "tags": [
+          "marketing"
+        ],
+        "x-permissions": {
+          "all": [
+            "marketing:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/marketing/connections/{provider}": {
+      "put": {
+        "operationId": "Connections_update",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "meta",
+                "tiktok",
+                "snapchat",
+                "ga4",
+                "webhook"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMarketingConnectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingConnectionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR on `url`: an address inside the network"
+          },
+          "409": {
+            "description": "MARKETING_CONNECTION_INCOMPLETE: its code or its secret is missing"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Connect a platform, or turn it off (what is left out stays)",
+        "tags": [
+          "marketing"
+        ],
+        "x-permissions": {
+          "all": [
+            "marketing:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/marketing/connections/{provider}/test": {
+      "post": {
+        "operationId": "Connections_test",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "meta",
+                "tiktok",
+                "snapchat",
+                "ga4",
+                "webhook"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingConnectionTestDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MARKETING_CONNECTION_INCOMPLETE, MARKETING_TEST_CODE_NEEDED"
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Try a connection: tells it of someone made up, as a try",
+        "tags": [
+          "marketing"
+        ],
+        "x-permissions": {
+          "all": [
+            "marketing:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/marketing/connections/{provider}/retry": {
+      "post": {
+        "operationId": "Connections_retry",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "meta",
+                "tiktok",
+                "snapchat",
+                "ga4",
+                "webhook"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingRetriedDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Tell a platform again of what it refused in the last week",
+        "tags": [
+          "marketing"
+        ],
+        "x-permissions": {
+          "all": [
+            "marketing:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/marketing/deliveries": {
+      "get": {
+        "operationId": "Connections_deliveries",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "provider",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "meta",
+                "tiktok",
+                "snapchat",
+                "ga4",
+                "webhook"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "sent",
+                "failed"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MarketingDeliveryDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "What the platforms were told, newest first (a platform, a status)",
+        "tags": [
+          "marketing"
+        ],
+        "x-permissions": {
+          "all": [
+            "marketing:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/site/marketing/visits": {
+      "post": {
+        "operationId": "MarketingVisits_visited",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordMarketingVisitDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "summary": "A visit began, or saw a page for the first time: counted by what brought it",
+        "tags": [
+          "site"
+        ]
+      }
+    },
+    "/api/v1/site/marketing/contacts": {
+      "post": {
+        "operationId": "MarketingVisits_contacted",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordMarketingContactDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "summary": "WhatsApp or the phone pressed: counted for the page and the advert",
         "tags": [
           "site"
         ]
@@ -19567,6 +21123,77 @@
           "title"
         ]
       },
+      "SourceDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "google_ads",
+              "google",
+              "meta",
+              "snapchat",
+              "tiktok",
+              "x",
+              "linkedin",
+              "youtube",
+              "whatsapp",
+              "influencer",
+              "email",
+              "sms",
+              "offline",
+              "referral",
+              "direct",
+              "other"
+            ],
+            "nullable": true,
+            "description": "Null: nobody said"
+          },
+          "utmSource": {
+            "type": "string",
+            "nullable": true,
+            "example": "snapchat"
+          },
+          "utmMedium": {
+            "type": "string",
+            "nullable": true,
+            "example": "paid_social"
+          },
+          "utmCampaign": {
+            "type": "string",
+            "nullable": true,
+            "example": "summer-2027"
+          },
+          "utmTerm": {
+            "type": "string",
+            "nullable": true
+          },
+          "utmContent": {
+            "type": "string",
+            "nullable": true
+          },
+          "referrer": {
+            "type": "string",
+            "nullable": true,
+            "description": "The site that linked here"
+          },
+          "landingPath": {
+            "type": "string",
+            "nullable": true,
+            "description": "The page their visit began on"
+          }
+        },
+        "required": [
+          "channel",
+          "utmSource",
+          "utmMedium",
+          "utmCampaign",
+          "utmTerm",
+          "utmContent",
+          "referrer",
+          "landingPath"
+        ]
+      },
       "CmsMessageDto": {
         "type": "object",
         "properties": {
@@ -19610,6 +21237,16 @@
               }
             ]
           },
+          "source": {
+            "nullable": true,
+            "description": "Where whoever sent it came from; null when it was not kept",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SourceDto"
+              }
+            ]
+          },
           "readAt": {
             "format": "date-time",
             "type": "string",
@@ -19630,6 +21267,7 @@
           "body",
           "locale",
           "page",
+          "source",
           "readAt",
           "createdAt"
         ]
@@ -21012,6 +22650,104 @@
           "post"
         ]
       },
+      "SentSourceDto": {
+        "type": "object",
+        "properties": {
+          "utmSource": {
+            "type": "string",
+            "maxLength": 120,
+            "example": "snapchat"
+          },
+          "utmMedium": {
+            "type": "string",
+            "maxLength": 120,
+            "example": "paid_social"
+          },
+          "utmCampaign": {
+            "type": "string",
+            "maxLength": 120,
+            "example": "summer-2027"
+          },
+          "utmTerm": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "utmContent": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "gclid": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "gbraid": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "wbraid": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "fbclid": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "ttclid": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "scClickId": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "twclid": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "liFatId": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "referrer": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "www.google.com"
+          },
+          "landingPath": {
+            "type": "string",
+            "maxLength": 500,
+            "example": "/summer-offer"
+          },
+          "consent": {
+            "type": "string",
+            "enum": [
+              "granted",
+              "denied"
+            ],
+            "description": "Whether they agreed to be measured: without it, no click’s or browser’s id is kept"
+          },
+          "fbp": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "fbc": {
+            "type": "string",
+            "maxLength": 600
+          },
+          "ttp": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "scCookie": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "gaClientId": {
+            "type": "string",
+            "maxLength": 100
+          }
+        }
+      },
       "CreateCmsMessageDto": {
         "type": "object",
         "properties": {
@@ -21055,6 +22791,14 @@
           "website": {
             "type": "string",
             "description": "Leave empty: a field only robots fill"
+          },
+          "source": {
+            "description": "Where the visitor came from",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SentSourceDto"
+              }
+            ]
           }
         },
         "required": [
@@ -21084,6 +22828,1392 @@
         "required": [
           "isNew"
         ]
+      },
+      "MarketingResultsDto": {
+        "type": "object",
+        "properties": {
+          "visits": {
+            "type": "number"
+          },
+          "contacts": {
+            "type": "number",
+            "description": "WhatsApp or a call pressed on the site"
+          },
+          "leads": {
+            "type": "number",
+            "description": "Requests sent: the site’s messages, and whatever the project counts"
+          },
+          "applications": {
+            "type": "number"
+          },
+          "purchases": {
+            "type": "number"
+          },
+          "revenue": {
+            "type": "integer",
+            "description": "Halalas paid, refunds taken off"
+          },
+          "spend": {
+            "type": "integer",
+            "description": "Halalas spent on adverts for these days"
+          },
+          "clicks": {
+            "type": "number",
+            "description": "Clicks the platforms charged for"
+          },
+          "leadRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "Requests in a hundred visits, to one decimal; null while nobody came"
+          },
+          "costPerLead": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Halalas spent for each request"
+          },
+          "returnOnSpend": {
+            "type": "number",
+            "nullable": true,
+            "description": "Paid for each riyal spent"
+          }
+        },
+        "required": [
+          "visits",
+          "contacts",
+          "leads",
+          "applications",
+          "purchases",
+          "revenue",
+          "spend",
+          "clicks",
+          "leadRate",
+          "costPerLead",
+          "returnOnSpend"
+        ]
+      },
+      "ChannelResultsDto": {
+        "type": "object",
+        "properties": {
+          "visits": {
+            "type": "number"
+          },
+          "contacts": {
+            "type": "number",
+            "description": "WhatsApp or a call pressed on the site"
+          },
+          "leads": {
+            "type": "number",
+            "description": "Requests sent: the site’s messages, and whatever the project counts"
+          },
+          "applications": {
+            "type": "number"
+          },
+          "purchases": {
+            "type": "number"
+          },
+          "revenue": {
+            "type": "integer",
+            "description": "Halalas paid, refunds taken off"
+          },
+          "spend": {
+            "type": "integer",
+            "description": "Halalas spent on adverts for these days"
+          },
+          "clicks": {
+            "type": "number",
+            "description": "Clicks the platforms charged for"
+          },
+          "leadRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "Requests in a hundred visits, to one decimal; null while nobody came"
+          },
+          "costPerLead": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Halalas spent for each request"
+          },
+          "returnOnSpend": {
+            "type": "number",
+            "nullable": true,
+            "description": "Paid for each riyal spent"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "google_ads",
+              "google",
+              "meta",
+              "snapchat",
+              "tiktok",
+              "x",
+              "linkedin",
+              "youtube",
+              "whatsapp",
+              "influencer",
+              "email",
+              "sms",
+              "offline",
+              "referral",
+              "direct",
+              "other"
+            ],
+            "nullable": true,
+            "description": "Null: where they came from is not known"
+          }
+        },
+        "required": [
+          "visits",
+          "contacts",
+          "leads",
+          "applications",
+          "purchases",
+          "revenue",
+          "spend",
+          "clicks",
+          "leadRate",
+          "costPerLead",
+          "returnOnSpend",
+          "channel"
+        ]
+      },
+      "MarketingDayDto": {
+        "type": "object",
+        "properties": {
+          "visits": {
+            "type": "number"
+          },
+          "contacts": {
+            "type": "number",
+            "description": "WhatsApp or a call pressed on the site"
+          },
+          "leads": {
+            "type": "number",
+            "description": "Requests sent: the site’s messages, and whatever the project counts"
+          },
+          "applications": {
+            "type": "number"
+          },
+          "purchases": {
+            "type": "number"
+          },
+          "revenue": {
+            "type": "integer",
+            "description": "Halalas paid, refunds taken off"
+          },
+          "spend": {
+            "type": "integer",
+            "description": "Halalas spent on adverts for these days"
+          },
+          "clicks": {
+            "type": "number",
+            "description": "Clicks the platforms charged for"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-20",
+            "description": "In Riyadh"
+          }
+        },
+        "required": [
+          "visits",
+          "contacts",
+          "leads",
+          "applications",
+          "purchases",
+          "revenue",
+          "spend",
+          "clicks",
+          "day"
+        ]
+      },
+      "MarketingReportDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "$ref": "#/components/schemas/MarketingResultsDto"
+          },
+          "previous": {
+            "description": "As many days, right before these",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MarketingResultsDto"
+              }
+            ]
+          },
+          "channels": {
+            "description": "What brought the most, first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelResultsDto"
+            }
+          },
+          "days": {
+            "description": "Every day, oldest first, quiet ones too",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketingDayDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "previous",
+          "channels",
+          "days"
+        ]
+      },
+      "CampaignPageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ]
+      },
+      "CampaignResultsDto": {
+        "type": "object",
+        "properties": {
+          "visits": {
+            "type": "number"
+          },
+          "contacts": {
+            "type": "number",
+            "description": "WhatsApp or a call pressed on the site"
+          },
+          "leads": {
+            "type": "number",
+            "description": "Requests sent: the site’s messages, and whatever the project counts"
+          },
+          "applications": {
+            "type": "number"
+          },
+          "purchases": {
+            "type": "number"
+          },
+          "revenue": {
+            "type": "integer",
+            "description": "Halalas paid, refunds taken off"
+          },
+          "spend": {
+            "type": "integer",
+            "description": "Halalas spent on adverts for these days"
+          },
+          "clicks": {
+            "type": "number",
+            "description": "Clicks the platforms charged for"
+          },
+          "leadRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "Requests in a hundred visits, to one decimal; null while nobody came"
+          },
+          "costPerLead": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Halalas spent for each request"
+          },
+          "returnOnSpend": {
+            "type": "number",
+            "nullable": true,
+            "description": "Paid for each riyal spent"
+          },
+          "key": {
+            "type": "string",
+            "example": "summer-sale",
+            "description": "How it is compared: its links’ own word"
+          },
+          "name": {
+            "type": "string",
+            "example": "Summer Sale",
+            "description": "As its page or its bill calls it"
+          },
+          "channels": {
+            "description": "What brought the most, first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelResultsDto"
+            }
+          },
+          "pages": {
+            "description": "The pages made for it",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignPageDto"
+            }
+          }
+        },
+        "required": [
+          "visits",
+          "contacts",
+          "leads",
+          "applications",
+          "purchases",
+          "revenue",
+          "spend",
+          "clicks",
+          "leadRate",
+          "costPerLead",
+          "returnOnSpend",
+          "key",
+          "name",
+          "channels",
+          "pages"
+        ]
+      },
+      "CampaignOptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "summer-sale"
+          },
+          "label": {
+            "type": "string",
+            "example": "Summer Sale"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ]
+      },
+      "MarketingPageNumbersDto": {
+        "type": "object",
+        "properties": {
+          "visits": {
+            "type": "number"
+          },
+          "contacts": {
+            "type": "number",
+            "description": "WhatsApp or a call pressed on the site"
+          },
+          "leads": {
+            "type": "number",
+            "description": "Requests sent: the site’s messages, and whatever the project counts"
+          },
+          "applications": {
+            "type": "number"
+          },
+          "purchases": {
+            "type": "number"
+          },
+          "leadRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "Requests in a hundred visits, to one decimal; null while nobody came"
+          }
+        },
+        "required": [
+          "visits",
+          "contacts",
+          "leads",
+          "applications",
+          "purchases",
+          "leadRate"
+        ]
+      },
+      "MarketingPageRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "archived"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "scheduled",
+              "published",
+              "archived"
+            ],
+            "description": "As people read it"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "translationOfId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "translatedTo": {
+            "type": "array",
+            "description": "The same page in other languages",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          },
+          "url": {
+            "type": "string",
+            "description": "Its address on the site"
+          },
+          "isHome": {
+            "type": "boolean",
+            "description": "The page the home page shows, or its translation"
+          },
+          "updatedBy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonRefDto"
+              }
+            ]
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "campaign": {
+            "type": "string",
+            "nullable": true,
+            "example": "Summer Sale"
+          },
+          "audience": {
+            "type": "string",
+            "nullable": true
+          },
+          "numbers": {
+            "$ref": "#/components/schemas/MarketingPageNumbersDto"
+          }
+        },
+        "required": [
+          "id",
+          "locale",
+          "slug",
+          "title",
+          "status",
+          "state",
+          "publishedAt",
+          "translationOfId",
+          "translatedTo",
+          "url",
+          "isHome",
+          "updatedBy",
+          "updatedAt",
+          "campaign",
+          "audience",
+          "numbers"
+        ]
+      },
+      "MarketingTemplateDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "service"
+          },
+          "name": {
+            "type": "string",
+            "example": "خدمة أو منتج"
+          },
+          "purpose": {
+            "type": "string",
+            "description": "What it holds, in a line"
+          },
+          "audience": {
+            "type": "string",
+            "description": "Whom it speaks to"
+          },
+          "sections": {
+            "description": "Its sections’ types, in order",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "purpose",
+          "audience",
+          "sections"
+        ]
+      },
+      "MarketingPageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "archived"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "scheduled",
+              "published",
+              "archived"
+            ],
+            "description": "As people read it"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "translationOfId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "translatedTo": {
+            "type": "array",
+            "description": "The same page in other languages",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          },
+          "url": {
+            "type": "string",
+            "description": "Its address on the site"
+          },
+          "isHome": {
+            "type": "boolean",
+            "description": "The page the home page shows, or its translation"
+          },
+          "updatedBy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonRefDto"
+              }
+            ]
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "campaign": {
+            "type": "string",
+            "nullable": true,
+            "example": "Summer Sale"
+          },
+          "audience": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "locale",
+          "slug",
+          "title",
+          "status",
+          "state",
+          "publishedAt",
+          "translationOfId",
+          "translatedTo",
+          "url",
+          "isHome",
+          "updatedBy",
+          "updatedAt",
+          "campaign",
+          "audience"
+        ]
+      },
+      "MarketingPageDayDto": {
+        "type": "object",
+        "properties": {
+          "visits": {
+            "type": "number"
+          },
+          "contacts": {
+            "type": "number",
+            "description": "WhatsApp or a call pressed on the site"
+          },
+          "leads": {
+            "type": "number",
+            "description": "Requests sent: the site’s messages, and whatever the project counts"
+          },
+          "applications": {
+            "type": "number"
+          },
+          "purchases": {
+            "type": "number"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-20",
+            "description": "In Riyadh"
+          }
+        },
+        "required": [
+          "visits",
+          "contacts",
+          "leads",
+          "applications",
+          "purchases",
+          "day"
+        ]
+      },
+      "MarketingPageSourceDto": {
+        "type": "object",
+        "properties": {
+          "visits": {
+            "type": "number"
+          },
+          "contacts": {
+            "type": "number",
+            "description": "WhatsApp or a call pressed on the site"
+          },
+          "leads": {
+            "type": "number",
+            "description": "Requests sent: the site’s messages, and whatever the project counts"
+          },
+          "applications": {
+            "type": "number"
+          },
+          "purchases": {
+            "type": "number"
+          },
+          "leadRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "Requests in a hundred visits, to one decimal; null while nobody came"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "google_ads",
+              "google",
+              "meta",
+              "snapchat",
+              "tiktok",
+              "x",
+              "linkedin",
+              "youtube",
+              "whatsapp",
+              "influencer",
+              "email",
+              "sms",
+              "offline",
+              "referral",
+              "direct",
+              "other"
+            ],
+            "nullable": true,
+            "description": "Null: where they came from is not known"
+          },
+          "campaign": {
+            "type": "string",
+            "nullable": true,
+            "example": "Summer Sale",
+            "description": "As its page or its bill calls it, else as the link does; null for none"
+          }
+        },
+        "required": [
+          "visits",
+          "contacts",
+          "leads",
+          "applications",
+          "purchases",
+          "leadRate",
+          "channel",
+          "campaign"
+        ]
+      },
+      "MarketingPageReportDto": {
+        "type": "object",
+        "properties": {
+          "numbers": {
+            "$ref": "#/components/schemas/MarketingPageNumbersDto"
+          },
+          "previous": {
+            "description": "As many days, right before these",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MarketingPageNumbersDto"
+              }
+            ]
+          },
+          "days": {
+            "description": "Every day, oldest first, quiet ones too",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketingPageDayDto"
+            }
+          },
+          "sources": {
+            "description": "What brought the most, first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketingPageSourceDto"
+            }
+          }
+        },
+        "required": [
+          "numbers",
+          "previous",
+          "days",
+          "sources"
+        ]
+      },
+      "CreateMarketingPageDto": {
+        "type": "object",
+        "properties": {
+          "campaign": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120,
+            "example": "Summer Sale",
+            "description": "As people call it: its links carry `summer-sale`"
+          },
+          "audience": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "description": "Whom it speaks to: a note for the team, shown to no visitor"
+          },
+          "template": {
+            "type": "string",
+            "enum": [
+              "service",
+              "offer",
+              "event",
+              "soon",
+              "qr",
+              "blank"
+            ],
+            "example": "service"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 160,
+            "example": "عرض الصيف",
+            "description": "Its headline too"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "default": "ar"
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Its address; made from the title when left out"
+          },
+          "frame": {
+            "type": "string",
+            "enum": [
+              "site",
+              "minimal",
+              "none"
+            ],
+            "default": "minimal",
+            "description": "What of the site stands around it"
+          }
+        },
+        "required": [
+          "template",
+          "title"
+        ]
+      },
+      "UpdateMarketingPageDto": {
+        "type": "object",
+        "properties": {
+          "campaign": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120,
+            "example": "Summer Sale",
+            "description": "As people call it: its links carry `summer-sale`"
+          },
+          "audience": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "description": "Whom it speaks to: a note for the team, shown to no visitor"
+          }
+        }
+      },
+      "MarketingSpendDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "google_ads",
+              "google",
+              "meta",
+              "snapchat",
+              "tiktok",
+              "x",
+              "linkedin",
+              "youtube",
+              "whatsapp",
+              "influencer",
+              "email",
+              "sms",
+              "offline",
+              "referral",
+              "direct",
+              "other"
+            ]
+          },
+          "campaign": {
+            "type": "string",
+            "nullable": true
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-01"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-31"
+          },
+          "amount": {
+            "type": "integer",
+            "example": 150000,
+            "description": "Halalas"
+          },
+          "clicks": {
+            "type": "integer",
+            "nullable": true
+          },
+          "impressions": {
+            "type": "integer",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "channel",
+          "campaign",
+          "startsOn",
+          "endsOn",
+          "amount",
+          "clicks",
+          "impressions",
+          "note",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CreateMarketingSpendDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "google_ads",
+              "google",
+              "meta",
+              "snapchat",
+              "tiktok",
+              "x",
+              "linkedin",
+              "youtube",
+              "whatsapp",
+              "influencer",
+              "email",
+              "sms",
+              "offline",
+              "referral",
+              "direct",
+              "other"
+            ],
+            "example": "snapchat"
+          },
+          "campaign": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120,
+            "example": "Summer Sale",
+            "description": "As people call it: «Summer Sale» is joined to what `summer-sale` in a link brought"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-01"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-31",
+            "description": "In it too"
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 150000,
+            "description": "Halalas (150000 = 1,500 SAR), spread evenly over its days in the report"
+          },
+          "clicks": {
+            "type": "integer",
+            "nullable": true,
+            "example": 1200
+          },
+          "impressions": {
+            "type": "integer",
+            "nullable": true,
+            "example": 90000
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 5000
+          }
+        },
+        "required": [
+          "channel",
+          "startsOn",
+          "endsOn",
+          "amount"
+        ]
+      },
+      "UpdateMarketingSpendDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "google_ads",
+              "google",
+              "meta",
+              "snapchat",
+              "tiktok",
+              "x",
+              "linkedin",
+              "youtube",
+              "whatsapp",
+              "influencer",
+              "email",
+              "sms",
+              "offline",
+              "referral",
+              "direct",
+              "other"
+            ],
+            "example": "snapchat"
+          },
+          "campaign": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120,
+            "example": "Summer Sale",
+            "description": "As people call it: «Summer Sale» is joined to what `summer-sale` in a link brought"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-01"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-31",
+            "description": "In it too"
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 150000,
+            "description": "Halalas (150000 = 1,500 SAR), spread evenly over its days in the report"
+          },
+          "clicks": {
+            "type": "integer",
+            "nullable": true,
+            "example": 1200
+          },
+          "impressions": {
+            "type": "integer",
+            "nullable": true,
+            "example": 90000
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 5000
+          }
+        }
+      },
+      "MarketingConnectionDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "meta",
+              "tiktok",
+              "snapchat",
+              "ga4",
+              "webhook"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": "string",
+            "nullable": true,
+            "description": "The pixel it is told under, from the site’s tracking codes; null for the webhook"
+          },
+          "hasSecret": {
+            "type": "boolean",
+            "description": "Whether its secret is kept: the secret itself is never shown"
+          },
+          "testCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "The platform’s test events code"
+          },
+          "needsTestCode": {
+            "type": "boolean",
+            "description": "Trying it out needs that code, or the try would count as a real one"
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "description": "The webhook’s address"
+          },
+          "ready": {
+            "type": "boolean",
+            "description": "All it needs is there"
+          },
+          "events": {
+            "type": "array",
+            "description": "What it is told of",
+            "items": {
+              "type": "string",
+              "enum": [
+                "lead",
+                "application",
+                "purchase"
+              ]
+            }
+          },
+          "sent": {
+            "type": "number",
+            "description": "Taken in the last seven days"
+          },
+          "failed": {
+            "type": "number",
+            "description": "Refused in the last seven days"
+          },
+          "lastSentAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "provider",
+          "enabled",
+          "code",
+          "hasSecret",
+          "testCode",
+          "needsTestCode",
+          "url",
+          "ready",
+          "events",
+          "sent",
+          "failed",
+          "lastSentAt"
+        ]
+      },
+      "UpdateMarketingConnectionDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "secret": {
+            "type": "string",
+            "nullable": true,
+            "description": "Its access token (Google Analytics: the API secret; the webhook: what signs it). null forgets it"
+          },
+          "testCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "TEST12345"
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "example": "https://hooks.example.com/leads",
+            "description": "The webhook’s address, reached from the internet over https"
+          }
+        }
+      },
+      "MarketingConnectionTestDto": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "problem": {
+            "type": "string",
+            "nullable": true,
+            "description": "What the platform said was wrong; `timeout` or `no_answer` when it said nothing, `url_not_allowed…` for an address inside the network"
+          }
+        },
+        "required": [
+          "ok",
+          "problem"
+        ]
+      },
+      "MarketingRetriedDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "description": "How many are being told again"
+          }
+        },
+        "required": [
+          "count"
+        ]
+      },
+      "MarketingDeliveryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "meta",
+              "tiktok",
+              "snapchat",
+              "ga4",
+              "webhook"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "sent",
+              "failed"
+            ]
+          },
+          "attempts": {
+            "type": "number"
+          },
+          "error": {
+            "type": "string",
+            "nullable": true,
+            "description": "What the platform said was wrong"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "event": {
+            "type": "string",
+            "enum": [
+              "lead",
+              "application",
+              "purchase"
+            ]
+          },
+          "entityType": {
+            "type": "string",
+            "example": "cms-messages",
+            "description": "The record it told of, by its resource"
+          },
+          "entityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true,
+            "example": "INV-2027-000001"
+          },
+          "value": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Halalas, for a payment"
+          },
+          "happenedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "provider",
+          "status",
+          "attempts",
+          "error",
+          "sentAt",
+          "event",
+          "entityType",
+          "entityId",
+          "reference",
+          "value",
+          "happenedAt"
+        ]
+      },
+      "CountedSourceDto": {
+        "type": "object",
+        "properties": {
+          "utmSource": {
+            "type": "string",
+            "maxLength": 120,
+            "example": "snapchat"
+          },
+          "utmMedium": {
+            "type": "string",
+            "maxLength": 120,
+            "example": "paid_social"
+          },
+          "utmCampaign": {
+            "type": "string",
+            "maxLength": 120,
+            "example": "summer-2027"
+          },
+          "referrer": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "www.google.com"
+          },
+          "click": {
+            "type": "string",
+            "enum": [
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "fbclid",
+              "ttclid",
+              "scClickId",
+              "twclid",
+              "liFatId"
+            ],
+            "description": "Whose click it was"
+          }
+        }
+      },
+      "RecordMarketingVisitDto": {
+        "type": "object",
+        "properties": {
+          "pageId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The page of the CMS; left out on the site’s own (its blog, its contact page)"
+          },
+          "source": {
+            "$ref": "#/components/schemas/CountedSourceDto"
+          },
+          "isNew": {
+            "type": "boolean",
+            "description": "The visit begins here"
+          },
+          "isNewToPage": {
+            "type": "boolean",
+            "description": "The first time this visit sees this page"
+          }
+        },
+        "required": [
+          "isNew",
+          "isNewToPage"
+        ]
+      },
+      "RecordMarketingContactDto": {
+        "type": "object",
+        "properties": {
+          "pageId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The page of the CMS; left out on the site’s own (its blog, its contact page)"
+          },
+          "source": {
+            "$ref": "#/components/schemas/CountedSourceDto"
+          }
+        }
       },
       "TaxInvoiceSummaryDto": {
         "type": "object",

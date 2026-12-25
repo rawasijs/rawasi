@@ -1,4 +1,7 @@
 import type { ListQuery } from '@rawasi/nest-common';
+// rawasi:feature marketing
+import type { Visitor } from '@rawasi/server';
+// rawasi:end marketing
 import type { Paginated } from '@rawasi/shared';
 import type {
   CmsMessageDto,
@@ -16,5 +19,11 @@ export interface ICmsMessagesService {
   update(id: string, dto: UpdateCmsMessageDto): Promise<CmsMessageDto>;
   remove(id: string): Promise<void>;
   /** A message from one of the site's forms: kept, and emailed to its address in the background. */
-  receive(dto: CreateCmsMessageDto): Promise<CmsMessageReceivedDto>;
+  receive(
+    dto: CreateCmsMessageDto,
+    // rawasi:feature marketing
+    /** Whose it is, when the site's server says: the ad platforms match by it. */
+    visitor?: Visitor | null,
+    // rawasi:end marketing
+  ): Promise<CmsMessageReceivedDto>;
 }

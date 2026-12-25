@@ -214,6 +214,24 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     platform: ['view', 'update', 'delete'],
   },
   // rawasi:end cms
+  // rawasi:feature marketing
+  // What marketing costs and brings, and the ad platforms told of it (modules/marketing). A
+  // campaign's page is a page of the site: `cms-pages`.
+  {
+    resource: 'marketing',
+    label: { ar: 'تقارير التسويق وربط المنصات', en: 'Marketing reports and ad platforms' },
+    actions: ['view', 'update'],
+    peopleOnly: ['update'],
+    platform: ['view', 'update'],
+  },
+  {
+    resource: 'marketing-spends',
+    label: { ar: 'مصروف الإعلانات', en: 'Ad spend' },
+    actions: CRUD_ACTIONS,
+    peopleOnly: ['delete'],
+    platform: CRUD_ACTIONS,
+  },
+  // rawasi:end marketing
 ];
 
 export const PERMISSION_KEYS: readonly string[] = catalogKeys(PERMISSION_CATALOG);
@@ -347,5 +365,14 @@ export const PERMISSIONS = {
     delete: 'cms-messages:delete',
   },
   // rawasi:end cms
+  // rawasi:feature marketing
+  marketing: { view: 'marketing:view', update: 'marketing:update' },
+  marketingSpends: {
+    view: 'marketing-spends:view',
+    create: 'marketing-spends:create',
+    update: 'marketing-spends:update',
+    delete: 'marketing-spends:delete',
+  },
+  // rawasi:end marketing
   // rawasi:permissions — `pnpm rawasi make:module` adds keys above this line
 } as const;

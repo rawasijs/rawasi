@@ -1,11 +1,17 @@
 import type { CmsMessage } from '../../../../generated/prisma';
 import type { Db } from '../../../../database/prisma.service';
+// rawasi:feature marketing
+import type { SourceDto } from '../../../marketing/conversions/dto/source.dto';
+// rawasi:end marketing
 
 export const CMS_MESSAGES_REPOSITORY = Symbol('CMS_MESSAGES_REPOSITORY');
 
 /** A message with its page by name, without what the database keeps beside it to search by. */
 export type CmsMessageRow = Omit<CmsMessage, 'searchText' | 'soundText' | 'pageId'> & {
   page: { id: string; title: string } | null;
+  // rawasi:feature marketing
+  source: SourceDto | null;
+  // rawasi:end marketing
 };
 
 export type NewCmsMessage = Pick<
@@ -20,6 +26,10 @@ export interface ICmsMessagesRepository {
       status?: 'new' | 'read';
       /** Those sent from this page's own form. */
       pageId?: string;
+      // rawasi:feature marketing
+      /** Those who came by this channel. */
+      channel?: string;
+      // rawasi:end marketing
       skip: number;
       take: number;
     },

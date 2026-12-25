@@ -136,6 +136,18 @@ export class CmsPageFilterDto extends SearchPaginationQueryDto {
   @IsOptional()
   @IsIn(PUBLISH_STATES)
   state?: PublishState;
+  // rawasi:feature marketing
+
+  @ApiPropertyOptional({
+    description: 'true: the campaigns’ pages alone; false: the site’s own alone',
+  })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  )
+  @IsBoolean()
+  campaign?: boolean;
+  // rawasi:end marketing
 }
 
 export class CmsEntryLookupQueryDto extends LookupQueryDto {

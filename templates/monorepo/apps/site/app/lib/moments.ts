@@ -14,6 +14,7 @@ import { firstTime } from './once';
 import { useSite } from './site';
 
 type Codes = Site['tracking']['codes'];
+type ContactMethod = 'phone' | 'whatsapp';
 /** What the connected platforms left on the page, where they run. */
 const page = () => window as unknown as TagsPage;
 
@@ -33,6 +34,26 @@ export function useTell(moment: Moment | null, details: MomentDetails = {}) {
   }, [on, codes, moment, what]);
 }
 
+/** A press on WhatsApp or the phone, from wherever on the page it is. */
+export function useContactPress(pressed: (method: ContactMethod) => void) {
+  const latest = useRef(pressed);
+  useEffect(() => {
+    latest.current = pressed;
+  });
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      const link = (event.target as Element | null)?.closest?.(
+        'a[href*="wa.me/"], a[href^="tel:"]',
+      );
+      if (link)
+        latest.current(link.getAttribute('href')!.startsWith('tel:') ? 'phone' : 'whatsapp');
+    };
+    // Before anything on the page can stop the press.
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, []);
+}
+
 /** On every page: one more opened without a full load, and a press on WhatsApp or the phone. */
 export function useMoments(codes: Codes) {
   const { pathname } = useLocation();
@@ -42,17 +63,5 @@ export function useMoments(codes: Codes) {
     seen.current = pathname;
     tellPage(page());
   }, [pathname]);
-  useEffect(() => {
-    const onClick = (event: MouseEvent) => {
-      const link = (event.target as Element | null)?.closest?.(
-        'a[href*="wa.me/"], a[href^="tel:"]',
-      );
-      if (!link) return;
-      const phone = link.getAttribute('href')!.startsWith('tel:');
-      tell(codes, 'contact', { method: phone ? 'phone' : 'whatsapp' });
-    };
-    // Before anything on the page can stop the press.
-    document.addEventListener('click', onClick, true);
-    return () => document.removeEventListener('click', onClick, true);
-  }, [codes]);
+  useContactPress((method) => tell(codes, 'contact', { method }));
 }

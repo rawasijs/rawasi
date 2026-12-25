@@ -156,6 +156,36 @@ export type FeedItem = Schemas['FeedItemDto'];
 export type Preview = Schemas['PreviewDto'];
 export type Alternate = Schemas['AlternateDto'];
 // rawasi:end cms
+// rawasi:feature marketing
+
+// What the adverts bring: the campaigns' pages, the report, what was spent, the ad platforms.
+/** Where a visit or a request came from; null when nobody said. */
+export type MarketingSource = Schemas['SourceDto'];
+export type MarketingChannel = Schemas['MarketingSpendDto']['channel'];
+export type MarketingResults = Schemas['MarketingResultsDto'];
+export type MarketingReport = Schemas['MarketingReportDto'];
+export type MarketingDay = Schemas['MarketingDayDto'];
+export type ChannelResults = Schemas['ChannelResultsDto'];
+export type CampaignResults = Schemas['CampaignResultsDto'];
+export type CampaignOption = Schemas['CampaignOptionDto'];
+export type MarketingPage = Schemas['MarketingPageDto'];
+export type MarketingPageRow = Schemas['MarketingPageRowDto'];
+export type MarketingPageNumbers = Schemas['MarketingPageNumbersDto'];
+export type MarketingPageReport = Schemas['MarketingPageReportDto'];
+export type MarketingTemplate = Schemas['MarketingTemplateDto'];
+export type CreateMarketingPage = Schemas['CreateMarketingPageDto'];
+export type UpdateMarketingPage = Schemas['UpdateMarketingPageDto'];
+export type MarketingSpend = Schemas['MarketingSpendDto'];
+export type CreateMarketingSpend = Schemas['CreateMarketingSpendDto'];
+export type UpdateMarketingSpend = Schemas['UpdateMarketingSpendDto'];
+export type MarketingConnection = Schemas['MarketingConnectionDto'];
+export type MarketingProvider = MarketingConnection['provider'];
+export type UpdateMarketingConnection = Schemas['UpdateMarketingConnectionDto'];
+export type MarketingConnectionTest = Schemas['MarketingConnectionTestDto'];
+export type MarketingDelivery = Schemas['MarketingDeliveryDto'];
+export type RecordMarketingVisit = Schemas['RecordMarketingVisitDto'];
+export type RecordMarketingContact = Schemas['RecordMarketingContactDto'];
+// rawasi:end marketing
 
 /** Every list: `{ data, meta }`. */
 export interface Page<T> {
@@ -202,6 +232,16 @@ export type SiteLocaleQuery = QueryOf<'/api/v1/site'>;
 export type SitePostsQuery = QueryOf<'/api/v1/site/posts'>;
 export type SiteSearchQuery = QueryOf<'/api/v1/site/search'>;
 // rawasi:end cms
+// rawasi:feature marketing
+export type MarketingReportQuery = QueryOf<'/api/v1/marketing/report'>;
+export type CampaignReportQuery = QueryOf<'/api/v1/marketing/campaigns'>;
+export type CampaignLookupQuery = QueryOf<'/api/v1/marketing/campaigns/lookup'>;
+export type MarketingPageQuery = QueryOf<'/api/v1/marketing/pages'>;
+export type MarketingPageReportQuery = QueryOf<'/api/v1/marketing/pages/{id}/report'>;
+export type MarketingTemplatesQuery = QueryOf<'/api/v1/marketing/pages/templates'>;
+export type MarketingSpendQuery = QueryOf<'/api/v1/marketing/spends'>;
+export type MarketingDeliveryQuery = QueryOf<'/api/v1/marketing/deliveries'>;
+// rawasi:end marketing
 // rawasi:feature places
 /** What an address is made of: countries, and the Kingdom's regions, governorates and cities. */
 export type CountryOption = Schemas['CountryLookupDto'];

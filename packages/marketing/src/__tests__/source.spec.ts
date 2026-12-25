@@ -5,6 +5,7 @@ import {
   readSource,
   referrerHost,
   rememberSource,
+  sentSource,
   sourceIn,
   type SourceStore,
   type Visit,
@@ -118,6 +119,34 @@ describe('the advert a visit came from', () => {
       click: 'gclid',
     });
     expect(countedSource({ landingPath: '/' })).toEqual({});
+  });
+});
+
+describe('what a request says of it', () => {
+  it('is read without trusting it: a message is never refused over its advert', () => {
+    expect(
+      sentSource({
+        utmSource: 'google',
+        utmTerm: 'x'.repeat(200),
+        landingPath: 5,
+        gclid: 'x'.repeat(600),
+        fbclid: 'CLICK',
+        consent: 'granted',
+        fbp: 'fb.1.2.3',
+        ttp: 'x'.repeat(300),
+        other: 'x',
+      }),
+    ).toEqual({
+      utmSource: 'google',
+      utmTerm: 'x'.repeat(120),
+      fbclid: 'CLICK',
+      consent: 'granted',
+      fbp: 'fb.1.2.3',
+    });
+    expect(sentSource({ consent: 'yes' })).toEqual({});
+    for (const nothing of [null, undefined, 'utm_source=google', 5]) {
+      expect(sentSource(nothing)).toEqual({});
+    }
   });
 });
 

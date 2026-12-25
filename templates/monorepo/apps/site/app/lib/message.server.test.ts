@@ -9,11 +9,11 @@ import { receiveMessage } from './message.server';
 const SENT = '8369049f-b137-4db4-be7e-9d2171edb5e5';
 const PAGE = 'b6c6cc24-20bd-4d0b-a7f9-3889b0d9cbe1';
 const sendMessage = vi.fn<(message: CreateCmsMessage) => Promise<{ id: string }>>();
-const post = (path: string, fields: Record<string, string>) => {
+const post = (path: string, fields: Record<string, string>, headers = {}) => {
   const body = new URLSearchParams({ at: 'form-2-data', pageId: PAGE, ...fields });
   const url = new URL(`https://acme.sa${path}`);
   return receiveMessage(
-    { request: new Request(url, { method: 'POST', body }), url },
+    { request: new Request(url, { method: 'POST', body, headers }), url },
     { sendMessage },
   );
 };
@@ -35,6 +35,21 @@ describe('a message from a form of the site', () => {
     expect(back.headers.get('Cache-Control')).toBe(CACHE.none);
     expect(sendMessage).toHaveBeenCalledWith(expect.objectContaining({ locale: 'en' }));
   });
+
+  // rawasi:feature marketing
+  it('says where the visitor came from, and what they answered', async () => {
+    const source = { utmSource: 'snapchat', scClickId: 'click-1', landingPath: '/winter', x: 1 };
+    const cookie = 'consent=granted; _scid=browser-1; session=secret';
+    await post('/contact', { ...typed, source: JSON.stringify(source) }, { cookie });
+    expect(sendMessage).toHaveBeenCalledWith({
+      ...{ ...typed, locale: 'ar', pageId: PAGE },
+      source: {
+        ...{ utmSource: 'snapchat', scClickId: 'click-1', landingPath: '/winter' },
+        ...{ consent: 'granted', scCookie: 'browser-1' },
+      },
+    });
+  });
+  // rawasi:end marketing
 
   it('gives back what was typed with what to correct, and no copy of it is kept', async () => {
     sendMessage.mockRejectedValue(

@@ -14,6 +14,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import {
   cutOpenApi,
   cutTypes,
+  documentEdits,
   FEATURE_NAMES,
   FEATURES,
   FeatureMarkerError,
@@ -272,6 +273,85 @@ describe('cutOpenApi', () => {
       Object.keys((withMore.components!.schemas!.Me as { properties: object }).properties),
     ).toEqual(['id', 'orgs']);
   });
+
+  it('takes out what another route’s list may be asked for, and nothing else of that name', () => {
+    const list = {
+      operationId: 'A_list',
+      parameters: [
+        { name: 'search', in: 'query', schema: { type: 'string' } },
+        { name: 'channel', in: 'query', schema: ref('Both') },
+        { name: 'channel', in: 'header', schema: { type: 'string' } },
+      ],
+      responses: {},
+    };
+    const asked: OpenApiDocument = {
+      ...doc,
+      paths: { '/api/v1/a': { get: list }, '/api/v1/z': { get: { ...list, operationId: 'Z' } } },
+    };
+    const cut = cutOpenApi(asked, ['/api/v1/z'], {
+      parameters: { A_list: ['channel', 'nothing'], Z: ['search'] },
+    });
+    expect(cut.parameters).toEqual({ A_list: ['channel'] });
+    expect(cut.document.paths['/api/v1/a']!.get!.parameters).toEqual([
+      list.parameters[0],
+      list.parameters[2],
+    ]);
+    expect(cut.schemas).toEqual(['Both']);
+  });
+});
+
+describe('cutTypes', () => {
+  const types = (query: string[]) =>
+    [
+      'export interface operations {',
+      '    A_list: {',
+      '        parameters: {',
+      ...query,
+      '            header?: never;',
+      '        };',
+      '    };',
+      '    B_list: {',
+      '        parameters: {',
+      '            query?: {',
+      '                channel?: string;',
+      '            };',
+      '        };',
+      '    };',
+      '}',
+    ].join('\n');
+  const nothing = { paths: [], operations: [], schemas: [] };
+
+  it('takes a parameter out of its own operation, with its comment', () => {
+    const asked = types([
+      '            query?: {',
+      '                search?: string;',
+      '                /** @description Those who came by it */',
+      '                channel?: "x" | "meta";',
+      '            };',
+    ]);
+    expect(cutTypes(asked, { ...nothing, parameters: { A_list: ['channel'] } })).toBe(
+      types(['            query?: {', '                search?: string;', '            };']),
+    );
+    expect(cutTypes(asked, { ...nothing, parameters: { A_list: ['search', 'channel'] } })).toBe(
+      types(['            query?: never;']),
+    );
+  });
+
+  it('leaves the operation after it alone when its own asks for nothing', () => {
+    const asked = types(['            query?: never;']);
+    expect(cutTypes(asked, { ...nothing, parameters: { A_list: ['channel'] } })).toBe(asked);
+  });
+});
+
+describe('documentEdits', () => {
+  it('is what each feature left out adds, together', () => {
+    expect(documentEdits([])).toEqual({ securitySchemes: [], properties: {}, parameters: {} });
+    expect(documentEdits(['organizations', 'marketing'])).toMatchObject({
+      securitySchemes: ['organization'],
+      properties: { MeDto: ['organizations'], CmsMessageDto: ['source'] },
+      parameters: { CmsMessages_list: ['channel'] },
+    });
+  });
 });
 
 describe('the starter’s features', () => {
@@ -283,23 +363,19 @@ describe('the starter’s features', () => {
 
   it.each([
     [['billing']],
-    [['cms']],
+    [['marketing']],
+    [['cms', 'marketing']],
     [['places']],
-    [['billing', 'cms']],
+    [['billing', 'cms', 'marketing']],
     [['organizations', 'billing']],
-    [['organizations', 'billing', 'cms']],
+    [['organizations', 'billing', 'cms', 'marketing']],
   ] as const)(
     'cut out (%j), its types are the ones openapi-typescript writes for the cut document',
     (off) => {
       const cut = cutOpenApi(
         document,
         off.flatMap((f) => FEATURES[f].routes),
-        {
-          securitySchemes: off.flatMap((f) => FEATURES[f].document?.securitySchemes ?? []),
-          properties: Object.fromEntries(
-            off.flatMap((f) => Object.entries(FEATURES[f].document?.properties ?? {})),
-          ),
-        },
+        documentEdits(off),
       );
       expect(cut.paths.length).toBeGreaterThan(0);
       const dir = tmp();
@@ -335,6 +411,13 @@ describe('the starter’s features', () => {
         for (const name of names) expect(pkg.scripts[name], `${manifest}: ${name}`).toBeDefined();
       }
     }
+  });
+
+  it('names schemas and operations the document has, with what it says of them', () => {
+    const { properties, parameters } = documentEdits(FEATURE_NAMES);
+    const cut = cutOpenApi(document, [], { properties, parameters });
+    expect(cut.properties).toEqual(properties);
+    expect(cut.parameters).toEqual(parameters);
   });
 
   it('names, for each feature, the features it needs', () => {

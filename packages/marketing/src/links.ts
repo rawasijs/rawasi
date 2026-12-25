@@ -1,3 +1,5 @@
+import { SOURCE_LIMITS } from './source';
+
 /** Where a campaign's visitors may come from: what its link says (`utm_source`, `utm_medium`). */
 export const CAMPAIGN_LINKS = {
   snapchat: { source: 'snapchat', medium: 'paid_social' },
@@ -14,6 +16,15 @@ export const CAMPAIGN_LINK_KEYS = Object.keys(CAMPAIGN_LINKS) as readonly Campai
 
 /** A campaign's name as an address carries it: one word, as Google Analytics groups it. */
 export const campaignWord = (name: string): string => name.trim().replace(/\s+/g, '-');
+
+/**
+ * How two names of one campaign are found to be one: «Summer Sale» as it was typed with its bill is
+ * `summer-sale`, as its link says it. What it cost and what it brought are joined by this.
+ */
+export const campaignKey = (name: string | null | undefined): string =>
+  campaignWord(name ?? '')
+    .toLowerCase()
+    .slice(0, SOURCE_LIMITS.utmCampaign);
 
 /** A page's address for one place it is shared in: visits and requests are counted under it. */
 export function campaignLink(url: string, place: CampaignLinkKey, campaign: string): string {

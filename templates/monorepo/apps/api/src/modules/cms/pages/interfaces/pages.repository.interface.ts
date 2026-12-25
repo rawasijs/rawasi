@@ -27,6 +27,10 @@ export interface PageFilter {
   search?: string;
   locale?: string;
   state?: PublishState;
+  // rawasi:feature marketing
+  /** The campaigns' pages alone, or the site's own alone. */
+  campaign?: boolean;
+  // rawasi:end marketing
   now: Date;
   skip: number;
   take: number;

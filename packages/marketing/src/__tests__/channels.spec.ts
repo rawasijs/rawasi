@@ -114,6 +114,13 @@ describe('where a record came from', () => {
     }
     // May be measured, but nothing is known of them: not the same as may not.
     expect(attributionOf({}, 'off')).toMatchObject({ channel: 'direct', adSignals: {} });
+    // Nothing sent is not a visit straight to the address: nobody said.
+    for (const nothing of [null, undefined])
+      expect(attributionOf(nothing, 'off', visitor)).toMatchObject({
+        channel: null,
+        landingPath: null,
+        adSignals: null,
+      });
   });
 
   it('is an earlier visit’s when this one says nothing', () => {
@@ -133,6 +140,10 @@ describe('where a record came from', () => {
     const other = attributionOf({ utmSource: 'google' }, 'ask');
     expect(inheritedAttribution(other, first)).toBe(other);
     expect(inheritedAttribution(straight, null)).toBe(straight);
+    // A payment nobody was on the site for: what was allowed when they asked still is.
+    const payment = attributionOf(null, 'ask');
+    expect(inheritedAttribution(payment, first)).toBe(first);
+    expect(inheritedAttribution(payment, null)).toBe(payment);
   });
 
   it('is shown without the platforms’ ids', () => {

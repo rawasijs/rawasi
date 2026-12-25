@@ -21,6 +21,9 @@ const message = (over: Partial<CmsMessage> = {}): CmsMessage => ({
   body: 'أود معرفة الأسعار.',
   locale: 'ar',
   page: null,
+  // rawasi:feature marketing
+  source: null,
+  // rawasi:end marketing
   readAt: null,
   createdAt: '2026-12-15T09:00:00Z',
   ...over,

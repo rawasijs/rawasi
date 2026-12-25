@@ -8,6 +8,9 @@ import { PRUNE_NOTIFICATIONS } from '../modules/notifications/jobs/prune-notific
 // rawasi:feature spreadsheets
 import { PRUNE_SHEET_IMPORTS } from '../modules/spreadsheets/jobs/prune-sheet-imports.job';
 // rawasi:end spreadsheets
+// rawasi:feature marketing
+import { PRUNE_AD_SIGNALS } from '../modules/marketing/connections/jobs/conversion.jobs';
+// rawasi:end marketing
 // rawasi:schedule-imports — `pnpm rawasi make:job --cron` adds imports above this line
 
 /**
@@ -27,5 +30,9 @@ export const SCHEDULES: JobSchedule[] = [
   // Every night: imports left halfway, and old files of refused rows, removed.
   { job: PRUNE_SHEET_IMPORTS, cron: '20 3 * * *' },
   // rawasi:end spreadsheets
+  // rawasi:feature marketing
+  // Every night: what matched old requests to adverts, and old deliveries, forgotten.
+  { job: PRUNE_AD_SIGNALS, cron: '50 3 * * *' },
+  // rawasi:end marketing
   // rawasi:schedules — `pnpm rawasi make:job --cron` adds schedules above this line
 ];

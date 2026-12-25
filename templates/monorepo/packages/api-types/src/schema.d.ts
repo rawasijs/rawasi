@@ -2198,6 +2198,301 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/marketing/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What marketing cost and brought in a period: its days, its channels, the one before */
+        get: operations["MarketingReport_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketing/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What each campaign cost and brought in a period, by channel */
+        get: operations["MarketingReport_campaigns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketing/campaigns/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pick a campaign pages or bills name: 15 per page, search, includeIds */
+        get: operations["MarketingReport_lookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketing/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the campaigns’ pages, each with its visits and requests */
+        get: operations["MarketingPages_list"];
+        put?: never;
+        /** Start a campaign’s page from a template (a draft) */
+        post: operations["MarketingPages_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketing/pages/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a campaign’s page starts from, each for an audience */
+        get: operations["MarketingPages_templates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketing/pages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A campaign’s page: where it is, and what it is for */
+        get: operations["MarketingPages_get"];
+        /** Say what a page is for: its campaign and audience (any page becomes a campaign’s) */
+        put: operations["MarketingPages_save"];
+        post?: never;
+        /** Put a campaign’s page back among the site’s own: the page itself stays as it is */
+        delete: operations["MarketingPages_release"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketing/pages/{id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How a page of the site did: day by day, and what brought people to it */
+        get: operations["MarketingPages_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketing/pages/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy a campaign’s page as a draft, for another campaign */
+        post: operations["MarketingPages_duplicate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketing/spends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What was spent on adverts, the latest days first (search, channel) */
+        get: operations["MarketingSpends_list"];
+        put?: never;
+        /** Write down what was spent on adverts */
+        post: operations["MarketingSpends_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketing/spends/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A bill for adverts */
+        get: operations["MarketingSpends_get"];
+        put?: never;
+        post?: never;
+        /** Delete a bill for adverts: out of the report too */
+        delete: operations["MarketingSpends_remove"];
+        options?: never;
+        head?: never;
+        /** Change a bill for adverts */
+        patch: operations["MarketingSpends_update"];
+        trace?: never;
+    };
+    "/api/v1/marketing/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The ad platforms: how each is connected, and how telling it goes */
+        get: operations["Connections_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketing/connections/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Connect a platform, or turn it off (what is left out stays) */
+        put: operations["Connections_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketing/connections/{provider}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Try a connection: tells it of someone made up, as a try */
+        post: operations["Connections_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketing/connections/{provider}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tell a platform again of what it refused in the last week */
+        post: operations["Connections_retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketing/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the platforms were told, newest first (a platform, a status) */
+        get: operations["Connections_deliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/marketing/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A visit began, or saw a page for the first time: counted by what brought it */
+        post: operations["MarketingVisits_visited"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/marketing/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** WhatsApp or the phone pressed: counted for the page and the advert */
+        post: operations["MarketingVisits_contacted"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invoicing/invoices": {
         parameters: {
             query?: never;
@@ -4968,6 +5263,25 @@ export interface components {
             id: string;
             title: string;
         };
+        SourceDto: {
+            /**
+             * @description Null: nobody said
+             * @enum {string|null}
+             */
+            channel: "google_ads" | "google" | "meta" | "snapchat" | "tiktok" | "x" | "linkedin" | "youtube" | "whatsapp" | "influencer" | "email" | "sms" | "offline" | "referral" | "direct" | "other" | null;
+            /** @example snapchat */
+            utmSource: string | null;
+            /** @example paid_social */
+            utmMedium: string | null;
+            /** @example summer-2027 */
+            utmCampaign: string | null;
+            utmTerm: string | null;
+            utmContent: string | null;
+            /** @description The site that linked here */
+            referrer: string | null;
+            /** @description The page their visit began on */
+            landingPath: string | null;
+        };
         CmsMessageDto: {
             /** Format: uuid */
             id: string;
@@ -4981,6 +5295,8 @@ export interface components {
             locale: "ar" | "en";
             /** @description The page whose own form it was sent from; null from the contact page */
             page: components["schemas"]["CmsMessagePageDto"] | null;
+            /** @description Where whoever sent it came from; null when it was not kept */
+            source: components["schemas"]["SourceDto"] | null;
             /**
              * Format: date-time
              * @description Null while it is new
@@ -5341,6 +5657,38 @@ export interface components {
             page: components["schemas"]["PublicPageDto"] | null;
             post: components["schemas"]["PublicPostDto"] | null;
         };
+        SentSourceDto: {
+            /** @example snapchat */
+            utmSource?: string;
+            /** @example paid_social */
+            utmMedium?: string;
+            /** @example summer-2027 */
+            utmCampaign?: string;
+            utmTerm?: string;
+            utmContent?: string;
+            gclid?: string;
+            gbraid?: string;
+            wbraid?: string;
+            fbclid?: string;
+            ttclid?: string;
+            scClickId?: string;
+            twclid?: string;
+            liFatId?: string;
+            /** @example www.google.com */
+            referrer?: string;
+            /** @example /summer-offer */
+            landingPath?: string;
+            /**
+             * @description Whether they agreed to be measured: without it, no click’s or browser’s id is kept
+             * @enum {string}
+             */
+            consent?: "granted" | "denied";
+            fbp?: string;
+            fbc?: string;
+            ttp?: string;
+            scCookie?: string;
+            gaClientId?: string;
+        };
         CreateCmsMessageDto: {
             /** @example سارة */
             name: string;
@@ -5366,6 +5714,8 @@ export interface components {
             locale?: "ar" | "en";
             /** @description Leave empty: a field only robots fill */
             website?: string;
+            /** @description Where the visitor came from */
+            source?: components["schemas"]["SentSourceDto"];
         };
         CmsMessageReceivedDto: {
             /** Format: uuid */
@@ -5374,6 +5724,505 @@ export interface components {
         RecordSiteVisitDto: {
             /** @description Whether this is the first page of the visit */
             isNew: boolean;
+        };
+        MarketingResultsDto: {
+            visits: number;
+            /** @description WhatsApp or a call pressed on the site */
+            contacts: number;
+            /** @description Requests sent: the site’s messages, and whatever the project counts */
+            leads: number;
+            applications: number;
+            purchases: number;
+            /** @description Halalas paid, refunds taken off */
+            revenue: number;
+            /** @description Halalas spent on adverts for these days */
+            spend: number;
+            /** @description Clicks the platforms charged for */
+            clicks: number;
+            /** @description Requests in a hundred visits, to one decimal; null while nobody came */
+            leadRate: number | null;
+            /** @description Halalas spent for each request */
+            costPerLead: number | null;
+            /** @description Paid for each riyal spent */
+            returnOnSpend: number | null;
+        };
+        ChannelResultsDto: {
+            visits: number;
+            /** @description WhatsApp or a call pressed on the site */
+            contacts: number;
+            /** @description Requests sent: the site’s messages, and whatever the project counts */
+            leads: number;
+            applications: number;
+            purchases: number;
+            /** @description Halalas paid, refunds taken off */
+            revenue: number;
+            /** @description Halalas spent on adverts for these days */
+            spend: number;
+            /** @description Clicks the platforms charged for */
+            clicks: number;
+            /** @description Requests in a hundred visits, to one decimal; null while nobody came */
+            leadRate: number | null;
+            /** @description Halalas spent for each request */
+            costPerLead: number | null;
+            /** @description Paid for each riyal spent */
+            returnOnSpend: number | null;
+            /**
+             * @description Null: where they came from is not known
+             * @enum {string|null}
+             */
+            channel: "google_ads" | "google" | "meta" | "snapchat" | "tiktok" | "x" | "linkedin" | "youtube" | "whatsapp" | "influencer" | "email" | "sms" | "offline" | "referral" | "direct" | "other" | null;
+        };
+        MarketingDayDto: {
+            visits: number;
+            /** @description WhatsApp or a call pressed on the site */
+            contacts: number;
+            /** @description Requests sent: the site’s messages, and whatever the project counts */
+            leads: number;
+            applications: number;
+            purchases: number;
+            /** @description Halalas paid, refunds taken off */
+            revenue: number;
+            /** @description Halalas spent on adverts for these days */
+            spend: number;
+            /** @description Clicks the platforms charged for */
+            clicks: number;
+            /**
+             * Format: date
+             * @description In Riyadh
+             * @example 2026-12-20
+             */
+            day: string;
+        };
+        MarketingReportDto: {
+            total: components["schemas"]["MarketingResultsDto"];
+            /** @description As many days, right before these */
+            previous: components["schemas"]["MarketingResultsDto"];
+            /** @description What brought the most, first */
+            channels: components["schemas"]["ChannelResultsDto"][];
+            /** @description Every day, oldest first, quiet ones too */
+            days: components["schemas"]["MarketingDayDto"][];
+        };
+        CampaignPageDto: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+        };
+        CampaignResultsDto: {
+            visits: number;
+            /** @description WhatsApp or a call pressed on the site */
+            contacts: number;
+            /** @description Requests sent: the site’s messages, and whatever the project counts */
+            leads: number;
+            applications: number;
+            purchases: number;
+            /** @description Halalas paid, refunds taken off */
+            revenue: number;
+            /** @description Halalas spent on adverts for these days */
+            spend: number;
+            /** @description Clicks the platforms charged for */
+            clicks: number;
+            /** @description Requests in a hundred visits, to one decimal; null while nobody came */
+            leadRate: number | null;
+            /** @description Halalas spent for each request */
+            costPerLead: number | null;
+            /** @description Paid for each riyal spent */
+            returnOnSpend: number | null;
+            /**
+             * @description How it is compared: its links’ own word
+             * @example summer-sale
+             */
+            key: string;
+            /**
+             * @description As its page or its bill calls it
+             * @example Summer Sale
+             */
+            name: string;
+            /** @description What brought the most, first */
+            channels: components["schemas"]["ChannelResultsDto"][];
+            /** @description The pages made for it */
+            pages: components["schemas"]["CampaignPageDto"][];
+        };
+        CampaignOptionDto: {
+            /** @example summer-sale */
+            id: string;
+            /** @example Summer Sale */
+            label: string;
+        };
+        MarketingPageNumbersDto: {
+            visits: number;
+            /** @description WhatsApp or a call pressed on the site */
+            contacts: number;
+            /** @description Requests sent: the site’s messages, and whatever the project counts */
+            leads: number;
+            applications: number;
+            purchases: number;
+            /** @description Requests in a hundred visits, to one decimal; null while nobody came */
+            leadRate: number | null;
+        };
+        MarketingPageRowDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            slug: string;
+            title: string;
+            /** @enum {string} */
+            status: "draft" | "published" | "archived";
+            /**
+             * @description As people read it
+             * @enum {string}
+             */
+            state: "draft" | "scheduled" | "published" | "archived";
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** Format: uuid */
+            translationOfId: string | null;
+            /** @description The same page in other languages */
+            translatedTo: ("ar" | "en")[];
+            /** @description Its address on the site */
+            url: string;
+            /** @description The page the home page shows, or its translation */
+            isHome: boolean;
+            updatedBy: components["schemas"]["PersonRefDto"] | null;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @example Summer Sale */
+            campaign: string | null;
+            audience: string | null;
+            numbers: components["schemas"]["MarketingPageNumbersDto"];
+        };
+        MarketingTemplateDto: {
+            /** @example service */
+            key: string;
+            /** @example خدمة أو منتج */
+            name: string;
+            /** @description What it holds, in a line */
+            purpose: string;
+            /** @description Whom it speaks to */
+            audience: string;
+            /** @description Its sections’ types, in order */
+            sections: string[];
+        };
+        MarketingPageDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            slug: string;
+            title: string;
+            /** @enum {string} */
+            status: "draft" | "published" | "archived";
+            /**
+             * @description As people read it
+             * @enum {string}
+             */
+            state: "draft" | "scheduled" | "published" | "archived";
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** Format: uuid */
+            translationOfId: string | null;
+            /** @description The same page in other languages */
+            translatedTo: ("ar" | "en")[];
+            /** @description Its address on the site */
+            url: string;
+            /** @description The page the home page shows, or its translation */
+            isHome: boolean;
+            updatedBy: components["schemas"]["PersonRefDto"] | null;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @example Summer Sale */
+            campaign: string | null;
+            audience: string | null;
+        };
+        MarketingPageDayDto: {
+            visits: number;
+            /** @description WhatsApp or a call pressed on the site */
+            contacts: number;
+            /** @description Requests sent: the site’s messages, and whatever the project counts */
+            leads: number;
+            applications: number;
+            purchases: number;
+            /**
+             * Format: date
+             * @description In Riyadh
+             * @example 2026-12-20
+             */
+            day: string;
+        };
+        MarketingPageSourceDto: {
+            visits: number;
+            /** @description WhatsApp or a call pressed on the site */
+            contacts: number;
+            /** @description Requests sent: the site’s messages, and whatever the project counts */
+            leads: number;
+            applications: number;
+            purchases: number;
+            /** @description Requests in a hundred visits, to one decimal; null while nobody came */
+            leadRate: number | null;
+            /**
+             * @description Null: where they came from is not known
+             * @enum {string|null}
+             */
+            channel: "google_ads" | "google" | "meta" | "snapchat" | "tiktok" | "x" | "linkedin" | "youtube" | "whatsapp" | "influencer" | "email" | "sms" | "offline" | "referral" | "direct" | "other" | null;
+            /**
+             * @description As its page or its bill calls it, else as the link does; null for none
+             * @example Summer Sale
+             */
+            campaign: string | null;
+        };
+        MarketingPageReportDto: {
+            numbers: components["schemas"]["MarketingPageNumbersDto"];
+            /** @description As many days, right before these */
+            previous: components["schemas"]["MarketingPageNumbersDto"];
+            /** @description Every day, oldest first, quiet ones too */
+            days: components["schemas"]["MarketingPageDayDto"][];
+            /** @description What brought the most, first */
+            sources: components["schemas"]["MarketingPageSourceDto"][];
+        };
+        CreateMarketingPageDto: {
+            /**
+             * @description As people call it: its links carry `summer-sale`
+             * @example Summer Sale
+             */
+            campaign?: string | null;
+            /** @description Whom it speaks to: a note for the team, shown to no visitor */
+            audience?: string | null;
+            /**
+             * @example service
+             * @enum {string}
+             */
+            template: "service" | "offer" | "event" | "soon" | "qr" | "blank";
+            /**
+             * @description Its headline too
+             * @example عرض الصيف
+             */
+            title: string;
+            /**
+             * @default ar
+             * @enum {string}
+             */
+            locale?: "ar" | "en";
+            /** @description Its address; made from the title when left out */
+            slug?: string;
+            /**
+             * @description What of the site stands around it
+             * @default minimal
+             * @enum {string}
+             */
+            frame?: "site" | "minimal" | "none";
+        };
+        UpdateMarketingPageDto: {
+            /**
+             * @description As people call it: its links carry `summer-sale`
+             * @example Summer Sale
+             */
+            campaign?: string | null;
+            /** @description Whom it speaks to: a note for the team, shown to no visitor */
+            audience?: string | null;
+        };
+        MarketingSpendDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            channel: "google_ads" | "google" | "meta" | "snapchat" | "tiktok" | "x" | "linkedin" | "youtube" | "whatsapp" | "influencer" | "email" | "sms" | "offline" | "referral" | "direct" | "other";
+            campaign: string | null;
+            /**
+             * Format: date
+             * @example 2027-01-01
+             */
+            startsOn: string;
+            /**
+             * Format: date
+             * @example 2027-01-31
+             */
+            endsOn: string;
+            /**
+             * @description Halalas
+             * @example 150000
+             */
+            amount: number;
+            clicks: number | null;
+            impressions: number | null;
+            note: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CreateMarketingSpendDto: {
+            /**
+             * @example snapchat
+             * @enum {string}
+             */
+            channel: "google_ads" | "google" | "meta" | "snapchat" | "tiktok" | "x" | "linkedin" | "youtube" | "whatsapp" | "influencer" | "email" | "sms" | "offline" | "referral" | "direct" | "other";
+            /**
+             * @description As people call it: «Summer Sale» is joined to what `summer-sale` in a link brought
+             * @example Summer Sale
+             */
+            campaign?: string | null;
+            /**
+             * Format: date
+             * @example 2027-01-01
+             */
+            startsOn: string;
+            /**
+             * Format: date
+             * @description In it too
+             * @example 2027-01-31
+             */
+            endsOn: string;
+            /**
+             * @description Halalas (150000 = 1,500 SAR), spread evenly over its days in the report
+             * @example 150000
+             */
+            amount: number;
+            /** @example 1200 */
+            clicks?: number | null;
+            /** @example 90000 */
+            impressions?: number | null;
+            note?: string | null;
+        };
+        UpdateMarketingSpendDto: {
+            /**
+             * @example snapchat
+             * @enum {string}
+             */
+            channel?: "google_ads" | "google" | "meta" | "snapchat" | "tiktok" | "x" | "linkedin" | "youtube" | "whatsapp" | "influencer" | "email" | "sms" | "offline" | "referral" | "direct" | "other";
+            /**
+             * @description As people call it: «Summer Sale» is joined to what `summer-sale` in a link brought
+             * @example Summer Sale
+             */
+            campaign?: string | null;
+            /**
+             * Format: date
+             * @example 2027-01-01
+             */
+            startsOn?: string;
+            /**
+             * Format: date
+             * @description In it too
+             * @example 2027-01-31
+             */
+            endsOn?: string;
+            /**
+             * @description Halalas (150000 = 1,500 SAR), spread evenly over its days in the report
+             * @example 150000
+             */
+            amount?: number;
+            /** @example 1200 */
+            clicks?: number | null;
+            /** @example 90000 */
+            impressions?: number | null;
+            note?: string | null;
+        };
+        MarketingConnectionDto: {
+            /** @enum {string} */
+            provider: "meta" | "tiktok" | "snapchat" | "ga4" | "webhook";
+            enabled: boolean;
+            /** @description The pixel it is told under, from the site’s tracking codes; null for the webhook */
+            code: string | null;
+            /** @description Whether its secret is kept: the secret itself is never shown */
+            hasSecret: boolean;
+            /** @description The platform’s test events code */
+            testCode: string | null;
+            /** @description Trying it out needs that code, or the try would count as a real one */
+            needsTestCode: boolean;
+            /** @description The webhook’s address */
+            url: string | null;
+            /** @description All it needs is there */
+            ready: boolean;
+            /** @description What it is told of */
+            events: ("lead" | "application" | "purchase")[];
+            /** @description Taken in the last seven days */
+            sent: number;
+            /** @description Refused in the last seven days */
+            failed: number;
+            /** Format: date-time */
+            lastSentAt: string | null;
+        };
+        UpdateMarketingConnectionDto: {
+            enabled?: boolean;
+            /** @description Its access token (Google Analytics: the API secret; the webhook: what signs it). null forgets it */
+            secret?: string | null;
+            /** @example TEST12345 */
+            testCode?: string | null;
+            /**
+             * @description The webhook’s address, reached from the internet over https
+             * @example https://hooks.example.com/leads
+             */
+            url?: string | null;
+        };
+        MarketingConnectionTestDto: {
+            ok: boolean;
+            /** @description What the platform said was wrong; `timeout` or `no_answer` when it said nothing, `url_not_allowed…` for an address inside the network */
+            problem: string | null;
+        };
+        MarketingRetriedDto: {
+            /** @description How many are being told again */
+            count: number;
+        };
+        MarketingDeliveryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            provider: "meta" | "tiktok" | "snapchat" | "ga4" | "webhook";
+            /** @enum {string} */
+            status: "pending" | "sent" | "failed";
+            attempts: number;
+            /** @description What the platform said was wrong */
+            error: string | null;
+            /** Format: date-time */
+            sentAt: string | null;
+            /** @enum {string} */
+            event: "lead" | "application" | "purchase";
+            /**
+             * @description The record it told of, by its resource
+             * @example cms-messages
+             */
+            entityType: string;
+            /** Format: uuid */
+            entityId: string;
+            /** @example INV-2027-000001 */
+            reference: string | null;
+            /** @description Halalas, for a payment */
+            value: number | null;
+            /** Format: date-time */
+            happenedAt: string;
+        };
+        CountedSourceDto: {
+            /** @example snapchat */
+            utmSource?: string;
+            /** @example paid_social */
+            utmMedium?: string;
+            /** @example summer-2027 */
+            utmCampaign?: string;
+            /** @example www.google.com */
+            referrer?: string;
+            /**
+             * @description Whose click it was
+             * @enum {string}
+             */
+            click?: "gclid" | "gbraid" | "wbraid" | "fbclid" | "ttclid" | "scClickId" | "twclid" | "liFatId";
+        };
+        RecordMarketingVisitDto: {
+            /**
+             * Format: uuid
+             * @description The page of the CMS; left out on the site’s own (its blog, its contact page)
+             */
+            pageId?: string;
+            source?: components["schemas"]["CountedSourceDto"];
+            /** @description The visit begins here */
+            isNew: boolean;
+            /** @description The first time this visit sees this page */
+            isNewToPage: boolean;
+        };
+        RecordMarketingContactDto: {
+            /**
+             * Format: uuid
+             * @description The page of the CMS; left out on the site’s own (its blog, its contact page)
+             */
+            pageId?: string;
+            source?: components["schemas"]["CountedSourceDto"];
         };
         TaxInvoiceSummaryDto: {
             /** Format: uuid */
@@ -8812,6 +9661,8 @@ export interface operations {
                 search?: string;
                 locale?: "ar" | "en";
                 state?: "draft" | "scheduled" | "published" | "archived";
+                /** @description true: the campaigns’ pages alone; false: the site’s own alone */
+                campaign?: boolean;
             };
             header?: never;
             path?: never;
@@ -10673,6 +11524,8 @@ export interface operations {
                 status?: "new" | "read";
                 /** @description Those sent from this page’s own form */
                 pageId?: string;
+                /** @description Those who came by it */
+                channel?: "google_ads" | "google" | "meta" | "snapchat" | "tiktok" | "x" | "linkedin" | "youtube" | "whatsapp" | "influencer" | "email" | "sms" | "offline" | "referral" | "direct" | "other";
             };
             header?: never;
             path?: never;
@@ -11149,6 +12002,691 @@ export interface operations {
         };
         responses: {
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarketingReport_report: {
+        parameters: {
+            query: {
+                /** @description The first day */
+                from: string;
+                /** @description The last, in it too: 366 days at most */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingReportDto"];
+                };
+            };
+            /** @description VALIDATION_ERROR: backwards, or longer than a year */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarketingReport_campaigns: {
+        parameters: {
+            query: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description The first day */
+                from: string;
+                /** @description The last, in it too: 366 days at most */
+                to: string;
+                /** @description What it brought by this one */
+                channel?: "google_ads" | "google" | "meta" | "snapchat" | "tiktok" | "x" | "linkedin" | "youtube" | "whatsapp" | "influencer" | "email" | "sms" | "offline" | "referral" | "direct" | "other";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CampaignResultsDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+            /** @description VALIDATION_ERROR: backwards, or longer than a year */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarketingReport_lookup: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Comma-separated ids to include first */
+                includeIds?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CampaignOptionDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    MarketingPages_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                locale?: "ar" | "en";
+                state?: "draft" | "scheduled" | "published" | "archived";
+                /** @description What its numbers count: days, today included */
+                days?: 7 | 30 | 90;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MarketingPageRowDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    MarketingPages_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMarketingPageDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingPageDto"];
+                };
+            };
+            /** @description VALIDATION_ERROR, CMS_SLUG_INVALID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CMS_SLUG_TAKEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarketingPages_templates: {
+        parameters: {
+            query?: {
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingTemplateDto"][];
+                };
+            };
+        };
+    };
+    MarketingPages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingPageDto"];
+                };
+            };
+            /** @description No such page, or one of the site’s own */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarketingPages_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMarketingPageDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingPageDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarketingPages_release: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarketingPages_report: {
+        parameters: {
+            query?: {
+                /** @description Days, today included */
+                days?: 7 | 30 | 90;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingPageReportDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarketingPages_duplicate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingPageDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarketingSpends_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                channel?: "google_ads" | "google" | "meta" | "snapchat" | "tiktok" | "x" | "linkedin" | "youtube" | "whatsapp" | "influencer" | "email" | "sms" | "offline" | "referral" | "direct" | "other";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MarketingSpendDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    MarketingSpends_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMarketingSpendDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingSpendDto"];
+                };
+            };
+        };
+    };
+    MarketingSpends_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingSpendDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarketingSpends_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarketingSpends_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMarketingSpendDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingSpendDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Connections_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingConnectionDto"][];
+                };
+            };
+        };
+    };
+    Connections_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: "meta" | "tiktok" | "snapchat" | "ga4" | "webhook";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMarketingConnectionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingConnectionDto"];
+                };
+            };
+            /** @description VALIDATION_ERROR on `url`: an address inside the network */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description MARKETING_CONNECTION_INCOMPLETE: its code or its secret is missing */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Connections_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: "meta" | "tiktok" | "snapchat" | "ga4" | "webhook";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingConnectionTestDto"];
+                };
+            };
+            /** @description MARKETING_CONNECTION_INCOMPLETE, MARKETING_TEST_CODE_NEEDED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Connections_retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: "meta" | "tiktok" | "snapchat" | "ga4" | "webhook";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingRetriedDto"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Connections_deliveries: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                provider?: "meta" | "tiktok" | "snapchat" | "ga4" | "webhook";
+                status?: "pending" | "sent" | "failed";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MarketingDeliveryDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    MarketingVisits_visited: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordMarketingVisitDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarketingVisits_contacted: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordMarketingContactDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

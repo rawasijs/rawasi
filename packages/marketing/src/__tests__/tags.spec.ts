@@ -1,6 +1,7 @@
 import { runInNewContext } from 'node:vm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  campaignKey,
   campaignLink,
   campaignWord,
   CAMPAIGN_LINK_KEYS,
@@ -241,6 +242,16 @@ describe('a campaign’s links', () => {
       'influencer',
       'offline',
     ]);
+  });
+
+  it('and its bill are one campaign however each was written', () => {
+    const link = campaignLink('https://example.sa/offer', 'tiktok', 'Summer  Sale');
+    const said = sourceIn(new URL(link).search)!.utmCampaign;
+    expect(campaignKey(said)).toBe('summer-sale');
+    expect(campaignKey(' summer sale ')).toBe('summer-sale');
+    expect(campaignKey('عرض الصيف')).toBe('عرض-الصيف');
+    expect(campaignKey(null)).toBe('');
+    expect(campaignKey('x'.repeat(300))).toHaveLength(120);
   });
 });
 

@@ -11,7 +11,7 @@ pnpm add @rawasi/marketing
 ## Where a visitor came from
 
 ```ts
-import { attributionOf, browserSignals, countedSource, rememberSource } from '@rawasi/marketing';
+import { attributionOf, browserSignals, rememberSource, sentSource } from '@rawasi/marketing';
 
 // In the browser, on every page: the last advert or site that brought them, kept for the tab, and for
 // ninety days only where they agreed to be measured.
@@ -26,18 +26,18 @@ const source = rememberSource({
   stores: () => ({ tab: sessionStorage, browser: localStorage }),
 });
 
-// In the API, with what they sent: the channel worked out (`snapchat`, `google_ads`, `referral`, …),
-// and the platforms' ids kept only where the visitor may be measured.
-const attribution = attributionOf(
-  { ...source, ...browserSignals(request.headers.get('cookie')) },
-  'ask',
-  { ip, userAgent },
-);
+// On the site's server, sent to the API beside what they wrote.
+const sent = { ...source, ...browserSignals(request.headers.get('cookie')) };
+
+// In the API: read without trusting it (what is wrong in it is left out, never a reason to refuse the
+// message), the channel worked out (`snapchat`, `google_ads`, `referral`, …), and the platforms' ids
+// kept only where the visitor may be measured.
+const attribution = attributionOf(sentSource(dto.source), 'ask', { ip, userAgent });
 ```
 
 `countedSource(source)` is what may be counted of anyone: the advert's own words and whose click it
 was, never the click's id. `inheritedAttribution(own, earlier)` keeps someone an advert's when they
-come back straight to the address. `CHANNEL_LABELS` names each channel in Arabic and English.
+come back straight to the address, or pay days later through a gateway that says nothing of it. `CHANNEL_LABELS` names each channel in Arabic and English.
 
 ## Consent, and the tags
 
@@ -100,7 +100,8 @@ campaignLink('https://example.sa/offer', 'snapchat', 'عرض الصيف');
 ```
 
 One for each place it is shared in: `CAMPAIGN_LINKS` (Snapchat, TikTok, Instagram, X, Google,
-WhatsApp, an influencer, print).
+WhatsApp, an influencer, print). `campaignKey(name)` joins what a campaign cost to what it brought:
+«Summer Sale» as someone typed it and `summer-sale` as the link says it are one.
 
 ---
 

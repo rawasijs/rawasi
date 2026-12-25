@@ -5,6 +5,7 @@ import { createRoutesStub } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stringsFor } from '../../lib/i18n';
 import { SiteDetails } from '../../lib/site';
+import { tracking } from '../../test/site';
 import { PageArticle } from '../Article';
 import { opensWithTitle } from './kinds';
 
@@ -32,7 +33,7 @@ function show(blocks: SectionBlock[], contacts: Partial<Site> = site) {
     {
       path: '/winter',
       Component: () => (
-        <SiteDetails value={contacts as Site}>
+        <SiteDetails value={{ tracking, ...contacts } as Site}>
           <PageArticle page={page} />
         </SiteDetails>
       ),

@@ -1,6 +1,6 @@
 ---
 name: rawasi-feature
-description: Add one of Rawasi's ready features this project was made without (accounts, organizations, billing, cms, places, audit, attachments, spreadsheets, invoicing, notifications, assistant, whatsapp). Use when asked for sign-in, organizations, subscriptions, a CMS, countries and Saudi regions, governorates and cities, an activity log, attachments, Excel or CSV import and export, tax invoices or ZATCA, notifications or an AI assistant, before building any of them by hand.
+description: Add one of Rawasi's ready features this project was made without (accounts, organizations, billing, cms, marketing, places, audit, attachments, spreadsheets, invoicing, notifications, assistant, whatsapp). Use when asked for sign-in, organizations, subscriptions, a CMS, campaign pages, where requests come from or what adverts bring, countries and Saudi regions, governorates and cities, an activity log, attachments, Excel or CSV import and export, tax invoices or ZATCA, notifications or an AI assistant, before building any of them by hand.
 ---
 
 # A ready feature

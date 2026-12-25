@@ -7,6 +7,9 @@ import { useScript } from '../lib/script';
 import { buttons } from '../lib/ui';
 import { Field, FormProblem, Trap } from './Field';
 import { Icon } from './Icon';
+// rawasi:feature marketing
+import { SourceField } from './SourceField';
+// rawasi:end marketing
 import { useEditing } from './useStudio';
 
 /** What the visitor reads once their message arrived, in the place of the form. */
@@ -121,6 +124,9 @@ export function MessageForm({
         <input type="hidden" name="at" value={at} />
         {pageId && <input type="hidden" name="pageId" value={pageId} />}
         {script && <input type="hidden" name="inline" value="1" />}
+        {/* rawasi:feature marketing */}
+        <SourceField />
+        {/* rawasi:end marketing */}
         <button
           type="submit"
           disabled={sending}

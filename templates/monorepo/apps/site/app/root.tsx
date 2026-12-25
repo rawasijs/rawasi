@@ -20,6 +20,9 @@ import { Shell } from './components/Shell';
 import { StudioProvider } from './components/studio';
 import { useStudio } from './components/useStudio';
 import { AnalyticsTags, VerificationTags } from './components/Tags';
+// rawasi:feature marketing
+import { useArrivals } from './lib/arrivals';
+// rawasi:end marketing
 import { CACHE } from './lib/cache';
 import { env } from './lib/env.server';
 import { stringsFor, useLocale } from './lib/i18n';
@@ -148,8 +151,12 @@ function useStudioRoute(): { admin: string } | null {
 
 export default function App({ loaderData }: Route.ComponentProps) {
   const { options, tracking } = loaderData.site;
-  useVisits(!isClosed(options, useLocation().pathname));
+  const counted = !isClosed(options, useLocation().pathname);
+  useVisits(counted);
   useMoments(tracking.codes);
+  // rawasi:feature marketing
+  useArrivals(tracking.consent.mode, counted);
+  // rawasi:end marketing
   const studio = useStudioRoute();
   if (studio)
     return (

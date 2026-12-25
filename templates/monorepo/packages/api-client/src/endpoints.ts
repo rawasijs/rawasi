@@ -142,6 +142,35 @@ import type {
   UpdateCmsSettings,
   UpdateCmsTracking,
   // rawasi:end cms
+  // rawasi:feature marketing
+  CampaignLookupQuery,
+  CampaignOption,
+  CampaignReportQuery,
+  CampaignResults,
+  CreateMarketingPage,
+  CreateMarketingSpend,
+  MarketingConnection,
+  MarketingConnectionTest,
+  MarketingDelivery,
+  MarketingDeliveryQuery,
+  MarketingPage,
+  MarketingPageQuery,
+  MarketingPageReport,
+  MarketingPageReportQuery,
+  MarketingPageRow,
+  MarketingProvider,
+  MarketingReport,
+  MarketingReportQuery,
+  MarketingSpend,
+  MarketingSpendQuery,
+  MarketingTemplate,
+  MarketingTemplatesQuery,
+  RecordMarketingContact,
+  RecordMarketingVisit,
+  UpdateMarketingConnection,
+  UpdateMarketingPage,
+  UpdateMarketingSpend,
+  // rawasi:end marketing
   // rawasi:feature places
   CityLookupQuery,
   CityOption,
@@ -372,6 +401,9 @@ export function createApi(http: HttpClient) {
     cms: createCmsApi(http),
     site: createSiteApi(http),
     // rawasi:end cms
+    // rawasi:feature marketing
+    marketing: createMarketingApi(http),
+    // rawasi:end marketing
     // rawasi:feature places
     /** Pickers of what an address is made of: each takes its parent's id to show only its own. */
     places: {
@@ -721,9 +753,73 @@ export function createSiteApi(http: HttpClient) {
     visited: (body: RecordSiteVisit) => http.post<void>('site/visits', body, open),
     sendMessage: (body: CreateCmsMessage) =>
       http.post<CmsMessageReceived>('site/messages', body, open),
+    // rawasi:feature marketing
+    /** What brought a visit, and what it came to: counted, never who it was. */
+    marketing: {
+      visited: (body: RecordMarketingVisit) => http.post<void>('site/marketing/visits', body, open),
+      contacted: (body: RecordMarketingContact) =>
+        http.post<void>('site/marketing/contacts', body, open),
+    },
+    // rawasi:end marketing
   };
 }
 
 export type CmsApi = ReturnType<typeof createCmsApi>;
 export type SiteApi = ReturnType<typeof createSiteApi>;
 // rawasi:end cms
+// rawasi:feature marketing
+
+/** What the adverts bring: the campaigns' pages, the report, what was spent, the ad platforms. */
+export function createMarketingApi(http: HttpClient) {
+  return {
+    report: (query: MarketingReportQuery) =>
+      http.get<MarketingReport>('marketing/report', { query }),
+    campaigns: {
+      list: (query: CampaignReportQuery) =>
+        http.get<Page<CampaignResults>>('marketing/campaigns', { query }),
+      lookup: (query: CampaignLookupQuery = {}) =>
+        http.get<Page<CampaignOption>>('marketing/campaigns/lookup', { query }),
+    },
+    /** The CMS's pages that belong to a campaign, each with what it brought. */
+    pages: {
+      list: (query: MarketingPageQuery = {}) =>
+        http.get<Page<MarketingPageRow>>('marketing/pages', { query }),
+      templates: (query: MarketingTemplatesQuery = {}) =>
+        http.get<MarketingTemplate[]>('marketing/pages/templates', { query }),
+      get: (pageId: string) => http.get<MarketingPage>(`marketing/pages/${id(pageId)}`),
+      create: (body: CreateMarketingPage) => http.post<MarketingPage>('marketing/pages', body),
+      /** Its campaign and whom it is for; a page of the site's own becomes a campaign's. */
+      save: (pageId: string, body: UpdateMarketingPage) =>
+        http.put<MarketingPage>(`marketing/pages/${id(pageId)}`, body),
+      duplicate: (pageId: string) =>
+        http.post<MarketingPage>(`marketing/pages/${id(pageId)}/duplicate`),
+      /** Back among the site's own pages: nothing of it is deleted. */
+      release: (pageId: string) => http.delete<void>(`marketing/pages/${id(pageId)}`),
+      report: (pageId: string, query: MarketingPageReportQuery = {}) =>
+        http.get<MarketingPageReport>(`marketing/pages/${id(pageId)}/report`, { query }),
+    },
+    spends: {
+      list: (query: MarketingSpendQuery = {}) =>
+        http.get<Page<MarketingSpend>>('marketing/spends', { query }),
+      get: (spendId: string) => http.get<MarketingSpend>(`marketing/spends/${id(spendId)}`),
+      create: (body: CreateMarketingSpend) => http.post<MarketingSpend>('marketing/spends', body),
+      update: (spendId: string, body: UpdateMarketingSpend) =>
+        http.patch<MarketingSpend>(`marketing/spends/${id(spendId)}`, body),
+      remove: (spendId: string) => http.delete<void>(`marketing/spends/${id(spendId)}`),
+    },
+    /** The ad platforms told of each request from the API itself. */
+    connections: {
+      list: () => http.get<MarketingConnection[]>('marketing/connections'),
+      save: (provider: MarketingProvider, body: UpdateMarketingConnection) =>
+        http.put<MarketingConnection>(`marketing/connections/${provider}`, body),
+      test: (provider: MarketingProvider) =>
+        http.post<MarketingConnectionTest>(`marketing/connections/${provider}/test`),
+      /** Tells again what was refused in the last week: how many it was. */
+      retry: (provider: MarketingProvider) =>
+        http.post<{ count: number }>(`marketing/connections/${provider}/retry`),
+    },
+    deliveries: (query: MarketingDeliveryQuery = {}) =>
+      http.get<Page<MarketingDelivery>>('marketing/deliveries', { query }),
+  };
+}
+// rawasi:end marketing

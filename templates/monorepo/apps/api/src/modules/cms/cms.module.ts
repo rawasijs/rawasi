@@ -160,6 +160,12 @@ import { CmsVisitsService } from './visits/visits.service';
     { provide: CMS_SITE_REPOSITORY, useClass: CmsSiteRepository },
     { provide: CMS_SITE_SERVICE, useClass: CmsSiteService },
   ],
-  exports: [CMS_STORAGE],
+  exports: [
+    CMS_STORAGE,
+    // rawasi:feature marketing
+    CMS_PAGES_SERVICE,
+    CMS_TRACKING_SERVICE,
+    // rawasi:end marketing
+  ],
 })
 export class CmsModule {}

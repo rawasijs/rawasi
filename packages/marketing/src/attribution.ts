@@ -15,6 +15,7 @@ export type AdSignals = { [K in ClickKind]?: string } & {
 
 /** Where a record (a message, a booking) came from, as it is kept with it. */
 export interface Attribution {
+  /** Null where nobody said: a record the team made by hand. */
   channel: MarketingChannel | null;
   utmSource: string | null;
   utmMedium: string | null;
@@ -39,15 +40,29 @@ const SIGNALS = [
   'gaClientId',
 ] as const satisfies readonly (keyof AdSignals)[];
 
+const UNSAID: Attribution = {
+  channel: null,
+  utmSource: null,
+  utmMedium: null,
+  utmCampaign: null,
+  utmTerm: null,
+  utmContent: null,
+  referrer: null,
+  landingPath: null,
+  adSignals: null,
+};
+
 /**
  * What the site sent, as it is kept: the channel worked out, and the platforms' ids (with the
- * visitor's own address and browser) only where the visitor may be measured.
+ * visitor's own address and browser) only where the visitor may be measured. With nothing sent, it
+ * says nothing: that is not a visit straight to the address.
  */
 export function attributionOf(
-  source: SentSource,
+  source: SentSource | null | undefined,
   mode: ConsentMode,
   visitor?: { ip?: string | null; userAgent?: string | null } | null,
 ): Attribution {
+  if (!source) return UNSAID;
   const allowed = mayMeasure(mode, source.consent);
   const signals: AdSignals = {};
   if (allowed) {
@@ -81,7 +96,10 @@ const unknown = (a: Pick<Attribution, 'channel'>) => a.channel === null || a.cha
  * by an advert, asked, then came back days later straight to the address is still that advert's.
  */
 export function inheritedAttribution(own: Attribution, earlier: Attribution | null): Attribution {
-  if (!earlier || !unknown(own) || unknown(earlier)) return own;
+  if (!earlier) return own;
+  // Nobody was there to say (a payment its gateway confirmed): the earlier one stands whole.
+  if (own.channel === null) return earlier;
+  if (own.channel !== 'direct' || unknown(earlier)) return own;
   return {
     ...earlier,
     // Measured only as this visit allows: a yes given then is not a yes now.

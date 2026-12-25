@@ -48,22 +48,22 @@ npm create rawasi@latest acme -- --engine mysql --yes
 npm create rawasi@latest acme -- --database-url postgresql://postgres:postgres@localhost:5432/acme --yes
 ```
 
-| Option                 | What                                                                                                                                                      |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--apps`               | `all` (default), or some of `api,web,mobile,site`; the API always comes                                                                                   |
-| `--features`           | `all` (default), `none`, or some of `accounts,organizations,billing,cms,places,audit,attachments,spreadsheets,invoicing,notifications,assistant,whatsapp` |
-| `--ai`                 | the AI coding tools to write rules and skills for: some of `claude,agents,cursor,copilot` (default `claude,agents`), or `none`                            |
-| `--engine`             | the database: `postgresql` (default), `mysql` (8.0.21 or newer) or `mariadb` (10.6 or newer)                                                              |
-| `--db`                 | where it runs: `embedded` (in the project: PostgreSQL's default), `docker` (with Mailpit: the default for the others) or `local`                          |
-| `--database-url <url>` | your own database's address (means `--db local`; a `mysql://` one, `--engine mysql`)                                                                      |
-| `--name`               | the root package's name (default: the folder's)                                                                                                           |
-| `--title`              | the name the apps show                                                                                                                                    |
-| `--install`            | run `pnpm install`, then Prettier on the code renamed for the project                                                                                     |
-| `--setup`              | then `pnpm db:setup`: the database, its tables, the first administrator                                                                                   |
-| `--git`                | start a git repository with a first commit                                                                                                                |
-| `--no-env`             | leave `apps/api/.env` unwritten                                                                                                                           |
-| `-y`, `--yes`          | ask nothing; `--install`, `--setup` and `--git` on unless `--no-…`                                                                                        |
-| `--vendor <checkout>`  | the @rawasi packages packed into `vendor/` (below)                                                                                                        |
+| Option                 | What                                                                                                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--apps`               | `all` (default), or some of `api,web,mobile,site`; the API always comes                                                                                             |
+| `--features`           | `all` (default), `none`, or some of `accounts,organizations,billing,cms,marketing,places,audit,attachments,spreadsheets,invoicing,notifications,assistant,whatsapp` |
+| `--ai`                 | the AI coding tools to write rules and skills for: some of `claude,agents,cursor,copilot` (default `claude,agents`), or `none`                                      |
+| `--engine`             | the database: `postgresql` (default), `mysql` (8.0.21 or newer) or `mariadb` (10.6 or newer)                                                                        |
+| `--db`                 | where it runs: `embedded` (in the project: PostgreSQL's default), `docker` (with Mailpit: the default for the others) or `local`                                    |
+| `--database-url <url>` | your own database's address (means `--db local`; a `mysql://` one, `--engine mysql`)                                                                                |
+| `--name`               | the root package's name (default: the folder's)                                                                                                                     |
+| `--title`              | the name the apps show                                                                                                                                              |
+| `--install`            | run `pnpm install`, then Prettier on the code renamed for the project                                                                                               |
+| `--setup`              | then `pnpm db:setup`: the database, its tables, the first administrator                                                                                             |
+| `--git`                | start a git repository with a first commit                                                                                                                          |
+| `--no-env`             | leave `apps/api/.env` unwritten                                                                                                                                     |
+| `-y`, `--yes`          | ask nothing; `--install`, `--setup` and `--git` on unless `--no-…`                                                                                                  |
+| `--vendor <checkout>`  | the @rawasi packages packed into `vendor/` (below)                                                                                                                  |
 
 `--name` sets the root package's name (default: the folder's); its scope names the project's own
 packages (`acme` → `@acme/api`, `@acme/web`, `@acme/mobile`, `@acme/shared`). `--title` is the

@@ -97,6 +97,24 @@ read from there would be answered in the wrong language.
   (put a CDN in front); search, contact and previews `no-store`; the XML and text files five
   minutes.
 
+<!-- rawasi:feature marketing -->
+
+## What brings visitors
+
+`useArrivals` (`lib/arrivals.ts`, in the root) tells the API what the admin's marketing report counts, by
+`POST /arrival` (`countArrival`): where a visit came from as it begins, each page of the CMS once a
+visit, and whoever pressed WhatsApp or the phone there. It counts adverts and pages, for every visitor;
+a click's own id is never in it, and a robot, a preview, the studio and a closed site are not counted.
+
+A form says where its visitor came from in the hidden field `source` (`SourceField`): what the page's
+address says, without script; with it, the advert they arrived by (`rememberSource` of
+@rawasi/marketing: kept for the tab, and for their next visits only once they agree). `receiveMessage`
+adds what the platforms' own cookies say (`browserSignals`), and the API keeps of it what the visitor's
+answer allows. **A form of the project's own** (a booking) puts `<SourceField />` in it and sends the
+same two to its own route, which gives them to `marketing.happened(…)`.
+
+<!-- rawasi:end marketing -->
+
 ## Rules
 
 - **Server-only code** lives in `*.server.ts` (the API's address never reaches a browser) and

@@ -12,6 +12,7 @@ export type FeatureName =
   | 'organizations'
   | 'billing'
   | 'cms'
+  | 'marketing'
   | 'places'
   | 'audit'
   | 'attachments'
@@ -25,6 +26,7 @@ export const FEATURE_NAMES: readonly FeatureName[] = [
   'organizations',
   'billing',
   'cms',
+  'marketing',
   'places',
   'audit',
   'attachments',
@@ -48,11 +50,13 @@ export interface Feature {
   needs?: readonly FeatureName[];
   /**
    * What it adds to the API's document besides its routes: security schemes (and their place in
-   * every operation), and properties of schemas the other routes share (by schema).
+   * every operation), properties of schemas the other routes share (by schema), and what it lets
+   * another route's list be asked for (query parameters, by the operation's id).
    */
   document?: {
     securitySchemes?: readonly string[];
     properties?: Readonly<Record<string, readonly string[]>>;
+    parameters?: Readonly<Record<string, readonly string[]>>;
   };
 }
 
@@ -260,6 +264,29 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
     },
     routes: ['/api/v1/cms', '/api/v1/site'],
     needs: ['accounts'],
+  },
+  // What the adverts bring: the campaigns' pages, where each visit and request came from, what was
+  // spent beside it, and the ad platforms told of each request whose visitor agreed. Without it the
+  // site still has its tracking codes and asks its visitors first: those are the CMS's.
+  marketing: {
+    paths: [
+      'apps/api/src/modules/marketing',
+      'apps/api/test/e2e/marketing*',
+      'apps/api/prisma/migrations/*_marketing',
+      'apps/site/app/components/SourceField*',
+      'apps/site/app/lib/arrivals*',
+      'apps/site/app/routes/arrival.ts',
+    ],
+    dependencies: {
+      'apps/api/package.json': ['@rawasi/marketing'],
+      'apps/web/package.json': ['@rawasi/marketing', 'qrcode', '@types/qrcode'],
+    },
+    routes: ['/api/v1/marketing', '/api/v1/site/marketing'],
+    needs: ['cms'],
+    document: {
+      properties: { CreateCmsMessageDto: ['source'], CmsMessageDto: ['source'] },
+      parameters: { CmsMessages_list: ['channel'], CmsPages_list: ['campaign'] },
+    },
   },
   // What an address is made of, in Arabic and in English: the countries, and the Kingdom's regions,
   // governorates and cities, added by the seed (from @rawasi/seed) and picked from by any form.
@@ -535,17 +562,37 @@ export interface OpenApiCut {
   schemas: string[];
   /** The properties taken out of the schemas that stay, by schema. */
   properties: Record<string, string[]>;
+  /** The query parameters taken out of the operations that stay, by operation. */
+  parameters: Record<string, string[]>;
 }
 
 /** What a feature adds to the document besides its routes (`Feature.document`). */
 export type DocumentEdits = NonNullable<Feature['document']>;
 
+/** What the features left out would have added to the document, together. */
+export function documentEdits(off: readonly FeatureName[]): Required<DocumentEdits> {
+  const all = off.map((f) => FEATURES[f].document ?? {});
+  /** Two features may add to the same schema: both their lists are its. */
+  const joined = (part: 'properties' | 'parameters') => {
+    const lists: Record<string, string[]> = {};
+    for (const edits of all)
+      for (const [name, added] of Object.entries(edits[part] ?? {}))
+        lists[name] = [...(lists[name] ?? []), ...added];
+    return lists;
+  };
+  return {
+    securitySchemes: all.flatMap((edits) => edits.securitySchemes ?? []),
+    properties: joined('properties'),
+    parameters: joined('parameters'),
+  };
+}
+
 const METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
 
 /**
- * The API's document without the routes given (their paths), the properties and security schemes
- * in `edits`, and the schemas only they reached. A schema no route reached (and what it points
- * at) stays, as it was.
+ * The API's document without the routes given (their paths), the properties, query parameters and
+ * security schemes in `edits`, and the schemas only they reached. A schema no route reached (and
+ * what it points at) stays, as it was.
  */
 export function cutOpenApi(
   document: OpenApiDocument,
@@ -583,6 +630,19 @@ export function cutOpenApi(
     properties[name] = taken;
   }
 
+  const parameters: Record<string, string[]> = {};
+  for (const item of Object.values(doc.paths))
+    for (const method of METHODS) {
+      const op = item[method] as
+        { operationId?: string; parameters?: { name?: string; in?: string }[] } | undefined;
+      const names = edits.parameters?.[op?.operationId ?? ''];
+      if (!op?.parameters || !names) continue;
+      const taken = op.parameters.filter((p) => p.in === 'query' && names.includes(p.name ?? ''));
+      if (taken.length === 0) continue;
+      op.parameters = op.parameters.filter((p) => !taken.includes(p));
+      parameters[op.operationId!] = taken.map((p) => p.name!);
+    }
+
   const schemes = edits.securitySchemes ?? [];
   if (schemes.length > 0) {
     const defined = doc.components?.securitySchemes as Record<string, unknown> | undefined;
@@ -606,7 +666,7 @@ export function cutOpenApi(
     (s) => reachedBefore.has(s) && !reachedAfter.has(s),
   );
   for (const s of goneSchemas) delete schemas[s];
-  return { document: doc, paths: gone, operations, schemas: goneSchemas, properties };
+  return { document: doc, paths: gone, operations, schemas: goneSchemas, properties, parameters };
 }
 
 /**
@@ -649,13 +709,13 @@ function blockOf(lines: string[], opening: string, closing: string, from = 0) {
 
 /**
  * openapi-typescript's types (packages/api-types/src/schema.d.ts) without what `cutOpenApi`
- * took out: the paths, the schemas, the operations and the properties, each with its comment. The
- * result is the file the generator writes for the cut document.
+ * took out: the paths, the schemas, the operations, the properties and the query parameters, each
+ * with its comment. The result is the file the generator writes for the cut document.
  */
 export function cutTypes(
   text: string,
   cut: Pick<OpenApiCut, 'paths' | 'operations' | 'schemas'> &
-    Partial<Pick<OpenApiCut, 'properties'>>,
+    Partial<Pick<OpenApiCut, 'properties' | 'parameters'>>,
 ) {
   const lines = text.split('\n');
   const drop = new Set<number>();
@@ -683,7 +743,23 @@ export function cutTypes(
       while (lines[open]!.startsWith('        /**') || lines[open]![8] === ' ') open++;
       take({ start: open, end: e.end - 1 }, 12, props);
     }
-  take(blockOf(lines, 'export interface operations {', '}'), 4, cut.operations);
+  const operations = blockOf(lines, 'export interface operations {', '}');
+  take(operations, 4, cut.operations);
+  // A parameter of an operation that stays: its line (and comment) inside the operation's query.
+  if (operations)
+    for (const e of entriesOf(lines, operations.start + 1, operations.end, 4)) {
+      const names = cut.parameters?.[e.key];
+      const query = names && blockOf(lines, '            query?: {', '            };', e.start);
+      if (!query || query.end > e.end) continue;
+      take(query, 16, names);
+      // None left: openapi-typescript writes `query?: never;`.
+      const left = lines.slice(query.start + 1, query.end).some((_, i) => {
+        return !drop.has(query.start + 1 + i);
+      });
+      if (left) continue;
+      lines[query.start] = '            query?: never;';
+      drop.add(query.end);
+    }
   // No schema left: openapi-typescript writes `schemas: never;`.
   if (schemas && schemas.end > schemas.start + 1) {
     let empty = true;
@@ -750,18 +826,12 @@ export function settleProject(
   }
 
   const routes = off.flatMap((f) => FEATURES[f].routes);
-  const edits: DocumentEdits = {
-    securitySchemes: off.flatMap((f) => FEATURES[f].document?.securitySchemes ?? []),
-    properties: Object.fromEntries(
-      off.flatMap((f) => Object.entries(FEATURES[f].document?.properties ?? {})),
-    ),
-  };
   const openapi = join(target, 'apps/api/openapi.json');
   if (off.length === 0 || !existsSync(openapi)) return;
   const cut = cutOpenApi(
     JSON.parse(readFileSync(openapi, 'utf8')) as OpenApiDocument,
     routes,
-    edits,
+    documentEdits(off),
   );
   writeFileSync(openapi, JSON.stringify(cut.document, null, 2) + '\n');
   const types = join(target, 'packages/api-types/src/schema.d.ts');

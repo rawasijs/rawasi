@@ -4,6 +4,9 @@ import {
   IsBoolean,
   IsEmail,
   IsIn,
+  // rawasi:feature marketing
+  IsObject,
+  // rawasi:end marketing
   IsOptional,
   IsString,
   IsUUID,
@@ -13,8 +16,19 @@ import {
   ValidateIf,
   type ValidationArguments,
 } from 'class-validator';
+// rawasi:feature marketing
+import {
+  MARKETING_CHANNELS,
+  sentSource,
+  type MarketingChannel,
+  type SentSource,
+} from '@rawasi/marketing';
+// rawasi:end marketing
 import { IsPhone, SearchPaginationQueryDto } from '@rawasi/nest-common';
 import { SUPPORTED_LOCALES, type Locale } from '@rawasi/shared';
+// rawasi:feature marketing
+import { SentSourceDto, SourceDto } from '../../../marketing/conversions/dto/source.dto';
+// rawasi:end marketing
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 const trimOrUndefined = ({ value }: { value: unknown }) =>
@@ -92,6 +106,15 @@ export class CreateCmsMessageDto {
   @IsString()
   @MaxLength(500)
   website?: string;
+  // rawasi:feature marketing
+
+  /** Whatever is wrong in it is left out: nobody's message is refused over its advert. */
+  @ApiPropertyOptional({ type: SentSourceDto, description: 'Where the visitor came from' })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => sentSource(value))
+  @IsObject()
+  source?: SentSource;
+  // rawasi:end marketing
 }
 
 /** What the site is answered: the message's number, by which an advert's platform is told of it. */
@@ -111,6 +134,13 @@ export class CmsMessageFilterDto extends SearchPaginationQueryDto {
   @IsOptional()
   @IsUUID()
   pageId?: string;
+  // rawasi:feature marketing
+
+  @ApiPropertyOptional({ enum: [...MARKETING_CHANNELS], description: 'Those who came by it' })
+  @IsOptional()
+  @IsIn(MARKETING_CHANNELS)
+  channel?: MarketingChannel;
+  // rawasi:end marketing
 }
 
 export class UpdateCmsMessageDto {
@@ -140,6 +170,14 @@ export class CmsMessageDto {
     description: 'The page whose own form it was sent from; null from the contact page',
   })
   page: CmsMessagePageDto | null;
+  // rawasi:feature marketing
+  @ApiProperty({
+    type: SourceDto,
+    nullable: true,
+    description: 'Where whoever sent it came from; null when it was not kept',
+  })
+  source: SourceDto | null;
+  // rawasi:end marketing
   @ApiProperty({ type: Date, nullable: true, description: 'Null while it is new' })
   readAt: Date | null;
   @ApiProperty() createdAt: Date;

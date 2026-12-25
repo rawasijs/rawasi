@@ -1,3 +1,6 @@
+// rawasi:feature marketing
+import { browserSignals, readSource } from '@rawasi/marketing';
+// rawasi:end marketing
 import type { SiteApi } from '@starter/api-client';
 import { splitLocale } from '@starter/shared';
 import { data, redirect } from 'react-router';
@@ -18,10 +21,17 @@ export async function receiveMessage(
   client: Pick<SiteApi, 'sendMessage'>,
 ) {
   const { locale } = splitLocale(url.pathname);
-  const form = readContactForm(await request.formData());
+  const posted = await request.formData();
+  const form = readContactForm(posted);
   const { at, inline, values } = form;
+  const message = contactMessage(form, locale);
+  // rawasi:feature marketing
+  const source = posted.get('source');
+  if (typeof source === 'string')
+    message.source = { ...readSource(source), ...browserSignals(request.headers.get('Cookie')) };
+  // rawasi:end marketing
   try {
-    const { id } = await client.sendMessage(contactMessage(form, locale));
+    const { id } = await client.sendMessage(message);
     if (inline) return data<MessageAnswer>({ at, sent: id }, { headers: NO_STORE });
     const back = new URL(url);
     back.searchParams.set('sent', id);

@@ -47,6 +47,9 @@ Claude Code skills, written for the features your project has:
 - `rawasi-feature`: adding one of Rawasi's ready features instead of building it by hand.
 - `rawasi-invoicing`: invoices and ZATCA (with invoicing).
 - `rawasi-notification`: telling a person something (with notifications).
+- `rawasi-site`: a new section in the page builder, or a page or a form of the public site (with the site).
+- `rawasi-marketing`: a booking or a payment of your own in the marketing report, and told to the platforms (with marketing).
+- `rawasi-follow-up`: a record of your own given to someone, who goes back to it on its day (with follow-ups).
 
 ## The project's MCP server
 

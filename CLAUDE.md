@@ -192,7 +192,8 @@ change. `pnpm --filter rawasi-docs dev` to look at it.
 - Each package used by projects ships `ai/guidelines.md` (in its `files`): how it is meant to be
   used, short, for an AI coding tool; `rawasi ai:install` puts it in projects at the version they
   have. A change to how the package is used updates it in the same change, like its README. The
-  skills `ai:install` writes are in `packages/make/ai/skills` (`AI_SKILLS`: the features each needs).
+  skills `ai:install` writes are in `packages/make/ai/skills` (`AI_SKILLS`: the features each
+  needs, and the app).
 - Every exported function or class has a test. A bug fix starts with a failing test.
 - Each package's `README.md` is its page on npm: a change to how the package is used updates its
   example in the same change. The root `README.md` stays short: what Rawasi is, how to start, and

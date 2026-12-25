@@ -114,13 +114,13 @@ Example:
 rawasi add <feature…> [--from <rawasi checkout>] [--yes]
 
 Adds features this project was made without: accounts, organizations, billing, cms, marketing,
-follow-ups, places, audit, attachments, spreadsheets, invoicing, notifications, assistant or whatsapp
-(the ones they need come with them), from the create-rawasi it was made with. The starter is made twice the
-way the project was, without and with them, and the difference is merged into the project's files,
-its own changes kept (git merge-file; lines both changed are marked <<<<<<<). New migrations run after the
-project's own; apps/api/.env gets the settings it lacks; then pnpm install. After it:
-pnpm db:setup, pnpm verify, and git diff to review. --from takes create-rawasi from a built
-checkout of rawasijs/rawasi instead of the registry.
+follow-ups, places, audit, attachments, spreadsheets, invoicing, notifications, assistant or
+whatsapp (the ones they need come with them), from the create-rawasi it was made with. The starter
+is made twice the way the project was, without and with them, and the difference is merged into the
+project's files, its own changes kept (git merge-file; lines both changed are marked <<<<<<<). New
+migrations run after the project's own; apps/api/.env gets the settings it lacks; then pnpm
+install. After it: pnpm db:setup, pnpm verify, and git diff to review. --from takes create-rawasi
+from a built checkout of rawasijs/rawasi instead of the registry.
 
 Example:
   pnpm rawasi add accounts

@@ -18,13 +18,16 @@ export const AI_AGENT_NAMES = Object.keys(AI_AGENTS) as AiAgent[];
 /** What `--yes` and a new project start with. */
 export const DEFAULT_AI_AGENTS: readonly AiAgent[] = ['claude', 'agents'];
 
-/** The skills and the project features each needs (none: every project). */
+/** The skills and what each needs of the project: its features, or an app by its folder (none: every project). */
 export const AI_SKILLS: Readonly<Record<string, readonly string[]>> = {
   'rawasi-module': ['accounts'],
   'rawasi-job': [],
   'rawasi-feature': [],
   'rawasi-invoicing': ['invoicing'],
   'rawasi-notification': ['notifications'],
+  'rawasi-site': ['cms', 'apps/site'],
+  'rawasi-marketing': ['marketing'],
+  'rawasi-follow-up': ['follow-ups'],
 };
 
 /** How each tool starts `rawasi mcp`, the project's own MCP server. */
@@ -244,8 +247,12 @@ export function aiInstall(options: AiInstallOptions): AiInstallResult {
 
   if (agents.includes('claude')) {
     if (guidelines) files.set('CLAUDE.md', { content: guidelines, block: true });
+    const has = (need: string) =>
+      need.startsWith('apps/')
+        ? existsSync(join(root, need, 'package.json'))
+        : !features || features.includes(need);
     for (const [skill, needs] of Object.entries(AI_SKILLS)) {
-      if (features && !needs.every((f) => features.includes(f))) continue;
+      if (!needs.every(has)) continue;
       const make = packages.find((p) => p.name === '@rawasi/make');
       const source = make && join(make.dir, 'ai', 'skills', skill, 'SKILL.md');
       if (!source || !existsSync(source)) continue;

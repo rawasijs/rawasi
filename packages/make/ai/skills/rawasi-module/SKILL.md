@@ -35,7 +35,10 @@ Never write a module by hand: generate it, then add its business rules.
 5. **Add the rules** in the generated service (never the controller): checks that answer with an
    `AppError` and a new code in `common/error-codes.ts`, transactions through the repository, the
    activity log entry if the project has one. Keep every query filtered by the organization when
-   the project has organizations.
+   the project has organizations. With the `follow-ups` feature, a record someone goes back to (a
+   booking, a quotation) joins them (the `rawasi-follow-up` skill) rather than keep who has it and a
+   next call of its own; with `marketing`, one that adverts bring joins the report
+   (`rawasi-marketing`).
 6. **Test the rules:** a case in the service spec for each rule, and the e2e spec's routes (200,
    401, 403, 400, 404, and another organization seeing nothing). Records for a test come from the
    module's factory (step 7), never written whole by hand: `invoices.make({ organizationId, status: 'paid' })`,

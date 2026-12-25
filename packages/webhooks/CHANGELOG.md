@@ -1,5 +1,12 @@
 # @rawasi/webhooks
 
+## 0.35.0
+
+### Patch Changes
+
+- Updated dependencies [389ada2]
+  - @rawasi/server@0.35.0
+
 ## 0.34.0
 
 ### Patch Changes

@@ -1,5 +1,111 @@
 # create-rawasi
 
+## 0.35.0
+
+### Minor Changes
+
+- dbb53c5: A page of the starter's site can carry a campaign from its first line to the request that comes of it.
+  
+  - **Five sections more:** the page's opening (a title, two buttons, a few figures, a picture), a gallery, customers' words, an offer (its price, the price before, its points and the days left, worked out on the visitor's day), and a request form.
+  - **The request form** asks for as much as is chosen (name and mobile, a message with them, every field), answers in place, and works without script. What it sends arrives in «رسائل الموقع» with the page it came from, and the list is filtered by page. A mobile may be from any country, with its code.
+  - **The API:** `POST /site/messages` takes `pageId`, `GET /cms/messages` filters by it and answers each message's `page`; one migration (`cms_message_page`).
+  - **Fixed:** a link to the English site followed by script opened it in Arabic (the page's data is asked for at another address: loaders now read `url`, not `request.url`); the header and footer stood a few pixels outside the sections' edges.
+  
+  A project made before keeps its CMS as it is.
+- a3b8cee: The starter's API knows which visitor the site's server calls for: with `SITE_API_KEY`, the same value on both (made by `pnpm prod:init`, required in production), each visitor of the site has a rate limit of their own instead of one shared by all of them. The contact form takes 10 messages a minute from a visitor. `RATE_LIMIT` sets how many requests one address may make a minute (300 as before), and `TRUST_PROXY_HOPS` on the site how many proxies stand in front of it.
+- 913ced8: The starter's site measures its visitors only once they agree. «القياس والخصوصية» in the settings has a line for each platform (Google Analytics, Tag Manager and Google Ads, Meta, Snapchat, TikTok, X, LinkedIn, Clarity): its code, or its whole snippet pasted and the code read out of it. The visitor is asked first, told, or neither, in the staff's words in both languages, with a link to the privacy policy and a way back at the foot of every page.
+  
+  - **The platforms' tags** are one script of `@rawasi/marketing`'s, never run on a preview, in the studio or on a closed site. They are told of each page, a search, a press on WhatsApp or the phone and a message that arrived, each by its own name and number; `useTell` tells of what a project adds.
+  - **The API:** `GET|PUT /cms/tracking`; the public `/site` answers `tracking` (the codes were in `seo.analytics`); `POST /site/messages` answers the message's `id`. One migration (`cms_tracking`) moves the codes saved in the search settings.
+  - **On MariaDB,** the migrations give the settings already there their new lists' defaults: without that the records could not be read.
+  
+  A project made before keeps its CMS as it is.
+- 790b8f3: A new feature, `marketing` (it needs `cms`; `rawasi add marketing` in a project made with this version): what adverts cost and what they bring, from the first press to the payment.
+  
+  - **The campaigns' pages** («صفحات الحملات»): made from a template (a service, an offer, an event, registering interest, a QR code's page), edited in the page builder, copied for another audience. Each has a link for every place it is shared in and a QR code to print, and says how many came, asked and pressed WhatsApp, day by day and by where they came from.
+  - **Where each request came from:** a message of the site keeps its channel, campaign, advert and first page; «رسائل الموقع» shows them and filters by channel. The site counts visits by channel and campaign as numbers alone, with no cookie and nobody's address.
+  - **«نتائج التسويق»:** visits, contacts and requests by channel and campaign, beside the same days before. With what was spent written down («الإنفاق الإعلاني»), the cost of a request and what came back for each riyal.
+  - **The ad platforms** («ربط منصات الإعلان»): Meta, TikTok, Snapchat, Google Analytics and a signed webhook are told from the server, each in a job of its own, tried again while nobody answers, with a log that says why one did not arrive. They hear only of visitors who may be measured. A connection is tried with one event before it is used.
+  - **A project's own bookings and payments** join the report and the platforms with one call after their commit: `marketing.happened({ event: 'purchase', … })`.
+  - **The API:** `/marketing/report`, `/campaigns`, `/pages`, `/spends`, `/connections`, `/deliveries`, and the public `POST /site/marketing/visits` and `/contacts`; one migration (`marketing`), two permissions' resources (`marketing`, `marketing-spends`). `pnpm db:demo` adds two months of made-up campaigns, and three of the site's visits.
+  
+  In every project:
+  
+  - **A picker may take a new value:** `Combobox` and `SearchList` offer what was typed as their last row (`create`), and Enter waits for the answer to what is typed.
+  - **A page opened from another page goes back to it:** `useFromPage`, beside the way back to a list as it was left.
+  - **A whole number** may be typed or pasted with its thousands set apart (`36,642`), as ad platforms and Excel show it; it was refused.
+- 3269531: A new feature, `follow-ups` (it needs `accounts`; `rawasi add follow-ups` in a project made with this version): who goes back to each request, on which day, and what was said, so that none is forgotten.
+  
+  - **«المتابعات»:** opens on what waits today, the late first, with WhatsApp, a call and an email beside each name, and «تمت» in the row with an undo. What is coming, what has no day yet and what is done are a press away; everyone's, one's own, nobody's or one person's. A name is found in either language, and a mobile.
+  - **On the message's own page:** who it belongs to and the day to go back to it (today, tomorrow, next Sunday, in a week, or any day), each saved as it is pressed; under it the team's notes, and each decision with who made it.
+  - **Nobody has to remember:** whoever a message is given to is told by email and in the app, every morning at 7:20 each person is told how many wait for them, and the home page shows theirs.
+  - **A project's own bookings and quotations** are followed with one call after their commit (`followUps.opened('bookings', booking.id)`), an entry that says whose they are, and two components on their page.
+  - **The API:** `/follow-ups`; two migrations (`follow_ups`, and `cms_messages_follow_ups` with the site's content) and one permissions' resource (`follow-ups`: `view`, `update`). `pnpm db:demo` adds a customer service role and shares the messages out among its people.
+  
+  In every project:
+  
+  - **A list may open on its states, each with its count** (`tiles`, above the search), a picker may have the choices most made beside it (`quick`), and rows of different kinds may each open a page of their own.
+  - **What one press in a row does can be taken back:** `toast(message, undo)`. The short messages show in the middle of the screen, off the menu.
+  - **`ContactLinks`:** WhatsApp, a call and an email to a person, the same in a row and on a page.
+  - **What happened with a record since** has its place on its page (`story`), read last on a phone.
+- ab601ad: The site and the app on one domain: `example.com` and `example.com/admin`. `pnpm prod:init` takes the same domain for both and writes `APP_PATH=/admin` in `deploy/.env`; from it the app is built for that path, the links in emails open there, and Caddy reads `deploy/Caddyfile.one-domain`. Two domains stay as they were, and stay the better choice: on one, the scripts the site loads run where the browser keeps the team's sign-in (the deployment guide says how to move from one to the other).
+  
+  - **`/admin` is the app's:** the CMS gives no page that address.
+  - **`HOST`:** the address the API listens on, for a server without Docker (`127.0.0.1` behind nginx).
+  - **The app asks search engines to leave it out** of their results.
+- b44cdb0: What a list opens takes the page: every record in the admin has a full-width page at an address of its own, instead of a narrow pane at the side.
+  
+  - **The starter's web app:**
+    - Categories, redirects, messages, files, members, invitations, teams, roles, accounts, organizations: each opens at `/<list>/<id>` (and `/<list>/new`), so its link can be copied, a reload keeps it, and the way back leads to the list as it was left. Its fields use the page's width, with what is known about it beside them.
+    - `components/records` is what they are made of, for a project's own screens too: `RecordsPage` (search, filters, paging, the publish switch, the order, Excel; each row a card on a phone), `OpenRecord` and `RecordPage`, `useRecord`, and the fields.
+    - One bar saves a page (`SaveBar`): in sight while something is unsaved, at Ctrl S too, and leaving the page asks first.
+    - What is set once in a while is on one page, «الإعدادات» (`layout/settings.ts`), and the menu keeps what is used every day.
+    - A page that breaks is replaced by a message and a button, the menu still beside it; after a release, an open tab loads itself again when it needs a file that is gone.
+    - Pickers search the API and load more as they are scrolled; ZATCA's exemption reasons are one of them.
+  - **The starter's API:** `GET /cms/redirects/{id}`, `GET /audit/entity-types` (the kinds of records in the log, named in Arabic: `entityLabel` in its entries), `GET /invoicing/invoices/exemption-reasons`.
+  - **`rawasi make:page`** writes the same: the list with every filter the module has, and a page for each record. A project made before this gets the screens in the shape it has. On the phone, the list of a module people only look at passes its lint.
+  
+  A project made before keeps its screens as they are.
+- 1e12ed9: The starter's CMS: the page editor takes the whole screen, links are picked by name, and the site's own pages and buttons are chosen in the admin.
+  
+  - **The page editor** has one pane of tools (the sections, the chosen section's settings, the page's) and gives the site all the room left; «عرض كامل» gives it the whole window. The identity's page is the same. A page's frame is chosen (the site's, the logo only for an offer, none), a page is copied with a button, and the home page is marked and changed from the list.
+  - **Links** in sections, texts, menus, the header and footer and redirects are picked in one dialog: a page, a post or a category by its name, a part of the page, WhatsApp with a message, a call, an email, another address. A button that opens the site's WhatsApp, number or email follows the settings (`/whatsapp`, `/call`, `/email` on the site).
+  - **What leads where:** before a page is hidden or deleted, the admin says what leads to it; a file says where it is shown; «الظهور في البحث» lists the links that open nothing. Visitors get no menu link, header or footer button to a page not published yet.
+  - **«خيارات الموقع»:** the blog, search and contact pages opened or closed, with words of their own; the floating WhatsApp button; a «closed» sign (503) in place of the site.
+  - **«أكمل موقعك»** on the home page says what the site still lacks.
+  - **The API:** `GET /cms/links`, `/cms/links/target`, `/cms/links/sources`, `/cms/links/broken`, `GET /cms/media/{id}/uses`, `GET|PUT /cms/options`, `GET /cms/checklist`, `POST /cms/pages/{id}/duplicate`, `POST /cms/pages/{id}/home`; one migration (`cms_links`). The links of what was saved before it are known from its next save.
+  - **Fixed:** the menus' page went on saying it had unsaved changes after a save; the links under a footer link were not shown on the site; the cards of a list of posts had different widths; a section of the latest posts stood empty on a site with no post yet.
+  
+  A project made before keeps its CMS as it is.
+
+### Patch Changes
+
+- 786fa9d: The public site:
+  
+  - **The header's button is in sight on phones too.** With one, search and the language go into the phone's menu to make room for it.
+  - **The page being read is underlined in the menu**, not told by its colour alone.
+  - **The words on a button read, whatever colour the identity has:** one that neither white nor dark words read on is darkened until white ones do.
+  - **A long footer menu** stands in as many columns as there is room for.
+  - **A new font, «Baloo Bhaijaan 2»,** round and friendly, for titles or for everything.
+- ea0e800: A request no longer fails on what a database cannot keep, or on what no form sends: it is cleaned, or refused with a 400 that names the field.
+  
+  - `cleanText` takes out U+0000 and half an emoji: PostgreSQL refuses the one in any text and Prisma the other, so a visitor who asked for `/%00` was answered with a 500. `cutText` cuts a text to fit a column or a log without leaving half an emoji at its end, and the delivery log, the conversations' titles and the files' names use it.
+  - `cleanInput` answers a body nested more than a hundred levels deep with a 400 instead of running out of stack, and a list's `page` past what a database counts to is refused.
+  - `@IsOmittable()`: a field that may be left out, never null. `@IsOptional()` lets null through, and a change then met a column that cannot be empty. `UuidLookupQueryDto` is a picker's query whose `includeIds` are uuids.
+  - The generated modules refuse null for what a record must have, and an id that is none in their pickers. In a module made before, write `PartialType(CreateInvoiceDto, { skipNullProperties: false })` in its update DTO, and `UuidLookupQueryDto` in its controller's `lookup`.
+  - New projects have a test that asks every route of the API's document such questions, those of the modules added later too.
+- d74a94a: A record finished, changed or deleted while its list was still loading no longer comes back to the list. On a slow connection, the answer asked for before the change could arrive after it and stay for half a minute: the admin now asks again after every change, whatever was still on its way (`AppQueryClient`).
+- 6f69be5: Arabic letters are whole wherever a line is cut. A line shortened to «…», a text box and a list of choices cut the dots under «ي» and the tail of «ج» in most fonts, so «في» read «فى». The admin and the site now have one rule for all of them (`@starter/tokens/lines.css`), and the phone app's lines are as tall as each of its fonts needs.
+  
+  The lines of a title no longer touch: every large size comes with a line made for Arabic (`leading-title`, 1.45; 1.25 in English), so the tail of «ح» stands clear of the letters under it. A large figure has room above what it counts, and the picture beside the steps stands off their title.
+- 63248d3: `pnpm db:demo` gives the site its visits of the last three months even when it was opened or written to first: the chart on the admin's home page showed one day alone.
+- Updated dependencies [ea0e800]
+- Updated dependencies [913ced8]
+- Updated dependencies [3269531]
+- Updated dependencies [b44cdb0]
+- Updated dependencies [16b7f06]
+  - @rawasi/make@0.35.0
+
 ## 0.34.0
 
 ### Minor Changes

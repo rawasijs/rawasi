@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/seed",
-  "version": "0.34.0",
+  "version": "0.35.0",
   "description": "Arabic seed data and factories: Saudi regions, governorates and cities, the world's countries with their nationalities, and made-up Arabic people, companies, addresses, products, numbers and texts, the same on every run.",
   "license": "MIT",
   "type": "module",

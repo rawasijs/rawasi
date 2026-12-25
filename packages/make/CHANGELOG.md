@@ -1,5 +1,59 @@
 # @rawasi/make
 
+## 0.35.0
+
+### Minor Changes
+
+- b44cdb0: What a list opens takes the page: every record in the admin has a full-width page at an address of its own, instead of a narrow pane at the side.
+  
+  - **The starter's web app:**
+    - Categories, redirects, messages, files, members, invitations, teams, roles, accounts, organizations: each opens at `/<list>/<id>` (and `/<list>/new`), so its link can be copied, a reload keeps it, and the way back leads to the list as it was left. Its fields use the page's width, with what is known about it beside them.
+    - `components/records` is what they are made of, for a project's own screens too: `RecordsPage` (search, filters, paging, the publish switch, the order, Excel; each row a card on a phone), `OpenRecord` and `RecordPage`, `useRecord`, and the fields.
+    - One bar saves a page (`SaveBar`): in sight while something is unsaved, at Ctrl S too, and leaving the page asks first.
+    - What is set once in a while is on one page, «الإعدادات» (`layout/settings.ts`), and the menu keeps what is used every day.
+    - A page that breaks is replaced by a message and a button, the menu still beside it; after a release, an open tab loads itself again when it needs a file that is gone.
+    - Pickers search the API and load more as they are scrolled; ZATCA's exemption reasons are one of them.
+  - **The starter's API:** `GET /cms/redirects/{id}`, `GET /audit/entity-types` (the kinds of records in the log, named in Arabic: `entityLabel` in its entries), `GET /invoicing/invoices/exemption-reasons`.
+  - **`rawasi make:page`** writes the same: the list with every filter the module has, and a page for each record. A project made before this gets the screens in the shape it has. On the phone, the list of a module people only look at passes its lint.
+  
+  A project made before keeps its screens as they are.
+- 16b7f06: Three more skills for AI coding tools, given by `rawasi ai:install` and `ai:update` to the projects they are for:
+  
+  - **`rawasi-site`** (a project with the public site): a new section in the page builder, a page of the site's own, a form visitors send; and first, what is the manager's to change in the admin and never code.
+  - **`rawasi-marketing`** (with `marketing`): a booking or a payment of the project's own counted in the report and told to the ad platforms.
+  - **`rawasi-follow-up`** (with `follow-ups`): a record of the project's own given to someone, who goes back to it on its day.
+  
+  `AI_SKILLS` may name an app by its folder (`apps/site`) beside the features a skill needs.
+
+### Patch Changes
+
+- ea0e800: A request no longer fails on what a database cannot keep, or on what no form sends: it is cleaned, or refused with a 400 that names the field.
+  
+  - `cleanText` takes out U+0000 and half an emoji: PostgreSQL refuses the one in any text and Prisma the other, so a visitor who asked for `/%00` was answered with a 500. `cutText` cuts a text to fit a column or a log without leaving half an emoji at its end, and the delivery log, the conversations' titles and the files' names use it.
+  - `cleanInput` answers a body nested more than a hundred levels deep with a 400 instead of running out of stack, and a list's `page` past what a database counts to is refused.
+  - `@IsOmittable()`: a field that may be left out, never null. `@IsOptional()` lets null through, and a change then met a column that cannot be empty. `UuidLookupQueryDto` is a picker's query whose `includeIds` are uuids.
+  - The generated modules refuse null for what a record must have, and an id that is none in their pickers. In a module made before, write `PartialType(CreateInvoiceDto, { skipNullProperties: false })` in its update DTO, and `UuidLookupQueryDto` in its controller's `lookup`.
+  - New projects have a test that asks every route of the API's document such questions, those of the modules added later too.
+- 913ced8: `mysqlMigration` gives a new JSON column its default for the records already there (`UPDATE … SET … = '[]'` after the `ALTER TABLE`). Prisma leaves it out, and MariaDB keeps an empty text in them, which no reader takes for JSON.
+- 3269531: A new feature, `follow-ups` (it needs `accounts`; `rawasi add follow-ups` in a project made with this version): who goes back to each request, on which day, and what was said, so that none is forgotten.
+  
+  - **«المتابعات»:** opens on what waits today, the late first, with WhatsApp, a call and an email beside each name, and «تمت» in the row with an undo. What is coming, what has no day yet and what is done are a press away; everyone's, one's own, nobody's or one person's. A name is found in either language, and a mobile.
+  - **On the message's own page:** who it belongs to and the day to go back to it (today, tomorrow, next Sunday, in a week, or any day), each saved as it is pressed; under it the team's notes, and each decision with who made it.
+  - **Nobody has to remember:** whoever a message is given to is told by email and in the app, every morning at 7:20 each person is told how many wait for them, and the home page shows theirs.
+  - **A project's own bookings and quotations** are followed with one call after their commit (`followUps.opened('bookings', booking.id)`), an entry that says whose they are, and two components on their page.
+  - **The API:** `/follow-ups`; two migrations (`follow_ups`, and `cms_messages_follow_ups` with the site's content) and one permissions' resource (`follow-ups`: `view`, `update`). `pnpm db:demo` adds a customer service role and shares the messages out among its people.
+  
+  In every project:
+  
+  - **A list may open on its states, each with its count** (`tiles`, above the search), a picker may have the choices most made beside it (`quick`), and rows of different kinds may each open a page of their own.
+  - **What one press in a row does can be taken back:** `toast(message, undo)`. The short messages show in the middle of the screen, off the menu.
+  - **`ContactLinks`:** WhatsApp, a call and an email to a person, the same in a row and on a page.
+  - **What happened with a record since** has its place on its page (`story`), read last on a phone.
+- Updated dependencies [dbb53c5]
+- Updated dependencies [ea0e800]
+  - @rawasi/shared@0.35.0
+  - @rawasi/arabic@0.35.0
+
 ## 0.34.0
 
 ### Minor Changes

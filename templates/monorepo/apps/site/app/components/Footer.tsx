@@ -40,6 +40,8 @@ const SPACES = { tight: 'py-6', normal: 'py-12', wide: 'py-20' } as const;
 type Item = Site['look']['footer']['rows'][number]['cells'][number]['items'][number];
 const LINK = 'inline-flex min-h-11 items-center gap-2 text-ink-2 hover:text-brand hover:underline';
 const HEADING = 'mb-3 font-display text-sm font-semibold text-ink';
+/** The footer's menu longer than this stands in as many columns as its place has room for. */
+const LONG_LIST = 5;
 
 /** A link of the footer's menu; one whose page is not open stays as the title of those under it. */
 function MenuLink({ item, pathname }: { item: MenuItem; pathname: string }) {
@@ -113,7 +115,13 @@ export function Footer({
         return (
           <nav aria-label={c.title ?? words.footer.menu}>
             <h2 className={HEADING}>{c.title ?? words.footer.menu}</h2>
-            <ul>
+            <ul
+              className={
+                site.menus.footer.length > LONG_LIST
+                  ? 'grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-6'
+                  : undefined
+              }
+            >
               {site.menus.footer.map((item, i) => (
                 <li key={i}>
                   <MenuLink item={item} pathname={pathname} />

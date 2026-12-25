@@ -115,6 +115,22 @@ describe('the header', () => {
     expect(screen.getByRole('banner')).toHaveClass('ground-dark', 'relative');
   });
 
+  it('keeps its button in sight on a phone, search and the language in the menu', () => {
+    const inMenu = () =>
+      screen.getAllByRole('navigation', { name: 'القائمة الرئيسية' }).map((menu) =>
+        within(menu)
+          .queryAllByRole('link', { name: /^(بحث|English)$/ })
+          .map((a) => a.textContent),
+      );
+    const { unmount } = show({});
+    // Nothing to make room for: they stand in the bar on every screen.
+    expect(inMenu()).toEqual([[], []]);
+    unmount();
+    show({ button: { label: 'احجز موعدك', href: '/contact' } });
+    expect(screen.getByRole('link', { name: 'احجز موعدك' })).not.toHaveClass('hidden');
+    expect(inMenu()).toEqual([[], ['بحث', 'English']]);
+  });
+
   it('lies on a film the page opens with, until the page moves', () => {
     show({}, true);
     expect(screen.getByRole('banner')).toHaveClass('ground-dark', 'bg-transparent!');

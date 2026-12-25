@@ -12,7 +12,7 @@ export function SiteLogo({ site, dark = false }: { site: Site; dark?: boolean })
       alt={site.name}
       width={logo.width ?? undefined}
       height={logo.height ?? undefined}
-      className={`w-auto object-contain ${SIZES[site.look.header.logoSize]}`}
+      className={`w-auto min-w-0 object-contain ${SIZES[site.look.header.logoSize]}`}
     />
   );
 }

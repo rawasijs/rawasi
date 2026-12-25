@@ -5059,9 +5059,9 @@ export interface components {
              * @description Titles
              * @enum {string}
              */
-            displayFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
+            displayFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Baloo Bhaijaan 2" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
             /** @enum {string} */
-            textFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
+            textFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Baloo Bhaijaan 2" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
             /** @enum {string} */
             corners: "sharp" | "soft" | "round";
             header: components["schemas"]["LookHeaderDto"];
@@ -5085,9 +5085,9 @@ export interface components {
              * @description Titles
              * @enum {string}
              */
-            displayFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
+            displayFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Baloo Bhaijaan 2" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
             /** @enum {string} */
-            textFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
+            textFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Baloo Bhaijaan 2" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
             /** @enum {string} */
             corners: "sharp" | "soft" | "round";
             header: components["schemas"]["LookHeaderDto"];
@@ -5570,9 +5570,9 @@ export interface components {
              * @description Titles
              * @enum {string}
              */
-            displayFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
+            displayFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Baloo Bhaijaan 2" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
             /** @enum {string} */
-            textFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
+            textFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Baloo Bhaijaan 2" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
             /** @enum {string} */
             corners: "sharp" | "soft" | "round";
             header: components["schemas"]["SiteHeaderDto"];

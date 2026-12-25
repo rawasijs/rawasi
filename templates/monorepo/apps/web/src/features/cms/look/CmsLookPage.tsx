@@ -47,6 +47,7 @@ const FONTS: LookValues['textFont'][] = [
   'Rubik',
   'Changa',
   'El Messiri',
+  'Baloo Bhaijaan 2',
   'Noto Kufi Arabic',
   'Noto Naskh Arabic',
 ];

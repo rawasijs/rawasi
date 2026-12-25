@@ -219,9 +219,12 @@ export function accentOf(accent: string | null, light: Palette, dark: Palette) {
   const words = (fill: string) => (contrast(fill, '#ffffff') >= 4.5 ? '#ffffff' : light.nav);
   const onLight = accent ? readable(accent, light.brandWash) : light.brand;
   const onDark = accent ? readable(accent, light.nav) : dark.brand;
-  // As a button's ground it stays the colour chosen (a yellow is a yellow), where it can be seen.
+  // As a button's ground it stays the colour chosen (a yellow is a yellow), where it can be seen;
+  // one that neither white nor dark words read on is darkened until white ones do.
+  const reads = accent && ['#ffffff', light.nav].some((w) => contrast(accent, w) >= TEXT);
+  const ground = accent && !reads ? readable(accent, '#ffffff') : accent;
   const fill = (on: string, instead: string) =>
-    accent && contrast(accent, on) >= 1.35 ? accent.toLowerCase() : instead;
+    ground && contrast(ground, on) >= 1.35 ? ground.toLowerCase() : instead;
   const fillOnLight = fill(light.surface, onLight);
   const fillOnDark = fill(light.nav, onDark);
   return {

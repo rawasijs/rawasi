@@ -1,7 +1,7 @@
 import type { Locale } from '@rawasi/shared';
 import type { MenuItem, Site } from '@starter/api-types';
 import { sitePaths } from '@starter/shared';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useMatches } from 'react-router';
 import { stringsFor } from '../lib/i18n';
 import { otherLocale, switchPath } from '../lib/languages';
@@ -15,7 +15,7 @@ import { ContentLink } from './ContentLink';
 import { Icon } from './Icon';
 
 const ITEM =
-  'flex min-h-11 items-center gap-1.5 rounded-control px-3 font-medium text-ink-2 hover:bg-sunken hover:text-ink aria-[current=page]:text-brand whitespace-nowrap';
+  'flex min-h-11 items-center gap-1.5 rounded-control px-3 font-medium text-ink-2 hover:bg-sunken hover:text-ink aria-[current=page]:text-brand aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8 whitespace-nowrap';
 
 /** A menu's link, marked when it is the page shown (or one under it). */
 function MenuLink({
@@ -193,10 +193,13 @@ function MobileMenu({
   items,
   pathname,
   words,
+  children,
 }: {
   items: MenuItem[];
   pathname: string;
   words: ReturnType<typeof stringsFor>['nav'];
+  /** What the bar has no room for on a phone, after the menu's own links. */
+  children?: ReactNode;
 }) {
   return (
     <details data-menu className="group lg:hidden">
@@ -226,6 +229,11 @@ function MobileMenu({
             </li>
           ))}
         </ul>
+        {children && (
+          <div className={`${COLUMN} flex flex-col border-t border-line-soft py-3 sm:hidden`}>
+            {children}
+          </div>
+        )}
       </nav>
     </details>
   );
@@ -270,7 +278,8 @@ function Notice({ notice }: { notice: NonNullable<Site['look']['header']['notice
 /**
  * The bar on every page: the logo (or the name), the CMS's header menu, search, and the switch to
  * the other language (the same entry there when it is translated). How it looks and what it holds
- * is the identity's (`site.look.header`).
+ * is the identity's (`site.look.header`). On a phone its button stays in sight, and search and the
+ * language go into the menu to make room for it.
  */
 export function Header({
   site,
@@ -294,6 +303,8 @@ export function Header({
   );
   useClosingMenus();
   const centered = look.layout === 'center';
+  const search = look.search && isOpen(site.options, 'search');
+  const inBar = look.button ? 'max-sm:hidden' : '';
   return (
     <>
       {look.notice && <Notice notice={look.notice} />}
@@ -308,10 +319,10 @@ export function Header({
           look={look}
         />
         <div className={`flex items-center gap-1 ${centered ? 'lg:order-3 lg:justify-end' : ''}`}>
-          {look.search && isOpen(site.options, 'search') && (
+          {search && (
             <Link
               to={sitePaths.search(locale)}
-              className="flex size-11 items-center justify-center rounded-control text-ink-2 hover:bg-sunken"
+              className={`flex size-11 items-center justify-center rounded-control text-ink-2 hover:bg-sunken ${inBar}`}
               aria-current={isCurrent(sitePaths.search(locale), pathname) ? 'page' : undefined}
             >
               <Icon name="search" />
@@ -324,7 +335,7 @@ export function Header({
               lang={other}
               hrefLang={other}
               title={words.nav.switchLanguage}
-              className="flex min-h-11 items-center gap-1.5 rounded-control px-2.5 text-sm font-medium text-ink-2 hover:bg-sunken"
+              className={`flex min-h-11 items-center gap-1.5 rounded-control px-2.5 text-sm font-medium text-ink-2 hover:bg-sunken ${inBar}`}
             >
               <Icon name="globe" size={18} />
               {words.otherLanguage}
@@ -333,9 +344,9 @@ export function Header({
           {look.button && (
             <ContentLink
               href={look.button.href}
-              className="hidden min-h-11 shrink-0 items-center whitespace-nowrap rounded-control bg-accent-fill px-5 font-semibold text-on-accent hover:opacity-90 sm:flex"
+              className="flex min-h-11 shrink-0 items-center rounded-control bg-accent-fill px-4 text-sm font-semibold text-on-accent hover:opacity-90 sm:px-5 sm:text-base"
             >
-              {look.button.label}
+              <span className="max-w-[40vw] truncate sm:max-w-none">{look.button.label}</span>
             </ContentLink>
           )}
           <MobileMenu
@@ -343,7 +354,24 @@ export function Header({
             items={site.menus.header}
             pathname={pathname}
             words={words.nav}
-          />
+          >
+            {look.button && (search || look.language) && (
+              <>
+                {search && (
+                  <Link to={sitePaths.search(locale)} className={ITEM}>
+                    <Icon name="search" size={18} />
+                    {words.nav.search}
+                  </Link>
+                )}
+                {look.language && (
+                  <Link to={switchTo} lang={other} hrefLang={other} className={ITEM}>
+                    <Icon name="globe" size={18} />
+                    {words.otherLanguage}
+                  </Link>
+                )}
+              </>
+            )}
+          </MobileMenu>
         </div>
       </Bar>
     </>

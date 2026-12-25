@@ -56,7 +56,7 @@ export function Bar({
       >
         <Link
           to={sitePaths.home(locale)}
-          className={`flex min-h-11 shrink-0 items-center rounded-control font-display text-lg font-bold text-ink max-lg:me-auto ${centered ? 'lg:order-2' : ''}`}
+          className={`flex min-h-11 min-w-0 items-center rounded-control font-display text-lg leading-tight font-bold text-ink max-lg:me-auto sm:shrink-0 ${centered ? 'lg:order-2' : ''}`}
         >
           <SiteLogo site={site} dark={over || look.ground !== 'light'} />
         </Link>

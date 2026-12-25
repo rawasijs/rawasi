@@ -7,7 +7,7 @@ Every project started from `create-rawasi` has a full content management system,
 
 ```
 apps/api    modules/cms: pages, posts, categories, media, menus, options, settings, messages, redirects
-apps/web    the admin's «الموقع», «الرسائل» and «الإعدادات»: all of the above, with a drag and drop editor, the identity and SEO
+apps/web    the admin's «الموقع», «رسائل الموقع» and «الإعدادات»: all of the above, with a drag and drop editor, the identity and SEO
 apps/site   the public site: server-rendered (React Router), Arabic at the root and English under /en
 ```
 
@@ -70,7 +70,7 @@ request form**. Give it the «مختصر» (minimal) frame, so that nobody wande
 - **The offer** has its price, the price before, its points and its last day. The site works out what is
   left by itself (“6 days left”, “the last day”); after that day it says the offer has ended and takes
   its button away, even on a page a CDN keeps.
-- **The request form** arrives in «الرسائل» (messages) with the page's name. You choose what it asks for
+- **The request form** arrives in «رسائل الموقع» (messages) with the page's name. You choose what it asks for
   (the name and mobile only, a message with them, or every field), the button's words, and what the
   visitor reads once it is sent. Beside it stand what you promise and a WhatsApp button for those who
   prefer it. Any section's button leads to it: “a part of this page” in the link picker.
@@ -147,10 +147,11 @@ what is left.
   if you want one.
 - **The logo:** for light grounds, for dark ones, and the browser's icon. They show on the site, in
   the admin's menu and on the sign-in page.
-- **The header:** its ground, where the logo stands and its size, whether it stays while scrolling,
-  its button, a notice above it. Its links: where they stand (by the logo, in the middle, by the
-  buttons), the room between them and their size. What does not fit moves to «More» by itself, and
-  a long list under a link opens in columns. The links and their icons are set in «القوائم».
+- **The header:** its ground, where the logo stands and its size, whether it stays while scrolling, a
+  notice above it, and its button: it stays in sight on phones, and search and the language go into
+  the menu. Its links: where they stand (by the logo, in the middle, by the buttons), the room between
+  them and their size. What does not fit moves to «More» by itself, and a long list under a link opens
+  in columns. The links and their icons are set in «القوائم».
 - **The footer:** rows (four at most), each split as chosen (one part, two, wide then narrow and
   more) with its ground and spacing. Each part holds items dragged between parts: the logo and line,
   the site's links, contact, accounts, opening hours, words, a button. The contact details and the
@@ -292,7 +293,7 @@ site shows (in a block, as a cover or the logo) is never deleted.
 
 ## Messages: the contact form and the pages' own
 
-Visitors' messages are kept in «الرسائل» (messages) and emailed in the background to the site's
+Visitors' messages are kept in «رسائل الموقع» (messages) and emailed in the background to the site's
 address from the settings. They come from the contact page, and from any page with a request form on it:
 the message says which page it came from, and the list is filtered by page. With
 [follow-ups](../follow-ups/) each message has someone it belongs to, a day they go back to it, and the

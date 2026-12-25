@@ -1,7 +1,7 @@
 import { rm } from 'node:fs/promises';
 import { HttpStatus, Inject, Injectable, type StreamableFile } from '@nestjs/common';
 import { JOB_QUEUE, type JobDefinition, type JobQueue } from '@rawasi/nest-jobs';
-import { paginated } from '@rawasi/shared';
+import { cutText, paginated } from '@rawasi/shared';
 import {
   cellProblemText,
   cellText,
@@ -45,7 +45,7 @@ const SAMPLE_ROWS = 5;
 const PROBLEM_ROWS = 50;
 const SHOWN_TEXT = 200;
 
-const cut = (text: string) => (text.length > SHOWN_TEXT ? `${text.slice(0, SHOWN_TEXT)}…` : text);
+const cut = (text: string) => (text.length > SHOWN_TEXT ? `${cutText(text, SHOWN_TEXT)}…` : text);
 
 const summary = (r: SheetImportRecord): SheetImportDto => ({
   id: r.id,

@@ -1,5 +1,8 @@
+import type { ListQuery } from '@rawasi/nest-common';
 import type { Paginated } from '@rawasi/shared';
 import type {
+  ExemptionReasonDto,
+  LookupExemptionReasonDto,
   TaxCreditNoteDto,
   TaxInvoiceDto,
   TaxInvoiceSummaryDto,
@@ -20,6 +23,8 @@ export const INVOICING_SETTINGS_SERVICE = Symbol('INVOICING_SETTINGS_SERVICE');
 export interface ITaxInvoicesService {
   list(sellerId: string, q: ListTaxInvoicesDto): Promise<Paginated<TaxInvoiceSummaryDto>>;
   get(sellerId: string, id: string): Promise<TaxInvoiceDto>;
+  /** Why a category's lines carry no VAT: ZATCA's reasons, for a picker. */
+  exemptionReasons(q: ListQuery<LookupExemptionReasonDto>): Paginated<ExemptionReasonDto>;
   create(sellerId: string, dto: SaveTaxInvoiceDto): Promise<TaxInvoiceDto>;
   update(sellerId: string, id: string, dto: SaveTaxInvoiceDto): Promise<TaxInvoiceDto>;
   remove(sellerId: string, id: string): Promise<void>;

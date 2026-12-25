@@ -9,9 +9,15 @@ The NestJS pipeline every API shares.
   `AppError.of(status, code, message, { field, meta })`, `.notFound`, `.conflict`, `.forbidden`.
   `AllExceptionsFilter` builds the one body: `{ statusCode, error, message, errors: [{ code, field?,
 message, meta? }], timestamp, path, requestId }`. Never throw Nest's exceptions with ad-hoc bodies.
-- **List DTOs** extend `PaginationQueryDto`, `SearchPaginationQueryDto` or `LookupQueryDto`;
-  answers are documented with `@ApiPaginatedResponse(Dto)`.
-- **Validation:** `@IsSaudiMobile()` (normalizes to `+966…`), `@IsSaudiId()`, `@IsSaudiIban()`.
+- **List DTOs** extend `PaginationQueryDto`, `SearchPaginationQueryDto` or `UuidLookupQueryDto` (a
+  picker's; `LookupQueryDto` where what is picked is not a uuid: a code, a name); answers are documented
+  with `@ApiPaginatedResponse(Dto)`.
+- **Validation:** `@IsSaudiMobile()` (normalizes to `+966…`), `@IsPhone()` (any country's too: what the
+  public writes in a form), `@IsSaudiId()`, `@IsSaudiIban()`.
+- **Null is not «left out».** `@IsOptional()` lets null through, to a column that may not take it. A field
+  that may be left out but never emptied is `@IsOmittable()`; a change's form is
+  `PartialType(CreateDto, { skipNullProperties: false })`. A list of nested records has
+  `@IsObject({ each: true })` beside its `@ValidateNested({ each: true })`, which takes `[[]]` for one.
 - **Settings:** `createEnvValidator(Env)`: every setting declared and checked at start; features
   read the validated `Env`, never `process.env`.
 - `buildOpenApi(app)` is the apps' contract; `IdempotencyInterceptor` for a payment-like POST;

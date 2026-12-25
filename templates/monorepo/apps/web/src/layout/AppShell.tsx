@@ -153,10 +153,11 @@ function SiteLink() {
       href={q.data.siteUrl}
       target="_blank"
       rel="noreferrer"
-      className="hidden min-h-10 items-center gap-2 rounded-[10px] px-3 font-semibold text-brand no-underline hover:bg-brand-wash sm:flex"
+      title={t('shell.openSite')}
+      className="flex size-11 items-center justify-center gap-2 rounded-[10px] font-semibold text-brand no-underline hover:bg-brand-wash sm:size-auto sm:min-h-10 sm:px-3"
     >
       <Icon name="external" size={18} />
-      {t('shell.openSite')}
+      <span className="max-sm:sr-only">{t('shell.openSite')}</span>
     </a>
   );
 }

@@ -1,3 +1,4 @@
+import { cutText } from '@rawasi/shared';
 import { NotifyError } from './types';
 
 export const SEND_TIMEOUT_MS = 10_000;
@@ -59,7 +60,7 @@ export async function post(
   if (!res.ok) {
     throw new NotifyError(
       provider,
-      `HTTP ${res.status}: ${res.text.slice(0, 200)}`,
+      `HTTP ${res.status}: ${cutText(res.text, 200)}`,
       res.status === 429 || res.status >= 500,
     );
   }

@@ -1,16 +1,19 @@
 import { screen } from '@testing-library/react';
-// rawasi:feature cms
+// rawasi:feature cms|follow-ups
 import { within } from '@testing-library/react';
-// rawasi:end cms
+// rawasi:end cms|follow-ups
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+// rawasi:feature marketing
+import type { MarketingConnection } from '@starter/api-types';
+// rawasi:end marketing
 // rawasi:feature accounts
 import type { Me } from '@starter/api-types';
 import { session } from '@/api/client';
 // rawasi:end accounts
-// rawasi:feature cms
+// rawasi:feature cms|follow-ups
 import { api } from '@/api/client';
-// rawasi:end cms
+// rawasi:end cms|follow-ups
 import { renderScreen } from '@/test/render';
 import { HomePage } from './HomePage';
 // rawasi:feature accounts
@@ -65,6 +68,38 @@ describe('HomePage', () => {
     expect(screen.getByText('كل شيء تمام، لا شيء ينتظرك.')).toBeInTheDocument();
   });
   // rawasi:end accounts
+  // rawasi:feature follow-ups
+
+  it('says whom this person goes back to today, and leads to each', async () => {
+    signIn(true);
+    const counts = vi
+      .spyOn(api.followUps, 'counts')
+      .mockResolvedValue({ now: 2, late: 1, coming: 0, unplanned: 0 });
+    vi.spyOn(api.followUps, 'list').mockResolvedValue({
+      data: [
+        {
+          ...{ entityType: 'cms-messages', entityId: 'm1', page: '/cms/messages/m1' },
+          ...{ assignee: null, dueOn: '2026-01-04', isLate: true, doneAt: null, openedAt: null },
+          subject: { name: 'سارة', about: 'سؤال عن الأسعار', phone: null, email: null },
+        },
+      ],
+      meta: { total: 1, page: 1, limit: 5, totalPages: 1 },
+    });
+    renderScreen(<HomePage />, { permissions: ['follow-ups:view'] });
+    const waiting = within(screen.getByRole('region', { name: 'ينتظرك' }));
+    expect(await waiting.findByText('متابعتان لك حان يومهما')).toBeInTheDocument();
+    expect(waiting.getByRole('link', { name: /^ابدأ بها/ })).toHaveAttribute(
+      'href',
+      '/follow-ups?assignee=me',
+    );
+    expect(counts).toHaveBeenCalledWith({ assignee: 'me' });
+    const mine = within(screen.getByRole('region', { name: 'متابعاتي' }));
+    expect(await mine.findByRole('link', { name: /سارة/ })).toHaveAttribute(
+      'href',
+      '/cms/messages/m1',
+    );
+  });
+  // rawasi:end follow-ups
   // rawasi:feature cms
 
   it('shows the site’s visits against the period before, for another period too', async () => {
@@ -80,6 +115,27 @@ describe('HomePage', () => {
     expect(visits).toHaveBeenLastCalledWith({ days: 7 });
   });
   // rawasi:end cms
+  // rawasi:feature marketing
+
+  it('says when an ad platform refuses what it is told, and leads to it', async () => {
+    const platform = (provider: string, failed: number, enabled = true) => ({
+      ...{ provider, failed, enabled, code: '1', hasSecret: true, testCode: null },
+      ...{ needsTestCode: false, url: null, ready: true, events: [], sent: 5, lastSentAt: null },
+    });
+    vi.spyOn(api.marketing.connections, 'list').mockResolvedValue([
+      platform('meta', 0),
+      platform('tiktok', 3),
+      // Turned off: nobody waits for it.
+      platform('snapchat', 2, false),
+    ] as MarketingConnection[]);
+    renderScreen(<HomePage />, { permissions: ['marketing:view'] });
+    const waiting = within(await screen.findByRole('region', { name: 'ينتظرك' }));
+    expect(await waiting.findByRole('link', { name: /^راجع الربط/ })).toHaveAttribute(
+      'href',
+      '/marketing/connections/tiktok',
+    );
+  });
+  // rawasi:end marketing
 
   it('hides a card someone does without, remembers it, and puts everything back', async () => {
     const { unmount } = renderScreen(<HomePage />);

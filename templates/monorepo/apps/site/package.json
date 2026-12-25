@@ -19,6 +19,8 @@
   "dependencies": {
     "@rawasi/cms": "workspace:^",
     "@rawasi/http": "workspace:^",
+    "@rawasi/marketing": "workspace:^",
+    "@rawasi/server": "workspace:^",
     "@rawasi/shared": "workspace:^",
     "@react-router/node": "^8.5.4",
     "@react-router/serve": "^8.5.4",

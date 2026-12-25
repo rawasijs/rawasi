@@ -34,7 +34,7 @@ export function PostCard({ post, level = 3 }: { post: Card; level?: 2 | 3 }) {
   const href = sitePaths.post(post.locale, post.slug);
   const Title = `h${level}` as const;
   return (
-    <article className="flex flex-col overflow-hidden rounded-card border border-line bg-surface transition-shadow hover:shadow-md">
+    <article className="flex w-full flex-col overflow-hidden rounded-card border border-line bg-surface transition-shadow hover:shadow-md">
       {post.cover && (
         <Link to={href} tabIndex={-1} aria-hidden="true" className="block aspect-[16/9] bg-sunken">
           <img
@@ -57,7 +57,7 @@ export function PostCard({ post, level = 3 }: { post: Card; level?: 2 | 3 }) {
             {post.category.name}
           </Link>
         )}
-        <Title className="font-display text-lg leading-snug font-semibold text-ink">
+        <Title className="font-display text-lg leading-title font-semibold text-ink">
           <Link to={href} className="hover:text-brand hover:underline">
             {post.title}
           </Link>

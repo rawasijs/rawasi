@@ -37,6 +37,7 @@
     "@rawasi/audit": "workspace:^",
     "@rawasi/cms": "workspace:^",
     "@rawasi/invoicing": "workspace:^",
+    "@rawasi/marketing": "workspace:^",
     "@rawasi/mcp": "workspace:^",
     "@rawasi/nest-auth": "workspace:^",
     "@rawasi/nest-common": "workspace:^",

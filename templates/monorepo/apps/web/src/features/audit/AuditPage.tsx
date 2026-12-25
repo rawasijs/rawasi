@@ -1,16 +1,18 @@
 import { useListState } from '@rawasi/react-hooks';
+import { formatDateTime } from '@rawasi/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import type { AuditEntry, AuditQuery } from '@starter/api-types';
-import { instantDate } from '@starter/shared';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { FilterTabs } from '@/components/Filters';
-import { Card, PageHeader, TableBox } from '@/components/Layout';
+import { Card, PageHeader } from '@/components/Layout';
 import { Pagination } from '@/components/Pagination';
+import { LookupFilter } from '@/components/records/fields';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
-import { shownValue } from './values';
+import { useBackToSettings } from '@/layout/settings';
+import { recordName, shownValue } from './values';
 
 const ACTIONS = ['created', 'updated', 'deleted'] as const;
 type Action = (typeof ACTIONS)[number];
@@ -20,6 +22,7 @@ const FILTERS = ['action', 'entityType'] as const;
 /** The activity log: who changed what and when, newest first, 20 a page; by action and record. */
 export function AuditPage() {
   const { t } = useTranslation();
+  const back = useBackToSettings();
   const [params, setParams] = useSearchParams();
   const list = useListState({
     searchParams: params,
@@ -39,14 +42,10 @@ export function AuditPage() {
     queryFn: () => api.audit.list(query),
     placeholderData: keepPreviousData,
   });
-  const types = useQuery({
-    queryKey: [...keys.audit, 'entity-types'],
-    queryFn: () => api.audit.entityTypes(),
-  });
 
   return (
     <>
-      <PageHeader title={t('audit.title')} subtitle={t('audit.subtitle')} />
+      <PageHeader back={back} title={t('audit.title')} subtitle={t('audit.subtitle')} />
       <div className="flex flex-wrap items-center gap-3">
         <FilterTabs<'' | Action>
           label={t('audit.actionsLabel')}
@@ -57,21 +56,14 @@ export function AuditPage() {
           ]}
           onChange={(v) => list.setFilter('action', v || undefined)}
         />
-        <label className="flex items-center gap-2">
-          <span className="text-muted">{t('audit.typeLabel')}</span>
-          <select
-            className="min-h-11 rounded-lg border border-line-strong bg-surface px-3"
-            value={entityType ?? ''}
-            onChange={(e) => list.setFilter('entityType', e.target.value || undefined)}
-          >
-            <option value="">{t('audit.allTypes')}</option>
-            {(types.data ?? []).map((type) => (
-              <option key={type} value={type}>
-                {type}
-              </option>
-            ))}
-          </select>
-        </label>
+        <LookupFilter
+          label={t('audit.typeLabel')}
+          all={t('audit.allTypes')}
+          resource="audit/entity-types"
+          read={api.audit.entityTypes}
+          value={entityType}
+          onChange={(type) => list.setFilter('entityType', type)}
+        />
       </div>
       <Card className="overflow-hidden" aria-label={t('audit.title')}>
         {q.isPending ? (
@@ -79,35 +71,39 @@ export function AuditPage() {
         ) : q.isError ? (
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />
         ) : q.data.data.length === 0 ? (
-          <EmptyState>{action || entityType ? t('audit.noMatch') : t('audit.empty')}</EmptyState>
+          <EmptyState icon="history">
+            {action || entityType ? t('audit.noMatch') : t('audit.empty')}
+          </EmptyState>
         ) : (
           <>
-            <TableBox>
-              <table className="t min-w-[720px]">
-                <thead>
-                  <tr>
-                    <th scope="col" style={{ width: '18%' }}>
-                      {t('audit.when')}
-                    </th>
-                    <th scope="col" style={{ width: '18%' }}>
+            <div className="relative md:overflow-x-auto">
+              <table role="table" className="t records">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th role="columnheader" scope="col" style={{ width: '18%' }}>
                       {t('audit.who')}
                     </th>
-                    <th scope="col" style={{ width: '10%' }}>
+                    <th role="columnheader" scope="col" style={{ width: '10%' }}>
                       {t('audit.action')}
                     </th>
-                    <th scope="col" style={{ width: '18%' }}>
+                    <th role="columnheader" scope="col" style={{ width: '18%' }}>
                       {t('audit.record')}
                     </th>
-                    <th scope="col">{t('audit.changes')}</th>
+                    <th role="columnheader" scope="col">
+                      {t('audit.changes')}
+                    </th>
+                    <th role="columnheader" scope="col" style={{ width: '18%' }}>
+                      {t('audit.when')}
+                    </th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {q.data.data.map((entry) => (
                     <Row key={entry.id} entry={entry} />
                   ))}
                 </tbody>
               </table>
-            </TableBox>
+            </div>
             <Pagination
               page={list.page}
               limit={list.limit}
@@ -125,19 +121,22 @@ function Row({ entry }: { entry: AuditEntry }) {
   const { t } = useTranslation();
   const known = (ACTIONS as readonly string[]).includes(entry.action);
   return (
-    <tr>
-      <td className="num text-muted">{instantDate(entry.at)}</td>
-      <th scope="row">{entry.actorName ?? t('audit.system')}</th>
-      <td>{known ? t(`audit.actions.${entry.action as Action}`) : entry.action}</td>
-      <td>
+    <tr role="row">
+      <th role="rowheader" scope="row">
+        {entry.actorName ?? t('audit.system')}
+      </th>
+      <td role="cell" data-phone="label" data-label={t('audit.action')}>
+        {known ? t(`audit.actions.${entry.action as Action}`) : entry.action}
+      </td>
+      <td role="cell" data-phone="label" data-label={t('audit.record')}>
         <span className="flex flex-col">
-          <span className="font-semibold">{entry.entityType}</span>
-          <span className="text-[12.5px] text-faint" dir="ltr">
-            {entry.description ?? entry.entityId.slice(0, 8)}
-          </span>
+          <span className="font-semibold">{entry.entityLabel}</span>
+          <bdi className="self-start text-[12.5px] text-faint">
+            {recordName(entry) ?? entry.entityId.slice(0, 8)}
+          </bdi>
         </span>
       </td>
-      <td>
+      <td role="cell" data-phone="label" data-label={t('audit.changes')}>
         {entry.changes.length === 0 ? (
           <span className="text-faint">—</span>
         ) : (
@@ -155,6 +154,9 @@ function Row({ entry }: { entry: AuditEntry }) {
             )}
           </ul>
         )}
+      </td>
+      <td role="cell" data-phone="label" data-label={t('audit.when')} className="num text-muted">
+        {formatDateTime(entry.at, 'ar')}
       </td>
     </tr>
   );

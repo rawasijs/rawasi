@@ -3,6 +3,7 @@ import {
   ARABIC_COLLATION_SQL,
   arabicPlural,
   compareArabic,
+  cutText,
   formatCount,
   truncateText,
 } from '../order';
@@ -64,6 +65,16 @@ describe('arabicPlural and formatCount', () => {
     expect(formatCount(0, DAYS)).toBe('0 يوم');
     expect(formatCount(1, { one: '{n} day', other: '{n} days' }, 'en')).toBe('1 day');
     expect(formatCount(3, { one: '{n} day', other: '{n} days' }, 'en')).toBe('3 days');
+  });
+});
+
+describe('cutText', () => {
+  it('keeps at most that many, never half an emoji at the end', () => {
+    expect('عرض 😀'.slice(0, 5)).toBe('عرض \ud83d');
+    expect(cutText('عرض 😀', 5)).toBe('عرض ');
+    expect(cutText('عرض 😀', 6)).toBe('عرض 😀');
+    expect(cutText('قصير', 10)).toBe('قصير');
+    expect(cutText('x', 0)).toBe('');
   });
 });
 

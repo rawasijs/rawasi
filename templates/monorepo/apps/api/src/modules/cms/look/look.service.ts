@@ -1,16 +1,19 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { safeHref } from '@rawasi/cms';
 import { AppError, ERROR_CODES } from '../../../common/error-codes';
 import { isImage } from '../common/cms.constants';
-import { asJson, missing } from '../common/content';
+import { asJson, missing, soundLink } from '../common/content';
 import { MediaUrls } from '../common/media-urls';
+import {
+  CMS_LINKS_SERVICE,
+  type ICmsLinksService,
+} from '../links/interfaces/links.service.interface';
 import {
   CMS_SETTINGS_REPOSITORY,
   type ICmsSettingsRepository,
 } from '../settings/interfaces/settings.repository.interface';
 import type { CmsLookDto, UpdateCmsLookDto } from './dto/look.dto';
 import type { ICmsLookService } from './interfaces/look.service.interface';
-import { fitRow, readLook } from './look';
+import { fitRow, lookLinks, readLook } from './look';
 
 /**
  * The identity, changed from the admin and worn at once by the site and the admin both: logos,
@@ -20,13 +23,16 @@ import { fitRow, readLook } from './look';
 export class CmsLookService implements ICmsLookService {
   constructor(
     @Inject(CMS_SETTINGS_REPOSITORY) private readonly settings: ICmsSettingsRepository,
+    @Inject(CMS_LINKS_SERVICE) private readonly links: ICmsLinksService,
     private readonly urls: MediaUrls,
   ) {}
 
   async get(): Promise<CmsLookDto> {
     const row = await this.settings.find();
+    const look = readLook(row?.look);
     return {
-      ...readLook(row?.look),
+      ...look,
+      links: await this.links.targetsOf(lookLinks(look).map((l) => l.href)),
       logo: this.urls.refOrNull(row?.logo),
       darkLogo: this.urls.refOrNull(row?.darkLogo),
       icon: this.urls.refOrNull(row?.icon),
@@ -49,9 +55,9 @@ export class CmsLookService implements ICmsLookService {
     const { button, notice } = look.header;
     const header = {
       ...look.header,
-      button: button ? { ...button, href: link(button.href, 'header.button.href') } : null,
+      button: button ? { ...button, href: soundLink(button.href, 'header.button.href') } : null,
       notice: notice
-        ? { ...notice, href: notice.href ? link(notice.href, 'header.notice.href') : null }
+        ? { ...notice, href: notice.href ? soundLink(notice.href, 'header.notice.href') : null }
         : null,
     };
     const footer = {
@@ -69,7 +75,7 @@ export class CmsLookService implements ICmsLookService {
                 it.kind === 'button' && it.button
                   ? {
                       ...it.button,
-                      href: link(
+                      href: soundLink(
                         it.button.href,
                         `footer.rows.${r}.cells.${c}.items.${i}.button.href`,
                       ),
@@ -88,17 +94,4 @@ export class CmsLookService implements ICmsLookService {
     });
     return this.get();
   }
-}
-
-/** A link as the site may follow it, or a 400 on its field. */
-function link(value: string, field: string): string {
-  const href = safeHref(value);
-  if (!href)
-    throw AppError.of(
-      HttpStatus.BAD_REQUEST,
-      ERROR_CODES.VALIDATION_ERROR,
-      'A link is a path on the site or an https:// address',
-      { field },
-    );
-  return href;
 }

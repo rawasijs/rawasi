@@ -24,8 +24,8 @@ import {
 import { RequirePermissions } from '@rawasi/nest-auth';
 import {
   ApiPaginatedResponse,
-  LookupQueryDto,
   SearchPaginationQueryDto,
+  UuidLookupQueryDto,
 } from '@rawasi/nest-common';
 import { OrganizationId } from '@rawasi/nest-organizations';
 import { PERMISSIONS } from '../../common/permissions';
@@ -58,7 +58,7 @@ export class TeamsController {
   @RequirePermissions(PERMISSIONS.teams.view)
   @ApiOperation({ summary: 'Pick a team: 15 per page, search, includeIds' })
   @ApiPaginatedResponse(TeamLookupDto)
-  lookup(@OrganizationId() organizationId: string, @Query() q: LookupQueryDto) {
+  lookup(@OrganizationId() organizationId: string, @Query() q: UuidLookupQueryDto) {
     return this.teams.lookup(organizationId, q);
   }
 

@@ -220,6 +220,7 @@ read:
   `formatCount(n, { one: 'يوم واحد', two: 'يومان', few: '{n} أيام', many: '{n} يومًا', other: '{n} يوم' })`
   gives «يوم واحد», «يومان», «3 أيام», «11 يومًا», «100 يوم».
 - **Cutting text** without breaking it: `truncateText(text, 40)` never parts a letter from its
-  tashkeel or splits an emoji, which `slice` does.
+  tashkeel or splits an emoji, which `slice` does. To fit a column or a log, `cutText(text, 500)`:
+  the database refuses half an emoji.
 - **An Arabic file name in a download:** `contentDisposition('فاتورة.pdf')` from `@rawasi/server`.
   Writing `filename="…"` by hand makes Node throw `ERR_INVALID_CHAR` at the first Arabic letter.

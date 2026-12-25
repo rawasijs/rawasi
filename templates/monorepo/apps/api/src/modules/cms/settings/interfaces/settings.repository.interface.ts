@@ -38,6 +38,10 @@ export interface ICmsSettingsRepository {
   save(data: SettingsData, db?: Db): Promise<void>;
   saveLook(data: LookData, db?: Db): Promise<void>;
   saveSeo(seo: Prisma.InputJsonValue, db?: Db): Promise<void>;
+  saveOptions(options: Prisma.InputJsonValue, db?: Db): Promise<void>;
+  saveTracking(tracking: Prisma.InputJsonValue, db?: Db): Promise<void>;
+  /** The page the home page shows (an Arabic one), or none. */
+  saveHome(homePageId: string | null, db?: Db): Promise<void>;
   /** A media row's type, or null when there is none. */
   mediaMime(id: string, db?: Db): Promise<string | null>;
   /** A page's language, or null when there is none. */

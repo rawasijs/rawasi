@@ -42,6 +42,7 @@ export const ICON_PATHS = {
   image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9.5h.01',
   menu: 'M4 7h16M4 12h16M4 17h10',
   settings: 'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4',
+  chart: 'M3 12h4v8H3zM10 8h4v12h-4zM17 4h4v16h-4z',
   message: 'M4 13h4l2 3h4l2-3h4M4 13l2-8h12l2 8v6H4z',
   redirect: 'M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4',
   globe:
@@ -50,6 +51,7 @@ export const ICON_PATHS = {
   upload: 'M12 16V4M7 9l5-5 5 5M4 16v4h16v-4',
   download: 'M12 4v12M7 11l5 5 5-5M4 16v4h16v-4',
   up: 'M6 15l6-6 6 6',
+  home: 'M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20',
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
   external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
   star: 'M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z',
@@ -93,6 +95,12 @@ export const ICON_PATHS = {
   hidden:
     'M4 4l16 16M10 5.7a9 9 0 0 1 2-.2c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3 3.8M6.5 8A16 16 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 3.6-.8',
   desktop: 'M3 5h18v11H3zM8 20h8M12 16v4',
+  expand: 'M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5',
+  shrink: 'M3 8h5V3M21 8h-5V3M16 21v-5h5M8 21v-5H3',
+  phone:
+    'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z',
+  whatsapp:
+    'M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9zM9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1',
   mobile: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2',
 } as const;
 

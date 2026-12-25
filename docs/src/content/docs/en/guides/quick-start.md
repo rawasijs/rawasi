@@ -71,7 +71,7 @@ npm create rawasi@latest acme -- --database-url postgresql://postgres:postgres@l
 
 `--yes` turns on `--install`, `--setup` and `--git` (`--no-setup` and the like turn one off).
 `--features` picks the features: `all` (the default), `none`, or some of them
-(`accounts,organizations,billing,cms,places,audit,attachments,spreadsheets,invoicing,notifications,assistant,whatsapp`); `--features accounts` makes accounts only: no
+(`accounts,organizations,billing,cms,marketing,follow-ups,places,audit,attachments,spreadsheets,invoicing,notifications,assistant,whatsapp`); `--features accounts` makes accounts only: no
 organizations, subscriptions or site content, and no public site, which shows that content;
 `--features accounts,cms`, accounts and the site's content; `--features none`, the structure only.
 `--engine` picks the database (`postgresql` by default, `mysql` or `mariadb`), and `--db` where it

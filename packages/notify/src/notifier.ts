@@ -1,5 +1,5 @@
 import type { Locale, Localized } from '@rawasi/shared';
-import { localeDirection, pickLocalized } from '@rawasi/shared';
+import { cutText, localeDirection, pickLocalized } from '@rawasi/shared';
 import { smsLength } from './sms';
 import {
   maskRecipient,
@@ -146,7 +146,7 @@ export class Notifier {
               : {
                   ...base,
                   status: 'failed',
-                  reason: e instanceof Error ? e.message.slice(0, 200) : 'unexpected error',
+                  reason: e instanceof Error ? cutText(e.message, 200) : 'unexpected error',
                   retriable: false,
                 };
         }

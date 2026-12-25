@@ -1,14 +1,17 @@
+import type { Block } from '@rawasi/cms';
 import type { JobQueue } from '@rawasi/nest-jobs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '../../../../database/prisma.service';
 import type { ICmsContentRepository } from '../../common/content.repository';
 import { IndexNow } from '../../seo/indexnow/indexnow';
+import type { ICmsLinksService } from '../../links/interfaces/links.service.interface';
 import type { ICmsSettingsRepository } from '../../settings/interfaces/settings.repository.interface';
 import { MediaUrls } from '../../common/media-urls';
 import {
   contentRepo,
   entriesWith,
   fakePrisma,
+  linksService,
   NOW,
   pageRow,
   testEnv,
@@ -24,6 +27,7 @@ const row = (over: Partial<PageRow> = {}): PageRow => ({
   updatedBy: { id: 'u0', name: 'سارة' },
   translationOf: null,
   translations: [],
+  homeOf: [],
   ...over,
 });
 
@@ -32,6 +36,8 @@ describe('CmsPagesService', () => {
   let content: Mocked<ICmsContentRepository>;
   let jobs: { enqueue: ReturnType<typeof vi.fn> };
   let indexNow: IndexNow;
+  let links: Mocked<ICmsLinksService>;
+  let settings: { saveHome: ReturnType<typeof vi.fn> };
   let service: CmsPagesService;
 
   beforeEach(() => {
@@ -54,9 +60,12 @@ describe('CmsPagesService', () => {
       { ...testEnv(), SITE_URL: 'https://acme.sa' },
       () => NOW,
     );
+    links = linksService();
+    settings = { saveHome: vi.fn() };
     service = new CmsPagesService(
       pages as unknown as ICmsPagesRepository,
-      entriesWith(content),
+      settings as unknown as ICmsSettingsRepository,
+      entriesWith(content, testEnv(), links),
       new MediaUrls(testEnv()),
       fakePrisma<PrismaService>(),
       () => NOW,
@@ -107,6 +116,87 @@ describe('CmsPagesService', () => {
       TX,
     );
     expect(content.releaseOldSlug).toHaveBeenCalledWith('page', 'ar', 'من-نحن-2', TX);
+  });
+
+  it('keeps the pages of the site a body leads to, and says what they are', async () => {
+    const target = { path: '/خدماتنا', kind: 'page', title: 'خدماتنا', state: 'open' };
+    links.targetsOf.mockResolvedValue([target]);
+    const blocks: Block[] = [
+      {
+        type: 'paragraph',
+        text: 'اقرأ عن [خدماتنا](/خدماتنا/) أو [زرنا](https://maps.google.com/x)',
+      },
+      { type: 'button', label: 'اطلب', href: '/خدماتنا?from=about#prices' },
+    ];
+    await service.create({ title: 'من نحن', blocks }, 'u1');
+    expect(pages.create).toHaveBeenCalledWith(
+      expect.objectContaining({ links: ['/خدماتنا'], frame: 'site' }),
+      TX,
+    );
+    await service.update('p1', { version: 1, blocks, frame: 'minimal' }, 'u1');
+    expect(pages.updateIfVersion).toHaveBeenCalledWith(
+      'p1',
+      1,
+      expect.objectContaining({ links: ['/خدماتنا'], frame: 'minimal' }),
+      TX,
+    );
+    pages.findById.mockResolvedValue(row({ blocks: blocks as unknown as PageRow['blocks'] }));
+    expect(await service.get('p1')).toMatchObject({ links: [target], frame: 'site' });
+    expect(links.targetsOf).toHaveBeenLastCalledWith([
+      '/خدماتنا/',
+      'https://maps.google.com/x',
+      '/خدماتنا?from=about#prices',
+    ]);
+  });
+
+  it('copies a page as a draft at an address of its own', async () => {
+    pages.findById.mockResolvedValue(
+      row({
+        ...{ status: 'published', publishedAt: NOW, version: 7, frame: 'none', noindex: true },
+        blocks: [{ type: 'paragraph', text: 'نص' }],
+      }),
+    );
+    await service.duplicate('p1', 'u1');
+    expect(pages.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'من نحن (نسخة)',
+        slug: 'من-نحن-نسخة',
+        blocks: [{ type: 'paragraph', text: 'نص' }],
+        ...{ frame: 'none', noindex: true, updatedById: 'u1' },
+      }),
+      TX,
+    );
+    const [data] = pages.create.mock.calls[0] as [object];
+    for (const left of ['status', 'publishedAt', 'translationOfId'])
+      expect((data as Record<string, unknown>)[left] ?? null).toBeNull();
+    pages.findById.mockResolvedValue(row({ locale: 'en', title: 'About', slug: 'about' }));
+    await service.duplicate('p1', 'u1');
+    expect(pages.create).toHaveBeenLastCalledWith(
+      expect.objectContaining({ title: 'About (copy)', slug: 'about-copy', locale: 'en' }),
+      TX,
+    );
+  });
+
+  it('makes a page the home, an English one through its Arabic page', async () => {
+    pages.findById.mockResolvedValue(row({ homeOf: [{ id: 'site' }] }));
+    expect(await service.makeHome('p1')).toMatchObject({ isHome: true });
+    expect(settings.saveHome).toHaveBeenLastCalledWith('p1');
+    const arabic = { id: 'a1', locale: 'ar', slug: 'x', title: 'x', status: 'published' as const };
+    pages.findById.mockResolvedValue(
+      row({
+        ...{ id: 'e1', locale: 'en', translationOfId: 'a1' },
+        translationOf: { ...arabic, homeOf: [{ id: 'site' }] },
+      }),
+    );
+    const english = await service.makeHome('e1');
+    expect(settings.saveHome).toHaveBeenLastCalledWith('a1');
+    expect(english).toMatchObject({ isHome: true, translationOf: arabic });
+    pages.findById.mockResolvedValue(row({ locale: 'en' }));
+    settings.saveHome.mockClear();
+    await expect(service.makeHome('e2')).rejects.toMatchObject({
+      items: [expect.objectContaining({ code: 'CMS_HOME_NOT_ARABIC' })],
+    });
+    expect(settings.saveHome).not.toHaveBeenCalled();
   });
 
   it('refuses a save from an older version, before and during it', async () => {

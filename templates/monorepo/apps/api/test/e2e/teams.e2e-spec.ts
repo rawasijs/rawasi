@@ -195,6 +195,7 @@ describe('teams', () => {
       .set(bearer(owner))
       .send({ name: 'New name' })
       .expect(200);
+    await http().patch(`${URL}/${team.id}`).set(bearer(owner)).send({ name: null }).expect(400);
     await http()
       .patch(`${URL}/${team.id}`)
       .set(bearer(other, seed.other.id))

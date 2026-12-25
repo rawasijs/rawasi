@@ -17,7 +17,8 @@ import {
   typeNames,
   type PageNames,
 } from './render-shared';
-import { webForm, webKey, webLink, webPage, webRoute, webTest } from './render-web';
+import { webKey, webLink, webList, webRecord, webRoutes, webShape, webTest } from './render-web';
+import { panelForm, panelPage, panelRoute, panelTest } from './render-web-panel';
 import {
   mobileFormHook,
   mobileFormScreen,
@@ -86,6 +87,8 @@ const FILES = {
 } as const;
 /** Where the menu's links were in a project made before `layout/links.ts`. */
 const OLD_MENU = 'apps/web/src/layout/Sidebar.tsx';
+/** What a record's own page is made of: a project made with 0.34 or older does not have it. */
+const RECORD_PAGE = 'apps/web/src/components/records/RecordPage.tsx';
 
 /** The module each id field points at, by its Prisma relation (`openedById` → `users`). */
 export function refTargets(schema: string, model: string): Map<string, string> {
@@ -113,10 +116,11 @@ function catalogTitle(permissions: string, resource: string): string | undefined
 /**
  * Writes a module's screens into a monorepo made by `create-rawasi`, from the API's own
  * document (`apps/api/openapi.json`): the types and the client's routes, the form's logic (shared
- * by both apps, with a test), the Arabic words, the web page (list, search, filter, paging, form,
- * delete, test) with its route, menu link and query key, and the phone's list and form screens
- * with their hooks, slice, test and link under «المزيد». A project with only one of the two apps
- * gets that one's. Refuses to overwrite anything; one missing marker leaves the project untouched.
+ * by both apps, with a test), the Arabic words, the web pages (the list with its search, filters
+ * and paging, and each record on a page of its own; their test) with their routes, menu link and
+ * query key, and the phone's list and form screens with their hooks, slice, test and link under
+ * «المزيد». A project with only one of the two apps gets that one's. Refuses to overwrite anything;
+ * one missing marker leaves the project untouched.
  */
 export async function makePage(o: MakePageOptions): Promise<PageMade> {
   const path = (f: string) => join(o.root, f);
@@ -124,7 +128,7 @@ export async function makePage(o: MakePageOptions): Promise<PageMade> {
   // A project may have the web app, the phone app or both: the pages go into the ones it has.
   const web = existsSync(path('apps/web'));
   const mobile = existsSync(path('apps/mobile'));
-  // A saved record's form shows its files when the project has attachments.
+  // A saved record shows its files when the project has attachments.
   const attachments = web && existsSync(path('apps/web/src/components/Attachments.tsx'));
   if (!web && !mobile)
     throw new MakeError(
@@ -175,20 +179,12 @@ export async function makePage(o: MakePageOptions): Promise<PageMade> {
 
   const permissions = existsSync(path(FILES.permissions)) ? read(FILES.permissions) : '';
   const title = o.labelAr ?? catalogTitle(permissions, p.kebab) ?? humanize(p.camel);
-  // The list's filter may be no field of the form (users' isActive): it is named all the same.
+  // A filter of the list may be no field of the form (users' isActive): it is named all the same.
   const named: PageField[] = [
     ...spec.fields,
-    ...(spec.filter && !spec.fields.some((f) => f.name === spec.filter!.name)
-      ? [
-          {
-            name: spec.filter.name,
-            kind: spec.filter.kind,
-            optional: true,
-            nullable: false,
-            values: spec.filter.values,
-          } satisfies PageField,
-        ]
-      : []),
+    ...spec.filters
+      .filter((f) => !spec.fields.some((own) => own.name === f.name))
+      .map((f) => ({ ...f, optional: true, nullable: false }) satisfies PageField),
   ];
   // What its files call the fields (`make:module --labels-ar`), unless said otherwise here; and
   // what is said here, its files call them too.
@@ -207,6 +203,20 @@ export async function makePage(o: MakePageOptions): Promise<PageMade> {
     ),
   ];
   const editable = spec.schemas.create !== undefined;
+
+  const recordPages = web && existsSync(path(RECORD_PAGE));
+  const recordFiles = () => ({
+    [`${featureDir}/${p.pascal}Page.tsx`]: webList(spec, p),
+    [`${featureDir}/${p.pascal}Page.test.tsx`]: webTest(spec, p, attachments),
+    ...(webShape(spec).record && {
+      [`${featureDir}/${p.model}Page.tsx`]: webRecord(spec, p, attachments),
+    }),
+  });
+  const panelFiles = () => ({
+    [`${featureDir}/${p.pascal}Page.tsx`]: panelPage(spec, p),
+    [`${featureDir}/${p.pascal}Page.test.tsx`]: panelTest(spec, p, attachments),
+    ...(editable && { [`${featureDir}/${p.model}Form.tsx`]: panelForm(spec, p, attachments) }),
+  });
 
   // Every edit is prepared before anything is written.
   const edit = (file: string, ...steps: [marker: string, text: string][]) =>
@@ -228,7 +238,12 @@ export async function makePage(o: MakePageOptions): Promise<PageMade> {
       [PAGE_MARKERS.nav, navEntry(p, title)],
       [PAGE_MARKERS.pages, stringsSection({ ...spec, fields: named }, p, title, labels)],
     ),
-    [FILES.router]: edit(FILES.router, [PAGE_MARKERS.routes, webRoute(p)]),
+    [FILES.router]: edit(FILES.router, [
+      PAGE_MARKERS.routes,
+      recordPages
+        ? webRoutes(spec, p, /^const records = /m.test(read(FILES.router)))
+        : panelRoute(p),
+    ]),
     [menu]: edit(menu, [PAGE_MARKERS.links, webLink(spec, p)]),
     [FILES.keys]: edit(FILES.keys, [PAGE_MARKERS.keys, webKey(p)]),
     [FILES.store]: edit(FILES.store, [PAGE_MARKERS.slices, mobileStoreExport(p)]),
@@ -238,8 +253,7 @@ export async function makePage(o: MakePageOptions): Promise<PageMade> {
     ]),
     [FILES.more]: edit(FILES.more, [PAGE_MARKERS.links, mobileLink(spec, p)]),
     ...(relabelled !== undefined && relabelled !== sheet ? { [sheetFile]: relabelled } : {}),
-    [`${featureDir}/${p.pascal}Page.tsx`]: webPage(spec, p),
-    [`${featureDir}/${p.pascal}Page.test.tsx`]: webTest(spec, p, attachments),
+    ...(web && (recordPages ? recordFiles() : panelFiles())),
     [`apps/mobile/src/store/slices/${p.kebab}.slice.ts`]: mobileSlice(spec, p),
     [`apps/mobile/src/hooks/use${p.pascal}Data.ts`]: mobileListHook(spec, p),
     [`apps/mobile/src/app/${p.kebab}/index.tsx`]: mobileListScreen(spec, p),
@@ -252,7 +266,6 @@ export async function makePage(o: MakePageOptions): Promise<PageMade> {
       ]),
       [`packages/shared/src/forms/${p.kebab}.ts`]: sharedForm(spec, p),
       [`packages/shared/src/forms/${p.kebab}.test.ts`]: sharedFormTest(spec, p),
-      [`${featureDir}/${p.model}Form.tsx`]: webForm(spec, p, attachments),
       [`apps/mobile/src/hooks/use${p.model}FormData.ts`]: mobileFormHook(spec, p),
       [`apps/mobile/src/hooks/use${p.model}FormData.test.tsx`]: mobileFormTest(spec, p),
       [`apps/mobile/src/app/${p.kebab}/form.tsx`]: mobileFormScreen(spec, p),

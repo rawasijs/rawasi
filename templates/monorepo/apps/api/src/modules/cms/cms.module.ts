@@ -9,6 +9,14 @@ import { CMS_CATEGORIES_SERVICE } from './categories/interfaces/categories.servi
 import { CMS_CONTENT_REPOSITORY, CmsContentRepository } from './common/content.repository';
 import { CmsEntries } from './common/entries';
 import { MediaUrls } from './common/media-urls';
+import { CmsChecklistController } from './checklist/checklist.controller';
+import { CMS_CHECKLIST_REPOSITORY, CmsChecklistRepository } from './checklist/checklist.repository';
+import { CMS_CHECKLIST_SERVICE, CmsChecklistService } from './checklist/checklist.service';
+import { CMS_LINKS_REPOSITORY } from './links/interfaces/links.repository.interface';
+import { CMS_LINKS_SERVICE } from './links/interfaces/links.service.interface';
+import { CmsLinksController } from './links/links.controller';
+import { CmsLinksRepository } from './links/links.repository';
+import { CmsLinksService } from './links/links.service';
 import { CMS_LOOK_SERVICE } from './look/interfaces/look.service.interface';
 import { CmsLookController } from './look/look.controller';
 import { CmsLookService } from './look/look.service';
@@ -38,6 +46,9 @@ import { MessageReceivedHandler } from './messages/jobs/message-received.handler
 import { CmsMessagesController } from './messages/messages.controller';
 import { CmsMessagesRepository } from './messages/messages.repository';
 import { CmsMessagesService } from './messages/messages.service';
+import { CMS_OPTIONS_SERVICE } from './options/interfaces/options.service.interface';
+import { CmsOptionsController } from './options/options.controller';
+import { CmsOptionsService } from './options/options.service';
 import { CMS_PAGES_REPOSITORY } from './pages/interfaces/pages.repository.interface';
 import { CMS_PAGES_SERVICE } from './pages/interfaces/pages.service.interface';
 import { CmsPagesController } from './pages/pages.controller';
@@ -63,6 +74,9 @@ import { CMS_SITE_SERVICE } from './site/interfaces/site.service.interface';
 import { CmsSiteController } from './site/site.controller';
 import { CmsSiteRepository } from './site/site.repository';
 import { CmsSiteService } from './site/site.service';
+import { CMS_TRACKING_SERVICE } from './tracking/interfaces/tracking.service.interface';
+import { CmsTrackingController } from './tracking/tracking.controller';
+import { CmsTrackingService } from './tracking/tracking.service';
 import { CMS_VISITS_REPOSITORY } from './visits/interfaces/visits.repository.interface';
 import { CMS_VISITS_SERVICE } from './visits/interfaces/visits.service.interface';
 import { CmsVisitsController } from './visits/visits.controller';
@@ -96,6 +110,10 @@ import { CmsVisitsService } from './visits/visits.service';
     CmsMenusController,
     CmsSettingsController,
     CmsLookController,
+    CmsOptionsController,
+    CmsTrackingController,
+    CmsLinksController,
+    CmsChecklistController,
     CmsSeoController,
     CmsSectionsController,
     CmsRedirectsController,
@@ -122,6 +140,12 @@ import { CmsVisitsService } from './visits/visits.service';
     { provide: CMS_SETTINGS_REPOSITORY, useClass: CmsSettingsRepository },
     { provide: CMS_SETTINGS_SERVICE, useClass: CmsSettingsService },
     { provide: CMS_LOOK_SERVICE, useClass: CmsLookService },
+    { provide: CMS_OPTIONS_SERVICE, useClass: CmsOptionsService },
+    { provide: CMS_TRACKING_SERVICE, useClass: CmsTrackingService },
+    { provide: CMS_LINKS_REPOSITORY, useClass: CmsLinksRepository },
+    { provide: CMS_LINKS_SERVICE, useClass: CmsLinksService },
+    { provide: CMS_CHECKLIST_REPOSITORY, useClass: CmsChecklistRepository },
+    { provide: CMS_CHECKLIST_SERVICE, useClass: CmsChecklistService },
     { provide: CMS_SEO_REPOSITORY, useClass: CmsSeoRepository },
     { provide: CMS_SEO_SERVICE, useClass: CmsSeoService },
     IndexNow,
@@ -136,6 +160,12 @@ import { CmsVisitsService } from './visits/visits.service';
     { provide: CMS_SITE_REPOSITORY, useClass: CmsSiteRepository },
     { provide: CMS_SITE_SERVICE, useClass: CmsSiteService },
   ],
-  exports: [CMS_STORAGE],
+  exports: [
+    CMS_STORAGE,
+    // rawasi:feature marketing
+    CMS_PAGES_SERVICE,
+    CMS_TRACKING_SERVICE,
+    // rawasi:end marketing
+  ],
 })
 export class CmsModule {}

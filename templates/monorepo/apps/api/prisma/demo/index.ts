@@ -11,6 +11,14 @@ import { demoPlaces, type DemoPlaces } from './places';
 // rawasi:feature cms
 import { fillSite } from './site';
 // rawasi:end cms
+// rawasi:feature marketing
+import { fillMarketing } from './marketing';
+// rawasi:end marketing
+// rawasi:feature follow-ups
+// rawasi:feature cms
+import { fillSiteFollowUps } from './site-follow-ups';
+// rawasi:end cms
+// rawasi:end follow-ups
 // rawasi:demo-imports — `pnpm rawasi make:module` adds each module's above this line
 
 /** What every part of the made-up data is made with. */
@@ -65,6 +73,15 @@ export async function fillDemo(given: {
   // rawasi:feature cms
   await fillSite(demo);
   // rawasi:end cms
+  // rawasi:feature marketing
+  await fillMarketing(demo);
+  // rawasi:end marketing
+  // rawasi:feature follow-ups
+  // rawasi:feature cms
+  // After whatever writes a message.
+  await fillSiteFollowUps(demo);
+  // rawasi:end cms
+  // rawasi:end follow-ups
   // rawasi:demo-parts — `pnpm rawasi make:module` adds each module's above this line
   return { signIn };
 }

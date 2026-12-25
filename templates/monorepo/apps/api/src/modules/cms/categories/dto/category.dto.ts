@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from '@nestjs
 import { Transform } from 'class-transformer';
 import { IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { SLUG_MAX_LENGTH } from '@rawasi/cms';
-import { LookupQueryDto, SearchPaginationQueryDto } from '@rawasi/nest-common';
+import { IsOmittable, SearchPaginationQueryDto, UuidLookupQueryDto } from '@rawasi/nest-common';
 import { SUPPORTED_LOCALES, type Locale } from '@rawasi/shared';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
@@ -21,7 +21,7 @@ export class CreateCmsCategoryDto {
     description: 'Made from the name when left out',
     maxLength: SLUG_MAX_LENGTH,
   })
-  @IsOptional()
+  @IsOmittable()
   @Transform(trim)
   @IsString()
   @MaxLength(SLUG_MAX_LENGTH)
@@ -43,6 +43,7 @@ export class CreateCmsCategoryDto {
 /** A category's language never changes: its posts are in it. */
 export class UpdateCmsCategoryDto extends PartialType(
   OmitType(CreateCmsCategoryDto, ['locale'] as const),
+  { skipNullProperties: false },
 ) {}
 
 export class CmsCategoryFilterDto extends SearchPaginationQueryDto {
@@ -52,7 +53,7 @@ export class CmsCategoryFilterDto extends SearchPaginationQueryDto {
   locale?: Locale;
 }
 
-export class CmsCategoryLookupQueryDto extends LookupQueryDto {
+export class CmsCategoryLookupQueryDto extends UuidLookupQueryDto {
   @ApiPropertyOptional({ enum: [...SUPPORTED_LOCALES] })
   @IsOptional()
   @IsIn(SUPPORTED_LOCALES)

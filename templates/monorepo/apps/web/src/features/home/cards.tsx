@@ -50,12 +50,12 @@ export function FiguresCard() {
   if (figures.length === 0) return null;
   return (
     <Card aria-label={t('home.figuresTitle')} className="overflow-hidden">
-      <div className="grid grid-cols-2 gap-px bg-line sm:grid-cols-[repeat(auto-fit,minmax(140px,1fr))]">
+      <div className="flex flex-wrap gap-px bg-line">
         {figures.map((f) => (
           <Link
             key={f.name}
             to={f.to}
-            className="flex flex-col bg-surface px-5 py-4 text-ink no-underline hover:bg-sunken"
+            className="flex flex-[1_1_124px] flex-col bg-surface px-5 py-4 text-ink no-underline hover:bg-brand-wash"
           >
             <span className="text-sm text-muted">{t(f.name)}</span>
             <span

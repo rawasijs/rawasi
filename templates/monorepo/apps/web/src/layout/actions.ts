@@ -26,10 +26,18 @@ const ACTIONS: QuickAction[] = [
     permission: 'cms-posts:create',
   },
   // rawasi:end cms
+  // rawasi:feature marketing
+  {
+    name: 'shell.actions.campaignPage',
+    to: '/marketing/pages/new',
+    icon: 'megaphone',
+    permission: 'cms-pages:create',
+  },
+  // rawasi:end marketing
   // rawasi:feature organizations
   {
     name: 'shell.actions.invite',
-    to: '/members?invite=1',
+    to: '/members/invite',
     icon: 'users',
     permission: 'members:create',
   },

@@ -1,11 +1,13 @@
-import { Fragment, type ComponentType } from 'react';
+import { hasPhone, phoneData } from '@rawasi/cms';
 import type { Block, MediaRef, PostCard, SectionBlock } from '@starter/api-types';
+import { Fragment, type ComponentType } from 'react';
+import { NARROW } from '../../lib/ui';
 import { Blocks } from '../Blocks';
 import { StudioTools } from '../StudioTools';
 import { useEditing } from '../useStudio';
+import { Gallery, Hero, Offer, RequestForm, Stories } from './Campaign';
 import { FilmBand, Scenes, Steps } from './Cinema';
 import { Action, Cards, Compare, Logos, Numbers, Plans, Posts, Questions, Split } from './Content';
-import { hasPhone, phoneData } from '@rawasi/cms';
 import { items, SectionPlace, type Data, type SectionProps } from './data';
 
 /**
@@ -25,6 +27,11 @@ const SECTIONS: Record<string, ComponentType<SectionProps & { first: boolean }>>
   posts: Posts,
   plans: Plans,
   action: Action,
+  hero: Hero,
+  gallery: Gallery,
+  stories: Stories,
+  offer: Offer,
+  form: RequestForm,
 };
 
 /** Sections whose ground is a film or a picture of their own: edge to edge, always dark. */
@@ -60,10 +67,13 @@ function runsOf(blocks: readonly Block[]): Run[] {
 export function Sections({
   blocks,
   media,
+  page,
   posts = [],
 }: {
   blocks: readonly Block[];
   media: readonly MediaRef[];
+  /** The page they make: what a form on it sends says where it is from. */
+  page?: { id?: string; title: string };
   /** For a `posts` section. */
   posts?: readonly PostCard[];
 }) {
@@ -81,7 +91,7 @@ export function Sections({
             <Fragment key={run.at}>
               {line}
               <div className="bg-ground">
-                <div className="mx-auto max-w-3xl px-5 py-12 sm:px-8">
+                <div className={`${NARROW} py-12`}>
                   <Blocks blocks={run.prose} media={media} from={studio ? run.at : undefined} />
                 </div>
               </div>
@@ -89,8 +99,11 @@ export function Sections({
           );
         const { section, data, style } = run.section;
         const Body = SECTIONS[section];
+        // The latest posts before there is one, or while the blog is closed: a title over nothing.
+        const empty = section === 'posts' && !studio && posts.length === 0;
         // One this site has no component for is left out, as one the studio was told is hidden.
-        if (!Body || (studio && style.hidden)) return <Fragment key={run.at}>{line}</Fragment>;
+        if (!Body || empty || (studio && style.hidden))
+          return <Fragment key={run.at}>{line}</Fragment>;
         const own = OWN_GROUND.has(section);
         // In the studio, always: what is typed on a phone goes to the phone's version.
         const twice = style.screens === 'all' && (studio !== null || hasPhone(run.section));
@@ -116,7 +129,7 @@ export function Sections({
                 className={`relative ${own ? 'ground-dark' : `${GROUNDS[style.ground]} ${SPACES[style.space]}`} ${screens} ${mark}`}
               >
                 <StudioTools index={run.at} />
-                <SectionPlace value={{ index: run.at, layer, media: files, posts }}>
+                <SectionPlace value={{ index: run.at, layer, media: files, posts, page }}>
                   <Body data={shown} style={style} first={order === 0} />
                 </SectionPlace>
               </section>

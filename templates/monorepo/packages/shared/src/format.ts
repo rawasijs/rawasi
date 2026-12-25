@@ -1,6 +1,7 @@
 import { nameInitials } from '@rawasi/arabic';
 import {
   businessToday,
+  civilDaysBetween,
   formatCivilDate,
   formatDate,
   formatInteger,
@@ -31,6 +32,14 @@ export const whole = (n: number) => formatInteger(n, LOCALE);
 /** A civil date (YYYY-MM-DD): 1 ديسمبر 2026, or 1 ديسمبر without the year. */
 export const civilDate = (date: string | null | undefined, withYear = true) =>
   formatCivilDate(date, LOCALE, withYear ? undefined : { day: 'numeric', month: 'long' });
+
+/** A day near this one, as people say it: «أمس», «اليوم», «غدًا», or «الأحد، 27 ديسمبر». */
+export const nearDay = (date: string, now = new Date()) => {
+  const days = civilDaysBetween(businessToday(now), date);
+  if (Math.abs(days) < 2)
+    return new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' }).format(days, 'day');
+  return formatCivilDate(date, LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
+};
 
 /** An instant (ISO), read in Riyadh: 1 ديسمبر 2026, or 1 ديسمبر without the year. */
 export const instantDate = (iso: string | null | undefined, withYear = true) =>

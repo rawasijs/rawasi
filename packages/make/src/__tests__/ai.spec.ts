@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  AI_SKILLS,
   aiInstall,
   guidelinesOf,
   installedPackages,
@@ -69,6 +70,25 @@ describe('ai:install', () => {
     // No invoicing in this project: no skill for it.
     expect(existsSync(join(root, '.claude/skills/rawasi-invoicing'))).toBe(false);
     expect(read(root, '.claude/skills/rawasi-job/SKILL.md')).toMatch(/^---\nname: rawasi-job/);
+  });
+
+  it('gives the site’s skill to a project with a site, and each skill says when to use it', () => {
+    const site = '.claude/skills/rawasi-site/SKILL.md';
+    root = project(['accounts', 'cms', 'marketing', 'follow-ups']);
+    install();
+    // The CMS without its public site: nothing there to change.
+    expect(existsSync(join(root, site))).toBe(false);
+    put(root, 'apps/site/package.json', '{"name":"@acme/site"}');
+    install();
+    expect(existsSync(join(root, site))).toBe(true);
+    for (const skill of ['rawasi-marketing', 'rawasi-follow-up'])
+      expect(existsSync(join(root, `.claude/skills/${skill}/SKILL.md`)), skill).toBe(true);
+    for (const skill of Object.keys(AI_SKILLS)) {
+      const text = readFileSync(join(MAKE, 'ai/skills', skill, 'SKILL.md'), 'utf8');
+      expect(text, skill).toMatch(
+        new RegExp(`^---\\nname: ${skill}\\ndescription: .*Use when .*\\n---\\n`),
+      );
+    }
   });
 
   it('writes AGENTS.md beside each CLAUDE.md, the root one with the guidelines', () => {

@@ -1,11 +1,12 @@
 import { ApiPropertyOptional, OmitType, PartialType } from '@nestjs/swagger';
 import { Equals, IsBoolean, IsOptional, IsUUID, ValidateIf } from 'class-validator';
-import { IsSaudiMobile } from '@rawasi/nest-common';
+import { IsOmittable, IsSaudiMobile } from '@rawasi/nest-common';
 import { CreateUserDto } from './create-user.dto';
 
 /** Email is the sign-in name and does not change here. A new `password` signs the person out everywhere. */
 export class UpdateUserDto extends PartialType(
   OmitType(CreateUserDto, ['email', 'staffRoleId', 'mobile'] as const),
+  { skipNullProperties: false },
 ) {
   @ApiPropertyOptional({
     format: 'uuid',
@@ -30,7 +31,7 @@ export class UpdateUserDto extends PartialType(
   mobile?: string | null;
 
   @ApiPropertyOptional({ description: 'false: cannot sign in, and is signed out' })
-  @IsOptional()
+  @IsOmittable()
   @IsBoolean()
   isActive?: boolean;
 
@@ -39,7 +40,7 @@ export class UpdateUserDto extends PartialType(
     description:
       'false turns their two-step sign-in off (a lost phone): only the person turns it on',
   })
-  @IsOptional()
+  @IsOmittable()
   @Equals(false, { message: 'twoFactor can only be turned off here' })
   twoFactor?: false;
 }

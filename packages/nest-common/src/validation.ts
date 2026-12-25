@@ -1,5 +1,6 @@
 import { HttpStatus, type ValidationError } from '@nestjs/common';
 import { BASE_ERROR_CODES, type ApiErrorItem } from '@rawasi/shared';
+import { ValidateIf } from 'class-validator';
 import { AppError } from './app-error';
 
 function flatten(errors: ValidationError[], parent = ''): ApiErrorItem[] {
@@ -22,3 +23,10 @@ function flatten(errors: ValidationError[], parent = ''): ApiErrorItem[] {
 export function validationExceptionFactory(errors: ValidationError[]): AppError {
   return new AppError(HttpStatus.BAD_REQUEST, flatten(errors));
 }
+
+/**
+ * May be left out, never null. class-validator's `@IsOptional()` takes null for left out too, and in a
+ * change that null reaches a column that cannot be empty: a 500 instead of a field error. It stays
+ * right for a field that null empties.
+ */
+export const IsOmittable = (): PropertyDecorator => ValidateIf((_, value) => value !== undefined);

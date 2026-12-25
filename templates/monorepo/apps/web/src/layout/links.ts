@@ -12,18 +12,20 @@ export type NavKey = Exclude<
   | 'account'
   // The groups' names.
   | 'site'
+  | 'marketing'
   | 'team'
-  | 'money'
-  | 'workspace'
   | 'platform'
 >;
+
+/** What opens a page: a permission, or any of several. */
+export type Opens = string | readonly string[];
 
 export interface NavItem {
   to: string;
   key: NavKey;
   icon: IconName;
   /** Shown only to someone whose permissions open the page (the API checks again). */
-  permission?: string;
+  permission?: Opens;
 }
 export interface NavGroup {
   /** Its words, and what its fold is remembered by. */
@@ -32,15 +34,24 @@ export interface NavGroup {
   links: NavItem[];
 }
 
-/** The app's own pages, always in sight at the top of the menu: what people come for every day. */
+/** What comes in and is answered every day, always in sight at the top of the menu. */
 export const LINKS: NavItem[] = [
   { to: '/', key: 'home', icon: 'dashboard' },
   // rawasi:feature assistant
   { to: '/assistant', key: 'assistant', icon: 'spark', permission: 'assistant:use' },
   // rawasi:end assistant
   // rawasi:feature whatsapp
-  { to: '/whatsapp', key: 'whatsapp', icon: 'message', permission: 'whatsapp:view' },
+  { to: '/whatsapp', key: 'whatsapp', icon: 'whatsapp', permission: 'whatsapp:view' },
   // rawasi:end whatsapp
+  // rawasi:feature cms
+  { to: '/cms/messages', key: 'cmsMessages', icon: 'mail', permission: 'cms-messages:view' },
+  // rawasi:end cms
+  // rawasi:feature follow-ups
+  { to: '/follow-ups', key: 'followUps', icon: 'calendar', permission: 'follow-ups:view' },
+  // rawasi:end follow-ups
+  // rawasi:feature invoicing
+  { to: '/invoicing', key: 'invoicing', icon: 'card', permission: 'invoicing-invoices:view' },
+  // rawasi:end invoicing
   // rawasi:links — `pnpm rawasi make:page` adds each page's link above this line
 ];
 
@@ -60,25 +71,32 @@ export const GROUPS: NavGroup[] = [
         permission: 'cms-categories:view',
       },
       { to: '/cms/media', key: 'cmsMedia', icon: 'image', permission: 'cms-media:view' },
-      { to: '/cms/look', key: 'cmsLook', icon: 'palette', permission: 'cms-settings:view' },
       { to: '/cms/menus', key: 'cmsMenus', icon: 'menu', permission: 'cms-menus:view' },
-      { to: '/cms/seo', key: 'cmsSeo', icon: 'search', permission: 'cms-pages:view' },
-      { to: '/cms/messages', key: 'cmsMessages', icon: 'mail', permission: 'cms-messages:view' },
-      {
-        to: '/cms/redirects',
-        key: 'cmsRedirects',
-        icon: 'redirect',
-        permission: 'cms-redirects:view',
-      },
-      {
-        to: '/cms/settings',
-        key: 'cmsSettings',
-        icon: 'settings',
-        permission: 'cms-settings:view',
-      },
+      { to: '/cms/look', key: 'cmsLook', icon: 'palette', permission: 'cms-settings:view' },
     ],
   },
   // rawasi:end cms
+  // rawasi:feature marketing
+  {
+    name: 'nav.marketing',
+    icon: 'megaphone',
+    links: [
+      {
+        to: '/marketing/report',
+        key: 'marketingReport',
+        icon: 'chart',
+        permission: 'marketing:view',
+      },
+      { to: '/marketing/pages', key: 'marketingPages', icon: 'page', permission: 'cms-pages:view' },
+      {
+        to: '/marketing/spends',
+        key: 'marketingSpends',
+        icon: 'wallet',
+        permission: 'marketing-spends:view',
+      },
+    ],
+  },
+  // rawasi:end marketing
   // rawasi:feature organizations
   {
     name: 'nav.team',
@@ -89,73 +107,27 @@ export const GROUPS: NavGroup[] = [
       { to: '/roles', key: 'roles', icon: 'roles', permission: 'roles:view' },
     ],
   },
-  // rawasi:end organizations
-  // rawasi:feature billing|invoicing
-  {
-    name: 'nav.money',
-    icon: 'wallet',
-    links: [
-      // rawasi:feature invoicing
-      { to: '/invoicing', key: 'invoicing', icon: 'page', permission: 'invoicing-invoices:view' },
-      // rawasi:end invoicing
-      // rawasi:feature billing
-      { to: '/subscription', key: 'subscription', icon: 'card', permission: 'subscriptions:view' },
-      // rawasi:end billing
-    ],
-  },
-  // rawasi:end billing|invoicing
-  // rawasi:feature organizations|audit
-  {
-    name: 'nav.workspace',
-    icon: 'settings',
-    links: [
-      // rawasi:feature organizations
-      {
-        to: '/organization',
-        key: 'organization',
-        icon: 'building',
-        permission: 'organization:view',
-      },
-      // rawasi:end organizations
-      // rawasi:feature audit
-      { to: '/audit', key: 'audit', icon: 'history', permission: 'audit:view' },
-      // rawasi:end audit
-    ],
-  },
-  // rawasi:end organizations|audit
-  // rawasi:feature accounts
-  // For the people who run the app: every account, the staff's roles (and every organization).
+  // For the people who run the app: every organization, and every account.
   {
     name: 'nav.platform',
     icon: 'lock',
     links: [
-      // rawasi:feature organizations
       {
         to: '/platform/organizations',
         key: 'organizations',
         icon: 'building',
         permission: 'organizations:view',
       },
-      // rawasi:end organizations
       { to: '/platform/users', key: 'users', icon: 'user', permission: 'users:view' },
-      { to: '/platform/roles', key: 'staffRoles', icon: 'roles', permission: 'staff-roles:view' },
-      // rawasi:feature notifications
-      {
-        to: '/platform/notifications',
-        key: 'notificationLog',
-        icon: 'mail',
-        permission: 'notification-log:view',
-      },
-      // rawasi:end notifications
     ],
   },
-  // rawasi:end accounts
+  // rawasi:end organizations
 ];
 
 /** The menu as this person sees it. */
 export function useMenu(): { links: NavItem[]; groups: NavGroup[] } {
-  const { can } = useCan();
-  const open = (l: NavItem) => !l.permission || can(l.permission);
+  const { canAny } = useCan();
+  const open = (l: NavItem) => !l.permission || canAny(...[l.permission].flat());
   return {
     links: LINKS.filter(open),
     groups: GROUPS.map((g) => ({ ...g, links: g.links.filter(open) })).filter(

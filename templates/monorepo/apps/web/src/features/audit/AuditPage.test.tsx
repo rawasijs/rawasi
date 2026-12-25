@@ -5,7 +5,7 @@ import type { AuditEntry, Page } from '@starter/api-types';
 import type * as Client from '@/api/client';
 import { renderScreen } from '@/test/render';
 import { AuditPage } from './AuditPage';
-import { shownValue } from './values';
+import { recordName, shownValue } from './values';
 
 vi.mock('@/api/client', async (original) => ({
   ...(await original<typeof Client>()),
@@ -19,6 +19,7 @@ const page = <T,>(data: T[]): Page<T> => ({
 const renamed: AuditEntry = {
   id: 'a1',
   entityType: 'roles',
+  entityLabel: 'الأدوار',
   entityId: '5f0c2b1e-0000-4000-8000-000000000001',
   action: 'updated',
   description: null,
@@ -34,14 +35,19 @@ describe('AuditPage', () => {
   beforeEach(async () => {
     const { api } = await import('@/api/client');
     vi.mocked(api.audit.list).mockResolvedValue(page([renamed]));
-    vi.mocked(api.audit.entityTypes).mockResolvedValue(['roles', 'invoices']);
+    vi.mocked(api.audit.entityTypes).mockResolvedValue(
+      page([
+        { id: 'roles', label: 'الأدوار' },
+        { id: 'invoices', label: 'الفواتير' },
+      ]),
+    );
   });
 
   it('shows who changed what, and the change itself', async () => {
     renderScreen(<AuditPage />);
     const row = (await screen.findByRole('rowheader', { name: 'سارة' })).closest('tr')!;
     expect(within(row).getByText('عدّل')).toBeInTheDocument();
-    expect(within(row).getByText('roles')).toBeInTheDocument();
+    expect(within(row).getByText('الأدوار')).toBeInTheDocument();
     expect(within(row).getByText('المبيعات')).toBeInTheDocument();
     expect(within(row).getByText(/فريق المبيعات/)).toBeInTheDocument();
   });
@@ -55,12 +61,15 @@ describe('AuditPage', () => {
         expect.objectContaining({ action: 'deleted' }),
       ),
     );
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'نوع السجل' }), 'invoices');
+    await userEvent.click(screen.getByRole('button', { name: /^نوع السجل/ }));
+    await userEvent.click(await screen.findByRole('option', { name: 'الفواتير' }));
     await waitFor(() =>
       expect(api.audit.list).toHaveBeenLastCalledWith(
         expect.objectContaining({ action: 'deleted', entityType: 'invoices' }),
       ),
     );
+    // Named by the API too, as an address opened again names it.
+    expect(await screen.findByRole('button', { name: 'نوع السجل الفواتير' })).toBeInTheDocument();
   });
 
   it('says so when nothing matches', async () => {
@@ -68,6 +77,16 @@ describe('AuditPage', () => {
     vi.mocked(api.audit.list).mockResolvedValue(page([]));
     renderScreen(<AuditPage />, { at: '/?action=deleted' });
     expect(await screen.findByText('لا نشاط يطابق.')).toBeInTheDocument();
+  });
+});
+
+describe('recordName', () => {
+  it('is what the entry says, or what the record was made or deleted with', () => {
+    const made = { ...renamed, action: 'created' as const, changes: [] };
+    expect(recordName({ ...made, description: 'فاتورة INV-1' })).toBe('فاتورة INV-1');
+    expect(recordName({ ...made, snapshot: { id: 'x', title: 'من نحن' } })).toBe('من نحن');
+    expect(recordName({ ...made, snapshot: { name: { ar: 'رواسي' } } })).toBeNull();
+    expect(recordName(renamed)).toBeNull();
   });
 });
 

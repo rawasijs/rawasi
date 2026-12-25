@@ -16,7 +16,8 @@ totalPages } }`, page 1-based, limit 20 (max 100); lookups 15 with `search` and 
   never renamed. Clients branch on `errors[].code` (`findError`, `fieldErrors`), never on messages.
 - **Permissions:** `resource:action`, lowercase, kebab-case resource; `catalogKeys`,
   `crudPermissions`, `createCan` for a screen's checks.
-- **Saudi data:** `normalizeSaudiMobile` (stored as `+966…`), national ID / Iqama and IBAN checks,
+- **Saudi data:** `normalizeSaudiMobile` (stored as `+966…`; `normalizePhone` where people of other
+  countries write too: a site's forms), national ID / Iqama and IBAN checks,
   `zatcaQr` (phase-1 QR), `formatSequence` for numbers like `INV-2027-000001`.
 - **Arabic search:** never `contains … mode: 'insensitive'` on Arabic text. Keep a `search_text`
   column the database generates, with `rawasi_search_key(…)` in Postgres (`SEARCH_KEY_SQL`, in a
@@ -27,4 +28,5 @@ totalPages } }`, page 1-based, limit 20 (max 100); lookups 15 with `search` and 
   English spelling, and text whose encoding broke are `@rawasi/arabic`'s: add it, never write them.
 - **Arabic order:** never a plain `.sort()` on names: `sort(compareArabic)`. In Postgres, name
   columns lists sort by take `COLLATE rawasi_ar` (`ARABIC_COLLATION_SQL`). Counts in server text:
-  `formatCount(n, forms)` («3 أيام», «11 يومًا»); cutting text: `truncateText`, never `slice`.
+  `formatCount(n, forms)` («3 أيام», «11 يومًا»); cutting text: `truncateText` for what people read,
+  `cutText` for a column or a log, never `slice` (half an emoji is refused by the database).

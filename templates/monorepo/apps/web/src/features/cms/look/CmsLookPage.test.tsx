@@ -22,6 +22,7 @@ vi.mock('@/api/client', async (original) => ({
 }));
 
 const look: CmsLook = {
+  links: [],
   brand: null,
   accent: null,
   adminBrand: null,
@@ -85,7 +86,6 @@ const seo: CmsSeoSettings = {
   blockAi: false,
   indexNow: true,
   verification: {},
-  analytics: {},
   business: { hours: [], geo: null, priceRange: null, city: null },
 };
 

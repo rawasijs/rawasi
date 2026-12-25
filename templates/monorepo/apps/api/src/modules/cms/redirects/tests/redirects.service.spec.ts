@@ -1,6 +1,7 @@
 import { Prisma } from '../../../../generated/prisma';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { NOW, type Mocked } from '../../common/tests/fixtures';
+import { linksService, NOW, type Mocked } from '../../common/tests/fixtures';
+import type { ICmsLinksService } from '../../links/interfaces/links.service.interface';
 import type { ICmsRedirectsRepository } from '../interfaces/redirects.repository.interface';
 import { CmsRedirectsService } from '../redirects.service';
 
@@ -14,6 +15,7 @@ const redirect = (fromPath: string, toPath: string) => ({
 
 describe('CmsRedirectsService', () => {
   let repo: Mocked<ICmsRedirectsRepository>;
+  let links: Mocked<ICmsLinksService>;
   let service: CmsRedirectsService;
 
   beforeEach(() => {
@@ -29,7 +31,11 @@ describe('CmsRedirectsService', () => {
       ),
       delete: vi.fn(),
     };
-    service = new CmsRedirectsService(repo as unknown as ICmsRedirectsRepository);
+    links = linksService();
+    service = new CmsRedirectsService(
+      repo as unknown as ICmsRedirectsRepository,
+      links as unknown as ICmsLinksService,
+    );
   });
 
   it('stores paths as they are matched', async () => {
@@ -58,10 +64,33 @@ describe('CmsRedirectsService', () => {
     });
   });
 
+  it('reads one, and says when there is none', async () => {
+    await expect(service.get('r1')).resolves.toMatchObject({ fromPath: '/a', toPath: '/b' });
+    repo.findById.mockResolvedValue(null);
+    await expect(service.get('r2')).rejects.toMatchObject({
+      items: [expect.objectContaining({ code: 'NOT_FOUND' })],
+    });
+  });
+
+  it('says what each opens on the site, asked for once', async () => {
+    const target = { path: '/b', kind: 'page', title: 'ب', state: 'draft', locale: 'ar', id: 'p1' };
+    repo.findPage.mockResolvedValue({
+      rows: [redirect('/a', '/b?x=1'), redirect('/c', 'https://a.sa/b')],
+      total: 2,
+    });
+    links.targetsOf.mockResolvedValue([target]);
+    const { data } = await service.list({ page: 1, limit: 20 });
+    expect(data.map((r) => r.target)).toEqual([target, null]);
+    expect(links.targetsOf).toHaveBeenCalledExactlyOnceWith(['/b?x=1', 'https://a.sa/b']);
+  });
+
   it('resolves an address the way it was stored', async () => {
     repo.findByPath.mockResolvedValue(redirect('/قديم', '/new'));
     expect(await service.resolve('/%D9%82%D8%AF%D9%8A%D9%85/?a=1')).toBe('/new');
     expect(repo.findByPath).toHaveBeenCalledWith('/قديم');
     expect(await service.resolve('not-a-path')).toBeNull();
+    // `/%00`, asked for by what looks for ways in: no database keeps such a path.
+    expect(await service.resolve('/%00')).toBeNull();
+    expect(repo.findByPath).toHaveBeenCalledTimes(1);
   });
 });

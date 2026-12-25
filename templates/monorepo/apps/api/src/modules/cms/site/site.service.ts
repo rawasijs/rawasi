@@ -11,12 +11,21 @@ import type { Prisma } from '../../../generated/prisma';
 import { FEED_POSTS, HOME_POSTS, RELATED_POSTS, SITEMAP_MAX } from '../common/cms.constants';
 import { blocksOf, searchKey } from '../common/content';
 import { SECTIONS } from '../common/sections';
-import { readLook } from '../look/look';
+import {
+  CMS_LINKS_SERVICE,
+  type ICmsLinksService,
+} from '../links/interfaces/links.service.interface';
+import { shownItems, type VisitorLinks } from '../links/visitor-links';
+import type { LookChoicesDto, LookLinkDto } from '../look/dto/look.dto';
+import { lookLinks, readLook } from '../look/look';
+import { pageIsOpen, readOptions } from '../options/options';
 import { readSeo } from '../seo/seo';
+import { readTracking } from '../tracking/tracking';
+import type { PageFrame } from '../common/cms.constants';
 import { MediaUrls } from '../common/media-urls';
 import { PreviewTokens } from '../common/preview-tokens';
 import { CMS_STORAGE } from '../common/storage';
-import type { SocialLinksDto } from '../settings/dto/settings.dto';
+import type { LocalizedTextDto, SocialLinksDto } from '../settings/dto/settings.dto';
 import type {
   AlternateDto,
   FeedItemDto,
@@ -29,6 +38,7 @@ import type {
   SearchHitDto,
   SiteDto,
   SiteLookDto,
+  SiteOptionsDto,
   SitemapEntryDto,
   SitePostsQueryDto,
   SiteSearchQueryDto,
@@ -51,6 +61,10 @@ const localized = (value: Prisma.JsonValue | null | undefined): Localized | null
     ? { ar: value.ar, en: typeof value.en === 'string' ? value.en : null }
     : null;
 
+/** The staff's words in a language; null for the site's own: never Arabic ones in English. */
+const ownWords = (words: LocalizedTextDto | null | undefined, locale: Locale) =>
+  words?.[locale] || null;
+
 /**
  * What the public site reads, with no sign-in: published entries whose time has come, the site's
  * details and menus, search, the sitemap and the feed, previews by link, and the library's files.
@@ -59,6 +73,7 @@ const localized = (value: Prisma.JsonValue | null | undefined): Localized | null
 export class CmsSiteService implements ICmsSiteService {
   constructor(
     @Inject(CMS_SITE_REPOSITORY) private readonly site: ICmsSiteRepository,
+    @Inject(CMS_LINKS_SERVICE) private readonly links: Pick<ICmsLinksService, 'visitorLinks'>,
     @Inject(CMS_STORAGE) private readonly storage: StorageDriver,
     private readonly urls: MediaUrls,
     private readonly previews: PreviewTokens,
@@ -68,12 +83,24 @@ export class CmsSiteService implements ICmsSiteService {
 
   async details(locale: Locale): Promise<SiteDto> {
     const [settings, menus] = await Promise.all([this.site.settings(), this.site.menus(locale)]);
+    const itemsOf = (key: string) =>
+      (menus.find((m) => m.key === key)?.items as unknown as MenuItem[] | undefined) ?? [];
+    const [header, footer] = [itemsOf('header'), itemsOf('footer')];
+    const look = readLook(settings?.look);
+    const { codes, consent } = readTracking(settings?.tracking);
+    // A page that is not open is not led to from every page of the site.
+    const links = await this.links.visitorLinks(
+      [
+        ...[...header, ...footer].flatMap((i) => [i, ...(i.children ?? [])]).map((i) => i.href),
+        ...lookLinks(look).map((l) => l.href),
+        ...(consent.link ? [consent.link] : []),
+      ],
+      locale,
+    );
     const text = (v: Prisma.JsonValue | null | undefined) => {
       const l = localized(v);
       return l ? pickLocalized(l, locale) : null;
     };
-    const menu = (key: string) =>
-      (menus.find((m) => m.key === key)?.items as unknown as MenuItem[] | undefined) ?? [];
     return {
       locale,
       // Before the site's settings are first saved, the app's own name.
@@ -86,25 +113,63 @@ export class CmsSiteService implements ICmsSiteService {
       phone: settings?.phone ?? null,
       whatsapp: settings?.whatsapp ?? null,
       social: (settings?.social ?? {}) as SocialLinksDto,
-      menus: { header: menu('header'), footer: menu('footer') },
-      look: this.look(settings, locale),
+      menus: { header: shownItems(header, links), footer: shownItems(footer, links) },
+      look: this.look(settings, look, links, locale),
+      options: this.options(settings, locale),
       seo: readSeo(settings?.seo),
+      tracking: {
+        codes,
+        consent: {
+          mode: consent.mode,
+          text: ownWords(consent.text, locale),
+          link: consent.link ? links.translated(consent.link) : null,
+        },
+      },
     };
   }
 
-  private look(settings: SiteSettingsRow | null, locale: Locale): SiteLookDto {
-    const { header, footer, ...look } = readLook(settings?.look);
+  private options(settings: SiteSettingsRow | null, locale: Locale): SiteOptionsDto {
+    const { pages, buttons, closed } = readOptions(settings?.options);
+    const own = (words: LocalizedTextDto | null) => ownWords(words, locale);
+    return {
+      pages: pages.map((p) => ({ ...p, title: own(p.title), intro: own(p.intro) })),
+      whatsapp: {
+        enabled: buttons.whatsapp.enabled,
+        label: own(buttons.whatsapp.label),
+        message: own(buttons.whatsapp.message),
+      },
+      closed: { enabled: closed.enabled, title: own(closed.title), text: own(closed.text) },
+    };
+  }
+
+  /** A blog the staff closed has nothing to show: no post, no category, nothing found in it. */
+  private async blogIsOpen(): Promise<boolean> {
+    return pageIsOpen(readOptions(await this.site.options()), 'blog');
+  }
+
+  private look(
+    settings: SiteSettingsRow | null,
+    { header, footer, ...look }: LookChoicesDto,
+    links: VisitorLinks,
+    locale: Locale,
+  ): SiteLookDto {
     const words = (v: { ar: string; en?: string | null }) =>
       pickLocalized({ ar: v.ar, en: v.en ?? null }, locale);
+    // Chosen once for both languages.
+    const button = (b: LookLinkDto | null | undefined) => {
+      const href = b && links.translated(b.href);
+      return b && href ? { label: words(b.label), href } : null;
+    };
     return {
       ...look,
       header: {
         ...header,
-        button: header.button
-          ? { label: words(header.button.label), href: header.button.href }
-          : null,
+        button: button(header.button),
         notice: header.notice
-          ? { text: words(header.notice.text), href: header.notice.href ?? null }
+          ? {
+              text: words(header.notice.text),
+              href: header.notice.href ? links.translated(header.notice.href) : null,
+            }
           : null,
       },
       footer: {
@@ -118,7 +183,7 @@ export class CmsSiteService implements ICmsSiteService {
               kind: it.kind,
               title: it.title ? words(it.title) : null,
               text: it.text ? words(it.text) : null,
-              button: it.button ? { label: words(it.button.label), href: it.button.href } : null,
+              button: button(it.button),
             })),
           })),
         })),
@@ -130,10 +195,9 @@ export class CmsSiteService implements ICmsSiteService {
 
   async home(locale: Locale): Promise<HomeDto> {
     const now = this.now();
-    const [page, featured] = await Promise.all([
-      this.site.homePage(locale, now),
-      this.site.posts({ locale, featured: true, skip: 0, take: 3, now }),
-    ]);
+    const [page, blog] = await Promise.all([this.site.homePage(locale, now), this.blogIsOpen()]);
+    if (!blog) return { page: page ? await this.publicPage(page) : null, featured: [], latest: [] };
+    const featured = await this.site.posts({ locale, featured: true, skip: 0, take: 3, now });
     const latest = await this.site.posts({
       locale,
       notIds: featured.rows.map((p) => p.id),
@@ -155,6 +219,7 @@ export class CmsSiteService implements ICmsSiteService {
   }
 
   async posts(q: ListQuery<SitePostsQueryDto>) {
+    if (!(await this.blogIsOpen())) return paginated<PostCardDto>([], 0, q.page, q.limit);
     const { rows, total } = await this.site.posts({
       locale: q.locale,
       categorySlug: q.category,
@@ -172,12 +237,14 @@ export class CmsSiteService implements ICmsSiteService {
   }
 
   async post(locale: Locale, slug: string): Promise<PublicPostDto> {
+    if (!(await this.blogIsOpen())) throw AppError.notFound(ERROR_CODES.NOT_FOUND, 'Not found');
     const post = await this.site.post(locale, slug);
     if (post && isLive(post, this.now())) return this.publicPost(post);
     throw await this.notFound('post', locale, slug);
   }
 
   async categories(locale: Locale): Promise<PublicCategoryDto[]> {
+    if (!(await this.blogIsOpen())) return [];
     const rows = await this.site.categories(locale, this.now());
     return rows.map((c) => ({
       id: c.id,
@@ -194,6 +261,7 @@ export class CmsSiteService implements ICmsSiteService {
     const { rows, total } = await this.site.search({
       locale: q.locale,
       key,
+      posts: await this.blogIsOpen(),
       skip: (q.page - 1) * q.limit,
       take: q.limit,
       now: this.now(),
@@ -203,7 +271,11 @@ export class CmsSiteService implements ICmsSiteService {
 
   /** Every live address, with its other languages (pages and posts), for the sitemap. */
   async sitemap(): Promise<SitemapEntryDto[]> {
-    const { pages, posts, categories } = await this.site.sitemap(this.now(), SITEMAP_MAX);
+    const [found, blog] = await Promise.all([
+      this.site.sitemap(this.now(), SITEMAP_MAX),
+      this.blogIsOpen(),
+    ]);
+    const { pages, posts, categories } = blog ? found : { ...found, posts: [], categories: [] };
     const files = await this.site.media([
       ...new Set(
         [...pages, ...posts].flatMap((r) => [...(r.coverId ? [r.coverId] : []), ...r.mediaIds]),
@@ -249,6 +321,7 @@ export class CmsSiteService implements ICmsSiteService {
   }
 
   async feed(locale: Locale): Promise<FeedItemDto[]> {
+    if (!(await this.blogIsOpen())) return [];
     const posts = await this.site.feed(locale, FEED_POSTS, this.now());
     const media = new Map(
       (await this.site.media(posts.flatMap((p) => mediaIdsOf(blocksOf(p.blocks))))).map((m) => [
@@ -338,6 +411,7 @@ export class CmsSiteService implements ICmsSiteService {
       blocks,
       media: media.map((m) => this.urls.ref(m)),
       cover: this.urls.refOrNull(page.cover),
+      frame: page.frame as PageFrame,
       seoTitle: page.seoTitle,
       seoDescription: page.seoDescription,
       noindex: page.noindex,
@@ -350,7 +424,7 @@ export class CmsSiteService implements ICmsSiteService {
 
   private async publicPost(post: PublicPostRow): Promise<PublicPostDto> {
     const [page, related] = await Promise.all([
-      this.publicPage({ ...post, cover: post.cover }),
+      this.publicPage({ ...post, cover: post.cover, frame: 'site' }),
       this.site.related({ ...post, tags: textList(post.tags) }, RELATED_POSTS, this.now()),
     ]);
     return {

@@ -11,13 +11,19 @@ import { siteApi } from '../lib/api.server';
 import { pageHeaders } from '../lib/cache';
 import { useStrings } from '../lib/i18n';
 import { everyLanguage } from '../lib/languages';
+import { receiveMessage } from '../lib/message.server';
 import { metaFor } from '../lib/seo';
+import { COLUMN, NARROW } from '../lib/ui';
 
-export async function loader({ request }: Route.LoaderArgs) {
-  const { locale } = splitLocale(new URL(request.url).pathname);
+export async function loader({ url }: Route.LoaderArgs) {
+  const { locale } = splitLocale(url.pathname);
   const home = await siteApi(locale).home({ locale });
   return { locale, home, languages: everyLanguage(sitePaths.home) };
 }
+
+/** What a form on the page sends. */
+export const action = (args: Route.ActionArgs) =>
+  receiveMessage(args, siteApi(splitLocale(args.url.pathname).locale, args.request));
 
 export const headers = pageHeaders;
 
@@ -64,8 +70,8 @@ function PlainHome({ loaderData, matches }: Pick<Route.ComponentProps, 'loaderDa
   return (
     <>
       <section className="border-b border-line bg-brand-wash">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
-          <h1 className="max-w-3xl font-display text-4xl leading-tight font-bold text-ink sm:text-5xl">
+        <div className={`${COLUMN} py-16 sm:py-24`}>
+          <h1 className="max-w-3xl font-display text-4xl font-bold text-ink sm:text-5xl">
             {title}
           </h1>
           {lead && <p className="mt-5 max-w-2xl text-xl text-ink-2">{lead}</p>}
@@ -73,12 +79,12 @@ function PlainHome({ loaderData, matches }: Pick<Route.ComponentProps, 'loaderDa
         </div>
       </section>
       {home.page && home.page.blocks.length > 0 && (
-        <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+        <div className={`${NARROW} py-12`}>
           <Blocks blocks={home.page.blocks} media={home.page.media} />
         </div>
       )}
       {home.featured.length > 0 && (
-        <section aria-labelledby={featured} className="mx-auto max-w-6xl px-4 pt-12 sm:px-6">
+        <section aria-labelledby={featured} className={`${COLUMN} pt-12`}>
           <h2
             id={featured}
             className="mb-6 flex items-center gap-2 font-display text-2xl font-bold text-ink"
@@ -90,7 +96,7 @@ function PlainHome({ loaderData, matches }: Pick<Route.ComponentProps, 'loaderDa
         </section>
       )}
       {home.latest.length > 0 && (
-        <section aria-labelledby={latest} className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+        <section aria-labelledby={latest} className={`${COLUMN} py-12`}>
           <h2 id={latest} className="mb-6 font-display text-2xl font-bold text-ink">
             {words.home.latest}
           </h2>

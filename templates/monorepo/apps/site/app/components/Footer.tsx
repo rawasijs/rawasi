@@ -1,11 +1,15 @@
-import { isExternalHref, safeHref } from '@rawasi/cms';
+import { isExternalHref, mailHref, safeHref, telHref, whatsappHref } from '@rawasi/cms';
 import type { Locale } from '@rawasi/shared';
-import type { Site, SocialLinks } from '@starter/api-types';
+import type { MenuItem, Site, SocialLinks } from '@starter/api-types';
 import { sitePaths } from '@starter/shared';
 import { Fragment } from 'react';
 import { useLocation } from 'react-router';
 import { stringsFor, t } from '../lib/i18n';
-import { isCurrent, telHref, whatsappHref } from '../lib/links';
+import { isCurrent, isLegal } from '../lib/links';
+import { GROUNDS } from '../lib/look';
+import { isOpen, whatsappChat } from '../lib/options';
+import { COLUMN } from '../lib/ui';
+import { ConsentLink } from './Consent';
 import { ContentLink } from './ContentLink';
 import { Icon } from './Icon';
 
@@ -20,11 +24,6 @@ const SOCIAL: (keyof SocialLinks)[] = [
   'facebook',
 ];
 
-const GROUNDS = {
-  light: 'bg-surface border-line',
-  dark: 'ground-dark border-transparent',
-  brand: 'ground-brand border-transparent',
-} as const;
 /** How a row is split on a wide screen; on a phone its cells are one under the other. */
 const LAYOUTS: Record<Site['look']['footer']['rows'][number]['layout'], string> = {
   '1': '',
@@ -41,14 +40,41 @@ const SPACES = { tight: 'py-6', normal: 'py-12', wide: 'py-20' } as const;
 type Item = Site['look']['footer']['rows'][number]['cells'][number]['items'][number];
 const LINK = 'inline-flex min-h-11 items-center gap-2 text-ink-2 hover:text-brand hover:underline';
 const HEADING = 'mb-3 font-display text-sm font-semibold text-ink';
+/** The footer's menu longer than this stands in as many columns as its place has room for. */
+const LONG_LIST = 5;
+
+/** A link of the footer's menu; one whose page is not open stays as the title of those under it. */
+function MenuLink({ item, pathname }: { item: MenuItem; pathname: string }) {
+  return (
+    <ContentLink
+      href={item.href}
+      className={item.href ? LINK : 'flex min-h-11 items-center font-medium text-ink'}
+      aria-current={isCurrent(item.href, pathname) ? 'page' : undefined}
+    >
+      {item.label}
+    </ContentLink>
+  );
+}
 
 /**
  * The foot of every page: the rows the identity chose, each split as it said, each cell its items
  * one under the other (the name and its line, the footer menu, how to reach the site's people, its
  * accounts and RSS, its hours, words or a button of its own), then the rights line (the year in
- * Riyadh, `year`), the footer menu beside it if wanted. Nothing with nothing to show takes room.
+ * Riyadh, `year`), the footer menu beside it if wanted, and the way back to what the visitor said
+ * of being measured. Nothing with nothing to show takes room.
  */
-export function Footer({ site, locale, year }: { site: Site; locale: Locale; year: string }) {
+export function Footer({
+  site,
+  locale,
+  year,
+  bare = false,
+}: {
+  site: Site;
+  locale: Locale;
+  year: string;
+  /** Only the rights line, with the terms and the policies of the footer's menu. */
+  bare?: boolean;
+}) {
   const words = stringsFor(locale);
   const { pathname } = useLocation();
   const accounts = SOCIAL.flatMap((key) => {
@@ -58,6 +84,9 @@ export function Footer({ site, locale, year }: { site: Site; locale: Locale; yea
   const look = site.look.footer;
   const logo = look.ground === 'light' ? null : site.look.darkLogo;
   const hours = site.seo.business.hours.filter((h) => h.days.length > 0);
+  const rss = look.rss && isOpen(site.options, 'blog');
+  const every = site.menus.footer.flatMap((i) => [i, ...(i.children ?? [])]).filter((i) => i.href);
+  const beside = bare ? every.filter(isLegal) : look.legalLinks ? every : [];
 
   /** One item of the footer, by what it shows; nothing when it has nothing to show. */
   const item = (c: Item) => {
@@ -86,16 +115,25 @@ export function Footer({ site, locale, year }: { site: Site; locale: Locale; yea
         return (
           <nav aria-label={c.title ?? words.footer.menu}>
             <h2 className={HEADING}>{c.title ?? words.footer.menu}</h2>
-            <ul>
+            <ul
+              className={
+                site.menus.footer.length > LONG_LIST
+                  ? 'grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-6'
+                  : undefined
+              }
+            >
               {site.menus.footer.map((item, i) => (
                 <li key={i}>
-                  <ContentLink
-                    href={item.href}
-                    className={LINK}
-                    aria-current={isCurrent(item.href, pathname) ? 'page' : undefined}
-                  >
-                    {item.label}
-                  </ContentLink>
+                  <MenuLink item={item} pathname={pathname} />
+                  {item.children?.length ? (
+                    <ul className="mb-2 border-s border-line ps-4">
+                      {item.children.map((child, j) => (
+                        <li key={j}>
+                          <MenuLink item={child} pathname={pathname} />
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -109,7 +147,7 @@ export function Footer({ site, locale, year }: { site: Site; locale: Locale; yea
             <ul>
               {site.email && (
                 <li>
-                  <a href={`mailto:${site.email}`} className={LINK}>
+                  <a href={mailHref(site.email)} className={LINK}>
                     <Icon name="mail" size={18} />
                     <span dir="ltr">{site.email}</span>
                   </a>
@@ -118,7 +156,8 @@ export function Footer({ site, locale, year }: { site: Site; locale: Locale; yea
               {site.phone && (
                 <li>
                   <a href={telHref(site.phone)} className={LINK}>
-                    <span className="text-muted">{words.contact.phone}</span>
+                    <Icon name="phone" size={18} />
+                    <span className="sr-only">{words.contact.phone}</span>
                     <span dir="ltr">{site.phone}</span>
                   </a>
                 </li>
@@ -131,7 +170,7 @@ export function Footer({ site, locale, year }: { site: Site; locale: Locale; yea
                     rel="noopener noreferrer"
                     className={LINK}
                   >
-                    <Icon name="message" size={18} />
+                    <Icon name="whatsapp" size={18} />
                     {words.contact.whatsapp}
                   </a>
                 </li>
@@ -146,7 +185,7 @@ export function Footer({ site, locale, year }: { site: Site; locale: Locale; yea
           </div>
         );
       case 'social':
-        if (accounts.length === 0 && !look.rss) return null;
+        if (accounts.length === 0 && !rss) return null;
         return (
           <div>
             <h2 className={HEADING}>{c.title ?? words.footer.follow}</h2>
@@ -166,7 +205,7 @@ export function Footer({ site, locale, year }: { site: Site; locale: Locale; yea
                 </li>
               ))}
             </ul>
-            {look.rss && (
+            {rss && (
               <a href={sitePaths.rss(locale)} className={`${LINK} mt-2`}>
                 <Icon name="link" size={18} />
                 {words.footer.rss}
@@ -218,7 +257,7 @@ export function Footer({ site, locale, year }: { site: Site; locale: Locale; yea
   };
   return (
     <footer className={`mt-auto border-t ${GROUNDS[look.ground]}`}>
-      {look.rows.map((row, r) => {
+      {(bare ? [] : look.rows).map((row, r) => {
         const cells = row.cells.map((cell) =>
           cell.items.flatMap((it, i) => {
             const drawn = item(it);
@@ -232,9 +271,7 @@ export function Footer({ site, locale, year }: { site: Site; locale: Locale; yea
             key={r}
             className={row.ground === 'inherit' ? '' : `border-t ${GROUNDS[row.ground]}`}
           >
-            <div
-              className={`mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 ${SPACES[row.space]} ${LAYOUTS[row.layout]}`}
-            >
+            <div className={`${COLUMN} grid gap-10 ${SPACES[row.space]} ${LAYOUTS[row.layout]}`}>
               {row.cells.map((cell, c) => (
                 <div
                   key={c}
@@ -248,19 +285,18 @@ export function Footer({ site, locale, year }: { site: Site; locale: Locale; yea
         );
       })}
       <div className="border-t border-line-soft">
-        <p className="mx-auto max-w-6xl px-4 py-5 text-sm text-faint sm:px-6">
-          {t(words.footer.rights, { year, name: site.name })}
-          {look.note && <span className="ms-3">{look.note}</span>}
-          {look.legalLinks &&
-            site.menus.footer.map((link, i) => (
-              <ContentLink
-                key={i}
-                href={link.href}
-                className="ms-4 hover:text-brand hover:underline"
-              >
-                {link.label}
-              </ContentLink>
-            ))}
+        {/* The button that opens a chat stands over this line's end: its words stop before it. */}
+        <p
+          className={`${COLUMN} flex flex-wrap items-center gap-x-4 gap-y-1 py-5 text-sm text-faint ${whatsappChat(site) ? 'max-sm:pe-20' : ''}`}
+        >
+          <span>{t(words.footer.rights, { year, name: site.name })}</span>
+          {look.note && <span>{look.note}</span>}
+          {beside.map((link, i) => (
+            <ContentLink key={i} href={link.href} className="hover:text-brand hover:underline">
+              {link.label}
+            </ContentLink>
+          ))}
+          <ConsentLink tracking={site.tracking} locale={locale} />
         </p>
       </div>
     </footer>

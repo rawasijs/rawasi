@@ -58,10 +58,7 @@ export function InvitationsCard() {
     );
 
   return (
-    <Card
-      className="min-w-0 flex-[999_1_560px] overflow-hidden"
-      aria-labelledby="invitations-title"
-    >
+    <Card className="min-w-0 overflow-hidden" aria-labelledby="invitations-title">
       <CardHeader id="invitations-title" title={t('invitations.title')} />
       <p className="px-4 pb-3 text-sm text-muted">{t('invitations.subtitle')}</p>
       {q.isError ? (

@@ -4,6 +4,7 @@ import type { SiteApi } from '@starter/api-client';
 import type { FeedItem, Site, SitemapEntry } from '@starter/api-types';
 import { SITE_LOCALES, sitePaths } from '@starter/shared';
 import { CACHE } from './cache';
+import { isOpen } from './options';
 import { absoluteUrl } from './seo';
 
 const PATHS = { page: sitePaths.page, post: sitePaths.post, category: sitePaths.category };
@@ -26,10 +27,15 @@ function hreflang(links: { locale: Locale; href: string }[]): SitemapUrl['altern
 }
 
 /**
- * Every address of the site, absolute: the home page and the blog in each language, then the
- * pages, posts and categories the API lists, each with its other languages.
+ * Every address of the site, absolute: the home page, and the blog and the contact page while they
+ * are open, in each language; then the pages, posts and categories the API lists, each with its
+ * other languages.
  */
-export function sitemapUrls(entries: readonly SitemapEntry[], siteUrl: string): SitemapUrl[] {
+export function sitemapUrls(
+  entries: readonly SitemapEntry[],
+  siteUrl: string,
+  options?: Site['options'],
+): SitemapUrl[] {
   const url = (path: string) => absoluteUrl(siteUrl, path);
   const newest = (locale: Locale) =>
     entries
@@ -37,17 +43,18 @@ export function sitemapUrls(entries: readonly SitemapEntry[], siteUrl: string): 
       .map((e) => e.updatedAt)
       .sort()
       .at(-1) ?? null;
-  const fixed = (path: (locale: Locale) => string): SitemapUrl[] => {
+  const fixed = (path: (locale: Locale) => string, listsPosts = true): SitemapUrl[] => {
     const links = SITE_LOCALES.map((locale) => ({ locale, href: url(path(locale)) }));
     return SITE_LOCALES.map((locale) => ({
       loc: url(path(locale)),
-      lastmod: newest(locale),
+      lastmod: listsPosts ? newest(locale) : null,
       alternates: hreflang(links),
     }));
   };
   return [
     ...fixed(sitePaths.home),
-    ...fixed((locale) => sitePaths.blog(locale)),
+    ...(isOpen(options, 'blog') ? fixed((locale) => sitePaths.blog(locale)) : []),
+    ...(isOpen(options, 'contact') ? fixed(sitePaths.contact, false) : []),
     ...entries.map((e) => {
       const path = PATHS[e.kind];
       const links = [e, ...e.alternates].map((a) => ({
@@ -72,7 +79,8 @@ export async function indexNowResponse(client: SiteApi): Promise<Response> {
 
 /** `/sitemap.xml`. */
 export async function sitemapResponse(client: SiteApi, siteUrl: string): Promise<Response> {
-  return file(sitemapXml(sitemapUrls(await client.sitemap(), siteUrl)), 'application/xml');
+  const [entries, { options }] = await Promise.all([client.sitemap(), client.details()]);
+  return file(sitemapXml(sitemapUrls(entries, siteUrl, options)), 'application/xml');
 }
 
 /** Links inside a post (`href="/about"`) made absolute: feed readers show posts off the site. */
@@ -117,9 +125,10 @@ export function feedXml(
 export async function rssResponse(
   client: SiteApi,
   siteUrl: string,
-  locale: Locale,
+  site: FeedSite & { locale: Locale },
 ): Promise<Response> {
-  const [site, items] = await Promise.all([client.details({ locale }), client.feed({ locale })]);
+  const { locale } = site;
+  const items = await client.feed({ locale });
   return file(feedXml(site, items, siteUrl, locale), 'application/rss+xml');
 }
 

@@ -71,13 +71,21 @@ import type {
   SubscriptionResult,
   // rawasi:end billing
   // rawasi:feature cms
+  BrokenLink,
   CmsCategory,
+  CmsChecklist,
+  CmsLinkQuery,
+  CmsLinkSourcesQuery,
+  CmsOptions,
+  LinkSource,
+  LinkTarget,
   CmsCategoryLookupQuery,
   CmsCategoryOption,
   CmsCategoryQuery,
   CmsEntryLookupQuery,
   CmsEntryOption,
   CmsMedia,
+  CmsMediaUse,
   CmsMediaQuery,
   CmsMenu,
   CmsMessage,
@@ -99,8 +107,10 @@ import type {
   IndexNowKey,
   CmsSeoSettings,
   UpdateCmsLook,
+  CmsTracking,
   CmsVisits,
   CmsVisitsQuery,
+  CmsMessageReceived,
   CreateCmsMessage,
   RecordSiteVisit,
   CreateCmsPage,
@@ -130,7 +140,37 @@ import type {
   UpdateCmsPost,
   UpdateCmsRedirect,
   UpdateCmsSettings,
+  UpdateCmsTracking,
   // rawasi:end cms
+  // rawasi:feature marketing
+  CampaignLookupQuery,
+  CampaignOption,
+  CampaignReportQuery,
+  CampaignResults,
+  CreateMarketingPage,
+  CreateMarketingSpend,
+  MarketingConnection,
+  MarketingConnectionTest,
+  MarketingDelivery,
+  MarketingDeliveryQuery,
+  MarketingPage,
+  MarketingPageQuery,
+  MarketingPageReport,
+  MarketingPageReportQuery,
+  MarketingPageRow,
+  MarketingProvider,
+  MarketingReport,
+  MarketingReportQuery,
+  MarketingSpend,
+  MarketingSpendQuery,
+  MarketingTemplate,
+  MarketingTemplatesQuery,
+  RecordMarketingContact,
+  RecordMarketingVisit,
+  UpdateMarketingConnection,
+  UpdateMarketingPage,
+  UpdateMarketingSpend,
+  // rawasi:end marketing
   // rawasi:feature places
   CityLookupQuery,
   CityOption,
@@ -143,6 +183,7 @@ import type {
   // rawasi:feature audit
   AuditEntry,
   AuditQuery,
+  AuditTypeOption,
   // rawasi:end audit
   // rawasi:feature attachments
   Attachment,
@@ -156,6 +197,8 @@ import type {
   // rawasi:end spreadsheets
   // rawasi:feature invoicing
   ConfigureZatca,
+  ExemptionReason,
+  ExemptionReasonQuery,
   TaxCreditNote,
   TaxInvoice,
   TaxInvoicesQuery,
@@ -188,6 +231,17 @@ import type {
   WhatsAppMessage,
   WhatsAppNumber,
   // rawasi:end whatsapp
+  // rawasi:feature follow-ups
+  FollowedRecord,
+  FollowUp,
+  FollowUpAssigneeOption,
+  FollowUpAssigneeQuery,
+  FollowUpCounts,
+  FollowUpCountsQuery,
+  FollowUpEntry,
+  FollowUpQuery,
+  UpdateFollowUp,
+  // rawasi:end follow-ups
   // rawasi:imports — `pnpm rawasi make:page` adds each page's types above this line
 } from '@starter/api-types';
 // rawasi:end accounts
@@ -358,6 +412,12 @@ export function createApi(http: HttpClient) {
     cms: createCmsApi(http),
     site: createSiteApi(http),
     // rawasi:end cms
+    // rawasi:feature marketing
+    marketing: createMarketingApi(http),
+    // rawasi:end marketing
+    // rawasi:feature follow-ups
+    followUps: createFollowUpsApi(http),
+    // rawasi:end follow-ups
     // rawasi:feature places
     /** Pickers of what an address is made of: each takes its parent's id to show only its own. */
     places: {
@@ -375,7 +435,8 @@ export function createApi(http: HttpClient) {
     /** The activity log: who changed what (read only). */
     audit: {
       list: (query: AuditQuery = {}) => http.get<Page<AuditEntry>>('audit', { query }),
-      entityTypes: () => http.get<string[]>('audit/entity-types'),
+      entityTypes: (query: LookupQuery = {}) =>
+        http.get<Page<AuditTypeOption>>('audit/entity-types', { query }),
     },
     // rawasi:end audit
     // rawasi:feature attachments
@@ -427,6 +488,8 @@ export function createApi(http: HttpClient) {
     invoicing: {
       list: (query: TaxInvoicesQuery = {}) =>
         http.get<Page<TaxInvoiceSummary>>('invoicing/invoices', { query }),
+      exemptionReasons: (query: ExemptionReasonQuery) =>
+        http.get<Page<ExemptionReason>>('invoicing/invoices/exemption-reasons', { query }),
       get: (id: string) => http.get<TaxInvoice>(`invoicing/invoices/${id}`),
       create: (body: SaveTaxInvoice) => http.post<TaxInvoice>('invoicing/invoices', body),
       update: (id: string, body: SaveTaxInvoice) =>
@@ -567,10 +630,16 @@ export interface CmsUploadFields {
 /** The admin's routes for the site's content. */
 export function createCmsApi(http: HttpClient) {
   return {
-    pages: entryApi<CmsPage, CmsPageSummary, CmsPageQuery, CreateCmsPage, UpdateCmsPage>(
-      http,
-      'cms/pages',
-    ),
+    pages: {
+      ...entryApi<CmsPage, CmsPageSummary, CmsPageQuery, CreateCmsPage, UpdateCmsPage>(
+        http,
+        'cms/pages',
+      ),
+      /** A copy of it, as a draft at an address of its own. */
+      duplicate: (pageId: string) => http.post<CmsPage>(`cms/pages/${id(pageId)}/duplicate`),
+      /** Makes it the page the site's home shows. */
+      makeHome: (pageId: string) => http.post<CmsPage>(`cms/pages/${id(pageId)}/home`),
+    },
     posts: entryApi<CmsPost, CmsPostSummary, CmsPostQuery, CreateCmsPost, UpdateCmsPost>(
       http,
       'cms/posts',
@@ -580,6 +649,7 @@ export function createCmsApi(http: HttpClient) {
         http.get<Page<CmsCategory>>('cms/categories', { query }),
       lookup: (query: CmsCategoryLookupQuery = {}) =>
         http.get<Page<CmsCategoryOption>>('cms/categories/lookup', { query }),
+      get: (categoryId: string) => http.get<CmsCategory>(`cms/categories/${id(categoryId)}`),
       create: (body: CreateCmsCategory) => http.post<CmsCategory>('cms/categories', body),
       update: (categoryId: string, body: UpdateCmsCategory) =>
         http.patch<CmsCategory>(`cms/categories/${id(categoryId)}`, body),
@@ -587,6 +657,10 @@ export function createCmsApi(http: HttpClient) {
     },
     media: {
       list: (query: CmsMediaQuery = {}) => http.get<Page<CmsMedia>>('cms/media', { query }),
+      get: (mediaId: string) => http.get<CmsMedia>(`cms/media/${id(mediaId)}`),
+      /** What shows a file: why it cannot be deleted, by name. */
+      uses: (mediaId: string, query: PageQuery = {}) =>
+        http.get<Page<CmsMediaUse>>(`cms/media/${id(mediaId)}/uses`, { query }),
       /** A file from a file input (or a drop), its alt text with it. */
       upload: (file: Blob, fields: CmsUploadFields = {}) => {
         const form = new FormData();
@@ -600,6 +674,23 @@ export function createCmsApi(http: HttpClient) {
         http.patch<CmsMedia>(`cms/media/${id(mediaId)}`, body),
       remove: (mediaId: string) => http.delete<void>(`cms/media/${id(mediaId)}`),
     },
+    /** How the site's parts are linked. */
+    links: {
+      /** What there is to link to: the site's own pages, the CMS's, posts, categories. */
+      list: (query: CmsLinkQuery = {}) => http.get<Page<LinkTarget>>('cms/links', { query }),
+      /** What is at an address of the site, and whether visitors find it. */
+      target: (path: string) => http.get<LinkTarget>('cms/links/target', { query: { path } }),
+      /** What leads to an address: before its page is taken down. */
+      sources: (query: CmsLinkSourcesQuery) =>
+        http.get<Page<LinkSource>>('cms/links/sources', { query }),
+      broken: (query: PageQuery = {}) => http.get<Page<BrokenLink>>('cms/links/broken', { query }),
+    },
+    /** What the staff open and close of the site besides its content, and its words. */
+    options: {
+      get: () => http.get<CmsOptions>('cms/options'),
+      save: (body: CmsOptions) => http.put<CmsOptions>('cms/options', body),
+    },
+    checklist: () => http.get<CmsChecklist>('cms/checklist'),
     menus: {
       list: () => http.get<CmsMenu[]>('cms/menus'),
       save: (key: 'header' | 'footer', locale: 'ar' | 'en', items: MenuItem[]) =>
@@ -612,6 +703,7 @@ export function createCmsApi(http: HttpClient) {
     redirects: {
       list: (query: CmsRedirectQuery = {}) =>
         http.get<Page<CmsRedirect>>('cms/redirects', { query }),
+      get: (redirectId: string) => http.get<CmsRedirect>(`cms/redirects/${id(redirectId)}`),
       create: (body: CreateCmsRedirect) => http.post<CmsRedirect>('cms/redirects', body),
       update: (redirectId: string, body: UpdateCmsRedirect) =>
         http.patch<CmsRedirect>(`cms/redirects/${id(redirectId)}`, body),
@@ -619,6 +711,7 @@ export function createCmsApi(http: HttpClient) {
     },
     messages: {
       list: (query: CmsMessageQuery = {}) => http.get<Page<CmsMessage>>('cms/messages', { query }),
+      get: (messageId: string) => http.get<CmsMessage>(`cms/messages/${id(messageId)}`),
       update: (messageId: string, body: UpdateCmsMessage) =>
         http.patch<CmsMessage>(`cms/messages/${id(messageId)}`, body),
       remove: (messageId: string) => http.delete<void>(`cms/messages/${id(messageId)}`),
@@ -632,6 +725,11 @@ export function createCmsApi(http: HttpClient) {
       save: (body: CmsSeoSettings) => http.put<CmsSeoSettings>('cms/seo', body),
       health: (query: CmsSeoHealthQuery = {}) =>
         http.get<CmsSeoHealth>('cms/seo/health', { query }),
+    },
+    /** The platforms that measure the site's visitors, and how visitors are asked. */
+    tracking: {
+      get: () => http.get<CmsTracking>('cms/tracking'),
+      save: (body: UpdateCmsTracking) => http.put<CmsTracking>('cms/tracking', body),
     },
     /** The section types a page is built from, each with its fields. */
     sections: () => http.get<CmsSections>('cms/sections'),
@@ -667,10 +765,101 @@ export function createSiteApi(http: HttpClient) {
       http.get<{ to: string }>('site/redirect', { ...open, query: { path } }),
     preview: (token: string) => http.get<Preview>('site/preview', { ...open, query: { token } }),
     visited: (body: RecordSiteVisit) => http.post<void>('site/visits', body, open),
-    sendMessage: (body: CreateCmsMessage) => http.post<void>('site/messages', body, open),
+    sendMessage: (body: CreateCmsMessage) =>
+      http.post<CmsMessageReceived>('site/messages', body, open),
+    // rawasi:feature marketing
+    /** What brought a visit, and what it came to: counted, never who it was. */
+    marketing: {
+      visited: (body: RecordMarketingVisit) => http.post<void>('site/marketing/visits', body, open),
+      contacted: (body: RecordMarketingContact) =>
+        http.post<void>('site/marketing/contacts', body, open),
+    },
+    // rawasi:end marketing
   };
 }
 
 export type CmsApi = ReturnType<typeof createCmsApi>;
 export type SiteApi = ReturnType<typeof createSiteApi>;
 // rawasi:end cms
+// rawasi:feature marketing
+
+/** What the adverts bring: the campaigns' pages, the report, what was spent, the ad platforms. */
+export function createMarketingApi(http: HttpClient) {
+  return {
+    report: (query: MarketingReportQuery) =>
+      http.get<MarketingReport>('marketing/report', { query }),
+    campaigns: {
+      list: (query: CampaignReportQuery) =>
+        http.get<Page<CampaignResults>>('marketing/campaigns', { query }),
+      lookup: (query: CampaignLookupQuery = {}) =>
+        http.get<Page<CampaignOption>>('marketing/campaigns/lookup', { query }),
+    },
+    /** The CMS's pages that belong to a campaign, each with what it brought. */
+    pages: {
+      list: (query: MarketingPageQuery = {}) =>
+        http.get<Page<MarketingPageRow>>('marketing/pages', { query }),
+      templates: (query: MarketingTemplatesQuery = {}) =>
+        http.get<MarketingTemplate[]>('marketing/pages/templates', { query }),
+      get: (pageId: string) => http.get<MarketingPage>(`marketing/pages/${id(pageId)}`),
+      create: (body: CreateMarketingPage) => http.post<MarketingPage>('marketing/pages', body),
+      /** Its campaign and whom it is for; a page of the site's own becomes a campaign's. */
+      save: (pageId: string, body: UpdateMarketingPage) =>
+        http.put<MarketingPage>(`marketing/pages/${id(pageId)}`, body),
+      duplicate: (pageId: string) =>
+        http.post<MarketingPage>(`marketing/pages/${id(pageId)}/duplicate`),
+      /** Back among the site's own pages: nothing of it is deleted. */
+      release: (pageId: string) => http.delete<void>(`marketing/pages/${id(pageId)}`),
+      report: (pageId: string, query: MarketingPageReportQuery = {}) =>
+        http.get<MarketingPageReport>(`marketing/pages/${id(pageId)}/report`, { query }),
+    },
+    spends: {
+      list: (query: MarketingSpendQuery = {}) =>
+        http.get<Page<MarketingSpend>>('marketing/spends', { query }),
+      get: (spendId: string) => http.get<MarketingSpend>(`marketing/spends/${id(spendId)}`),
+      create: (body: CreateMarketingSpend) => http.post<MarketingSpend>('marketing/spends', body),
+      update: (spendId: string, body: UpdateMarketingSpend) =>
+        http.patch<MarketingSpend>(`marketing/spends/${id(spendId)}`, body),
+      remove: (spendId: string) => http.delete<void>(`marketing/spends/${id(spendId)}`),
+    },
+    /** The ad platforms told of each request from the API itself. */
+    connections: {
+      list: () => http.get<MarketingConnection[]>('marketing/connections'),
+      save: (provider: MarketingProvider, body: UpdateMarketingConnection) =>
+        http.put<MarketingConnection>(`marketing/connections/${provider}`, body),
+      test: (provider: MarketingProvider) =>
+        http.post<MarketingConnectionTest>(`marketing/connections/${provider}/test`),
+      /** Tells again what was refused in the last week: how many it was. */
+      retry: (provider: MarketingProvider) =>
+        http.post<{ count: number }>(`marketing/connections/${provider}/retry`),
+    },
+    deliveries: (query: MarketingDeliveryQuery = {}) =>
+      http.get<Page<MarketingDelivery>>('marketing/deliveries', { query }),
+  };
+}
+// rawasi:end marketing
+// rawasi:feature follow-ups
+
+/** Who goes back to each record the team answers, on which day, and what was said of it. */
+export function createFollowUpsApi(http: HttpClient) {
+  const of = ({ entityType, entityId }: FollowedRecord) => `follow-ups/${entityType}/${entityId}`;
+  return {
+    list: (query: FollowUpQuery = {}) => http.get<Page<FollowUp>>('follow-ups', { query }),
+    counts: (query: FollowUpCountsQuery = {}) =>
+      http.get<FollowUpCounts>('follow-ups/counts', { query }),
+    /** People on the staff who may follow a record up. */
+    assignees: (query: FollowUpAssigneeQuery = {}) =>
+      http.get<Page<FollowUpAssigneeOption>>('follow-ups/assignees', { query }),
+    get: (record: FollowedRecord) => http.get<FollowUp>(of(record)),
+    /** Only what changes: who goes back to it, the day, or that it is finished with. */
+    update: (record: FollowedRecord, body: UpdateFollowUp) =>
+      http.patch<FollowUp>(of(record), body),
+    /** Its notes and what was decided, the newest first. */
+    entries: (record: FollowedRecord, query: PageQuery = {}) =>
+      http.get<Page<FollowUpEntry>>(`${of(record)}/entries`, { query }),
+    addNote: (record: FollowedRecord, body: string) =>
+      http.post<FollowUpEntry>(`${of(record)}/notes`, { body }),
+    removeNote: (record: FollowedRecord, noteId: string) =>
+      http.delete<void>(`${of(record)}/notes/${noteId}`),
+  };
+}
+// rawasi:end follow-ups

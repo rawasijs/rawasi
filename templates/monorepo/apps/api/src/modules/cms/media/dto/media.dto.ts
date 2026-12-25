@@ -1,7 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
-import { SearchPaginationQueryDto } from '@rawasi/nest-common';
+import { IsOmittable, SearchPaginationQueryDto } from '@rawasi/nest-common';
+import { SUPPORTED_LOCALES } from '@rawasi/shared';
 import { MediaRefDto } from '../../common/content.dto';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
@@ -42,14 +43,14 @@ export class UploadCmsMediaDto {
 
 export class UpdateCmsMediaDto {
   @ApiPropertyOptional({ maxLength: 300 })
-  @IsOptional()
+  @IsOmittable()
   @Transform(trim)
   @IsString()
   @MaxLength(300)
   alt?: string;
 
   @ApiPropertyOptional({ maxLength: 200 })
-  @IsOptional()
+  @IsOmittable()
   @Transform(trim)
   @IsString()
   @MinLength(1)
@@ -61,4 +62,21 @@ export class CmsMediaDto extends MediaRefDto {
   @ApiProperty({ description: 'Bytes' }) size: number;
   @ApiProperty() createdAt: Date;
   @ApiProperty() updatedAt: Date;
+}
+
+/** What shows a file: the site's identity, a film it is the first frame of, a page, a post. */
+export const MEDIA_USES = ['look', 'film', 'page', 'post'] as const;
+
+export class CmsMediaUseDto {
+  @ApiProperty({ enum: [...MEDIA_USES], description: '`look`: a logo or the icon of the site' })
+  kind: (typeof MEDIA_USES)[number];
+  @ApiProperty({ type: String, nullable: true, description: 'The entry’s title, the film’s name' })
+  title: string | null;
+  @ApiProperty({ enum: [...SUPPORTED_LOCALES], nullable: true, type: String })
+  locale: string | null;
+  @ApiProperty({
+    ...{ type: String, format: 'uuid', nullable: true },
+    description: 'The film, the page or the post',
+  })
+  id: string | null;
 }

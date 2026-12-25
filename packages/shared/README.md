@@ -13,6 +13,7 @@ import {
   vatOf,
   formatDate,
   normalizeSaudiMobile,
+  normalizePhone,
   createCan,
   zatcaQr,
 } from '@rawasi/shared';
@@ -22,6 +23,7 @@ formatMoney(14950, 'ar'); // "149.50 ر.س."  (Latin digits)
 vatOf(11500); // 1500 (the 15% inside an inclusive total)
 formatDate('2026-12-14T21:30:00Z', 'en'); // "15 December 2026" (read in Asia/Riyadh)
 normalizeSaudiMobile('٠٥٥ ١٢٣ ٤٥٦٧'); // "+966551234567"
+normalizePhone('00971 50 123 4567'); // "+971501234567": any country's, a Saudi mobile in its local forms too
 createCan(user.permissions).can('tasks:update');
 zatcaQr({ sellerName, vatNumber, timestamp, totalWithVat: 115000, vatTotal: 15000 }); // base64 for the QR
 ```
@@ -122,6 +124,7 @@ formatCount(11, {
   other: '{n} يوم',
 }); // '11 يومًا'
 truncateText('محمّد 👨‍👩‍👧 …', 6); // never parts a letter from its tashkeel or splits an emoji
+cutText(answer, 500); // for a column or a log: at most that long, never half an emoji
 ```
 
 Hijri dates (Umm al-Qura), both ways and as people write them:

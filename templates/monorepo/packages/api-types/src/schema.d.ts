@@ -216,7 +216,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The kinds of records in the log, for its filter */
+        /** The kinds of records in the log, for its filter: 15 per page, search, includeIds */
         get: operations["Audit_entityTypes"];
         put?: never;
         post?: never;
@@ -1227,6 +1227,40 @@ export interface paths {
         patch: operations["CmsPages_update"];
         trace?: never;
     };
+    "/api/v1/cms/pages/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy a page: a draft at an address of its own */
+        post: operations["CmsPages_duplicate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/pages/{id}/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make a page the site’s home (its Arabic page, when a translation) */
+        post: operations["CmsPages_makeHome"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cms/pages/{id}/publish": {
         parameters: {
             query?: never;
@@ -1576,6 +1610,23 @@ export interface paths {
         patch: operations["CmsMedia_update"];
         trace?: never;
     };
+    "/api/v1/cms/media/{id}/uses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What shows a file: the identity, films, pages and posts */
+        get: operations["CmsMedia_uses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cms/menus": {
         parameters: {
             query?: never;
@@ -1646,6 +1697,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cms/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The site’s options: its own pages, its buttons, the closed sign */
+        get: operations["CmsOptions_get"];
+        /** Save the site’s options (all of them); the site follows at once */
+        put: operations["CmsOptions_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/tracking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What measures the site’s visitors: the platforms’ codes, and how visitors are asked */
+        get: operations["CmsTracking_get"];
+        /** Save what measures the site’s visitors (all of it) */
+        put: operations["CmsTracking_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pick a page of the site to link to: its own pages, the CMS’s, posts, categories */
+        get: operations["CmsLinks_lookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/links/target": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What is at an address of the site, and whether visitors find it */
+        get: operations["CmsLinks_target"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/links/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What leads to an address: menus, buttons, redirects, pages and posts */
+        get: operations["CmsLinks_sources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/links/broken": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The links visitors meet that open nothing, the most met first */
+        get: operations["CmsLinks_broken"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/checklist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the site still lacks: a logo, a menu, links that open, English… */
+        get: operations["CmsChecklist_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cms/seo/health": {
         parameters: {
             query?: never;
@@ -1670,7 +1842,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The site’s search settings: title pattern, verification, analytics */
+        /** The site’s search settings: title pattern, verification, business */
         get: operations["CmsSeo_settings"];
         /** Save the site’s search settings (all of them) */
         put: operations["CmsSeo_update"];
@@ -1723,7 +1895,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** A redirect */
+        get: operations["CmsRedirects_get"];
         put?: never;
         post?: never;
         /** Delete a redirect */
@@ -1741,7 +1914,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Messages from the site’s contact form, newest first (new or read) */
+        /** Messages from the site’s forms, newest first (new or read, or one page’s) */
         get: operations["CmsMessages_list"];
         put?: never;
         post?: never;
@@ -2025,6 +2198,421 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/marketing/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What marketing cost and brought in a period: its days, its channels, the one before */
+        get: operations["MarketingReport_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketing/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What each campaign cost and brought in a period, by channel */
+        get: operations["MarketingReport_campaigns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketing/campaigns/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pick a campaign pages or bills name: 15 per page, search, includeIds */
+        get: operations["MarketingReport_lookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketing/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the campaigns’ pages, each with its visits and requests */
+        get: operations["MarketingPages_list"];
+        put?: never;
+        /** Start a campaign’s page from a template (a draft) */
+        post: operations["MarketingPages_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketing/pages/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a campaign’s page starts from, each for an audience */
+        get: operations["MarketingPages_templates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketing/pages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A campaign’s page: where it is, and what it is for */
+        get: operations["MarketingPages_get"];
+        /** Say what a page is for: its campaign and audience (any page becomes a campaign’s) */
+        put: operations["MarketingPages_save"];
+        post?: never;
+        /** Put a campaign’s page back among the site’s own: the page itself stays as it is */
+        delete: operations["MarketingPages_release"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketing/pages/{id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How a page of the site did: day by day, and what brought people to it */
+        get: operations["MarketingPages_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketing/pages/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy a campaign’s page as a draft, for another campaign */
+        post: operations["MarketingPages_duplicate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketing/spends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What was spent on adverts, the latest days first (search, channel) */
+        get: operations["MarketingSpends_list"];
+        put?: never;
+        /** Write down what was spent on adverts */
+        post: operations["MarketingSpends_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketing/spends/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A bill for adverts */
+        get: operations["MarketingSpends_get"];
+        put?: never;
+        post?: never;
+        /** Delete a bill for adverts: out of the report too */
+        delete: operations["MarketingSpends_remove"];
+        options?: never;
+        head?: never;
+        /** Change a bill for adverts */
+        patch: operations["MarketingSpends_update"];
+        trace?: never;
+    };
+    "/api/v1/marketing/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The ad platforms: how each is connected, and how telling it goes */
+        get: operations["Connections_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketing/connections/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Connect a platform, or turn it off (what is left out stays) */
+        put: operations["Connections_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketing/connections/{provider}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Try a connection: tells it of someone made up, as a try */
+        post: operations["Connections_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketing/connections/{provider}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tell a platform again of what it refused in the last week */
+        post: operations["Connections_retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketing/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the platforms were told, newest first (a platform, a status) */
+        get: operations["Connections_deliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/marketing/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A visit began, or saw a page for the first time: counted by what brought it */
+        post: operations["MarketingVisits_visited"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/marketing/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** WhatsApp or the phone pressed: counted for the page and the advert */
+        post: operations["MarketingVisits_contacted"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/follow-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The records someone goes back to: today’s and the late, coming, with no day, or done */
+        get: operations["FollowUps_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/follow-ups/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many wait today, how many are late, coming or with no day yet */
+        get: operations["FollowUps_counts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/follow-ups/assignees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pick who follows a record up: people on the staff who may */
+        get: operations["FollowUps_assignees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/follow-ups/{entityType}/{entityId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who goes back to a record, and when */
+        get: operations["FollowUps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Give a record to someone, set the day to go back to it, or finish it */
+        patch: operations["FollowUps_update"];
+        trace?: never;
+    };
+    "/api/v1/follow-ups/{entityType}/{entityId}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A record’s story: its notes and what was decided, the newest first */
+        get: operations["FollowUps_entries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/follow-ups/{entityType}/{entityId}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write a note on a record, for the team */
+        post: operations["FollowUps_addNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/follow-ups/{entityType}/{entityId}/notes/{noteId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a note: your own, or anyone’s for an administrator */
+        delete: operations["FollowUps_removeNote"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invoicing/invoices": {
         parameters: {
             query?: never;
@@ -2037,6 +2625,23 @@ export interface paths {
         put?: never;
         /** A draft invoice: its totals and type worked out here */
         post: operations["TaxInvoices_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoicing/invoices/exemption-reasons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ZATCA’s reasons for the untaxed lines of a category: 15 per page, search, includeIds */
+        get: operations["TaxInvoices_exemptionReasons"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2769,6 +3374,11 @@ export interface components {
             id: string;
             /** @example roles */
             entityType: string;
+            /**
+             * @description What that kind of record is called
+             * @example الأدوار والصلاحيات
+             */
+            entityLabel: string;
             entityId: string;
             /**
              * @example updated
@@ -2789,6 +3399,15 @@ export interface components {
             actorName: string | null;
             /** Format: date-time */
             at: string;
+        };
+        AuditTypeOptionDto: {
+            /**
+             * @description The resource
+             * @example cities
+             */
+            id: string;
+            /** @example المدن */
+            label: string;
         };
         LoginDto: {
             /** @example admin@example.com */
@@ -3784,6 +4403,8 @@ export interface components {
             translatedTo: ("ar" | "en")[];
             /** @description Its address on the site */
             url: string;
+            /** @description The page the home page shows, or its translation */
+            isHome: boolean;
             updatedBy: components["schemas"]["PersonRefDto"] | null;
             /** Format: date-time */
             updatedAt: string;
@@ -3811,6 +4432,29 @@ export interface components {
             height: number | null;
             /** @description A film’s first frame */
             poster: string | null;
+        };
+        LinkTargetDto: {
+            /**
+             * @description Its address, in letters, as links compare
+             * @example /من-نحن
+             */
+            path: string;
+            /** @enum {string} */
+            kind: "own" | "contact" | "page" | "post" | "category" | "site";
+            /** @description Null for a contact, a file, nothing */
+            title: string | null;
+            /**
+             * @description Whether visitors find it
+             * @enum {string}
+             */
+            state: "open" | "scheduled" | "draft" | "archived" | "closed" | "missing";
+            /** @enum {string|null} */
+            locale: "ar" | "en" | null;
+            /**
+             * Format: uuid
+             * @description The page, the post or the category
+             */
+            id: string | null;
         };
         TranslationRefDto: {
             /** Format: uuid */
@@ -3844,6 +4488,8 @@ export interface components {
             translatedTo: ("ar" | "en")[];
             /** @description Its address on the site */
             url: string;
+            /** @description The page the home page shows, or its translation */
+            isHome: boolean;
             updatedBy: components["schemas"]["PersonRefDto"] | null;
             /** Format: date-time */
             updatedAt: string;
@@ -3851,6 +4497,13 @@ export interface components {
             blocks: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"] | components["schemas"]["SectionBlockDto"])[];
             /** @description The images its blocks show */
             media: components["schemas"]["MediaRefDto"][];
+            /** @description The pages of the site its blocks lead to, each once */
+            links: components["schemas"]["LinkTargetDto"][];
+            /**
+             * @description What of the site stands around it: all of it, a bar and the rights line, or nothing (a page a campaign opens)
+             * @enum {string}
+             */
+            frame: "site" | "minimal" | "none";
             seoTitle: string | null;
             seoDescription: string | null;
             noindex: boolean;
@@ -3887,6 +4540,12 @@ export interface components {
              */
             translationOfId?: string | null;
             /**
+             * @description What of the site stands around it: all of it, a bar and the rights line, or nothing (a page a campaign opens)
+             * @default site
+             * @enum {string}
+             */
+            frame?: "site" | "minimal" | "none";
+            /**
              * @default ar
              * @enum {string}
              */
@@ -3916,6 +4575,12 @@ export interface components {
              * @description The entry in the other language this one translates
              */
             translationOfId?: string | null;
+            /**
+             * @description What of the site stands around it: all of it, a bar and the rights line, or nothing (a page a campaign opens)
+             * @default site
+             * @enum {string}
+             */
+            frame?: "site" | "minimal" | "none";
             /** @description The version that was opened: a newer one refuses the save */
             version: number;
         };
@@ -4016,6 +4681,8 @@ export interface components {
             blocks: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"] | components["schemas"]["SectionBlockDto"])[];
             /** @description The images its blocks show */
             media: components["schemas"]["MediaRefDto"][];
+            /** @description The pages of the site its blocks lead to, each once */
+            links: components["schemas"]["LinkTargetDto"][];
             seoTitle: string | null;
             seoDescription: string | null;
             noindex: boolean;
@@ -4167,6 +4834,22 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        CmsMediaUseDto: {
+            /**
+             * @description `look`: a logo or the icon of the site
+             * @enum {string}
+             */
+            kind: "look" | "film" | "page" | "post";
+            /** @description The entry’s title, the film’s name */
+            title: string | null;
+            /** @enum {string|null} */
+            locale: "ar" | "en" | null;
+            /**
+             * Format: uuid
+             * @description The film, the page or the post
+             */
+            id: string | null;
+        };
         UpdateCmsMediaDto: {
             alt?: string;
             name?: string;
@@ -4190,6 +4873,8 @@ export interface components {
             /** @enum {string} */
             locale: "ar" | "en";
             items: components["schemas"]["MenuItemDto"][];
+            /** @description The pages of the site its links open */
+            links: components["schemas"]["LinkTargetDto"][];
             /**
              * Format: date-time
              * @description Null while it was never saved
@@ -4374,13 +5059,15 @@ export interface components {
              * @description Titles
              * @enum {string}
              */
-            displayFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
+            displayFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Baloo Bhaijaan 2" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
             /** @enum {string} */
-            textFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
+            textFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Baloo Bhaijaan 2" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
             /** @enum {string} */
             corners: "sharp" | "soft" | "round";
             header: components["schemas"]["LookHeaderDto"];
             footer: components["schemas"]["LookFooterDto"];
+            /** @description The pages of the site its buttons open */
+            links: components["schemas"]["LinkTargetDto"][];
             logo: components["schemas"]["MediaRefDto"] | null;
             /** @description For dark grounds */
             darkLogo: components["schemas"]["MediaRefDto"] | null;
@@ -4398,9 +5085,9 @@ export interface components {
              * @description Titles
              * @enum {string}
              */
-            displayFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
+            displayFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Baloo Bhaijaan 2" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
             /** @enum {string} */
-            textFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
+            textFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Baloo Bhaijaan 2" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
             /** @enum {string} */
             corners: "sharp" | "soft" | "round";
             header: components["schemas"]["LookHeaderDto"];
@@ -4411,6 +5098,126 @@ export interface components {
             darkLogoId?: string | null;
             /** Format: uuid */
             iconId?: string | null;
+        };
+        SitePageOptionDto: {
+            /** @enum {string} */
+            key: "blog" | "contact" | "search";
+            /** @description Closed: its address has nothing, and the menus leave it out */
+            enabled: boolean;
+            /** @description Its title; null: the site’s own */
+            title: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description The line under it; null: the site’s own */
+            intro: components["schemas"]["LocalizedTextDto"] | null;
+        };
+        WhatsappButtonDto: {
+            /** @description Shown on every page while the settings have a number */
+            enabled: boolean;
+            /** @description What it says */
+            label: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description The message it starts */
+            message: components["schemas"]["LocalizedTextDto"] | null;
+        };
+        SiteButtonsDto: {
+            whatsapp: components["schemas"]["WhatsappButtonDto"];
+        };
+        SiteClosedDto: {
+            /** @description Visitors read this instead of the site (503); previews still open */
+            enabled: boolean;
+            /** @description The sign’s title */
+            title: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description What it says under it */
+            text: components["schemas"]["LocalizedTextDto"] | null;
+        };
+        CmsOptionsDto: {
+            pages: components["schemas"]["SitePageOptionDto"][];
+            buttons: components["schemas"]["SiteButtonsDto"];
+            closed: components["schemas"]["SiteClosedDto"];
+        };
+        TrackingCodesDto: {
+            /** @example G-AB12CD34EF */
+            ga4?: string | null;
+            /** @example GTM-AB12CD3 */
+            gtm?: string | null;
+            /** @example AW-12345678901 */
+            googleAds?: string | null;
+            /** @example aBcDeFgHiJkLmNoPqR */
+            googleAdsLead?: string | null;
+            /** @example aBcDeFgHiJkLmNoPqR */
+            googleAdsContact?: string | null;
+            /** @example 123456789012345 */
+            metaPixel?: string | null;
+            /** @example 00000000-0000-0000-0000-000000000000 */
+            snapPixel?: string | null;
+            /** @example C4ABCDEF1234567890 */
+            tiktokPixel?: string | null;
+            /** @example abcdefghij */
+            clarity?: string | null;
+            /** @example o1abc */
+            xPixel?: string | null;
+            /** @example tw-o1abc-o1def */
+            xLead?: string | null;
+            /** @example 1234567 */
+            linkedin?: string | null;
+            /** @example 12345678 */
+            linkedinLead?: string | null;
+        };
+        TrackingConsentDto: {
+            /**
+             * @description `ask`: nothing measures them before they agree; `notice`: until they refuse; `off`: they are not asked
+             * @enum {string}
+             */
+            mode: "ask" | "notice" | "off";
+            /** @description What the bar says; null: the site’s own words */
+            text?: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description The privacy page */
+            link?: string | null;
+        };
+        CmsTrackingDto: {
+            codes: components["schemas"]["TrackingCodesDto"];
+            consent: components["schemas"]["TrackingConsentDto"];
+            /** @description What the privacy page’s link opens */
+            links: components["schemas"]["LinkTargetDto"][];
+        };
+        UpdateCmsTrackingDto: {
+            codes: components["schemas"]["TrackingCodesDto"];
+            consent: components["schemas"]["TrackingConsentDto"];
+        };
+        LinkSourceDto: {
+            /**
+             * @description `home`: the home page shows it; `look`: a button of the header or the footer; `consent`: what the site asks its visitors
+             * @enum {string}
+             */
+            kind: "home" | "menu" | "look" | "consent" | "redirect" | "page" | "post";
+            /** @description The entry’s title, the link’s words, a redirect’s old address */
+            title: string | null;
+            /** @enum {string|null} */
+            locale: "ar" | "en" | null;
+            /** @enum {string|null} */
+            place: "header" | "footer" | null;
+            /**
+             * Format: uuid
+             * @description The page, the post or the redirect
+             */
+            id: string | null;
+        };
+        BrokenLinkDto: {
+            target: components["schemas"]["LinkTargetDto"];
+            /** @description Where visitors meet it: the first few */
+            sources: components["schemas"]["LinkSourceDto"][];
+            /** @description All the places it is in */
+            sourcesCount: number;
+        };
+        ChecklistItemDto: {
+            /**
+             * @description `home`: the home page opens; `menu`: the header’s menu; `links`: links that open nothing; `english`: published pages with no English one
+             * @enum {string}
+             */
+            key: "logo" | "home" | "menu" | "contact" | "whatsapp" | "social" | "links" | "english" | "analytics";
+            /** @description How many are left; none: it is done */
+            left: number;
+        };
+        CmsChecklistDto: {
+            items: components["schemas"]["ChecklistItemDto"][];
         };
         SeoCheckDto: {
             /**
@@ -4454,18 +5261,6 @@ export interface components {
             meta?: string | null;
             /** @example 0123456789abcdef */
             pinterest?: string | null;
-        };
-        SeoAnalyticsDto: {
-            /** @example G-AB12CD34EF */
-            ga4?: string | null;
-            /** @example GTM-AB12CD3 */
-            gtm?: string | null;
-            /** @example 123456789012345 */
-            metaPixel?: string | null;
-            /** @example C4ABCDEF1234567890 */
-            tiktokPixel?: string | null;
-            /** @example 00000000-0000-0000-0000-000000000000 */
-            snapPixel?: string | null;
         };
         BusinessHoursDto: {
             /**
@@ -4516,13 +5311,12 @@ export interface components {
             /** @description Tells search engines at once of each page published or changed */
             indexNow: boolean;
             verification: components["schemas"]["SeoVerificationDto"];
-            analytics: components["schemas"]["SeoAnalyticsDto"];
             business: components["schemas"]["BusinessDetailsDto"];
         };
         SectionFieldDto: {
             name: string;
             /** @enum {string} */
-            kind: "text" | "longText" | "lines" | "media" | "choice" | "toggle" | "link" | "icon" | "items";
+            kind: "text" | "longText" | "lines" | "media" | "choice" | "toggle" | "link" | "date" | "icon" | "items";
             required?: boolean;
             /** @description Characters, or entries */
             max?: number;
@@ -4553,6 +5347,8 @@ export interface components {
             id: string;
             fromPath: string;
             toPath: string;
+            /** @description What it opens on the site; null for an address elsewhere */
+            target: components["schemas"]["LinkTargetDto"] | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -4582,6 +5378,53 @@ export interface components {
              */
             toPath?: string;
         };
+        CmsMessagePageDto: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+        };
+        SourceDto: {
+            /**
+             * @description Null: nobody said
+             * @enum {string|null}
+             */
+            channel: "google_ads" | "google" | "meta" | "snapchat" | "tiktok" | "x" | "linkedin" | "youtube" | "whatsapp" | "influencer" | "email" | "sms" | "offline" | "referral" | "direct" | "other" | null;
+            /** @example snapchat */
+            utmSource: string | null;
+            /** @example paid_social */
+            utmMedium: string | null;
+            /** @example summer-2027 */
+            utmCampaign: string | null;
+            utmTerm: string | null;
+            utmContent: string | null;
+            /** @description The site that linked here */
+            referrer: string | null;
+            /** @description The page their visit began on */
+            landingPath: string | null;
+        };
+        FollowUpAssigneeDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description False once their account is stopped: someone else has to take it */
+            isActive: boolean;
+        };
+        FollowUpStateDto: {
+            /** @description Null: nobody yet */
+            assignee: components["schemas"]["FollowUpAssigneeDto"] | null;
+            /**
+             * Format: date
+             * @example 2027-01-15
+             */
+            dueOn: string | null;
+            /** @description Its day has gone by, and it still waits */
+            isLate: boolean;
+            /**
+             * Format: date-time
+             * @description Null while it waits
+             */
+            doneAt: string | null;
+        };
         CmsMessageDto: {
             /** Format: uuid */
             id: string;
@@ -4589,9 +5432,16 @@ export interface components {
             email: string | null;
             mobile: string | null;
             subject: string | null;
+            /** @description Empty from a page’s form that asks for a name and a number alone */
             body: string;
             /** @enum {string} */
             locale: "ar" | "en";
+            /** @description The page whose own form it was sent from; null from the contact page */
+            page: components["schemas"]["CmsMessagePageDto"] | null;
+            /** @description Where whoever sent it came from; null when it was not kept */
+            source: components["schemas"]["SourceDto"] | null;
+            /** @description Who goes back to it, and when; null for one nobody has done anything about */
+            followUp: components["schemas"]["FollowUpStateDto"] | null;
             /**
              * Format: date-time
              * @description Null while it is new
@@ -4720,15 +5570,51 @@ export interface components {
              * @description Titles
              * @enum {string}
              */
-            displayFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
+            displayFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Baloo Bhaijaan 2" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
             /** @enum {string} */
-            textFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
+            textFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Baloo Bhaijaan 2" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
             /** @enum {string} */
             corners: "sharp" | "soft" | "round";
             header: components["schemas"]["SiteHeaderDto"];
             footer: components["schemas"]["SiteFooterDto"];
             darkLogo: components["schemas"]["MediaRefDto"] | null;
             icon: components["schemas"]["MediaRefDto"] | null;
+        };
+        SitePageDto: {
+            /** @enum {string} */
+            key: "blog" | "contact" | "search";
+            /** @description Closed: its address has nothing */
+            enabled: boolean;
+            title: string | null;
+            intro: string | null;
+        };
+        SiteWhatsappDto: {
+            enabled: boolean;
+            label: string | null;
+            message: string | null;
+        };
+        SiteClosedSignDto: {
+            /** @description Visitors read this instead of the site */
+            enabled: boolean;
+            title: string | null;
+            text: string | null;
+        };
+        SiteOptionsDto: {
+            pages: components["schemas"]["SitePageDto"][];
+            whatsapp: components["schemas"]["SiteWhatsappDto"];
+            closed: components["schemas"]["SiteClosedSignDto"];
+        };
+        SiteConsentDto: {
+            /** @enum {string} */
+            mode: "ask" | "notice" | "off";
+            /** @description Null: the site’s own words */
+            text: string | null;
+            /** @description The privacy page, while it is open */
+            link: string | null;
+        };
+        SiteTrackingDto: {
+            codes: components["schemas"]["TrackingCodesDto"];
+            consent: components["schemas"]["SiteConsentDto"];
         };
         SiteDto: {
             /** @enum {string} */
@@ -4744,7 +5630,9 @@ export interface components {
             social: components["schemas"]["SocialLinksDto"];
             menus: components["schemas"]["SiteMenusDto"];
             look: components["schemas"]["SiteLookDto"];
+            options: components["schemas"]["SiteOptionsDto"];
             seo: components["schemas"]["CmsSeoSettingsDto"];
+            tracking: components["schemas"]["SiteTrackingDto"];
         };
         AlternateDto: {
             /** @enum {string} */
@@ -4765,6 +5653,11 @@ export interface components {
             /** @description The images its blocks show */
             media: components["schemas"]["MediaRefDto"][];
             cover: components["schemas"]["MediaRefDto"] | null;
+            /**
+             * @description What of the site stands around it
+             * @enum {string}
+             */
+            frame: "site" | "minimal" | "none";
             seoTitle: string | null;
             seoDescription: string | null;
             /** @description Kept out of search engines */
@@ -4822,6 +5715,11 @@ export interface components {
             /** @description The images its blocks show */
             media: components["schemas"]["MediaRefDto"][];
             cover: components["schemas"]["MediaRefDto"] | null;
+            /**
+             * @description What of the site stands around it
+             * @enum {string}
+             */
+            frame: "site" | "minimal" | "none";
             seoTitle: string | null;
             seoDescription: string | null;
             /** @description Kept out of search engines */
@@ -4904,18 +5802,56 @@ export interface components {
             page: components["schemas"]["PublicPageDto"] | null;
             post: components["schemas"]["PublicPostDto"] | null;
         };
+        SentSourceDto: {
+            /** @example snapchat */
+            utmSource?: string;
+            /** @example paid_social */
+            utmMedium?: string;
+            /** @example summer-2027 */
+            utmCampaign?: string;
+            utmTerm?: string;
+            utmContent?: string;
+            gclid?: string;
+            gbraid?: string;
+            wbraid?: string;
+            fbclid?: string;
+            ttclid?: string;
+            scClickId?: string;
+            twclid?: string;
+            liFatId?: string;
+            /** @example www.google.com */
+            referrer?: string;
+            /** @example /summer-offer */
+            landingPath?: string;
+            /**
+             * @description Whether they agreed to be measured: without it, no click’s or browser’s id is kept
+             * @enum {string}
+             */
+            consent?: "granted" | "denied";
+            fbp?: string;
+            fbc?: string;
+            ttp?: string;
+            scCookie?: string;
+            gaClientId?: string;
+        };
         CreateCmsMessageDto: {
             /** @example سارة */
             name: string;
             /** @description This or `mobile`: a way to answer */
             email?: string;
             /**
-             * @description A Saudi mobile, stored +9665…
+             * @description A Saudi mobile as people type it, or another country’s with its code (+971…)
              * @example 0551234567
              */
             mobile?: string;
             subject?: string;
-            body: string;
+            /** @description Five letters at least from the contact page; a page’s own form may ask for none of it */
+            body?: string;
+            /**
+             * Format: uuid
+             * @description The page whose own form it is sent from
+             */
+            pageId?: string;
             /**
              * @default ar
              * @enum {string}
@@ -4923,10 +5859,614 @@ export interface components {
             locale?: "ar" | "en";
             /** @description Leave empty: a field only robots fill */
             website?: string;
+            /** @description Where the visitor came from */
+            source?: components["schemas"]["SentSourceDto"];
+        };
+        CmsMessageReceivedDto: {
+            /** Format: uuid */
+            id: string;
         };
         RecordSiteVisitDto: {
             /** @description Whether this is the first page of the visit */
             isNew: boolean;
+        };
+        MarketingResultsDto: {
+            visits: number;
+            /** @description WhatsApp or a call pressed on the site */
+            contacts: number;
+            /** @description Requests sent: the site’s messages, and whatever the project counts */
+            leads: number;
+            applications: number;
+            purchases: number;
+            /** @description Halalas paid, refunds taken off */
+            revenue: number;
+            /** @description Halalas spent on adverts for these days */
+            spend: number;
+            /** @description Clicks the platforms charged for */
+            clicks: number;
+            /** @description Requests in a hundred visits, to one decimal; null while nobody came */
+            leadRate: number | null;
+            /** @description Halalas spent for each request */
+            costPerLead: number | null;
+            /** @description Paid for each riyal spent */
+            returnOnSpend: number | null;
+        };
+        ChannelResultsDto: {
+            visits: number;
+            /** @description WhatsApp or a call pressed on the site */
+            contacts: number;
+            /** @description Requests sent: the site’s messages, and whatever the project counts */
+            leads: number;
+            applications: number;
+            purchases: number;
+            /** @description Halalas paid, refunds taken off */
+            revenue: number;
+            /** @description Halalas spent on adverts for these days */
+            spend: number;
+            /** @description Clicks the platforms charged for */
+            clicks: number;
+            /** @description Requests in a hundred visits, to one decimal; null while nobody came */
+            leadRate: number | null;
+            /** @description Halalas spent for each request */
+            costPerLead: number | null;
+            /** @description Paid for each riyal spent */
+            returnOnSpend: number | null;
+            /**
+             * @description Null: where they came from is not known
+             * @enum {string|null}
+             */
+            channel: "google_ads" | "google" | "meta" | "snapchat" | "tiktok" | "x" | "linkedin" | "youtube" | "whatsapp" | "influencer" | "email" | "sms" | "offline" | "referral" | "direct" | "other" | null;
+        };
+        MarketingDayDto: {
+            visits: number;
+            /** @description WhatsApp or a call pressed on the site */
+            contacts: number;
+            /** @description Requests sent: the site’s messages, and whatever the project counts */
+            leads: number;
+            applications: number;
+            purchases: number;
+            /** @description Halalas paid, refunds taken off */
+            revenue: number;
+            /** @description Halalas spent on adverts for these days */
+            spend: number;
+            /** @description Clicks the platforms charged for */
+            clicks: number;
+            /**
+             * Format: date
+             * @description In Riyadh
+             * @example 2026-12-20
+             */
+            day: string;
+        };
+        MarketingReportDto: {
+            total: components["schemas"]["MarketingResultsDto"];
+            /** @description As many days, right before these */
+            previous: components["schemas"]["MarketingResultsDto"];
+            /** @description What brought the most, first */
+            channels: components["schemas"]["ChannelResultsDto"][];
+            /** @description Every day, oldest first, quiet ones too */
+            days: components["schemas"]["MarketingDayDto"][];
+        };
+        CampaignPageDto: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+        };
+        CampaignResultsDto: {
+            visits: number;
+            /** @description WhatsApp or a call pressed on the site */
+            contacts: number;
+            /** @description Requests sent: the site’s messages, and whatever the project counts */
+            leads: number;
+            applications: number;
+            purchases: number;
+            /** @description Halalas paid, refunds taken off */
+            revenue: number;
+            /** @description Halalas spent on adverts for these days */
+            spend: number;
+            /** @description Clicks the platforms charged for */
+            clicks: number;
+            /** @description Requests in a hundred visits, to one decimal; null while nobody came */
+            leadRate: number | null;
+            /** @description Halalas spent for each request */
+            costPerLead: number | null;
+            /** @description Paid for each riyal spent */
+            returnOnSpend: number | null;
+            /**
+             * @description How it is compared: its links’ own word
+             * @example summer-sale
+             */
+            key: string;
+            /**
+             * @description As its page or its bill calls it
+             * @example Summer Sale
+             */
+            name: string;
+            /** @description What brought the most, first */
+            channels: components["schemas"]["ChannelResultsDto"][];
+            /** @description The pages made for it */
+            pages: components["schemas"]["CampaignPageDto"][];
+        };
+        CampaignOptionDto: {
+            /** @example summer-sale */
+            id: string;
+            /** @example Summer Sale */
+            label: string;
+        };
+        MarketingPageNumbersDto: {
+            visits: number;
+            /** @description WhatsApp or a call pressed on the site */
+            contacts: number;
+            /** @description Requests sent: the site’s messages, and whatever the project counts */
+            leads: number;
+            applications: number;
+            purchases: number;
+            /** @description Requests in a hundred visits, to one decimal; null while nobody came */
+            leadRate: number | null;
+        };
+        MarketingPageRowDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            slug: string;
+            title: string;
+            /** @enum {string} */
+            status: "draft" | "published" | "archived";
+            /**
+             * @description As people read it
+             * @enum {string}
+             */
+            state: "draft" | "scheduled" | "published" | "archived";
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** Format: uuid */
+            translationOfId: string | null;
+            /** @description The same page in other languages */
+            translatedTo: ("ar" | "en")[];
+            /** @description Its address on the site */
+            url: string;
+            /** @description The page the home page shows, or its translation */
+            isHome: boolean;
+            updatedBy: components["schemas"]["PersonRefDto"] | null;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @example Summer Sale */
+            campaign: string | null;
+            audience: string | null;
+            numbers: components["schemas"]["MarketingPageNumbersDto"];
+        };
+        MarketingTemplateDto: {
+            /** @example service */
+            key: string;
+            /** @example خدمة أو منتج */
+            name: string;
+            /** @description What it holds, in a line */
+            purpose: string;
+            /** @description Whom it speaks to */
+            audience: string;
+            /** @description Its sections’ types, in order */
+            sections: string[];
+        };
+        MarketingPageDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            slug: string;
+            title: string;
+            /** @enum {string} */
+            status: "draft" | "published" | "archived";
+            /**
+             * @description As people read it
+             * @enum {string}
+             */
+            state: "draft" | "scheduled" | "published" | "archived";
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** Format: uuid */
+            translationOfId: string | null;
+            /** @description The same page in other languages */
+            translatedTo: ("ar" | "en")[];
+            /** @description Its address on the site */
+            url: string;
+            /** @description The page the home page shows, or its translation */
+            isHome: boolean;
+            updatedBy: components["schemas"]["PersonRefDto"] | null;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @example Summer Sale */
+            campaign: string | null;
+            audience: string | null;
+        };
+        MarketingPageDayDto: {
+            visits: number;
+            /** @description WhatsApp or a call pressed on the site */
+            contacts: number;
+            /** @description Requests sent: the site’s messages, and whatever the project counts */
+            leads: number;
+            applications: number;
+            purchases: number;
+            /**
+             * Format: date
+             * @description In Riyadh
+             * @example 2026-12-20
+             */
+            day: string;
+        };
+        MarketingPageSourceDto: {
+            visits: number;
+            /** @description WhatsApp or a call pressed on the site */
+            contacts: number;
+            /** @description Requests sent: the site’s messages, and whatever the project counts */
+            leads: number;
+            applications: number;
+            purchases: number;
+            /** @description Requests in a hundred visits, to one decimal; null while nobody came */
+            leadRate: number | null;
+            /**
+             * @description Null: where they came from is not known
+             * @enum {string|null}
+             */
+            channel: "google_ads" | "google" | "meta" | "snapchat" | "tiktok" | "x" | "linkedin" | "youtube" | "whatsapp" | "influencer" | "email" | "sms" | "offline" | "referral" | "direct" | "other" | null;
+            /**
+             * @description As its page or its bill calls it, else as the link does; null for none
+             * @example Summer Sale
+             */
+            campaign: string | null;
+        };
+        MarketingPageReportDto: {
+            numbers: components["schemas"]["MarketingPageNumbersDto"];
+            /** @description As many days, right before these */
+            previous: components["schemas"]["MarketingPageNumbersDto"];
+            /** @description Every day, oldest first, quiet ones too */
+            days: components["schemas"]["MarketingPageDayDto"][];
+            /** @description What brought the most, first */
+            sources: components["schemas"]["MarketingPageSourceDto"][];
+        };
+        CreateMarketingPageDto: {
+            /**
+             * @description As people call it: its links carry `summer-sale`
+             * @example Summer Sale
+             */
+            campaign?: string | null;
+            /** @description Whom it speaks to: a note for the team, shown to no visitor */
+            audience?: string | null;
+            /**
+             * @example service
+             * @enum {string}
+             */
+            template: "service" | "offer" | "event" | "soon" | "qr" | "blank";
+            /**
+             * @description Its headline too
+             * @example عرض الصيف
+             */
+            title: string;
+            /**
+             * @default ar
+             * @enum {string}
+             */
+            locale?: "ar" | "en";
+            /** @description Its address; made from the title when left out */
+            slug?: string;
+            /**
+             * @description What of the site stands around it
+             * @default minimal
+             * @enum {string}
+             */
+            frame?: "site" | "minimal" | "none";
+        };
+        UpdateMarketingPageDto: {
+            /**
+             * @description As people call it: its links carry `summer-sale`
+             * @example Summer Sale
+             */
+            campaign?: string | null;
+            /** @description Whom it speaks to: a note for the team, shown to no visitor */
+            audience?: string | null;
+        };
+        MarketingSpendDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            channel: "google_ads" | "google" | "meta" | "snapchat" | "tiktok" | "x" | "linkedin" | "youtube" | "whatsapp" | "influencer" | "email" | "sms" | "offline" | "referral" | "direct" | "other";
+            campaign: string | null;
+            /**
+             * Format: date
+             * @example 2027-01-01
+             */
+            startsOn: string;
+            /**
+             * Format: date
+             * @example 2027-01-31
+             */
+            endsOn: string;
+            /**
+             * @description Halalas
+             * @example 150000
+             */
+            amount: number;
+            clicks: number | null;
+            impressions: number | null;
+            note: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CreateMarketingSpendDto: {
+            /**
+             * @example snapchat
+             * @enum {string}
+             */
+            channel: "google_ads" | "google" | "meta" | "snapchat" | "tiktok" | "x" | "linkedin" | "youtube" | "whatsapp" | "influencer" | "email" | "sms" | "offline" | "referral" | "direct" | "other";
+            /**
+             * @description As people call it: «Summer Sale» is joined to what `summer-sale` in a link brought
+             * @example Summer Sale
+             */
+            campaign?: string | null;
+            /**
+             * Format: date
+             * @example 2027-01-01
+             */
+            startsOn: string;
+            /**
+             * Format: date
+             * @description In it too
+             * @example 2027-01-31
+             */
+            endsOn: string;
+            /**
+             * @description Halalas (150000 = 1,500 SAR), spread evenly over its days in the report
+             * @example 150000
+             */
+            amount: number;
+            /** @example 1200 */
+            clicks?: number | null;
+            /** @example 90000 */
+            impressions?: number | null;
+            note?: string | null;
+        };
+        UpdateMarketingSpendDto: {
+            /**
+             * @example snapchat
+             * @enum {string}
+             */
+            channel?: "google_ads" | "google" | "meta" | "snapchat" | "tiktok" | "x" | "linkedin" | "youtube" | "whatsapp" | "influencer" | "email" | "sms" | "offline" | "referral" | "direct" | "other";
+            /**
+             * @description As people call it: «Summer Sale» is joined to what `summer-sale` in a link brought
+             * @example Summer Sale
+             */
+            campaign?: string | null;
+            /**
+             * Format: date
+             * @example 2027-01-01
+             */
+            startsOn?: string;
+            /**
+             * Format: date
+             * @description In it too
+             * @example 2027-01-31
+             */
+            endsOn?: string;
+            /**
+             * @description Halalas (150000 = 1,500 SAR), spread evenly over its days in the report
+             * @example 150000
+             */
+            amount?: number;
+            /** @example 1200 */
+            clicks?: number | null;
+            /** @example 90000 */
+            impressions?: number | null;
+            note?: string | null;
+        };
+        MarketingConnectionDto: {
+            /** @enum {string} */
+            provider: "meta" | "tiktok" | "snapchat" | "ga4" | "webhook";
+            enabled: boolean;
+            /** @description The pixel it is told under, from the site’s tracking codes; null for the webhook */
+            code: string | null;
+            /** @description Whether its secret is kept: the secret itself is never shown */
+            hasSecret: boolean;
+            /** @description The platform’s test events code */
+            testCode: string | null;
+            /** @description Trying it out needs that code, or the try would count as a real one */
+            needsTestCode: boolean;
+            /** @description The webhook’s address */
+            url: string | null;
+            /** @description All it needs is there */
+            ready: boolean;
+            /** @description What it is told of */
+            events: ("lead" | "application" | "purchase")[];
+            /** @description Taken in the last seven days */
+            sent: number;
+            /** @description Refused in the last seven days */
+            failed: number;
+            /** Format: date-time */
+            lastSentAt: string | null;
+        };
+        UpdateMarketingConnectionDto: {
+            enabled?: boolean;
+            /** @description Its access token (Google Analytics: the API secret; the webhook: what signs it). null forgets it */
+            secret?: string | null;
+            /** @example TEST12345 */
+            testCode?: string | null;
+            /**
+             * @description The webhook’s address, reached from the internet over https
+             * @example https://hooks.example.com/leads
+             */
+            url?: string | null;
+        };
+        MarketingConnectionTestDto: {
+            ok: boolean;
+            /** @description What the platform said was wrong; `timeout` or `no_answer` when it said nothing, `url_not_allowed…` for an address inside the network */
+            problem: string | null;
+        };
+        MarketingRetriedDto: {
+            /** @description How many are being told again */
+            count: number;
+        };
+        MarketingDeliveryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            provider: "meta" | "tiktok" | "snapchat" | "ga4" | "webhook";
+            /** @enum {string} */
+            status: "pending" | "sent" | "failed";
+            attempts: number;
+            /** @description What the platform said was wrong */
+            error: string | null;
+            /** Format: date-time */
+            sentAt: string | null;
+            /** @enum {string} */
+            event: "lead" | "application" | "purchase";
+            /**
+             * @description The record it told of, by its resource
+             * @example cms-messages
+             */
+            entityType: string;
+            /** Format: uuid */
+            entityId: string;
+            /** @example INV-2027-000001 */
+            reference: string | null;
+            /** @description Halalas, for a payment */
+            value: number | null;
+            /** Format: date-time */
+            happenedAt: string;
+        };
+        CountedSourceDto: {
+            /** @example snapchat */
+            utmSource?: string;
+            /** @example paid_social */
+            utmMedium?: string;
+            /** @example summer-2027 */
+            utmCampaign?: string;
+            /** @example www.google.com */
+            referrer?: string;
+            /**
+             * @description Whose click it was
+             * @enum {string}
+             */
+            click?: "gclid" | "gbraid" | "wbraid" | "fbclid" | "ttclid" | "scClickId" | "twclid" | "liFatId";
+        };
+        RecordMarketingVisitDto: {
+            /**
+             * Format: uuid
+             * @description The page of the CMS; left out on the site’s own (its blog, its contact page)
+             */
+            pageId?: string;
+            source?: components["schemas"]["CountedSourceDto"];
+            /** @description The visit begins here */
+            isNew: boolean;
+            /** @description The first time this visit sees this page */
+            isNewToPage: boolean;
+        };
+        RecordMarketingContactDto: {
+            /**
+             * Format: uuid
+             * @description The page of the CMS; left out on the site’s own (its blog, its contact page)
+             */
+            pageId?: string;
+            source?: components["schemas"]["CountedSourceDto"];
+        };
+        FollowUpSubjectDto: {
+            name: string;
+            /** @description What it is about, in a few words */
+            about: string | null;
+            phone: string | null;
+            email: string | null;
+        };
+        FollowUpDto: {
+            /** @description Null: nobody yet */
+            assignee: components["schemas"]["FollowUpAssigneeDto"] | null;
+            /**
+             * Format: date
+             * @example 2027-01-15
+             */
+            dueOn: string | null;
+            /** @description Its day has gone by, and it still waits */
+            isLate: boolean;
+            /**
+             * Format: date-time
+             * @description Null while it waits
+             */
+            doneAt: string | null;
+            /** @description The record’s resource, as the permission catalog names it */
+            entityType: string;
+            /**
+             * Format: uuid
+             * @description The record’s id
+             */
+            entityId: string;
+            /** @description Null: it was deleted */
+            subject: components["schemas"]["FollowUpSubjectDto"] | null;
+            /**
+             * @description Its page in the web app
+             * @example /bookings/4b1c…
+             */
+            page: string;
+            /**
+             * Format: date-time
+             * @description Since when it is followed; null for one nobody has done anything about
+             */
+            openedAt: string | null;
+        };
+        FollowUpCountsDto: {
+            /** @description Today’s, and the late ones */
+            now: number;
+            /** @description Of them, those whose day has gone by */
+            late: number;
+            coming: number;
+            /** @description With no day yet */
+            unplanned: number;
+        };
+        FollowUpAssigneeOptionDto: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+        };
+        UpdateFollowUpDto: {
+            /**
+             * Format: uuid
+             * @description Who goes back to it (`GET /follow-ups/assignees`): they are told. Null: nobody
+             */
+            assigneeId?: string | null;
+            /**
+             * Format: date
+             * @description The day to go back to it: today or later. It opens again what was finished with
+             * @example 2027-01-15
+             */
+            dueOn?: string | null;
+            /** @description Finished with (true), or waiting again (false) */
+            done?: boolean;
+        };
+        FollowUpPersonDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        FollowUpEntryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "note" | "assigned" | "unassigned" | "planned" | "unplanned" | "done" | "reopened";
+            /** @description What the note says */
+            body: string | null;
+            /** @description assigned: who it was given to; null once their account is gone */
+            person: components["schemas"]["FollowUpPersonDto"] | null;
+            /**
+             * Format: date
+             * @description planned: its day
+             */
+            day: string | null;
+            /** @description Null when the app did it, or once their account is gone */
+            author: components["schemas"]["FollowUpPersonDto"] | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CreateFollowUpNoteDto: {
+            /** @example اتصلت به، يفضّل موعدًا مسائيًا */
+            body: string;
         };
         TaxInvoiceSummaryDto: {
             /** Format: uuid */
@@ -4947,6 +6487,15 @@ export interface components {
             zatcaStatus: "off" | "pending" | "cleared" | "reported" | "rejected";
             /** Format: date-time */
             createdAt: string;
+        };
+        ExemptionReasonDto: {
+            /**
+             * @description ZATCA’s code
+             * @example VATEX-SA-30
+             */
+            id: string;
+            /** @example التوريدات العقارية (السكنية) */
+            label: string;
         };
         NationalAddressDto: {
             /** @example King Fahd Road */
@@ -6022,7 +7571,13 @@ export interface operations {
     };
     Audit_entityTypes: {
         parameters: {
-            query?: never;
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Comma-separated ids to include first */
+                includeIds?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -6034,7 +7589,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": string[];
+                    "application/json": {
+                        data: components["schemas"]["AuditTypeOptionDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
                 };
             };
         };
@@ -8342,6 +9905,8 @@ export interface operations {
                 search?: string;
                 locale?: "ar" | "en";
                 state?: "draft" | "scheduled" | "published" | "archived";
+                /** @description true: the campaigns’ pages alone; false: the site’s own alone */
+                campaign?: boolean;
             };
             header?: never;
             path?: never;
@@ -8521,6 +10086,67 @@ export interface operations {
             };
             /** @description CMS_EDIT_CONFLICT, CMS_SLUG_TAKEN */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsPages_duplicate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsPageDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsPages_makeHome: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsPageDto"];
+                };
+            };
+            /** @description CMS_HOME_NOT_ARABIC */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9463,6 +11089,44 @@ export interface operations {
             };
         };
     };
+    CmsMedia_uses: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CmsMediaUseDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     CmsMenus_list: {
         parameters: {
             query?: never;
@@ -9610,6 +11274,246 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    CmsOptions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsOptionsDto"];
+                };
+            };
+        };
+    };
+    CmsOptions_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmsOptionsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsOptionsDto"];
+                };
+            };
+        };
+    };
+    CmsTracking_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsTrackingDto"];
+                };
+            };
+        };
+    };
+    CmsTracking_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCmsTrackingDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsTrackingDto"];
+                };
+            };
+            /** @description VALIDATION_ERROR on a code that is not one, or a link the site cannot follow */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsLinks_lookup: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LinkTargetDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    CmsLinks_target: {
+        parameters: {
+            query: {
+                /** @description A path on the site, as it is in a link */
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkTargetDto"];
+                };
+            };
+            /** @description VALIDATION_ERROR: not a path on the site */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsLinks_sources: {
+        parameters: {
+            query: {
+                page?: number;
+                limit?: number;
+                /** @description A path on the site, as it is in a link */
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LinkSourceDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+            /** @description VALIDATION_ERROR: not a path on the site */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsLinks_broken: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BrokenLinkDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    CmsChecklist_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsChecklistDto"];
+                };
             };
         };
     };
@@ -9765,6 +11669,33 @@ export interface operations {
             };
         };
     };
+    CmsRedirects_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsRedirectDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     CmsRedirects_remove: {
         parameters: {
             query?: never;
@@ -9835,6 +11766,10 @@ export interface operations {
                 limit?: number;
                 search?: string;
                 status?: "new" | "read";
+                /** @description Those sent from this page’s own form */
+                pageId?: string;
+                /** @description Those who came by it */
+                channel?: "google_ads" | "google" | "meta" | "snapchat" | "tiktok" | "x" | "linkedin" | "youtube" | "whatsapp" | "influencer" | "email" | "sms" | "offline" | "referral" | "direct" | "other";
             };
             header?: never;
             path?: never;
@@ -10285,7 +12220,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CmsMessageReceivedDto"];
+                };
             };
             429: {
                 headers: {
@@ -10309,6 +12246,941 @@ export interface operations {
         };
         responses: {
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarketingReport_report: {
+        parameters: {
+            query: {
+                /** @description The first day */
+                from: string;
+                /** @description The last, in it too: 366 days at most */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingReportDto"];
+                };
+            };
+            /** @description VALIDATION_ERROR: backwards, or longer than a year */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarketingReport_campaigns: {
+        parameters: {
+            query: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description The first day */
+                from: string;
+                /** @description The last, in it too: 366 days at most */
+                to: string;
+                /** @description What it brought by this one */
+                channel?: "google_ads" | "google" | "meta" | "snapchat" | "tiktok" | "x" | "linkedin" | "youtube" | "whatsapp" | "influencer" | "email" | "sms" | "offline" | "referral" | "direct" | "other";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CampaignResultsDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+            /** @description VALIDATION_ERROR: backwards, or longer than a year */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarketingReport_lookup: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Comma-separated ids to include first */
+                includeIds?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CampaignOptionDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    MarketingPages_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                locale?: "ar" | "en";
+                state?: "draft" | "scheduled" | "published" | "archived";
+                /** @description What its numbers count: days, today included */
+                days?: 7 | 30 | 90;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MarketingPageRowDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    MarketingPages_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMarketingPageDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingPageDto"];
+                };
+            };
+            /** @description VALIDATION_ERROR, CMS_SLUG_INVALID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CMS_SLUG_TAKEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarketingPages_templates: {
+        parameters: {
+            query?: {
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingTemplateDto"][];
+                };
+            };
+        };
+    };
+    MarketingPages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingPageDto"];
+                };
+            };
+            /** @description No such page, or one of the site’s own */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarketingPages_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMarketingPageDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingPageDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarketingPages_release: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarketingPages_report: {
+        parameters: {
+            query?: {
+                /** @description Days, today included */
+                days?: 7 | 30 | 90;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingPageReportDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarketingPages_duplicate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingPageDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarketingSpends_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                channel?: "google_ads" | "google" | "meta" | "snapchat" | "tiktok" | "x" | "linkedin" | "youtube" | "whatsapp" | "influencer" | "email" | "sms" | "offline" | "referral" | "direct" | "other";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MarketingSpendDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    MarketingSpends_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMarketingSpendDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingSpendDto"];
+                };
+            };
+        };
+    };
+    MarketingSpends_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingSpendDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarketingSpends_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarketingSpends_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMarketingSpendDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingSpendDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Connections_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingConnectionDto"][];
+                };
+            };
+        };
+    };
+    Connections_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: "meta" | "tiktok" | "snapchat" | "ga4" | "webhook";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMarketingConnectionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingConnectionDto"];
+                };
+            };
+            /** @description VALIDATION_ERROR on `url`: an address inside the network */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description MARKETING_CONNECTION_INCOMPLETE: its code or its secret is missing */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Connections_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: "meta" | "tiktok" | "snapchat" | "ga4" | "webhook";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingConnectionTestDto"];
+                };
+            };
+            /** @description MARKETING_CONNECTION_INCOMPLETE, MARKETING_TEST_CODE_NEEDED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Connections_retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: "meta" | "tiktok" | "snapchat" | "ga4" | "webhook";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingRetriedDto"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Connections_deliveries: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                provider?: "meta" | "tiktok" | "snapchat" | "ga4" | "webhook";
+                status?: "pending" | "sent" | "failed";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MarketingDeliveryDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    MarketingVisits_visited: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordMarketingVisitDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarketingVisits_contacted: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordMarketingContactDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FollowUps_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description now (today’s and the late), coming, unplanned (no day yet), done, or any of them */
+                status?: "now" | "coming" | "unplanned" | "done" | "any";
+                /** @description `me`, `none` (nobody’s, or of someone whose account is stopped), `all`, or a person’s id */
+                assignee?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FollowUpDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    FollowUps_counts: {
+        parameters: {
+            query?: {
+                /** @description `me`, `none` (nobody’s, or of someone whose account is stopped), `all`, or a person’s id */
+                assignee?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowUpCountsDto"];
+                };
+            };
+        };
+    };
+    FollowUps_assignees: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Comma-separated ids to include first */
+                includeIds?: string;
+                /** @description Only those who may open this resource’s records; left out, anyone who follows up */
+                entityType?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FollowUpAssigneeOptionDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    FollowUps_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entityType: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowUpDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FollowUps_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entityType: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFollowUpDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowUpDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FollowUps_entries: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                entityType: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FollowUpEntryDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FollowUps_addNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entityType: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFollowUpNoteDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowUpEntryDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FollowUps_removeNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entityType: string;
+                entityId: string;
+                noteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10369,6 +13241,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TaxInvoiceDto"];
+                };
+            };
+        };
+    };
+    TaxInvoices_exemptionReasons: {
+        parameters: {
+            query: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Comma-separated ids to include first */
+                includeIds?: string;
+                /** @description Z zero rated, E exempt, O out of scope */
+                category: "Z" | "E" | "O";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ExemptionReasonDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
                 };
             };
         };

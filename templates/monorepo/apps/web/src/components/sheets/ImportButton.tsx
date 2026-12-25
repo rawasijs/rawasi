@@ -34,7 +34,7 @@ export function ImportButton({
         {t('sheets.import')}
       </Button>
       <Dialog
-        wide
+        size="large"
         open={open}
         title={t('sheets.importTo', { name })}
         onClose={() => setOpen(false)}

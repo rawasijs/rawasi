@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LOOK, fitRow, readLook } from '../look';
+import { DEFAULT_LOOK, fitRow, lookLinks, readLook } from '../look';
 
 describe('readLook', () => {
   it('starts from the project’s look, the footer one row of four', () => {
@@ -36,6 +36,26 @@ describe('readLook', () => {
       ],
     });
     expect(look.footer).not.toHaveProperty('columns');
+  });
+});
+
+describe('lookLinks', () => {
+  it('names every link of the header and the footer by its words', () => {
+    const button = (ar: string, href: string) => ({ label: { ar }, href });
+    const item = { kind: 'button', title: null, text: null, button: button('اطلب', '/order') };
+    const look = readLook({
+      header: {
+        button: button('احجز', '/book'),
+        notice: { text: { ar: 'عرض الشتاء' }, href: '/offers' },
+      },
+      footer: { rows: [{ layout: '1', cells: [{ items: [item], phoneHidden: false }] }] },
+    });
+    expect(lookLinks(look)).toEqual([
+      { place: 'header', title: 'احجز', href: '/book' },
+      { place: 'header', title: 'عرض الشتاء', href: '/offers' },
+      { place: 'footer', title: 'اطلب', href: '/order' },
+    ]);
+    expect(lookLinks(DEFAULT_LOOK)).toEqual([]);
   });
 });
 

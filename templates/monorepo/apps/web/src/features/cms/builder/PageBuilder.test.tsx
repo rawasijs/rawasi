@@ -19,6 +19,7 @@ vi.mock('@/api/client', async (original) => ({
         publish: vi.fn(),
         revisions: vi.fn(),
         lookup: vi.fn(),
+        makeHome: vi.fn(),
       },
       media: { list: vi.fn(), upload: vi.fn() },
       sections: vi.fn(),
@@ -63,6 +64,9 @@ const saved = (over: Partial<CmsPage> = {}): CmsPage => ({
   translationOfId: null,
   translatedTo: [],
   version: 3,
+  isHome: false,
+  frame: 'site',
+  links: [],
   url: `${SITE}/home`,
   updatedBy: null,
   createdAt: '2026-12-01T09:00:00Z',
@@ -77,12 +81,16 @@ const open = async (over?: Partial<CmsPage>) => {
   await screen.findByRole('navigation', { name: 'أقسام الصفحة' });
   return api;
 };
+/** The one pane beside the page: its parts, the chosen one, the library or the page's settings. */
+const tools = () => screen.getByRole('complementary', { name: 'أدوات الصفحة' });
 const parts = () => screen.getByRole('navigation', { name: 'أقسام الصفحة' });
-const settings = () => screen.getByRole('complementary', { name: 'الإعدادات' });
 const names = () =>
   within(parts())
     .getAllByRole('listitem')
     .map((li) => li.textContent);
+const pick = (name: RegExp) => userEvent.click(within(parts()).getByRole('button', { name }));
+const toParts = () =>
+  userEvent.click(within(tools()).getByRole('button', { name: 'ارجع إلى كل الأقسام' }));
 
 /** Speaks as the site in the frame, and hears what it is told. */
 function site() {
@@ -119,29 +127,38 @@ describe('the page builder', () => {
     );
     say({ kind: 'select', index: 0 });
     say({ kind: 'edit', path: '0.data.items.1.label', text: 'سنة خبرة' });
-    expect(within(settings()).getByRole('button', { name: 'سنة خبرة' })).toBeInTheDocument();
+    expect(within(tools()).getByRole('button', { name: 'سنة خبرة' })).toBeInTheDocument();
     // Nobody else is listened to.
     say({ kind: 'edit', path: '0.data.title', text: 'مزيف' }, 'https://evil.example');
-    expect(within(settings()).getByLabelText(/^العنوان/)).toHaveValue('أرقامنا');
+    expect(within(tools()).getByLabelText(/^العنوان/)).toHaveValue('أرقامنا');
     await userEvent.click(screen.getByRole('button', { name: 'تراجع' }));
-    expect(within(settings()).queryByRole('button', { name: 'سنة خبرة' })).not.toBeInTheDocument();
+    expect(within(tools()).queryByRole('button', { name: 'سنة خبرة' })).not.toBeInTheDocument();
   });
 
   it('adds a section after the chosen one, copies it, hides it and removes it', async () => {
     const api = await open();
     vi.mocked(api.cms.pages.update).mockResolvedValue(saved({ version: 4 }));
-    await userEvent.click(within(parts()).getByRole('button', { name: /^أرقام/ }));
-    await userEvent.click(within(parts()).getByRole('radio', { name: 'أضف قسمًا' }));
+    await pick(/^أرقام/);
+    await userEvent.click(within(tools()).getByRole('radio', { name: 'إضافة' }));
+    expect(within(tools()).getByText(/ليُضاف بعد «أرقام»/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'أضف دعوة ختامية' }));
-    expect(names()).toEqual(['أرقامأرقامنا', 'دعوة ختامية', 'أسئلة شائعةأسئلتكم']);
-    fireEvent.change(within(settings()).getByLabelText('العنوان'), {
+    // The new one is open, to be filled.
+    fireEvent.change(within(tools()).getByLabelText('العنوان'), {
       target: { value: 'ابدأ اليوم' },
     });
-    await userEvent.click(within(settings()).getByRole('button', { name: 'انسخ القسم' }));
-    await userEvent.click(within(settings()).getByRole('button', { name: 'أخفِ القسم' }));
-    expect(names()[2]).toContain('مخفي');
-    await userEvent.click(within(parts()).getByRole('button', { name: /^أسئلة/ }));
-    await userEvent.click(within(settings()).getByRole('button', { name: 'احذف القسم' }));
+    await userEvent.click(within(tools()).getByRole('button', { name: 'انسخ القسم' }));
+    await userEvent.click(within(tools()).getByRole('button', { name: 'أخفِ القسم' }));
+    await toParts();
+    expect(names()).toEqual([
+      'أرقامأرقامنا',
+      'دعوة ختاميةابدأ اليوم',
+      'دعوة ختاميةمخفي',
+      'أسئلة شائعةأسئلتكم',
+    ]);
+    await pick(/^أسئلة/);
+    await userEvent.click(within(tools()).getByRole('button', { name: 'احذف القسم' }));
+    // Back at the list, without it.
+    expect(names()).toHaveLength(3);
     await userEvent.click(screen.getByRole('button', { name: 'احفظ' }));
     await waitFor(() => expect(api.cms.pages.update).toHaveBeenCalled());
     const body = vi.mocked(api.cms.pages.update).mock.calls[0]![1];
@@ -174,8 +191,8 @@ describe('the page builder', () => {
     );
     await userEvent.type(screen.getByLabelText('العنوان'), '!');
     await userEvent.click(screen.getByRole('button', { name: 'احفظ' }));
-    expect(await within(settings()).findByText('اكتب هذا النص.')).toBeInTheDocument();
-    expect(within(settings()).getByRole('heading', { name: 'أسئلة شائعة' })).toBeInTheDocument();
+    expect(await within(tools()).findByText('اكتب هذا النص.')).toBeInTheDocument();
+    expect(within(tools()).getByRole('heading', { name: 'أسئلة شائعة' })).toBeInTheDocument();
   });
 
   it('saves what is not saved yet before publishing', async () => {
@@ -196,7 +213,7 @@ describe('the page builder', () => {
     await open();
     await userEvent.type(screen.getByLabelText('العنوان'), '!');
     await userEvent.click(screen.getByRole('button', { name: 'رجوع إلى القائمة' }));
-    expect(screen.getByRole('button', { name: 'اخرج بدون حفظ' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'اخرج بلا حفظ' })).toBeInTheDocument();
     act(() => {
       vi.advanceTimersByTime(9000);
     });
@@ -208,13 +225,13 @@ describe('the page builder', () => {
     const api = await open();
     vi.mocked(api.cms.pages.update).mockResolvedValue(saved({ version: 4 }));
     await userEvent.click(screen.getByRole('radio', { name: 'على الجوال' }));
-    await userEvent.click(within(parts()).getByRole('button', { name: /^أرقام/ }));
-    expect(within(settings()).getByText(/تعدّل نسخة الجوال/)).toBeInTheDocument();
-    const title = within(settings()).getByLabelText('العنوان');
+    await pick(/^أرقام/);
+    expect(within(tools()).getByText(/تعدّل نسخة الجوال/)).toBeInTheDocument();
+    const title = within(tools()).getByLabelText('العنوان');
     expect(title).toHaveAttribute('placeholder', 'أرقامنا');
     await userEvent.type(title, 'أرقام قصيرة');
-    await userEvent.click(within(settings()).getByRole('button', { name: /سنة/ }));
-    await userEvent.type(within(settings()).getByLabelText('وصفه'), 'عام');
+    await userEvent.click(within(tools()).getByRole('button', { name: /سنة/ }));
+    await userEvent.type(within(tools()).getByLabelText('وصفه'), 'عام');
     await userEvent.click(screen.getByRole('button', { name: 'احفظ' }));
     await waitFor(() => expect(api.cms.pages.update).toHaveBeenCalled());
     expect(vi.mocked(api.cms.pages.update).mock.calls[0]![1].blocks![0]).toMatchObject({
@@ -238,14 +255,67 @@ describe('the page builder', () => {
       ],
     });
     vi.mocked(api.cms.pages.update).mockResolvedValue(saved({ version: 4 }));
-    await userEvent.click(within(parts()).getByRole('button', { name: /^أرقام/ }));
-    await userEvent.click(within(settings()).getByRole('button', { name: 'احذف فروع' }));
+    await pick(/^أرقام/);
+    await userEvent.click(within(tools()).getByRole('button', { name: 'احذف فروع' }));
     await userEvent.click(screen.getByRole('button', { name: 'احفظ' }));
     await waitFor(() => expect(api.cms.pages.update).toHaveBeenCalled());
     expect(vi.mocked(api.cms.pages.update).mock.calls[0]![1].blocks![0]).toMatchObject({
       data: { items: [{ label: 'سنة' }, { label: 'مدن' }] },
       phone: { items: [{ label: 'عام' }] },
     });
+  });
+
+  it('gives the page the whole window, and brings the tools back on what is asked for', async () => {
+    await open();
+    const { heard, say } = site();
+    say({ kind: 'ready' });
+    await userEvent.click(screen.getByRole('button', { name: 'عرض كامل' }));
+    expect(tools()).toHaveClass('hidden');
+    // The part chosen on the page offers its settings there.
+    say({ kind: 'select', index: 1 });
+    expect(heard).toHaveBeenLastCalledWith(
+      { studio: { kind: 'select', index: 1, scroll: false, settings: true } },
+      SITE,
+    );
+    say({ kind: 'act', index: 1, act: 'settings' });
+    expect(tools()).not.toHaveClass('hidden');
+    expect(within(tools()).getByRole('heading', { name: 'أسئلة شائعة' })).toBeInTheDocument();
+    // Escape leaves the whole window, then the part, pressed here or on the page.
+    await userEvent.click(screen.getByRole('button', { name: 'عرض كامل' }));
+    say({ kind: 'key', key: 'close' });
+    expect(tools()).not.toHaveClass('hidden');
+    await userEvent.keyboard('{Escape}');
+    expect(names()).toHaveLength(2);
+  });
+
+  it('opens the page’s settings on what a save was refused for', async () => {
+    const api = await open();
+    vi.mocked(api.cms.pages.update).mockRejectedValue(
+      new HttpError({
+        status: 409,
+        code: 'CMS_SLUG_TAKEN',
+        message: 'x',
+        errors: [{ code: 'CMS_SLUG_TAKEN', field: 'slug', message: 'taken' }],
+      }),
+    );
+    await userEvent.type(screen.getByLabelText('العنوان'), '!');
+    await userEvent.click(screen.getByRole('button', { name: 'احفظ' }));
+    await waitFor(() => expect(within(tools()).getByLabelText('العنوان في الرابط')).toBeInvalid());
+  });
+
+  it('makes a published page the home, and says so', async () => {
+    const api = await open({ status: 'published', state: 'published' });
+    vi.mocked(api.cms.pages.makeHome).mockResolvedValue(
+      saved({ status: 'published', state: 'published', isHome: true }),
+    );
+    await userEvent.type(screen.getByLabelText('العنوان'), '!');
+    await userEvent.click(within(tools()).getByRole('radio', { name: 'الصفحة' }));
+    await userEvent.click(within(tools()).getByRole('button', { name: 'اجعلها الصفحة الرئيسية' }));
+    await userEvent.click(screen.getByRole('button', { name: 'نعم، اجعلها الرئيسية' }));
+    expect(await within(tools()).findByText(/يفتح الموقع عليها/)).toBeInTheDocument();
+    expect(api.cms.pages.makeHome).toHaveBeenCalledWith('p1');
+    // What was being typed stays, to be saved.
+    expect(screen.getByLabelText('العنوان')).toHaveValue('الرئيسية!');
   });
 
   it('starts an empty page from a ready arrangement', async () => {

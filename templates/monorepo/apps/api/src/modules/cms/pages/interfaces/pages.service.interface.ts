@@ -19,6 +19,10 @@ export interface ICmsPagesService {
   get(id: string): Promise<CmsPageDto>;
   create(dto: CreateCmsPageDto, userId: string): Promise<CmsPageDto>;
   update(id: string, dto: UpdateCmsPageDto, userId: string): Promise<CmsPageDto>;
+  /** A copy of it, as a draft at an address of its own. */
+  duplicate(id: string, userId: string): Promise<CmsPageDto>;
+  /** Makes it the page the site's home shows. */
+  makeHome(id: string): Promise<CmsPageDto>;
   publish(id: string, dto: PublishDto): Promise<CmsPageDto>;
   unpublish(id: string): Promise<CmsPageDto>;
   archive(id: string): Promise<CmsPageDto>;

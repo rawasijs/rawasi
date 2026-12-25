@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useCan } from '@rawasi/react-hooks';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import type { ConfigureZatca, InvoicingSeller, ZatcaState } from '@starter/api-types';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
@@ -10,9 +9,11 @@ import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { Field, Input, Select } from '@/components/Field';
 import { Card, CardHeader, PageHeader } from '@/components/Layout';
+import { SaveBar } from '@/components/SaveBar';
 import { ErrorState, FormError, Skeleton } from '@/components/States';
 import { useToast } from '@/components/useToast';
 import { fieldError } from '@/lib/errors';
+import { sameData } from '@/lib/same';
 
 const SELLER_FIELDS = [
   'legalName',
@@ -54,10 +55,10 @@ export function InvoicingSettingsPage() {
   const zatca = useQuery({ queryKey: [...keys.invoicing, 'zatca'], queryFn: api.invoicing.zatca });
   return (
     <>
-      <Link to="/invoicing" className="text-[13.5px]">
-        {t('invoicing.view.back')}
-      </Link>
-      <PageHeader title={t('invoicing.settings')} />
+      <PageHeader
+        back={{ to: '/invoicing', label: t('invoicing.title') }}
+        title={t('invoicing.settings')}
+      />
       {seller.isPending || zatca.isPending ? (
         <Skeleton rows={6} />
       ) : seller.isError ? (
@@ -74,18 +75,20 @@ export function InvoicingSettingsPage() {
   );
 }
 
+/** The seller's form, its save in sight below it. */
 function SellerCard({ seller }: { seller: InvoicingSeller }) {
   const { t } = useTranslation();
   const { can } = useCan();
   const toast = useToast();
   const client = useQueryClient();
-  const [v, setV] = useState(
+  const [saved] = useState(
     () =>
       Object.fromEntries(SELLER_FIELDS.map((f) => [f, seller[f] ?? ''])) as Record<
         SellerField,
         string
       >,
   );
+  const [v, setV] = useState(saved);
   const save = useMutation({
     mutationFn: () => api.invoicing.updateSeller(v),
     onSuccess: () => {
@@ -95,66 +98,72 @@ function SellerCard({ seller }: { seller: InvoicingSeller }) {
   });
   const readOnly = !can('invoicing-settings:update');
   return (
-    <Card aria-labelledby="seller-details">
-      <CardHeader
-        id="seller-details"
-        title={t('invoicing.sellerForm.title')}
-        aside={<span className="text-[13px] text-faint">{t('invoicing.sellerForm.subtitle')}</span>}
-      />
-      <form
-        noValidate
-        className="flex flex-col gap-3.5 px-4 pb-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          save.mutate();
-        }}
-      >
-        {seller.gaps.length > 0 && (
-          <p
-            role="status"
-            className="rounded-[10px] bg-amber-soft px-3 py-2.5 text-[13.5px] text-amber"
-          >
-            {t('invoicing.sellerForm.missing', {
-              gaps: seller.gaps
-                .map((g) => t(`invoicing.sellerForm.gaps.${g as 'legalName'}`, { defaultValue: g }))
-                .join('، '),
-            })}
-          </p>
-        )}
-        <div className="flex flex-wrap gap-3.5">
-          {SELLER_FIELDS.map((f) => (
-            <Field
-              key={f}
-              className="flex-[1_1_200px]"
-              label={t(SELLER_LABEL[f] as 'invoicing.form.city')}
-              error={fieldError(save.error, f)}
+    <form
+      noValidate
+      className="flex flex-col gap-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save.mutate();
+      }}
+    >
+      <Card aria-labelledby="seller-details">
+        <CardHeader
+          id="seller-details"
+          title={t('invoicing.sellerForm.title')}
+          aside={
+            <span className="text-[13px] text-faint">{t('invoicing.sellerForm.subtitle')}</span>
+          }
+        />
+        <div className="flex flex-col gap-3.5 px-4 pb-4">
+          {seller.gaps.length > 0 && (
+            <p
+              role="status"
+              className="rounded-[10px] bg-amber-soft px-3 py-2.5 text-[13.5px] text-amber"
             >
-              {(p) => (
-                <Input
-                  {...p}
-                  disabled={readOnly}
-                  dir={
-                    f === 'legalName' || f === 'district' || f === 'street' || f === 'city'
-                      ? undefined
-                      : 'ltr'
-                  }
-                  value={v[f]}
-                  onChange={(e) => setV({ ...v, [f]: e.target.value })}
-                />
-              )}
-            </Field>
-          ))}
-        </div>
-        <FormError error={save.error} />
-        {!readOnly && (
-          <div className="flex justify-end">
-            <Button type="submit" busy={save.isPending}>
-              {t('common.save')}
-            </Button>
+              {t('invoicing.sellerForm.missing', {
+                gaps: seller.gaps
+                  .map((g) =>
+                    t(`invoicing.sellerForm.gaps.${g as 'legalName'}`, { defaultValue: g }),
+                  )
+                  .join('، '),
+              })}
+            </p>
+          )}
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(240px,100%),1fr))] gap-3.5">
+            {SELLER_FIELDS.map((f) => (
+              <Field
+                key={f}
+                label={t(SELLER_LABEL[f] as 'invoicing.form.city')}
+                error={fieldError(save.error, f)}
+              >
+                {(p) => (
+                  <Input
+                    {...p}
+                    disabled={readOnly}
+                    dir={
+                      f === 'legalName' || f === 'district' || f === 'street' || f === 'city'
+                        ? undefined
+                        : 'ltr'
+                    }
+                    value={v[f]}
+                    onChange={(e) => setV({ ...v, [f]: e.target.value })}
+                  />
+                )}
+              </Field>
+            ))}
           </div>
-        )}
-      </form>
-    </Card>
+        </div>
+      </Card>
+      <SaveBar
+        dirty={!sameData(v, saved)}
+        busy={save.isPending}
+        error={save.error}
+        onUndo={() => {
+          setV(saved);
+          save.reset();
+        }}
+      />
+    </form>
   );
 }
 

@@ -22,11 +22,14 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { CmsSeoSettings, Site } from '@starter/api-types';
 import { Button, IconButton } from '@/components/Button';
-import { Field, Input, Textarea } from '@/components/Field';
+import { Field, Input } from '@/components/Field';
 import { Icon } from '@/components/Icon';
 import { fieldError } from '@/lib/errors';
 import { Segments } from '../components/Choice';
+import { WordsFields } from '../components/WordsFields';
+import { LinkField } from '../links/LinkField';
 import { HoursEditor } from '../seo/HoursEditor';
+import type { Words } from '../words';
 import {
   formKey,
   newCell,
@@ -53,7 +56,6 @@ const LAYOUTS = [
 const MOST_ROWS = 4;
 const MOST_ITEMS = 6;
 
-type Words = { ar: string; en: string };
 /** The site's details the contact item shows, written here as anywhere else. */
 export interface Contact {
   email: string;
@@ -74,31 +76,6 @@ export interface FooterData {
   contactError: unknown;
   hoursError: unknown;
 }
-
-const both = (w: Words, set: (w: Words) => void, label: string, english: string, long = false) =>
-  (['ar', 'en'] as const).map((l) => (
-    <Field key={l} label={l === 'ar' ? label : `${label} ${english}`}>
-      {(p) =>
-        long ? (
-          <Textarea
-            {...p}
-            rows={3}
-            maxLength={500}
-            dir={l === 'en' ? 'ltr' : undefined}
-            value={w[l]}
-            onChange={(e) => set({ ...w, [l]: e.target.value })}
-          />
-        ) : (
-          <Input
-            {...p}
-            dir={l === 'en' ? 'ltr' : undefined}
-            value={w[l]}
-            onChange={(e) => set({ ...w, [l]: e.target.value })}
-          />
-        )
-      }
-    </Field>
-  ));
 
 /**
  * The footer in rows, each split as chosen (two equal parts, a wide one and a narrow one…), each
@@ -200,7 +177,6 @@ export function FooterBuilder({
 
   /** What an item has beside its name, by what it shows. */
   const details = (item: FooterItem, set: (item: FooterItem) => void): ReactNode => {
-    const english = t('cms.settings.english');
     const from = (to: string, words: string) => (
       <p className="flex items-start gap-2 text-[13px] text-muted">
         <Icon name="link" size={16} className="mt-0.5" />
@@ -211,35 +187,27 @@ export function FooterBuilder({
     );
     switch (item.kind) {
       case 'text':
-        return both(
-          item.text,
-          (text) => set({ ...item, text }),
-          t('cms.look.rows.text'),
-          english,
-          true,
+        return (
+          <WordsFields
+            label={t('cms.look.rows.text')}
+            rows={3}
+            value={item.text}
+            onChange={(text) => set({ ...item, text })}
+          />
         );
       case 'button':
         return (
           <>
-            {both(
-              item.button.label,
-              (label) => set({ ...item, button: { ...item.button, label } }),
-              t('cms.look.rows.buttonLabel'),
-              english,
-            )}
-            <Field label={t('cms.look.header.buttonHref')} hint={t('cms.blocks.hrefHint')}>
-              {(p) => (
-                <Input
-                  {...p}
-                  dir="ltr"
-                  className="text-end"
-                  value={item.button.href}
-                  onChange={(e) =>
-                    set({ ...item, button: { ...item.button, href: e.target.value } })
-                  }
-                />
-              )}
-            </Field>
+            <WordsFields
+              label={t('cms.look.rows.buttonLabel')}
+              value={item.button.label}
+              onChange={(label) => set({ ...item, button: { ...item.button, label } })}
+            />
+            <LinkField
+              label={t('cms.look.header.buttonHref')}
+              value={item.button.href}
+              onChange={(href) => set({ ...item, button: { ...item.button, href } })}
+            />
           </>
         );
       case 'contact': {
@@ -265,12 +233,12 @@ export function FooterBuilder({
                 )}
               </Field>
             ))}
-            {both(
-              contact.address,
-              (address) => onContact({ ...contact, address }),
-              t('cms.settings.address'),
-              english,
-            )}
+            <WordsFields
+              label={t('cms.settings.address')}
+              value={contact.address}
+              onChange={(address) => onContact({ ...contact, address })}
+              error={(l) => fieldError(contactError, `address.${l}`)}
+            />
           </>
         );
       }
@@ -455,12 +423,11 @@ export function FooterBuilder({
                           </div>
                           {open === item.id && (
                             <div className="flex flex-col gap-3 border-t border-line pt-3">
-                              {both(
-                                item.title,
-                                (title) => set({ ...item, title }),
-                                t('cms.look.columns.name'),
-                                t('cms.settings.english'),
-                              )}
+                              <WordsFields
+                                label={t('cms.look.columns.name')}
+                                value={item.title}
+                                onChange={(title) => set({ ...item, title })}
+                              />
                               {details(item, set)}
                             </div>
                           )}

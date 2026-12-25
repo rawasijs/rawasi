@@ -33,6 +33,8 @@ import { ApiPaginatedResponse } from '@rawasi/nest-common';
 import { contentDisposition } from '@rawasi/server';
 import { PERMISSIONS } from '../../common/permissions';
 import {
+  ExemptionReasonDto,
+  LookupExemptionReasonDto,
   TaxCreditNoteDto,
   TaxInvoiceDto,
   TaxInvoiceSummaryDto,
@@ -61,6 +63,16 @@ export class TaxInvoicesController {
   @ApiPaginatedResponse(TaxInvoiceSummaryDto)
   list(@SellerId() seller: string, @Query() q: ListTaxInvoicesDto) {
     return this.invoices.list(seller, q);
+  }
+
+  @Get('exemption-reasons')
+  @RequirePermissions(P.view)
+  @ApiOperation({
+    summary: 'ZATCA’s reasons for the untaxed lines of a category: 15 per page, search, includeIds',
+  })
+  @ApiPaginatedResponse(ExemptionReasonDto)
+  exemptionReasons(@Query() q: LookupExemptionReasonDto) {
+    return this.invoices.exemptionReasons(q);
   }
 
   @Get(':id')

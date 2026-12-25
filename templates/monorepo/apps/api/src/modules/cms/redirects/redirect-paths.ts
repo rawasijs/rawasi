@@ -12,6 +12,8 @@ export function redirectPath(raw: string): string | null {
     // A stray `%`: the path as it was typed.
   }
   if (!path.startsWith('/') || path.startsWith('//') || /[\s\\]/.test(path)) return null;
+  // `/%00`: no database keeps such a path, nor looks for one.
+  if (path.includes('\0')) return null;
   return path.replace(/\/+$/, '') || '/';
 }
 

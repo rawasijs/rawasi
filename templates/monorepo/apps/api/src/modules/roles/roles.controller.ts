@@ -26,8 +26,8 @@ import {
 import { RequirePermissions } from '@rawasi/nest-auth';
 import {
   ApiPaginatedResponse,
-  LookupQueryDto,
   SearchPaginationQueryDto,
+  UuidLookupQueryDto,
 } from '@rawasi/nest-common';
 import {
   ActiveOrganization,
@@ -62,7 +62,7 @@ export class RolesController {
   @RequirePermissions(PERMISSIONS.roles.view)
   @ApiOperation({ summary: 'Pick a role: 15 per page, search, includeIds' })
   @ApiPaginatedResponse(RoleLookupDto)
-  lookup(@OrganizationId() organizationId: string, @Query() q: LookupQueryDto) {
+  lookup(@OrganizationId() organizationId: string, @Query() q: UuidLookupQueryDto) {
     return this.roles.lookup(organizationId, q);
   }
 

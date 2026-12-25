@@ -38,10 +38,20 @@ export const keys = {
     sections: ['cms', 'sections'] as const,
     look: ['cms', 'look'] as const,
     seo: ['cms', 'seo'] as const,
+    links: ['cms', 'links'] as const,
+    options: ['cms', 'options'] as const,
+    tracking: ['cms', 'tracking'] as const,
+    checklist: ['cms', 'checklist'] as const,
     /** What the public sees of the site: its name, logo and look. */
     site: ['site'] as const,
   },
   // rawasi:end cms
+  // rawasi:feature marketing
+  marketing: ['marketing'] as const,
+  // rawasi:end marketing
+  // rawasi:feature follow-ups
+  followUps: ['follow-ups'] as const,
+  // rawasi:end follow-ups
   // rawasi:feature audit
   audit: ['audit'] as const,
   // rawasi:end audit

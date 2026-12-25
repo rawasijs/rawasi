@@ -9,7 +9,7 @@ import {
   type ContentBlock,
   type Usage,
 } from '@rawasi/ai';
-import { businessToday, paginated, type Paginated } from '@rawasi/shared';
+import { businessToday, cutText, paginated, type Paginated } from '@rawasi/shared';
 import { CLOCK, type Clock } from '../../common/clock';
 import { AppError, ERROR_CODES } from '../../common/error-codes';
 import { ENV, type Env } from '../../config/env';
@@ -175,7 +175,7 @@ export class AssistantService implements IAssistantService {
       : await this.repo.create(
           caller.principal.userId,
           caller.scopeId,
-          words.slice(0, TITLE_LENGTH),
+          cutText(words, TITLE_LENGTH),
         );
     const history = (await this.repo.messages(conversation.id)).map(turnOf);
     const question: AiMessage = { role: 'user', content: [{ type: 'text', text: words }] };
@@ -252,14 +252,14 @@ export class AssistantService implements IAssistantService {
     const out = tool
       ? await this.tools.call(tool, proposal.input, caller.headers)
       : { text: 'This change is no longer allowed', isError: true, status: 403 };
-    const said = `Confirmed: ${proposal.title}. The result (${out.status}): ${out.text.slice(0, RESULT_SHOWN)}`;
+    const said = `Confirmed: ${proposal.title}. The result (${out.status}): ${cutText(out.text, RESULT_SHOWN)}`;
     await this.repo.append(
       conversation.id,
       [{ role: NOTE, content: json([{ type: 'text', text: said }]) }],
       null,
       this.now(),
     );
-    return { ok: !out.isError, status: out.status, text: out.text.slice(0, RESULT_SHOWN) };
+    return { ok: !out.isError, status: out.status, text: cutText(out.text, RESULT_SHOWN) };
   }
 
   async dismiss(caller: AssistantCaller, conversationId: string): Promise<void> {

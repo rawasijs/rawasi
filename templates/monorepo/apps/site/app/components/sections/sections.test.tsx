@@ -54,6 +54,11 @@ afterEach(() => {
 });
 
 describe('Sections', () => {
+  it('leaves out the latest posts while there are none', () => {
+    show(section('posts', { title: 'آخر الأخبار' }));
+    expect(screen.queryByText('آخر الأخبار')).toBeNull();
+  });
+
   it('draws every type of section there is, empty or not', () => {
     for (const type of Object.keys(CORE_SECTIONS) as (keyof typeof CORE_SECTIONS)[])
       expect(() => show(section(type)).unmount(), type).not.toThrow();

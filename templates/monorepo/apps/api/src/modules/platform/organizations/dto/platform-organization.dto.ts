@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsBoolean, IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
-import { SearchPaginationQueryDto } from '@rawasi/nest-common';
+import { IsOmittable, SearchPaginationQueryDto } from '@rawasi/nest-common';
 import {
   CreateOrganizationDto,
   OrganizationResponseDto,
@@ -36,7 +36,7 @@ export class CreatePlatformOrganizationDto extends CreateOrganizationDto {
 
 export class UpdatePlatformOrganizationDto {
   @ApiPropertyOptional({ example: 'مؤسسة الرواسي التجارية' })
-  @IsOptional()
+  @IsOmittable()
   @Transform(trim)
   @IsString()
   @MinLength(2)
@@ -46,7 +46,7 @@ export class UpdatePlatformOrganizationDto {
   @ApiPropertyOptional({
     description: 'false suspends it: its members are kept out at once; true lets them back',
   })
-  @IsOptional()
+  @IsOmittable()
   @IsBoolean()
   isActive?: boolean;
 }

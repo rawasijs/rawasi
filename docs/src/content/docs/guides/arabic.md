@@ -200,6 +200,6 @@ node -p "require('@rawasi/arabic').mysqlSoundKey('CONCAT(name, \' \', COALESCE(n
   `formatCount(n, { one: 'يوم واحد', two: 'يومان', few: '{n} أيام', many: '{n} يومًا', other: '{n} يوم' })`
   يعطي «يوم واحد»، «يومان»، «3 أيام»، «11 يومًا»، «100 يوم».
 - **قص النص** بلا كسر: `truncateText(text, 40)` لا يفصل الحرف عن تشكيله ولا يقسم الإيموجي، و`slice`
-  يفعل.
+  يفعل. وليسع عموداً في القاعدة أو سجلاً: `cutText(text, 500)`، فالقاعدة ترفض نصف إيموجي.
 - **اسم ملف عربي في التنزيل:** `contentDisposition('فاتورة.pdf')` من `@rawasi/server`. كتابة
   `filename="…"` بيدك تجعل Node يرمي `ERR_INVALID_CHAR` عند أول حرف عربي.

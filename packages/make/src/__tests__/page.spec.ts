@@ -71,6 +71,15 @@ describe('describeResource', () => {
     expect(describeResource(DOC, 'customers').filter).toBeUndefined();
   });
 
+  it('keeps every filter the list takes: another record among them, by its picker', () => {
+    expect(describeResource(DOC, 'invoices').filters).toEqual([
+      { name: 'isPaid', kind: 'boolean' },
+      { name: 'status', kind: 'enum', values: ['draft', 'sent', 'paid'] },
+      { name: 'customerId', kind: 'ref', ref: { resource: 'customers', labelKey: 'label' } },
+    ]);
+    expect(describeResource(DOC, 'customers').filters).toEqual([]);
+  });
+
   it('takes a yes/no filter when there is no fixed list', () => {
     const doc = clone();
     doc.paths['/api/v1/invoices']!.get!.parameters = doc.paths[

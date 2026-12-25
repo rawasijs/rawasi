@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { MediaRef, SectionField } from '@starter/api-types';
 import { Field, Input, Textarea } from '@/components/Field';
 import { Icon } from '@/components/Icon';
+import { LinkField } from '../links/LinkField';
 import { partError } from '../partError';
 import { MediaField } from './MediaField';
 import { gistOf, useSectionWords } from './words';
@@ -118,6 +119,18 @@ export function PhoneForm({
               onMedia={onMedia}
             />
           );
+        if (f.kind === 'link')
+          return (
+            <LinkField
+              key={f.name}
+              label={words.field(f)}
+              hint={same ? t('cms.builder.phone.same') : undefined}
+              error={partError(error, at)}
+              value={text(phone[f.name])}
+              same={text(base[f.name])}
+              onChange={set}
+            />
+          );
         const long = f.kind === 'longText' || f.kind === 'lines';
         return (
           <Field
@@ -138,8 +151,6 @@ export function PhoneForm({
               ) : (
                 <Input
                   {...p}
-                  dir={f.kind === 'link' ? 'ltr' : undefined}
-                  className={f.kind === 'link' ? 'text-end' : ''}
                   value={text(phone[f.name])}
                   placeholder={text(base[f.name])}
                   maxLength={f.max}

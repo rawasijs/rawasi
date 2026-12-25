@@ -31,6 +31,7 @@ export function StudioFrame({
   onReply,
   ref,
   covered = false,
+  bare = false,
 }: {
   siteUrl: string;
   locale: 'ar' | 'en';
@@ -41,6 +42,8 @@ export function StudioFrame({
   ref?: Ref<StudioHandle>;
   /** While something is dragged over it: the frame would keep the pointer to itself. */
   covered?: boolean;
+  /** Edge to edge: the page has the whole window. */
+  bare?: boolean;
 }) {
   const { t } = useTranslation();
   const box = useRef<HTMLDivElement>(null);
@@ -136,7 +139,7 @@ export function StudioFrame({
         ref={frame}
         src={src}
         title={t('cms.builder.frame')}
-        className={`origin-top shrink-0 border-0 bg-surface shadow-[0_2px_14px_rgb(0_0_0/0.16)] ${device === 'phone' ? 'rounded-[34px] border-[9px] border-[#16181a]' : 'rounded-xl'} ${covered ? 'pointer-events-none' : ''}`}
+        className={`origin-top shrink-0 border-0 bg-surface ${device === 'phone' ? 'rounded-[34px] border-[9px] border-[#16181a] shadow-[0_2px_14px_rgb(0_0_0/0.16)]' : bare ? '' : 'rounded-xl shadow-[0_2px_14px_rgb(0_0_0/0.16)]'} ${covered ? 'pointer-events-none' : ''}`}
         style={{
           width,
           height: height || '100%',

@@ -24,8 +24,8 @@ import {
 import { RequirePermissions } from '@rawasi/nest-auth';
 import {
   ApiPaginatedResponse,
-  LookupQueryDto,
   SearchPaginationQueryDto,
+  UuidLookupQueryDto,
 } from '@rawasi/nest-common';
 import { PERMISSIONS } from '../../../common/permissions';
 import { CreateStaffRoleDto } from './dto/create-staff-role.dto';
@@ -58,7 +58,7 @@ export class StaffRolesController {
   @RequirePermissions(PERMISSIONS.staffRoles.view)
   @ApiOperation({ summary: 'Pick a staff role: 15 per page, search, includeIds' })
   @ApiPaginatedResponse(StaffRoleLookupDto)
-  lookup(@Query() q: LookupQueryDto) {
+  lookup(@Query() q: UuidLookupQueryDto) {
     return this.roles.lookup(q);
   }
 

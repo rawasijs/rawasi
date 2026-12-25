@@ -1,6 +1,8 @@
 @import 'tailwindcss';
 /* The colours and fonts, shared with the web app and the phone app. */
 @import '@starter/tokens/theme.css';
+/* Arabic lines: never cut through the dots of their letters, nor touching each other. */
+@import '@starter/tokens/lines.css';
 
 /* The look chosen in the admin sets these again (`lib/look.ts`). */
 @theme {
@@ -41,6 +43,18 @@
     --accent: var(--accent-light);
     --accent-fill: var(--fill-light);
     --on-accent: var(--on-fill-light);
+    /* The light ground's colours, kept for a card of paper lying on a dark one. */
+    --paper-surface: var(--color-surface);
+    --paper-sunken: var(--color-sunken);
+    --paper-ink: var(--color-ink);
+    --paper-ink-2: var(--color-ink-2);
+    --paper-muted: var(--color-muted);
+    --paper-faint: var(--color-faint);
+    --paper-line: var(--color-line);
+    --paper-line-soft: var(--color-line-soft);
+    --paper-line-strong: var(--color-line-strong);
+    --paper-brand: var(--color-brand);
+    --paper-brand-soft: var(--color-brand-soft);
   }
 }
 @layer components {
@@ -79,6 +93,25 @@
     --accent-fill: #ffffff;
     --on-accent: var(--color-nav);
     background: var(--color-brand);
+  }
+  /* A form or an offer on any ground: everything on it reads as on the light one. */
+  .ground-paper {
+    --color-surface: var(--paper-surface);
+    --color-sunken: var(--paper-sunken);
+    --color-ink: var(--paper-ink);
+    --color-ink-2: var(--paper-ink-2);
+    --color-muted: var(--paper-muted);
+    --color-faint: var(--paper-faint);
+    --color-line: var(--paper-line);
+    --color-line-soft: var(--paper-line-soft);
+    --color-line-strong: var(--paper-line-strong);
+    --color-brand: var(--paper-brand);
+    --color-brand-soft: var(--paper-brand-soft);
+    --accent: var(--accent-light);
+    --accent-fill: var(--fill-light);
+    --on-accent: var(--on-fill-light);
+    background: var(--color-surface);
+    color: var(--color-ink);
   }
 
   /* The studio: the page inside the admin, being changed. */
@@ -166,7 +199,7 @@
     font-family: var(--font-display);
     color: var(--color-ink);
     font-weight: 700;
-    line-height: 1.35;
+    line-height: var(--leading-title);
     margin-block-start: 2em;
   }
   .prose h2 {

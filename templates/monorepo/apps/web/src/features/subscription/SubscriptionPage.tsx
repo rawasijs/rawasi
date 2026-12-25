@@ -14,6 +14,7 @@ import { Icon } from '@/components/Icon';
 import { Card, CardHeader, PageHeader } from '@/components/Layout';
 import { ErrorState, FormError, Skeleton } from '@/components/States';
 import { useToast } from '@/components/useToast';
+import { useBackToSettings } from '@/layout/settings';
 import { InvoicesCard } from './InvoicesCard';
 import { PlanPicker } from './PlanPicker';
 
@@ -27,6 +28,7 @@ export function SubscriptionPage() {
   const client = useQueryClient();
   const { can } = useCan();
   const mayChange = can('subscriptions:update');
+  const back = useBackToSettings();
   const [params, setParams] = useSearchParams();
   const [cancelling, setCancelling] = useState(false);
 
@@ -104,7 +106,11 @@ export function SubscriptionPage() {
 
   return (
     <>
-      <PageHeader title={t('subscription.title')} subtitle={t('subscription.subtitle')} />
+      <PageHeader
+        back={back}
+        title={t('subscription.title')}
+        subtitle={t('subscription.subtitle')}
+      />
       <FormError error={failure} />
       {mine.isPending || plans.isPending ? (
         <Skeleton rows={4} />

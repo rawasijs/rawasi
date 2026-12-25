@@ -57,6 +57,18 @@ describe('colours', () => {
     expect(accentOf(null, light, dark).fillOnLight).toBe(light.brand);
   });
 
+  it.each(['#e85d04', '#d9722e', '#c2703d', '#0ea5a4', '#db5461', '#8a8f98', '#5b8def'])(
+    'writes on a button of any colour (%s) in words that read',
+    (accent) => {
+      for (const brand of brands) {
+        const { light, dark } = paletteOf(brand);
+        const a = accentOf(accent, light, dark);
+        expect(contrast(a.wordsOnLight, a.fillOnLight)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(a.wordsOnDark, a.fillOnDark)).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
+
   it('keeps the colour given when it reads, and darkens one that does not', () => {
     expect(paletteOf('#0F766E').light.brand).toBe('#0f766e');
     expect(paletteOf('#facc15').light.brand).not.toBe('#facc15');

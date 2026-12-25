@@ -146,6 +146,17 @@ describe('cms media library', () => {
         .expect(201)
     ).body as { id: string; media: Media[] };
     expect(page.media.map((m) => m.id)).toEqual([image.id]);
+    const uses = `/api/v1/cms/media/${image.id}/uses`;
+    expect((await http().get(uses).set(bearer(viewer)).expect(200)).body).toMatchObject({
+      data: [{ kind: 'page', title: 'معرض', locale: 'ar', id: page.id }],
+      meta: { total: 1, page: 1 },
+    });
+    await http().get(uses).expect(401);
+    await http().get(`${uses}?limit=1000`).set(bearer(admin)).expect(400);
+    await http()
+      .get(`/api/v1/cms/media/${crypto.randomUUID()}/uses`)
+      .set(bearer(admin))
+      .expect(404);
     const inUse = await http()
       .delete(`/api/v1/cms/media/${image.id}`)
       .set(bearer(admin))

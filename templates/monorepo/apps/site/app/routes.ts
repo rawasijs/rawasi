@@ -19,6 +19,10 @@ export default [
   ...bothLanguages('blog/:slug', 'routes/post.tsx', 'post'),
   ...bothLanguages('search', 'routes/search.tsx', 'search'),
   ...bothLanguages('contact', 'routes/contact.tsx', 'contact'),
+  // The site's own contacts as addresses (`SITE_CONTACTS`), to print or put in a profile.
+  ...bothLanguages('whatsapp', 'routes/reach.ts', 'whatsapp'),
+  ...bothLanguages('call', 'routes/reach.ts', 'call'),
+  ...bothLanguages('email', 'routes/reach.ts', 'email'),
   ...bothLanguages('preview', 'routes/preview.tsx', 'preview'),
   ...bothLanguages('studio', 'routes/studio.tsx', 'studio'),
   ...bothLanguages('rss.xml', 'routes/rss.ts', 'rss'),
@@ -26,6 +30,9 @@ export default [
   route('robots.txt', 'routes/robots.ts', { id: 'robots' }),
   route('indexnow.txt', 'routes/indexnow.ts', { id: 'indexnow' }),
   route('visit', 'routes/visit.ts', { id: 'visit' }),
+  // rawasi:feature marketing
+  route('arrival', 'routes/arrival.ts', { id: 'arrival' }),
+  // rawasi:end marketing
   // A CMS page: last, so the site's own addresses above come first.
   ...bothLanguages(':slug', 'routes/page.tsx', 'page'),
   // Anything else: the admin's redirects, else 404.

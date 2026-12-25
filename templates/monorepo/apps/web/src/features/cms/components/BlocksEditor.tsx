@@ -7,14 +7,21 @@ import { Field, Input, Select, Textarea } from '@/components/Field';
 import {
   BLOCK_CHOICES,
   itemsToText,
+  linkAt,
   moveItem,
   newBlock,
   type PlainBlockType,
   removeItem,
   replaceItem,
   textToItems,
+  withLink,
+  withoutLink,
   wrapSelection,
+  type TextLink,
+  type Typed,
 } from '../editing';
+import { LinkDialog } from '../links/LinkDialog';
+import { LinkField } from '../links/LinkField';
 import { MediaPicker } from './MediaPicker';
 import { partError } from '../partError';
 
@@ -282,22 +289,20 @@ export function BlockFields({
               />
             )}
           </Field>
-          <Field
-            label={t('cms.blocks.href')}
-            hint={t('cms.blocks.hrefHint')}
-            error={err('href')}
-            className="flex-[1_1_240px]"
-          >
-            {(p) => (
-              <Input
-                {...p}
-                dir="ltr"
-                value={block.href}
-                onChange={(e) => onChange({ ...block, href: e.target.value })}
-                className="text-end"
-              />
-            )}
-          </Field>
+          <div className="min-w-0 flex-[1_1_240px]">
+            <LinkField
+              label={t('cms.blocks.href')}
+              error={err('href')}
+              value={block.href}
+              onChange={(href, picked) =>
+                onChange({
+                  ...block,
+                  href,
+                  label: block.label.trim() ? block.label : (picked?.title ?? ''),
+                })
+              }
+            />
+          </div>
         </div>
       );
     case 'divider':
@@ -457,58 +462,76 @@ export function InlineText({
 }) {
   const { t } = useTranslation();
   const ref = useRef<HTMLTextAreaElement>(null);
-  const wrap = (before: string, after: string) => {
-    const el = ref.current;
-    if (!el) return;
-    const next = wrapSelection(value, el.selectionStart, el.selectionEnd, before, after);
+  // Where the link goes, kept while it is picked: the dialog takes the keyboard from the text.
+  const [linking, setLinking] = useState<{ start: number; end: number; now: TextLink | null }>();
+  const put = (next: Typed) => {
     onChange(next.text);
     requestAnimationFrame(() => {
-      el.focus();
-      el.setSelectionRange(next.start, next.end);
+      ref.current?.focus();
+      ref.current?.setSelectionRange(next.start, next.end);
     });
   };
+  const wrap = (before: string, after: string) => {
+    const el = ref.current;
+    if (el) put(wrapSelection(value, el.selectionStart, el.selectionEnd, before, after));
+  };
   const link = () => {
-    const href = window.prompt(t('cms.blocks.linkPrompt'))?.trim();
-    if (href) wrap('[', `](${href})`);
+    const el = ref.current;
+    if (!el) return;
+    const { selectionStart: start, selectionEnd: end } = el;
+    setLinking({ start, end, now: linkAt(value, start, end) });
+  };
+  const change = (next: (at: NonNullable<typeof linking>) => Typed) => {
+    if (linking) put(next(linking));
+    setLinking(undefined);
   };
   const tool =
     'flex min-h-9 min-w-9 items-center justify-center rounded-lg px-2 text-[13px] text-ink-2 hover:bg-sunken';
   return (
-    <Field label={label} hint={hint} error={error}>
-      {(p) => (
-        <div className="flex flex-col gap-1">
-          <div role="toolbar" aria-label={t('cms.blocks.formatting')} className="flex gap-1">
-            <button
-              type="button"
-              className={`${tool} font-bold`}
-              title={t('cms.blocks.bold')}
-              onClick={() => wrap('**', '**')}
-            >
-              <span aria-hidden="true">B</span>
-              <span className="sr-only">{t('cms.blocks.bold')}</span>
-            </button>
-            <button
-              type="button"
-              className={`${tool} italic`}
-              title={t('cms.blocks.italic')}
-              onClick={() => wrap('*', '*')}
-            >
-              <span aria-hidden="true">I</span>
-              <span className="sr-only">{t('cms.blocks.italic')}</span>
-            </button>
-            <button type="button" className={tool} title={t('cms.blocks.link')} onClick={link}>
-              {t('cms.blocks.link')}
-            </button>
+    <>
+      <Field label={label} hint={hint} error={error}>
+        {(p) => (
+          <div className="flex flex-col gap-1">
+            <div role="toolbar" aria-label={t('cms.blocks.formatting')} className="flex gap-1">
+              <button
+                type="button"
+                className={`${tool} font-bold`}
+                title={t('cms.blocks.bold')}
+                onClick={() => wrap('**', '**')}
+              >
+                <span aria-hidden="true">B</span>
+                <span className="sr-only">{t('cms.blocks.bold')}</span>
+              </button>
+              <button
+                type="button"
+                className={`${tool} italic`}
+                title={t('cms.blocks.italic')}
+                onClick={() => wrap('*', '*')}
+              >
+                <span aria-hidden="true">I</span>
+                <span className="sr-only">{t('cms.blocks.italic')}</span>
+              </button>
+              <button type="button" className={tool} title={t('cms.blocks.link')} onClick={link}>
+                {t('cms.blocks.link')}
+              </button>
+            </div>
+            <Textarea
+              {...p}
+              ref={ref}
+              rows={rows}
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+            />
           </div>
-          <Textarea
-            {...p}
-            ref={ref}
-            rows={rows}
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-          />
-        </div>
-      )}
-    </Field>
+        )}
+      </Field>
+      <LinkDialog
+        open={linking !== undefined}
+        value={linking?.now?.href ?? ''}
+        onPick={(picked) => change((at) => withLink(value, at, picked))}
+        onClear={linking?.now ? () => change(({ now }) => withoutLink(value, now!)) : undefined}
+        onClose={() => setLinking(undefined)}
+      />
+    </>
   );
 }

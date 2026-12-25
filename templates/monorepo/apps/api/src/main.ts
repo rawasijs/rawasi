@@ -11,8 +11,9 @@ async function main() {
   const env = app.get<Env>(ENV);
   configureApp(app, env);
   mountDocs(app, env);
-  await app.listen(env.PORT);
-  new Logger('Bootstrap').log(`Listening on ${env.PORT}`);
+  if (env.HOST) await app.listen(env.PORT, env.HOST);
+  else await app.listen(env.PORT);
+  new Logger('Bootstrap').log(`Listening on ${env.HOST ?? '*'}:${env.PORT}`);
 }
 
 void main();

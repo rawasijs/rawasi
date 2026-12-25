@@ -1,18 +1,21 @@
 import type { Locale } from '@rawasi/shared';
 import type { MenuItem, Site } from '@starter/api-types';
 import { sitePaths } from '@starter/shared';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useMatches } from 'react-router';
 import { stringsFor } from '../lib/i18n';
 import { otherLocale, switchPath } from '../lib/languages';
 import { fitting } from '../lib/fitting';
 import { isCurrent } from '../lib/links';
+import { isOpen } from '../lib/options';
 import { iconName } from '../lib/site';
+import { COLUMN } from '../lib/ui';
+import { Bar } from './Bar';
 import { ContentLink } from './ContentLink';
 import { Icon } from './Icon';
 
 const ITEM =
-  'flex min-h-11 items-center gap-1.5 rounded-control px-3 font-medium text-ink-2 hover:bg-sunken hover:text-ink aria-[current=page]:text-brand whitespace-nowrap';
+  'flex min-h-11 items-center gap-1.5 rounded-control px-3 font-medium text-ink-2 hover:bg-sunken hover:text-ink aria-[current=page]:text-brand aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8 whitespace-nowrap';
 
 /** A menu's link, marked when it is the page shown (or one under it). */
 function MenuLink({
@@ -190,10 +193,13 @@ function MobileMenu({
   items,
   pathname,
   words,
+  children,
 }: {
   items: MenuItem[];
   pathname: string;
   words: ReturnType<typeof stringsFor>['nav'];
+  /** What the bar has no room for on a phone, after the menu's own links. */
+  children?: ReactNode;
 }) {
   return (
     <details data-menu className="group lg:hidden">
@@ -207,7 +213,7 @@ function MobileMenu({
         aria-label={words.label}
         className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-line bg-surface shadow-lg"
       >
-        <ul className="mx-auto max-w-6xl px-4 py-3 sm:px-6">
+        <ul className={`${COLUMN} py-3`}>
           {items.map((item, i) => (
             <li key={i}>
               <MenuLink item={item} pathname={pathname} className={`${ITEM} w-full text-base`} />
@@ -223,6 +229,11 @@ function MobileMenu({
             </li>
           ))}
         </ul>
+        {children && (
+          <div className={`${COLUMN} flex flex-col border-t border-line-soft py-3 sm:hidden`}>
+            {children}
+          </div>
+        )}
       </nav>
     </details>
   );
@@ -252,26 +263,6 @@ function useClosingMenus() {
   }, []);
 }
 
-const GROUNDS = {
-  light: 'bg-surface border-line',
-  dark: 'ground-dark border-transparent',
-  brand: 'ground-brand border-transparent',
-} as const;
-const LOGOS = { small: 'h-7 max-w-36', medium: 'h-9 max-w-48', large: 'h-13 max-w-64' } as const;
-
-/** Whether the page has left its top: the bar over a film takes its own ground then. */
-function useScrolledAway(watch: boolean): boolean {
-  const [away, setAway] = useState(false);
-  useEffect(() => {
-    if (!watch) return;
-    const look = () => setAway(window.scrollY > 24);
-    look();
-    window.addEventListener('scroll', look, { passive: true });
-    return () => window.removeEventListener('scroll', look);
-  }, [watch]);
-  return away;
-}
-
 /** The line above the bar: an offer, a holiday. */
 function Notice({ notice }: { notice: NonNullable<Site['look']['header']['notice']> }) {
   const line = 'block bg-accent-fill px-4 py-2.5 text-center text-sm font-semibold text-on-accent';
@@ -287,7 +278,8 @@ function Notice({ notice }: { notice: NonNullable<Site['look']['header']['notice
 /**
  * The bar on every page: the logo (or the name), the CMS's header menu, search, and the switch to
  * the other language (the same entry there when it is translated). How it looks and what it holds
- * is the identity's (`site.look.header`); over a page that opens on a film, it lies on the film.
+ * is the identity's (`site.look.header`). On a phone its button stays in sight, and search and the
+ * language go into the menu to make room for it.
  */
 export function Header({
   site,
@@ -300,10 +292,6 @@ export function Header({
   film?: boolean;
 }) {
   const look = site.look.header;
-  const over = film && look.overFilm;
-  const away = useScrolledAway(over && look.sticky);
-  const dark = over || look.ground !== 'light';
-  const logo = (dark ? site.look.darkLogo : null) ?? site.logo;
   const words = stringsFor(locale);
   const { pathname } = useLocation();
   const matches = useMatches();
@@ -315,85 +303,77 @@ export function Header({
   );
   useClosingMenus();
   const centered = look.layout === 'center';
+  const search = look.search && isOpen(site.options, 'search');
+  const inBar = look.button ? 'max-sm:hidden' : '';
   return (
     <>
       {look.notice && <Notice notice={look.notice} />}
-      {/* Over a film the bar takes no room of its own. */}
-      <header
-        className={`z-30 border-b transition-colors ${look.sticky ? 'sticky top-0' : 'relative'} ${
-          over
-            ? `ground-dark border-transparent ${away ? '' : 'bg-transparent!'} -mb-[calc(4rem+1px)]`
-            : GROUNDS[look.ground]
-        }`}
-      >
-        <div
-          className={`relative mx-auto flex min-h-16 max-w-6xl items-center gap-3 px-4 sm:px-6 ${centered ? 'lg:grid lg:grid-cols-[1fr_auto_1fr]' : ''}`}
-        >
-          <Link
-            to={sitePaths.home(locale)}
-            className={`flex min-h-11 shrink-0 items-center rounded-control font-display text-lg font-bold text-ink ${centered ? 'max-lg:me-auto lg:order-2' : 'max-lg:me-auto'}`}
-          >
-            {logo ? (
-              <img
-                src={logo.url}
-                alt={site.name}
-                width={logo.width ?? undefined}
-                height={logo.height ?? undefined}
-                className={`w-auto object-contain ${LOGOS[look.logoSize]}`}
-              />
-            ) : (
-              site.name
-            )}
-          </Link>
-          {/* A new page closes the menus: their key is the address. */}
-          <DesktopMenu
-            key={`d${pathname}`}
+      <Bar site={site} locale={locale} film={film} centered={centered}>
+        {/* A new page closes the menus: their key is the address. */}
+        <DesktopMenu
+          key={`d${pathname}`}
+          items={site.menus.header}
+          pathname={pathname}
+          label={words.nav.label}
+          more={words.nav.more}
+          look={look}
+        />
+        <div className={`flex items-center gap-1 ${centered ? 'lg:order-3 lg:justify-end' : ''}`}>
+          {search && (
+            <Link
+              to={sitePaths.search(locale)}
+              className={`flex size-11 items-center justify-center rounded-control text-ink-2 hover:bg-sunken ${inBar}`}
+              aria-current={isCurrent(sitePaths.search(locale), pathname) ? 'page' : undefined}
+            >
+              <Icon name="search" />
+              <span className="sr-only">{words.nav.search}</span>
+            </Link>
+          )}
+          {look.language && (
+            <Link
+              to={switchTo}
+              lang={other}
+              hrefLang={other}
+              title={words.nav.switchLanguage}
+              className={`flex min-h-11 items-center gap-1.5 rounded-control px-2.5 text-sm font-medium text-ink-2 hover:bg-sunken ${inBar}`}
+            >
+              <Icon name="globe" size={18} />
+              {words.otherLanguage}
+            </Link>
+          )}
+          {look.button && (
+            <ContentLink
+              href={look.button.href}
+              className="flex min-h-11 shrink-0 items-center rounded-control bg-accent-fill px-4 text-sm font-semibold text-on-accent hover:opacity-90 sm:px-5 sm:text-base"
+            >
+              <span className="max-w-[40vw] truncate sm:max-w-none">{look.button.label}</span>
+            </ContentLink>
+          )}
+          <MobileMenu
+            key={`m${pathname}`}
             items={site.menus.header}
             pathname={pathname}
-            label={words.nav.label}
-            more={words.nav.more}
-            look={look}
-          />
-          <div className={`flex items-center gap-1 ${centered ? 'lg:order-3 lg:justify-end' : ''}`}>
-            {look.search && (
-              <Link
-                to={sitePaths.search(locale)}
-                className="flex size-11 items-center justify-center rounded-control text-ink-2 hover:bg-sunken"
-                aria-current={isCurrent(sitePaths.search(locale), pathname) ? 'page' : undefined}
-              >
-                <Icon name="search" />
-                <span className="sr-only">{words.nav.search}</span>
-              </Link>
+            words={words.nav}
+          >
+            {look.button && (search || look.language) && (
+              <>
+                {search && (
+                  <Link to={sitePaths.search(locale)} className={ITEM}>
+                    <Icon name="search" size={18} />
+                    {words.nav.search}
+                  </Link>
+                )}
+                {look.language && (
+                  <Link to={switchTo} lang={other} hrefLang={other} className={ITEM}>
+                    <Icon name="globe" size={18} />
+                    {words.otherLanguage}
+                  </Link>
+                )}
+              </>
             )}
-            {look.language && (
-              <Link
-                to={switchTo}
-                lang={other}
-                hrefLang={other}
-                title={words.nav.switchLanguage}
-                className="flex min-h-11 items-center gap-1.5 rounded-control px-2.5 text-sm font-medium text-ink-2 hover:bg-sunken"
-              >
-                <Icon name="globe" size={18} />
-                {words.otherLanguage}
-              </Link>
-            )}
-            {look.button && (
-              <ContentLink
-                href={look.button.href}
-                className="hidden min-h-11 shrink-0 items-center whitespace-nowrap rounded-control bg-accent-fill px-5 font-semibold text-on-accent hover:opacity-90 sm:flex"
-              >
-                {look.button.label}
-              </ContentLink>
-            )}
-            <MobileMenu
-              key={`m${pathname}`}
-              items={site.menus.header}
-              pathname={pathname}
-              words={words.nav}
-            />
-          </div>
+          </MobileMenu>
         </div>
-      </header>
+      </Bar>
     </>
   );
 }

@@ -7,25 +7,29 @@ import { Link, useSearchParams } from 'react-router';
 import type { CmsSeoSettings } from '@starter/api-types';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
-import { Button } from '@/components/Button';
 import { Field, Input, Select } from '@/components/Field';
 import { Card, CardHeader, PageHeader } from '@/components/Layout';
 import { Pagination } from '@/components/Pagination';
-import { EmptyState, ErrorState, FormError, Skeleton } from '@/components/States';
+import { SaveBar } from '@/components/SaveBar';
+import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { Switch } from '@/components/Switch';
 import { useToast } from '@/components/useToast';
+import { useBackToSettings } from '@/layout/settings';
 import { fieldError } from '@/lib/errors';
+import { sameData } from '@/lib/same';
 import { TabsLine } from '../components/Choice';
 import { SeoChecks } from '../components/SeoChecks';
+import { BrokenLinks } from './BrokenLinks';
 import { BusinessCard } from './BusinessCard';
 import { OnePage } from './OnePage';
 import { SeoScore } from '../components/SeoScore';
+import { legible } from '../links/words';
 import { useSite } from '../useSite';
 
 const TABS = ['page', 'health', 'settings'] as const;
 const PAGE_SIZE = 20;
 
-/** The site in search: how ready each page is, and what search engines and analytics are told. */
+/** The site in search: how ready each page is, and what search engines are told. */
 export function CmsSeoPage() {
   const { t } = useTranslation();
   const { can } = useCan();
@@ -34,14 +38,27 @@ export function CmsSeoPage() {
   const tab = tabs.find((x) => x === params.get('tab')) ?? 'page';
   return (
     <>
-      <PageHeader title={t('cms.seo.title')} subtitle={t('cms.seo.subtitle')} />
+      <PageHeader
+        back={useBackToSettings()}
+        title={t('cms.seo.title')}
+        subtitle={t('cms.seo.subtitle')}
+      />
       <TabsLine
         label={t('cms.seo.part')}
         value={tab}
         options={tabs.map((value) => ({ value, label: t(`cms.seo.tabs.${value}`) }))}
         onChange={(value) => setParams(value === 'page' ? {} : { tab: value }, { replace: true })}
       />
-      {tab === 'page' ? <OnePage /> : tab === 'health' ? <Health /> : <Settings />}
+      {tab === 'page' ? (
+        <OnePage />
+      ) : tab === 'health' ? (
+        <>
+          <BrokenLinks />
+          <Health />
+        </>
+      ) : (
+        <Settings />
+      )}
     </>
   );
 }
@@ -83,11 +100,11 @@ function Health() {
                 <span className="flex flex-col">
                   <span className="font-semibold">{e.title}</span>
                   <span dir="ltr" className="truncate text-end text-[12.5px] text-faint">
-                    {decodeURI(e.path)}
+                    {legible(e.path)}
                   </span>
                 </span>
                 {e.problems.length > 0 ? (
-                  <SeoChecks checks={e.problems} />
+                  <SeoChecks checks={e.problems} columns />
                 ) : (
                   <span className="text-brand">{t('cms.seo.ready')}</span>
                 )}
@@ -120,14 +137,6 @@ function Settings() {
 }
 
 const VERIFICATION = ['google', 'bing', 'meta', 'pinterest'] as const;
-const ANALYTICS = ['ga4', 'gtm', 'metaPixel', 'tiktokPixel', 'snapPixel'] as const;
-const EXAMPLES = {
-  ga4: 'G-AB12CD34EF',
-  gtm: 'GTM-AB12CD3',
-  metaPixel: '123456789012345',
-  tiktokPixel: 'C4ABCDEF1234567890',
-  snapPixel: '00000000-0000-0000-0000-000000000000',
-} as const;
 
 function SettingsForm({ initial }: { initial: CmsSeoSettings }) {
   const { t } = useTranslation();
@@ -135,12 +144,14 @@ function SettingsForm({ initial }: { initial: CmsSeoSettings }) {
   const toast = useToast();
   const client = useQueryClient();
   const site = useSite().data;
-  const [values, setValues] = useState(initial);
+  const [saved, setSaved] = useState(initial);
+  const [values, setValues] = useState(saved);
   const set = (patch: Partial<CmsSeoSettings>) => setValues((v) => ({ ...v, ...patch }));
   const save = useMutation({
     mutationFn: () => api.cms.seo.save(values),
-    onSuccess: (saved) => {
-      setValues(saved);
+    onSuccess: (now) => {
+      setSaved(now);
+      setValues(now);
       void client.invalidateQueries({ queryKey: keys.cms.seo });
       void client.invalidateQueries({ queryKey: keys.cms.site });
       toast(t('cms.settings.saved'));
@@ -150,6 +161,7 @@ function SettingsForm({ initial }: { initial: CmsSeoSettings }) {
   return (
     <form
       noValidate
+      className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         save.mutate();
@@ -157,7 +169,6 @@ function SettingsForm({ initial }: { initial: CmsSeoSettings }) {
     >
       <fieldset disabled={!can('cms-settings:update')} className="flex min-w-0 flex-col gap-4">
         <legend className="sr-only">{t('cms.seo.tabs.settings')}</legend>
-        <FormError error={save.error} />
         <Card className="flex flex-col gap-4 pb-4">
           <CardHeader title={t('cms.seo.engines')} />
           <div className="flex flex-col gap-4 px-4">
@@ -206,7 +217,7 @@ function SettingsForm({ initial }: { initial: CmsSeoSettings }) {
                 )}
               </Field>
             </div>
-            <div className="flex max-w-xl flex-col">
+            <div className="flex flex-col">
               {(['hideSite', 'blockAi', 'indexNow'] as const).map((name) => (
                 <Switch key={name} checked={values[name]} onChange={(on) => set({ [name]: on })}>
                   <span className="flex flex-col py-1">
@@ -251,37 +262,17 @@ function SettingsForm({ initial }: { initial: CmsSeoSettings }) {
             ))}
           </div>
         </Card>
-        <Card className="flex flex-col gap-3 pb-4">
-          <CardHeader title={t('cms.seo.analytics')} />
-          <p className="px-4 text-muted">{t('cms.seo.analyticsHint')}</p>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3 px-4">
-            {ANALYTICS.map((name) => (
-              <Field
-                key={name}
-                label={t(`cms.seo.tools.${name}`)}
-                error={fieldError(save.error, `analytics.${name}`)}
-              >
-                {(p) => (
-                  <Input
-                    {...p}
-                    dir="ltr"
-                    placeholder={EXAMPLES[name]}
-                    value={values.analytics[name] ?? ''}
-                    onChange={(e) =>
-                      set({ analytics: { ...values.analytics, [name]: e.target.value || null } })
-                    }
-                  />
-                )}
-              </Field>
-            ))}
-          </div>
-        </Card>
-        {can('cms-settings:update') && (
-          <Button type="submit" busy={save.isPending} className="self-start">
-            {t('cms.settings.save')}
-          </Button>
-        )}
       </fieldset>
+      <SaveBar
+        dirty={!sameData(values, saved)}
+        busy={save.isPending}
+        error={save.error}
+        onUndo={() => {
+          setValues(saved);
+          save.reset();
+        }}
+        wholeAddress
+      />
     </form>
   );
 }

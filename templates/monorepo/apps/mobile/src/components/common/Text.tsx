@@ -19,7 +19,12 @@ export interface AppTextProps extends TextProps {
   start?: boolean;
 }
 
-const lineHeight = (fontSize: number) => Math.round(fontSize * 1.5);
+/**
+ * A phone cuts a text at its box, and the dots under «ي» hang low: a line holds them, taller for
+ * Readex Pro, whose letters go lower still.
+ */
+const lineHeight = (fontSize: number, display: boolean) =>
+  Math.ceil(fontSize * (display ? 1.8 : 1.6));
 
 /** Every word on screen goes through here: the app's fonts, sizes and colours, right to left. */
 export function Text({
@@ -38,7 +43,7 @@ export function Text({
   const own: TextStyle = {
     fontFamily: family,
     fontSize,
-    lineHeight: lineHeight(fontSize),
+    lineHeight: lineHeight(fontSize, display),
     color: colors[color],
   };
   return (

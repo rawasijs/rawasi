@@ -214,28 +214,35 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
     expect(await to('/قديم')).toBe('https://example.com/new');
     expect(await to('/%D9%82%D8%AF%D9%8A%D9%85')).toBe('https://example.com/new');
     await http().get('/api/v1/site/redirect?path=/nothing').expect(404);
+    // Asked for by what looks for ways in: not found, never a failure of the database.
+    for (const path of ['redirect?path=/%2500', 'redirect?path=/%00a', 'pages/%00', 'posts/a%00b'])
+      await http().get(`/api/v1/site/${path}`).expect(404);
     const list = (await http().get('/api/v1/cms/redirects').set(bearer(viewer)).expect(200))
       .body as { meta: { total: number } };
     expect(list.meta.total).toBe(2);
+    const one = () => http().get(`/api/v1/cms/redirects/${r.id}`).set(bearer(viewer));
+    expect((await one().expect(200)).body).toMatchObject({ fromPath: '/about-us.html' });
     await http().delete(`/api/v1/cms/redirects/${r.id}`).set(bearer(viewer)).expect(403);
     await http().delete(`/api/v1/cms/redirects/${r.id}`).set(bearer(admin)).expect(204);
+    await one().expect(404);
   });
 
   it('takes messages from the contact form, emails them to the site’s address', async () => {
     const send = (body: Record<string, unknown>) => http().post('/api/v1/site/messages').send(body);
-    await send({
+    const kept = await send({
       name: 'سارة',
       email: 'sara@example.com',
       subject: 'استفسار',
       body: 'أود معرفة الأسعار.',
     }).expect(202);
     // A robot filled the hidden field: answered the same, kept by no one.
-    await send({
+    const spam = await send({
       name: 'Bot',
       email: 'bot@example.com',
       body: 'Buy now!!!',
       website: 'http://spam.example',
     }).expect(202);
+    expect(spam.body).toEqual({ id: expect.stringMatching(/^[0-9a-f-]{36}$/) as string });
     const none = await send({ name: 'نواف', body: 'رسالة بلا وسيلة رد' }).expect(400);
     expect(errors(none)[0]).toMatchObject({ code: 'CMS_MESSAGE_CONTACT_REQUIRED', field: 'email' });
     await send({ name: 'نواف', mobile: '0551234567', body: 'اتصلوا بي' }).expect(202);
@@ -254,6 +261,7 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
       meta: { total: number };
     };
     expect(inbox.data.map((m) => m.name)).toEqual(['نواف', 'سارة']);
+    expect(inbox.data[1]!.id).toBe((kept.body as { id: string }).id);
     expect(inbox.data[0]!.mobile).toBe('+966551234567');
     expect(JSON.stringify(inbox)).not.toMatch(/(?:search|sound)Text/);
     // By the sender's name in the other language, by the mobile, by what the message says.
@@ -295,6 +303,65 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
     ).toBe(1);
     await http().delete(`/api/v1/cms/messages/${id}`).set(bearer(admin)).expect(204);
     await http().get(`/api/v1/cms/messages/${id}`).set(bearer(admin)).expect(404);
+  });
+
+  it('takes a page’s own form: a name and a number are enough, and the page is known', async () => {
+    // As someone else: the messages above are counted against whoever sent them.
+    const visitor = { 'x-site-key': process.env.SITE_API_KEY!, 'x-visitor-ip': '203.0.113.20' };
+    const send = (body: Record<string, unknown>) =>
+      http().post('/api/v1/site/messages').set(visitor).send(body);
+    const offer = await page({
+      title: 'عرض الشتاء',
+      slug: 'winter',
+      blocks: [
+        {
+          type: 'section',
+          section: 'form',
+          data: { title: 'احجز الآن', asks: 'short', thanks: 'نتصل بك اليوم' },
+        },
+        {
+          type: 'section',
+          section: 'offer',
+          data: { title: 'خصم الشتاء', price: '299 ر.س', endsOn: '2026-12-31' },
+        },
+      ],
+    });
+    const from = { name: 'هند', mobile: '+971 50 123 4567', pageId: offer.id };
+    const { id } = (await send(from).expect(202)).body as { id: string };
+    // Written, however short; a name and a number are asked for all the same.
+    await send({ ...from, name: 'ريم', body: 'نعم' }).expect(202);
+    expect(errors(await send({ name: 'هند', pageId: offer.id }).expect(400))[0]).toMatchObject({
+      code: 'CMS_MESSAGE_CONTACT_REQUIRED',
+    });
+    await send({ ...from, pageId: 'winter' }).expect(400);
+    const alone = await send({ name: 'هند', mobile: '0551234567', body: 'نعم' }).expect(400);
+    expect(errors(alone)[0]).toMatchObject({ field: 'body', meta: { rule: 'minLength' } });
+    const bare = errors(await send({ name: 'هند', mobile: '0551234567' }).expect(400));
+    expect([...new Set(bare.map((e) => e.field))]).toEqual(['body']);
+    // One taken away while it was open: who wrote is not lost.
+    await send({ ...from, name: 'عمر', pageId: offer.id.replace(/^.{8}/, '00000000') }).expect(202);
+
+    const inbox = async (query: object) =>
+      (
+        (await http().get('/api/v1/cms/messages').query(query).set(bearer(viewer)).expect(200))
+          .body as { data: { name: string; body: string; page: { title: string } | null }[] }
+      ).data;
+    expect((await inbox({ pageId: offer.id })).map((m) => m.name)).toEqual(['ريم', 'هند']);
+    await http().get('/api/v1/cms/messages?pageId=x').set(bearer(viewer)).expect(400);
+    const got = (await http().get(`/api/v1/cms/messages/${id}`).set(bearer(viewer)).expect(200))
+      .body as object;
+    expect(got).toMatchObject({
+      ...{ name: 'هند', mobile: '+971501234567', body: '' },
+      page: { id: offer.id, title: 'عرض الشتاء' },
+    });
+    expect(got).not.toHaveProperty('pageId');
+    expect((await inbox({ search: 'عمر' }))[0]!.page).toBeNull();
+
+    // The page goes, and what came from it stays.
+    await http().delete(`/api/v1/cms/pages/${offer.id}`).set(bearer(admin)).expect(204);
+    const kept = (await http().get(`/api/v1/cms/messages/${id}`).set(bearer(admin)).expect(200))
+      .body as { name: string; page: unknown };
+    expect(kept).toMatchObject({ name: 'هند', page: null });
   });
 
   it('counts the site’s visits by day, for those who may see its pages', async () => {
@@ -431,7 +498,9 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
           ],
         },
       });
-      const { logo: _logo, darkLogo: _dark, icon: _icon, ...choices } = look;
+      // What its buttons open: none yet.
+      expect(look.links).toEqual([]);
+      const { logo: _logo, darkLogo: _dark, icon: _icon, links: _links, ...choices } = look;
       const next = {
         ...choices,
         brand: '#0F766E',
@@ -479,7 +548,9 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
       };
       const put = (body: object) => http().put('/api/v1/cms/look').set(bearer(admin)).send(body);
       await http().put('/api/v1/cms/look').set(bearer(viewer)).send(next).expect(403);
-      await put(next).expect(200);
+      expect((await put(next).expect(200)).body).toMatchObject({
+        links: [{ path: '/contact', kind: 'own', title: 'تواصل معنا', state: 'open' }],
+      });
       const site = async (locale: string) =>
         (await http().get(`/api/v1/site?locale=${locale}`).expect(200)).body as {
           logo: { id: string };
@@ -495,7 +566,8 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
             menuSpace: 'wide',
             menuSize: 'normal',
             menuAlign: 'center',
-            button: { label: 'Start', href: '/contact' },
+            // Chosen once for both languages: it leads to the page in this one.
+            button: { label: 'Start', href: '/en/contact' },
           },
           // In the order chosen, each in the language asked (Arabic where none is written).
           footer: {
@@ -507,7 +579,7 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
                   {
                     items: [
                       { kind: 'text', title: 'About', text: 'Words' },
-                      { kind: 'button', button: { label: 'اطلب', href: '/contact' } },
+                      { kind: 'button', button: { label: 'اطلب', href: '/en/contact' } },
                     ],
                   },
                   { phoneHidden: true, items: [{ kind: 'hours', title: 'نستقبلكم' }] },
@@ -568,6 +640,57 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
       expect((await site('ar')).logo.id).toBe(logoId);
     });
 
+    it('keeps what measures the visitors, only codes in it, and how they are asked', async () => {
+      const get = () => http().get('/api/v1/cms/tracking').set(bearer(admin)).expect(200);
+      const put = (body: object) =>
+        http().put('/api/v1/cms/tracking').set(bearer(admin)).send(body);
+      await http().get('/api/v1/cms/tracking').expect(401);
+      await http().put('/api/v1/cms/tracking').set(bearer(viewer)).send({}).expect(403);
+      expect((await get()).body).toEqual({
+        codes: {},
+        consent: { mode: 'ask', text: null, link: null },
+        links: [],
+      });
+      const privacy = await page({ title: 'سياسة الخصوصية', slug: 'privacy' });
+      const twin = { title: 'Privacy', slug: 'privacy', locale: 'en', translationOfId: privacy.id };
+      await page(twin);
+      const tracking = {
+        // A whole snippet, as the platform gives it.
+        codes: { ga4: 'G-AB12CD34', metaPixel: `fbq('init', '123456789012345');` },
+        consent: { mode: 'ask', text: { ar: 'نقيس زياراتك إن وافقت.' }, link: '/privacy' },
+      };
+      expect((await put(tracking).expect(200)).body).toMatchObject({
+        codes: { ga4: 'G-AB12CD34', metaPixel: '123456789012345' },
+        links: [{ path: '/privacy', title: 'سياسة الخصوصية', state: 'open' }],
+      });
+      const bad = { codes: { ga4: "G-1');alert(1)//" }, consent: { mode: 'later' } };
+      expect(errors(await put(bad).expect(400)).map((e) => e.field)).toEqual(
+        expect.arrayContaining(['codes.ga4', 'consent.mode']),
+      );
+      const unsafe = { ...tracking.consent, link: 'javascript:alert(1)' };
+      expect(errors(await put({ ...tracking, consent: unsafe }).expect(400))[0]!.field).toBe(
+        'consent.link',
+      );
+
+      // The visitor's language: the site's own words where none were written, the page translated.
+      const site = async (locale: string) =>
+        (
+          (await http().get(`/api/v1/site?locale=${locale}`).expect(200)).body as {
+            tracking: object;
+          }
+        ).tracking;
+      expect(await site('ar')).toEqual({
+        codes: { ga4: 'G-AB12CD34', metaPixel: '123456789012345' },
+        consent: { mode: 'ask', text: 'نقيس زياراتك إن وافقت.', link: '/privacy' },
+      });
+      expect(await site('en')).toMatchObject({ consent: { text: null, link: '/en/privacy' } });
+      const leads = await http()
+        .get('/api/v1/cms/links/sources?path=/privacy')
+        .set(bearer(viewer))
+        .expect(200);
+      expect((leads.body as { data: object[] }).data).toMatchObject([{ kind: 'consent' }]);
+    });
+
     it('keeps the search settings, only codes in them, and scores what is published', async () => {
       const seo = {
         titlePattern: '{title} — {site}',
@@ -577,7 +700,6 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
         verification: {
           google: '<meta name="google-site-verification" content="abc_DEF-123456" />',
         },
-        analytics: { ga4: 'G-AB12CD34' },
         indexNow: true,
         business: {
           hours: [{ days: ['Sa', 'Su'], opens: '07:00', closes: '01:00' }],
@@ -593,11 +715,11 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
       expect((await put(seo).expect(200)).body).toMatchObject({
         verification: { google: 'abc_DEF-123456' },
       });
-      const bad = await put({ ...seo, analytics: { ga4: "G-1');alert(1)//" } }).expect(400);
-      expect(errors(bad)[0]!.field).toBe('analytics.ga4');
+      const bad = await put({ ...seo, verification: { bing: 'not a code' } }).expect(400);
+      expect(errors(bad)[0]!.field).toBe('verification.bing');
       await put({ ...seo, titlePattern: 'no place' }).expect(400);
       expect((await http().get('/api/v1/site').expect(200)).body).toMatchObject({
-        seo: { blockAi: true, analytics: { ga4: 'G-AB12CD34' }, business: { city: 'الرياض' } },
+        seo: { blockAi: true, business: { city: 'الرياض' } },
       });
       expect((await http().get('/api/v1/site/indexnow').expect(200)).body).toEqual(key);
       expect(

@@ -138,10 +138,12 @@ pnpm -w rawasi make:page invoices --labels-ar "number=رقم الفاتورة, a
 
 Read from the API's own document (`apps/api/openapi.json`): the types and the client's routes; the
 form's checks in `packages/shared` (the two apps use the same ones), with a test; the Arabic words;
-in `apps/web` a page with search, a filter, paging, the form and delete (and, when the module has
-its sheet, export and import), its route, menu link and
-test; in `apps/mobile` the list and form screens, their hooks and store slice, a test and a link
-under «المزيد». Each field gets its control: text, numbers, money in riyals, yes/no, dates, a fixed
+in `apps/web` the list (search, every filter, paging, a card for each row on a phone and, when the
+module has its sheet, export and import) and a full-width page for each record at an address of its
+own (`/invoices/new`, `/invoices/<id>`: the fields, the save bar, what is known about it, its files,
+delete), their routes, menu link and test; in `apps/mobile` the list and form screens, their hooks and
+store slice, a test and a link under «المزيد». A project made with 0.34 or older gets the web screens in
+its own shape (a record opens in a pane beside the list). Each field gets its control: text, numbers, money in riyals, yes/no, dates, a fixed
 list, a Saudi mobile, a picker for a ref. What a person may not do is not shown to them. Labels
 not given stay in English in `packages/strings/src/ar.ts`, and the command lists them. The pages
 are the start of the feature's screens: change them freely, the generator never touches them
@@ -168,8 +170,8 @@ pnpm rawasi remove:module invoices
 
 ## A feature added later
 
-A feature the project was made without (`accounts`, `organizations`, `billing`, `cms`, `places`,
-`audit`, `attachments`, `spreadsheets`, `invoicing`, `notifications`, `assistant`, `whatsapp`), with
+A feature the project was made without (`accounts`, `organizations`, `billing`, `cms`, `marketing`,
+`follow-ups`, `places`, `audit`, `attachments`, `spreadsheets`, `invoicing`, `notifications`, `assistant`, `whatsapp`), with
 the ones it needs, merged into its files by the create-rawasi it was made with (its root
 `package.json`'s `"rawasi"`), its own changes kept:
 

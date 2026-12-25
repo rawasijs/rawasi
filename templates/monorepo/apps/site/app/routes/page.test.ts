@@ -6,7 +6,7 @@ vi.mock('../lib/api.server', () => ({ siteApi: () => ({ page }) }));
 
 const { loader } = await import('./page');
 const load = (url: string, slug: string) =>
-  loader({ request: new Request(url), params: { slug } } as never) as Promise<unknown>;
+  loader({ url: new URL(url), params: { slug } } as never) as Promise<unknown>;
 
 describe('a page’s address', () => {
   it('sends the home page’s own address to the site’s root, in its language', async () => {

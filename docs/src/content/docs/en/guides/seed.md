@@ -84,10 +84,12 @@ December 2026; other lists count them differently. Something wrong or missing?
 
 `pnpm db:demo` adds to the development database what your project's features need:
 
-- **Accounts:** 21 people on the app's staff, in three roles.
+- **Accounts:** 26 people on the app's staff, in four roles.
 - **Organizations:** 14 members in your own with their teams and three invitations, and eight
   customers with members and teams of theirs, one of them suspended.
 - **The site:** ten posts, published, scheduled and drafts, and 12 messages from visitors.
+- **Follow-ups:** each message that was read is someone's, with its day and their notes: some late,
+  some for today, some done.
 - **Your modules:** 25 records of each module `make:module` wrote, in every organization that has
   none of them; eight where no two share a name (branches, departments, categories).
 
@@ -98,6 +100,7 @@ It prints one person of each kind to sign in as. Everyone's password is `ADMIN_P
 dalal.alomar@example.com            مشرف التشغيل
 fahad.alqarni@example.com           الدعم الفني
 abdulrahman.alibrahim@example.com   محرر المحتوى
+hussain.alajmi@example.com          خدمة العملاء
 omar.alshehri@example.com           العضو، منشأتي
 raghad.alajmi@example.com           المالك، مؤسسة ركن الربيع للخدمات الطبية
 ```

@@ -69,6 +69,14 @@ const CLUSTERS = new RegExp(
 );
 
 /**
+ * At most `max` of a text's length for where it is kept (a column, a log), never half an emoji at its
+ * end: `slice` leaves one, and the database refuses the whole record for it. A text people read is
+ * cut by `truncateText`.
+ */
+export const cutText = (text: string, max: number): string =>
+  text.slice(0, max).replace(/[\ud800-\udbff]$/, '');
+
+/**
  * At most `max` characters as a reader counts them, ending with `ellipsis` when cut, never
  * splitting a letter from its tashkeel or an emoji in two (which `slice` does: «محمّ» + a lone
  * shadda, or half a surrogate pair that shows as �). Trailing spaces before the ellipsis go.

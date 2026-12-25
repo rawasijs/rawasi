@@ -1,3 +1,4 @@
+import type { Site } from '@starter/api-types';
 import { sitePaths, splitLocale } from '@starter/shared';
 import type { Route } from './+types/blog';
 import { CategoryChips } from '../components/CategoryChips';
@@ -9,17 +10,20 @@ import { pageHeaders } from '../lib/cache';
 import { t, useStrings, stringsFor } from '../lib/i18n';
 import { everyLanguage, otherLocale } from '../lib/languages';
 import { notFound, notFoundResponse } from '../lib/not-found.server';
+import { pageWords } from '../lib/options';
 import { metaFor } from '../lib/seo';
-import { pageNumber, POSTS_PER_PAGE } from '../lib/site';
+import { pageNumber, POSTS_PER_PAGE, useSite } from '../lib/site';
+import { openPage } from '../lib/site.server';
+import { COLUMN } from '../lib/ui';
 
 /** The blog (`/blog`), a category's posts (`/blog/category/:slug`) or a tag's (`/blog/tag/:tag`). */
-export async function loader({ request, params }: Route.LoaderArgs) {
-  const url = new URL(request.url);
+export async function loader({ url, params, context }: Route.LoaderArgs) {
   const { locale } = splitLocale(url.pathname);
   const page = pageNumber(url.searchParams.get('page'));
   if (page === null) throw notFoundResponse();
   const client = siteApi(locale);
-  const [posts, categories] = await Promise.all([
+  const [, posts, categories] = await Promise.all([
+    openPage('blog', { url, context }),
     client.posts({
       locale,
       page,
@@ -32,7 +36,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const category = params.slug ? categories.find((c) => c.slug === params.slug) : undefined;
   // An unknown category, a tag no post has, a page past the last: the admin's redirects, or 404.
   if ((params.slug && !category) || (params.tag && posts.meta.total === 0))
-    throw await notFound(client, request);
+    throw await notFound(client, url);
   if (page > 1 && posts.data.length === 0) throw notFoundResponse();
   const base = category
     ? sitePaths.category(locale, category.slug)
@@ -57,23 +61,24 @@ export const headers = pageHeaders;
 /** A page of a list: `/blog?page=2`, `/blog/category/news?page=2`. */
 const pagePath = (base: string, page: number) => (page > 1 ? `${base}?page=${page}` : base);
 
-function titleOf(data: Route.ComponentProps['loaderData']) {
-  const words = stringsFor(data.locale);
-  if (data.category) return data.category.name;
-  if (data.tag) return t(words.blog.tag, { tag: data.tag });
-  return words.blog.title;
+/** What the page is called: a category, a tag, or the blog as the staff named it. */
+function wordsOf({ locale, category, tag }: Route.ComponentProps['loaderData'], site: Site | null) {
+  const words = stringsFor(locale).blog;
+  if (category) return { title: category.name, subtitle: category.description };
+  if (tag) return { title: t(words.tag, { tag }), subtitle: null };
+  return pageWords(site?.options, 'blog', words);
 }
 
 export function meta({ loaderData, matches }: Route.MetaArgs) {
   const { site, siteUrl } = matches[0].loaderData;
-  const words = stringsFor(loaderData.locale);
+  const { title, subtitle } = wordsOf(loaderData, site);
   return metaFor({
     site,
     siteUrl,
     locale: loaderData.locale,
     path: pagePath(loaderData.base, loaderData.posts.meta.page),
-    title: titleOf(loaderData),
-    description: loaderData.category?.description || words.blog.subtitle,
+    title,
+    description: subtitle || pageWords(site.options, 'blog', stringsFor(site.locale).blog).subtitle,
     languages: loaderData.languages,
   });
 }
@@ -83,16 +88,13 @@ export default function Blog({ loaderData }: Route.ComponentProps) {
   const { posts, categories, category, tag, base } = loaderData;
   return (
     <>
-      <PageTitle
-        title={titleOf(loaderData)}
-        subtitle={category ? category.description : tag ? null : words.blog.subtitle}
-      >
+      <PageTitle {...wordsOf(loaderData, useSite())}>
         <CategoryChips
           categories={categories}
           active={tag ? undefined : (category?.slug ?? null)}
         />
       </PageTitle>
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+      <div className={`${COLUMN} py-12`}>
         {posts.data.length > 0 ? (
           <PostGrid posts={posts.data} level={2} />
         ) : (

@@ -9,6 +9,9 @@ import { useTranslation } from 'react-i18next';
 import { useSession } from '@/features/auth/useSession';
 // rawasi:end accounts
 import type { IconName } from '@/components/Icon';
+// rawasi:feature follow-ups
+import { useFollowUpCounts } from '@/features/follow-ups/useFollowUp';
+// rawasi:end follow-ups
 
 export interface Waiting {
   key: string;
@@ -47,6 +50,17 @@ export function useAttention(): Waiting[] {
       action: t('home.waiting.pay'),
     });
   // rawasi:end billing
+  // rawasi:feature follow-ups
+  const mine = useFollowUpCounts('me');
+  if (mine.data?.now)
+    waiting.push({
+      key: 'follow-ups',
+      icon: 'calendar',
+      title: t('home.waiting.followUps', { count: mine.data.now }),
+      to: '/follow-ups?assignee=me',
+      action: t('home.waiting.answer'),
+    });
+  // rawasi:end follow-ups
   // rawasi:feature cms
   const messages = useQuery({
     queryKey: [...keys.cms.messages, { status: 'new', limit: 1 }],
@@ -62,6 +76,26 @@ export function useAttention(): Waiting[] {
       action: t('home.waiting.read'),
     });
   // rawasi:end cms
+  // rawasi:feature marketing
+  const platforms = useQuery({
+    queryKey: [...keys.marketing, 'connections'],
+    queryFn: () => api.marketing.connections.list(),
+    enabled: can('marketing:view'),
+  });
+  // A token that lapsed: the adverts go on without what they are measured by.
+  const refused = platforms.data?.filter((p) => p.enabled && p.failed > 0) ?? [];
+  if (refused.length)
+    waiting.push({
+      key: 'platforms',
+      icon: 'megaphone',
+      title: t('home.waiting.refused', { count: refused.length }),
+      to:
+        refused.length === 1
+          ? `/marketing/connections/${refused[0]!.provider}`
+          : '/marketing/connections',
+      action: t('home.waiting.reconnect'),
+    });
+  // rawasi:end marketing
   // rawasi:feature invoicing
   const drafts = useQuery({
     queryKey: [...keys.invoicing, 'list', { status: 'draft', limit: 1 }],

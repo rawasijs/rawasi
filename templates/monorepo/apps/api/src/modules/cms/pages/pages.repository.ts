@@ -11,10 +11,12 @@ import type {
 } from './interfaces/pages.repository.interface';
 
 const ref = { id: true, locale: true, slug: true, title: true, status: true } as const;
+const home = { homeOf: { select: { id: true } } } as const;
 const include = {
   cover: true,
+  ...home,
   updatedBy: { select: { id: true, name: true } },
-  translationOf: { select: ref },
+  translationOf: { select: { ...ref, ...home } },
   translations: { select: ref, orderBy: { locale: 'asc' } },
 } as const;
 
@@ -53,6 +55,9 @@ export class CmsPagesRepository implements ICmsPagesRepository {
       ...searchWhere(q.search),
       ...(q.locale ? { locale: q.locale } : {}),
       ...stateWhere(q.state, q.now),
+      // rawasi:feature marketing
+      ...(q.campaign === undefined ? {} : { marketing: q.campaign ? { isNot: null } : null }),
+      // rawasi:end marketing
     };
     const [rows, total] = await Promise.all([
       db.cmsPage.findMany({

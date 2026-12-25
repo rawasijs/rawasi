@@ -5,6 +5,7 @@ import type {
   CmsPage,
   CmsPost,
   CmsSettings,
+  Prisma,
 } from '../../../../generated/prisma';
 import type { Db } from '../../../../database/prisma.service';
 
@@ -68,6 +69,8 @@ export interface SiteSettingsRow extends CmsSettings {
 
 export interface ICmsSiteRepository {
   settings(db?: Db): Promise<SiteSettingsRow | null>;
+  /** The options alone, as stored. */
+  options(db?: Db): Promise<Prisma.JsonValue | null>;
   menus(locale: string, db?: Db): Promise<CmsMenu[]>;
   /** The home page set (an Arabic page), or its translation in `locale`, while live. */
   homePage(locale: string, now: Date, db?: Db): Promise<PublicPageRow | null>;
@@ -105,9 +108,9 @@ export interface ICmsSiteRepository {
     db?: Db,
   ): Promise<CardRow[]>;
   categories(locale: string, now: Date, db?: Db): Promise<(CmsCategory & { postsCount: number })[]>;
-  /** Live pages, then live posts, whose search text holds `key`. */
+  /** Live pages, then (`posts`) live posts, whose search text holds `key`. */
   search(
-    q: { locale: string; key: string; skip: number; take: number; now: Date },
+    q: { locale: string; key: string; posts: boolean; skip: number; take: number; now: Date },
     db?: Db,
   ): Promise<{ rows: SearchRow[]; total: number }>;
   sitemap(

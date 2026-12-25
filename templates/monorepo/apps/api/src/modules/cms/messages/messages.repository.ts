@@ -1,21 +1,49 @@
 import { Injectable } from '@nestjs/common';
 import { mobileSearchDigits } from '@rawasi/shared';
-import type { CmsMessage, Prisma } from '../../../generated/prisma';
+import type { Prisma } from '../../../generated/prisma';
 import { nameSearch } from '../../../database/name-search';
 import { PrismaService, type Db } from '../../../database/prisma.service';
-import type { ICmsMessagesRepository } from './interfaces/messages.repository.interface';
+// rawasi:feature follow-ups
+import { FOLLOW_UP_STATE } from '../../follow-ups/state';
+// rawasi:end follow-ups
+import type {
+  ICmsMessagesRepository,
+  NewCmsMessage,
+} from './interfaces/messages.repository.interface';
 
-/** Kept by the database to search by, and read by nobody. */
-const omit = { searchText: true, soundText: true } as const;
+// rawasi:feature marketing
+/** Where whoever sent it came from, as the staff read it. */
+const source = {
+  channel: true,
+  utmSource: true,
+  utmMedium: true,
+  utmCampaign: true,
+  utmTerm: true,
+  utmContent: true,
+  referrer: true,
+  landingPath: true,
+} as const;
+// rawasi:end marketing
+
+/** What is read of a message: its page by name, and nothing of what is kept only to search by. */
+const read = {
+  omit: { searchText: true, soundText: true, pageId: true },
+  include: {
+    page: { select: { id: true, title: true } },
+    // rawasi:feature marketing
+    source: { select: source },
+    // rawasi:end marketing
+    // rawasi:feature follow-ups
+    followUp: { select: FOLLOW_UP_STATE },
+    // rawasi:end follow-ups
+  },
+} as const;
 
 @Injectable()
 export class CmsMessagesRepository implements ICmsMessagesRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findPage(
-    q: { search?: string; status?: 'new' | 'read'; skip: number; take: number },
-    db: Db = this.prisma,
-  ) {
+  async findPage(q: Parameters<ICmsMessagesRepository['findPage']>[0], db: Db = this.prisma) {
     const digits = q.search ? mobileSearchDigits(q.search) : null;
     const where: Prisma.CmsMessageWhereInput = {
       ...(q.search
@@ -25,11 +53,15 @@ export class CmsMessagesRepository implements ICmsMessagesRepository {
         : {}),
       ...(q.status === 'new' ? { readAt: null } : {}),
       ...(q.status === 'read' ? { readAt: { not: null } } : {}),
+      ...(q.pageId ? { pageId: q.pageId } : {}),
+      // rawasi:feature marketing
+      ...(q.channel ? { source: { channel: q.channel } } : {}),
+      // rawasi:end marketing
     };
     const [rows, total] = await Promise.all([
       db.cmsMessage.findMany({
         where,
-        omit,
+        ...read,
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: q.skip,
         take: q.take,
@@ -40,18 +72,19 @@ export class CmsMessagesRepository implements ICmsMessagesRepository {
   }
 
   findById(id: string, db: Db = this.prisma) {
-    return db.cmsMessage.findUnique({ where: { id }, omit });
+    return db.cmsMessage.findUnique({ where: { id }, ...read });
   }
 
-  create(
-    data: Pick<CmsMessage, 'name' | 'email' | 'mobile' | 'subject' | 'body' | 'locale'>,
-    db: Db = this.prisma,
-  ) {
-    return db.cmsMessage.create({ data, omit });
+  async hasPage(pageId: string, db: Db = this.prisma) {
+    return (await db.cmsPage.count({ where: { id: pageId } })) > 0;
+  }
+
+  create(data: NewCmsMessage, db: Db = this.prisma) {
+    return db.cmsMessage.create({ data, ...read });
   }
 
   setReadAt(id: string, readAt: Date | null, db: Db = this.prisma) {
-    return db.cmsMessage.update({ where: { id }, data: { readAt }, omit });
+    return db.cmsMessage.update({ where: { id }, data: { readAt }, ...read });
   }
 
   async delete(id: string, db: Db = this.prisma) {

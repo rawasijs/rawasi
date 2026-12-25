@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsArray, IsIn } from 'class-validator';
 import { SUPPORTED_LOCALES, type Locale } from '@rawasi/shared';
 import { MENU_KEYS, type MenuKey } from '../../common/cms.constants';
+import { LinkTargetDto } from '../../links/dto/link.dto';
 
 export class MenuItemDto {
   @ApiProperty({ example: 'من نحن' }) label: string;
@@ -32,6 +33,8 @@ export class CmsMenuDto {
   @ApiProperty({ enum: [...MENU_KEYS] }) key: string;
   @ApiProperty({ enum: [...SUPPORTED_LOCALES] }) locale: string;
   @ApiProperty({ type: [MenuItemDto] }) items: MenuItemDto[];
+  @ApiProperty({ type: [LinkTargetDto], description: 'The pages of the site its links open' })
+  links: LinkTargetDto[];
   @ApiProperty({ type: Date, nullable: true, description: 'Null while it was never saved' })
   updatedAt: Date | null;
 }

@@ -26,6 +26,11 @@ export interface LookupState<T> {
   search: string;
   setSearch: (search: string) => void;
   loading: boolean;
+  /**
+   * The items answer what is typed now: false from a letter typed until its answer is here, while
+   * the list still shows the one before. What is chosen without looking (Enter) waits for it.
+   */
+  settled: boolean;
   error: unknown;
   hasMore: boolean;
   /** Next page of 15: call it when the list is scrolled to the bottom. */
@@ -47,6 +52,8 @@ export function useLookup<T>(options: UseLookupOptions<T>): LookupState<T> {
   const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  /** The search the items are the answer to. */
+  const [answered, setAnswered] = useState<string | null>(null);
   const latest = useRef(0);
   const opts = useRef(options);
   opts.current = options;
@@ -75,6 +82,7 @@ export function useLookup<T>(options: UseLookupOptions<T>): LookupState<T> {
             return true;
           });
         });
+        setAnswered(term);
         setPage(pageToLoad);
         setTotalPages(res.meta.totalPages);
       } catch (e) {
@@ -95,6 +103,7 @@ export function useLookup<T>(options: UseLookupOptions<T>): LookupState<T> {
     search,
     setSearch,
     loading,
+    settled: answered === search,
     error,
     hasMore: page < totalPages,
     loadMore: () => {

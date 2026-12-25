@@ -3,19 +3,21 @@ import { useTranslation } from 'react-i18next';
 import { Button } from './Button';
 import { FormError } from './States';
 
+const WIDTHS = { small: 'max-w-[440px]', medium: 'max-w-[620px]', large: 'max-w-[920px]' };
+
 /** A modal on the browser's own `<dialog>`: focus is trapped, Escape closes, the page behind is inert. */
 export function Dialog({
   open,
   title,
   onClose,
-  wide = false,
+  size = 'small',
   children,
 }: {
   open: boolean;
   title: ReactNode;
   onClose: () => void;
-  /** Room for a table. */
-  wide?: boolean;
+  /** A question; something picked from a list; a table. */
+  size?: keyof typeof WIDTHS;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -35,7 +37,7 @@ export function Dialog({
       ref={ref}
       onClose={onClose}
       aria-labelledby={titleId}
-      className={`m-auto w-[calc(100%-32px)] ${wide ? 'max-w-[920px]' : 'max-w-[440px]'} rounded-2xl border-0 bg-surface p-[22px] text-ink shadow-xl backdrop:bg-black/50`}
+      className={`m-auto w-[calc(100%-32px)] ${WIDTHS[size]} rounded-2xl border-0 bg-surface p-[22px] text-ink shadow-xl backdrop:bg-black/50`}
     >
       {open && (
         <div className="flex flex-col gap-3.5">
@@ -55,8 +57,11 @@ export function ConfirmDialog({
   title,
   text,
   confirm,
+  calm = false,
+  stopped = false,
   busy,
   error,
+  children,
   onConfirm,
   onClose,
 }: {
@@ -64,23 +69,32 @@ export function ConfirmDialog({
   title: string;
   text: string;
   confirm: string;
+  /** Nothing is lost by it: its button is the app's own colour. */
+  calm?: boolean;
+  /** It cannot be done now: only what stands in its way (`children`) is shown. */
+  stopped?: boolean;
   busy?: boolean;
   error?: unknown;
+  /** More to know before saying yes (what else it touches). */
+  children?: ReactNode;
   onConfirm: () => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
   return (
     <Dialog open={open} title={title} onClose={onClose}>
-      <p className="text-muted">{text}</p>
+      {!stopped && <p className="text-muted">{text}</p>}
+      {children}
       <FormError error={error} />
       <div className="flex flex-wrap justify-end gap-2.5">
         <Button variant="secondary" onClick={onClose}>
-          {t('common.cancel')}
+          {t(stopped ? 'common.close' : 'common.cancel')}
         </Button>
-        <Button variant="danger" busy={busy} onClick={onConfirm}>
-          {confirm}
-        </Button>
+        {!stopped && (
+          <Button variant={calm ? 'primary' : 'danger'} busy={busy} onClick={onConfirm}>
+            {confirm}
+          </Button>
+        )}
       </div>
     </Dialog>
   );

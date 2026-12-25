@@ -51,7 +51,7 @@ export function addCommand(
 ): { command: string; args: string[] } {
   if (features.length === 0)
     throw new MakeError(
-      'Name a feature to add: accounts, organizations, billing, cms, places, audit, attachments, spreadsheets, invoicing, notifications, assistant or whatsapp',
+      'Name a feature to add: accounts, organizations, billing, cms, marketing, follow-ups, places, audit, attachments, spreadsheets, invoicing, notifications, assistant or whatsapp',
     );
   const { version } = madeBy(root);
   const args = ['add', ...features, '--dir', root, ...(o.yes ? ['--yes'] : [])];

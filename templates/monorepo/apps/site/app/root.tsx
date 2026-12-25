@@ -8,6 +8,7 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useLocation,
   useMatches,
   useRouteLoaderData,
   type ShouldRevalidateFunctionArgs,
@@ -19,13 +20,18 @@ import { Shell } from './components/Shell';
 import { StudioProvider } from './components/studio';
 import { useStudio } from './components/useStudio';
 import { AnalyticsTags, VerificationTags } from './components/Tags';
-import { siteApi } from './lib/api.server';
+// rawasi:feature marketing
+import { useArrivals } from './lib/arrivals';
+// rawasi:end marketing
 import { CACHE } from './lib/cache';
 import { env } from './lib/env.server';
 import { stringsFor, useLocale } from './lib/i18n';
 import { fontsHref, lookCss, themeColor } from './lib/look';
+import { useMoments } from './lib/moments';
+import { isClosed, isOpen, isStaffPage } from './lib/options';
 import { metaFor } from './lib/seo';
 import type { RootData } from './lib/site';
+import { rememberSite, siteOf } from './lib/site.server';
 import { useVisits } from './lib/visits';
 
 export const links: Route.LinksFunction = () => [
@@ -33,11 +39,30 @@ export const links: Route.LinksFunction = () => [
   { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
 ];
 
+/**
+ * The site's details are asked for once a request, whoever needs them. While the staff have closed
+ * the site, its pages answer 503 («come back later»): search engines keep them, no cache the sign.
+ */
+export const middleware: Route.MiddlewareFunction[] = [
+  async ({ url, context }, next) => {
+    const at = { url, context };
+    rememberSite(at);
+    const response = await next();
+    if (!response.headers.get('Content-Type')?.startsWith('text/html')) return response;
+    const site = await siteOf(at).catch(() => null);
+    if (!isClosed(site?.options, url.pathname)) return response;
+    const headers = new Headers(response.headers);
+    headers.set('Cache-Control', CACHE.none);
+    headers.set('Retry-After', '3600');
+    return new Response(response.body, { status: 503, headers });
+  },
+];
+
 /** The site's details in the page's language (its address says which), for every page. */
-export async function loader({ request }: Route.LoaderArgs): Promise<RootData> {
-  const { locale } = splitLocale(new URL(request.url).pathname);
-  const site = await siteApi(locale).details({ locale });
-  return { locale, site, siteUrl: env.SITE_URL, year: businessToday(new Date()).slice(0, 4) };
+export async function loader({ url, context }: Route.LoaderArgs): Promise<RootData> {
+  const { locale } = splitLocale(url.pathname);
+  const site = await siteOf({ url, context });
+  return { locale, site, siteUrl: env.SITE_URL, today: businessToday(new Date()) };
 }
 
 /** The site's details change rarely: loaded again only when the language does. */
@@ -72,7 +97,8 @@ export function Layout({ children }: { children: ReactNode }) {
   const locale = useLocale();
   const words = stringsFor(locale);
   const site = useRouteLoaderData<typeof loader>('root')?.site;
-  const studio = useStudioRoute();
+  const { pathname } = useLocation();
+  const measured = site && !isStaffPage(pathname) && !isClosed(site.options, pathname);
   const icon = site?.look.icon;
   return (
     // The script below adds `js` before anything is drawn.
@@ -97,13 +123,15 @@ export function Layout({ children }: { children: ReactNode }) {
         <Meta />
         <Links />
         {site && <style dangerouslySetInnerHTML={{ __html: lookCss(site.look) }} />}
-        {site && !studio && <AnalyticsTags ids={site.seo.analytics} />}
-        <link
-          rel="alternate"
-          type="application/rss+xml"
-          title={words.footer.rss}
-          href={sitePaths.rss(locale)}
-        />
+        {measured && <AnalyticsTags tracking={site.tracking} />}
+        {site && isOpen(site.options, 'blog') && (
+          <link
+            rel="alternate"
+            type="application/rss+xml"
+            title={words.footer.rss}
+            href={sitePaths.rss(locale)}
+          />
+        )}
       </head>
       <body className="bg-ground text-ink">
         {children}
@@ -122,7 +150,13 @@ function useStudioRoute(): { admin: string } | null {
 }
 
 export default function App({ loaderData }: Route.ComponentProps) {
-  useVisits();
+  const { options, tracking } = loaderData.site;
+  const counted = !isClosed(options, useLocation().pathname);
+  useVisits(counted);
+  useMoments(tracking.codes);
+  // rawasi:feature marketing
+  useArrivals(tracking.consent.mode, counted);
+  // rawasi:end marketing
   const studio = useStudioRoute();
   if (studio)
     return (

@@ -33,9 +33,17 @@ packages/       what the apps share:
 - **The project's colour:** `pnpm brand '#0f766e'` writes every colour of the apps from that one:
   the web in its light and dark themes, the site and the phone. A colour too pale for white words is
   darkened until they read, and the tests check the contrast.
-- **The menu** is `apps/web/src/layout/links.ts`: the app's own pages at the top (`make:page` adds
+- **The menu** is `apps/web/src/layout/links.ts`: what is used every day at the top (`make:page` adds
   its pages there), the rest in groups that fold. A group with one page open to the person shows as
   that page.
+- **Settings:** what is set once (the organization, the site, accounts, roles, the activity log) are
+  cards on one page, listed in `apps/web/src/layout/settings.ts`, so they do not crowd the menu.
+- **A record is a page:** what you open from a list takes the page's width and has its own address
+  (`/teams/<id>`), not a narrow pane beside the list. Its list is `RecordsPage` and its page
+  `RecordPage`, in `apps/web/src/components/records`; one bar saves (`SaveBar`), shown while something
+  is unsaved, and you are asked before leaving it.
+- **A page that breaks** is replaced by a message and a button to try again, and the menu goes on
+  working. After a release, an open tab loads itself again when it needs a file that is gone.
 - **The search** (`⌘K`, `Ctrl K`) reaches every page the person may open, and the quick actions
   (`layout/actions.ts`).
 - **The home page** is cards in `features/home/HomePage.tsx`; each person orders them and hides the
@@ -53,6 +61,7 @@ packages/       what the apps share:
 - **`pnpm verify`** at the root before every commit.
 
 The site's content (pages, posts, media, menus) is managed from the admin: see
-[The CMS and the site](../cms/).
+[The CMS and the site](../cms/). Campaigns' pages and what they bring are in [Marketing](../marketing/),
+and who answers each message, and when, in [Follow-ups](../follow-ups/).
 
 Each app has a `CLAUDE.md` with its rules in detail, for you and for coding assistants alike.

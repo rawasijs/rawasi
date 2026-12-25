@@ -17,16 +17,21 @@ const TILES = {
 /** Every part a page may have: dragged onto the page where it goes, or clicked to add it. */
 export function Library({
   sections,
+  after,
   onAdd,
 }: {
   sections: readonly SectionDefinition[];
+  /** The chosen part, by its name: one clicked goes after it. */
+  after?: string;
   onAdd: (item: LibraryItem) => void;
 }) {
   const { t } = useTranslation();
   const words = useSectionWords();
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-[12.5px] text-faint">{t('cms.builder.libraryHint')}</p>
+      <p className="text-[12.5px] text-faint">
+        {after ? t('cms.builder.libraryAfter', { name: after }) : t('cms.builder.libraryHint')}
+      </p>
       {GROUPS.map((group) => {
         const list = sections.filter((s) => s.group === group);
         if (list.length === 0) return null;

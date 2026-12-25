@@ -10,6 +10,14 @@ import type {
   SettingsData,
 } from './interfaces/settings.repository.interface';
 
+/** What is saved apart from the rest of the row. */
+type SettingsPart =
+  | LookData
+  | { seo: Prisma.InputJsonValue }
+  | { options: Prisma.InputJsonValue }
+  | { tracking: Prisma.InputJsonValue }
+  | { homePageId: string | null };
+
 /** The one row's id. */
 export const SETTINGS_ID = 'site';
 
@@ -61,8 +69,20 @@ export class CmsSettingsRepository implements ICmsSettingsRepository {
     return this.patch({ seo }, db);
   }
 
+  saveOptions(options: Prisma.InputJsonValue, db: Db = this.prisma) {
+    return this.patch({ options }, db);
+  }
+
+  saveTracking(tracking: Prisma.InputJsonValue, db: Db = this.prisma) {
+    return this.patch({ tracking }, db);
+  }
+
+  saveHome(homePageId: string | null, db: Db = this.prisma) {
+    return this.patch({ homePageId }, db);
+  }
+
   /** A part of the row; before the settings are first saved, the row is made with the app's name. */
-  private async patch(data: LookData | { seo: Prisma.InputJsonValue }, db: Db): Promise<void> {
+  private async patch(data: SettingsPart, db: Db): Promise<void> {
     await upserting(() =>
       db.cmsSettings.upsert({
         where: { id: SETTINGS_ID },

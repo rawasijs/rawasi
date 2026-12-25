@@ -1,6 +1,9 @@
 import { createHmac } from 'node:crypto';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { openPage } from './menu';
+import { opened, openSetting } from './menu';
+// rawasi:feature organizations
+import { openPage, said } from './menu';
+// rawasi:end organizations
 
 /**
  * A person's own account against the real API: two-step sign-in with an authenticator app (with
@@ -57,14 +60,13 @@ test('a person turns two-step sign-in on, then signs in with the code', async ({
     password: 'hind-first-password',
   };
   // An account of the app, with no role: its own account pages are its.
-  await openPage(admin, 'الحسابات', 'إدارة التطبيق');
-  await admin.getByRole('button', { name: 'أضف حسابًا' }).click();
-  const form = admin.getByRole('complementary', { name: 'شخص جديد' });
-  await form.getByLabel('الاسم').fill(person.name);
-  await form.getByLabel('البريد الإلكتروني').fill(person.email);
-  await form.getByLabel('كلمة المرور', { exact: true }).fill(person.password);
-  await form.getByRole('button', { name: 'أضف', exact: true }).click();
-  await expect(admin.getByRole('status')).toContainText(`أُضيف ${person.name}.`);
+  await openSetting(admin, 'الحسابات');
+  await admin.getByRole('link', { name: 'أضف حسابًا' }).click();
+  await admin.getByLabel('الاسم', { exact: true }).fill(person.name);
+  await admin.getByLabel('البريد الإلكتروني').fill(person.email);
+  await admin.getByLabel('كلمة المرور', { exact: true }).fill(person.password);
+  await admin.getByRole('button', { name: 'أضف الحساب' }).click();
+  await expect(opened(admin, person.name)).toBeVisible();
 
   const me = await newPerson(browser);
   await signIn(me, person.email, person.password);
@@ -102,11 +104,10 @@ test('an owner invites someone into the organization, who joins from the email',
   test.skip(!MAILPIT, 'needs Mailpit (MAILPIT_URL) and the API sending to its SMTP');
   const email = `nada.${run}@example.com`;
   await openPage(admin, 'الأشخاص', 'الفريق');
-  await admin.getByRole('button', { name: 'ادعُ شخصًا' }).click();
-  const form = admin.getByRole('complementary', { name: 'دعوة شخص' });
-  await form.getByLabel('البريد الإلكتروني').fill(email);
-  await form.getByRole('button', { name: 'أرسل الدعوة' }).click();
-  await expect(admin.getByRole('status')).toContainText(`أُرسلت الدعوة إلى ${email}.`);
+  await admin.getByRole('link', { name: 'ادعُ شخصًا' }).click();
+  await admin.getByLabel('البريد الإلكتروني').fill(email);
+  await admin.getByRole('button', { name: 'أرسل الدعوة' }).click();
+  await expect(said(admin, `أُرسلت الدعوة إلى ${email}.`)).toBeVisible();
   await expect(admin.getByRole('region', { name: 'الدعوات' })).toContainText(email);
 
   // The email, as Mailpit received it over SMTP.

@@ -1,5 +1,9 @@
 import type { Paginated } from '@rawasi/shared';
 import type { PermissionGroup, SearchQuery } from '@starter/api-types';
+// rawasi:feature organizations
+import type { Role } from '@starter/api-types';
+// rawasi:end organizations
+import type { StaffRole } from '@starter/api-types';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 
@@ -15,68 +19,83 @@ export interface RoleRow {
   isDefault: boolean;
   /** How many hold it. */
   holders: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface RoleBody {
   name: string;
-  description?: string;
+  description: string;
   permissions: string[];
-  isDefault?: boolean;
+  isDefault: boolean;
 }
 
 /** Where a kind of role is kept, and what its keys are named after (`roles:create`…). */
 export interface RoleKind {
   resource: 'roles' | 'staff-roles';
-  listKey: readonly unknown[];
+  /** Its pages' address. */
+  to: string;
+  queryKey: readonly unknown[];
   catalogKey: readonly unknown[];
   list: (query: SearchQuery) => Promise<Paginated<RoleRow>>;
+  get: (id: string) => Promise<RoleRow>;
+  create: (body: RoleBody) => Promise<RoleRow>;
+  update: (id: string, body: RoleBody) => Promise<RoleRow>;
+  remove: (id: string) => Promise<void>;
   /** The keys a role of this kind may hold, by resource. */
   catalog: () => Promise<PermissionGroup[]>;
-  save: (id: string | undefined, body: RoleBody) => Promise<{ name: string }>;
-  remove: (id: string) => Promise<void>;
   /** An organization's roles: an owner, and one default for new people. */
   ofOrganization: boolean;
 }
 
+const pageOf = <T>(page: Paginated<T>, row: (r: T) => RoleRow): Paginated<RoleRow> => ({
+  ...page,
+  data: page.data.map(row),
+});
 // rawasi:feature organizations
+
+const ofOrganization = (r: Role): RoleRow => ({ ...r, holders: r.membersCount });
+
 /** The organization's own roles, which its people edit. */
 export const ORGANIZATION_ROLES: RoleKind = {
   resource: 'roles',
-  listKey: keys.roles,
+  to: '/roles',
+  queryKey: keys.roles,
   catalogKey: keys.permissions,
-  list: async (query) => {
-    const page = await api.roles.list(query);
-    return { ...page, data: page.data.map((r) => ({ ...r, holders: r.membersCount })) };
-  },
-  catalog: () => api.roles.permissions(),
-  save: (id, body) => (id ? api.roles.update(id, body) : api.roles.create(body)),
+  list: async (query) => pageOf(await api.roles.list(query), ofOrganization),
+  get: async (id) => ofOrganization(await api.roles.get(id)),
+  create: async (body) => ofOrganization(await api.roles.create(body)),
+  update: async (id, body) => ofOrganization(await api.roles.update(id, body)),
   remove: (id) => api.roles.remove(id),
+  catalog: () => api.roles.permissions(),
   ofOrganization: true,
 };
 // rawasi:end organizations
 
+const ofStaff = (r: StaffRole): RoleRow => ({
+  ...r,
+  isOwner: false,
+  isDefault: false,
+  holders: r.usersCount,
+});
+/** Whether new people get it is an organization's question. */
+const staffBody = ({ name, description, permissions }: RoleBody) => ({
+  name,
+  description,
+  permissions,
+});
+
 /** The roles of the people who run the app (an organization key among them counts in every one). */
 export const STAFF_ROLES: RoleKind = {
   resource: 'staff-roles',
-  listKey: keys.staffRoles,
+  to: '/platform/roles',
+  queryKey: keys.staffRoles,
   catalogKey: keys.staffPermissions,
-  list: async (query) => {
-    const page = await api.platform.roles.list(query);
-    return {
-      ...page,
-      data: page.data.map((r) => ({
-        ...r,
-        isOwner: false,
-        isDefault: false,
-        holders: r.usersCount,
-      })),
-    };
-  },
-  catalog: () => api.platform.roles.permissions(),
-  save: (id, { name, description, permissions }) => {
-    const body = { name, description, permissions };
-    return id ? api.platform.roles.update(id, body) : api.platform.roles.create(body);
-  },
+  list: async (query) => pageOf(await api.platform.roles.list(query), ofStaff),
+  get: async (id) => ofStaff(await api.platform.roles.get(id)),
+  create: async (body) => ofStaff(await api.platform.roles.create(staffBody(body))),
+  update: async (id, body) => ofStaff(await api.platform.roles.update(id, staffBody(body))),
   remove: (id) => api.platform.roles.remove(id),
+  catalog: () => api.platform.roles.permissions(),
   ofOrganization: false,
 };

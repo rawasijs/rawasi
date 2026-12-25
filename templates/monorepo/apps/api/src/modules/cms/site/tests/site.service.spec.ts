@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MediaUrls } from '../../common/media-urls';
 import { PreviewTokens } from '../../common/preview-tokens';
 import { mediaRow, NOW, pageRow, testEnv, type Mocked } from '../../common/tests/fixtures';
+import type { ICmsLinksService } from '../../links/interfaces/links.service.interface';
 import type { ICmsSiteRepository, PublicPageRow } from '../interfaces/site.repository.interface';
 import { CmsSiteService } from '../site.service';
 
@@ -21,10 +22,15 @@ describe('CmsSiteService', () => {
   let storage: MemoryStorageDriver;
   let previews: PreviewTokens;
   let service: CmsSiteService;
+  const links = { visitorLinks: vi.fn<ICmsLinksService['visitorLinks']>() };
 
   beforeEach(() => {
+    // Every page open, in the language it was linked in.
+    const same = (href: string) => href;
+    links.visitorLinks.mockReset().mockResolvedValue({ shown: same, translated: same });
     repo = {
       settings: vi.fn().mockResolvedValue(null),
+      options: vi.fn().mockResolvedValue(null),
       menus: vi.fn().mockResolvedValue([]),
       homePage: vi.fn().mockResolvedValue(null),
       page: vi.fn().mockResolvedValue(page()),
@@ -46,6 +52,7 @@ describe('CmsSiteService', () => {
     previews = new PreviewTokens(env, () => NOW);
     service = new CmsSiteService(
       repo as unknown as ICmsSiteRepository,
+      links,
       storage,
       new MediaUrls(env),
       previews,
@@ -89,6 +96,99 @@ describe('CmsSiteService', () => {
       email: 'info@acme.sa',
       menus: { header: [{ label: 'Home', href: '/en' }], footer: [] },
     });
+  });
+
+  it('leads nowhere that is not open, and to the page in the visitor’s language', async () => {
+    const under = (label: string, href: string) => ({ label, href });
+    repo.menus.mockResolvedValue([
+      {
+        ...{ id: 'x', key: 'header', locale: 'en', updatedAt: NOW },
+        items: [
+          { ...under('Blog', '/en/blog'), children: [under('About', '/en/about')] },
+          { ...under('Offers', '/en/offers'), children: [under('Old', '/en/draft')] },
+          under('Draft', '/en/draft'),
+        ],
+      },
+    ]);
+    const label = { ar: 'ابدأ', en: 'Start' };
+    const button = (href: string) => ({ kind: 'button', button: { label, href } });
+    repo.settings.mockResolvedValue({
+      ...{ name: { ar: 'رواسي' }, social: {}, logo: null },
+      look: {
+        header: {
+          button: { label, href: '/من-نحن' },
+          notice: { text: { ar: 'خصم' }, href: '/draft' },
+        },
+        footer: {
+          rows: [
+            {
+              ...{ layout: '1', ground: 'inherit', space: 'normal' },
+              cells: [{ phoneHidden: false, items: [button('/draft'), button('/من-نحن')] }],
+            },
+          ],
+        },
+      },
+    });
+    const closed = ['/en/blog', '/en/draft', '/en/offers', '/draft'];
+    const shown = (href: string) => (closed.includes(href) ? null : href);
+    links.visitorLinks.mockResolvedValue({
+      shown,
+      translated: (href) => (href === '/من-نحن' ? '/en/about' : shown(href)),
+    });
+    const { menus, look } = await service.details('en');
+    // A closed page with others under it is their title; one with nothing left is not there.
+    expect(menus.header).toEqual([
+      { label: 'Blog', href: '', children: [{ label: 'About', href: '/en/about' }] },
+    ]);
+    expect(look.header.button).toEqual({ label: 'Start', href: '/en/about' });
+    expect(look.header.notice).toEqual({ text: 'خصم', href: null });
+    expect(look.footer.rows[0]!.cells[0]!.items.map((i) => i.button?.href)).toEqual([
+      undefined,
+      '/en/about',
+    ]);
+    expect(links.visitorLinks).toHaveBeenCalledExactlyOnceWith(
+      [
+        ...['/en/blog', '/en/about', '/en/offers', '/en/draft', '/en/draft'],
+        ...['/من-نحن', '/draft', '/draft', '/من-نحن'],
+      ],
+      'en',
+    );
+  });
+
+  it('gives the options’ words in the language asked, none where only Arabic is written', async () => {
+    repo.settings.mockResolvedValue({
+      ...{ name: { ar: 'رواسي' }, social: {}, logo: null },
+      options: {
+        pages: [{ key: 'blog', enabled: false, title: { ar: 'أخبارنا', en: 'News' }, intro: null }],
+        buttons: { whatsapp: { enabled: false, label: { ar: 'راسلنا' }, message: null } },
+        closed: { enabled: true, title: { ar: 'نعود قريبًا' }, text: null },
+      },
+    });
+    const { options } = await service.details('en');
+    expect(options.pages).toEqual([
+      { key: 'blog', enabled: false, title: 'News', intro: null },
+      { key: 'contact', enabled: true, title: null, intro: null },
+      { key: 'search', enabled: true, title: null, intro: null },
+    ]);
+    expect(options.whatsapp).toEqual({ enabled: false, label: null, message: null });
+    expect(options.closed).toEqual({ enabled: true, title: null, text: null });
+  });
+
+  it('keeps a closed blog out of everything visitors read', async () => {
+    repo.options.mockResolvedValue({ pages: [{ key: 'blog', enabled: false }] });
+    const list = { locale: 'ar' as const, page: 1, limit: 20 };
+    await expect(service.post('ar', 'x')).rejects.toMatchObject({ status: 404 });
+    expect((await service.posts(list)).data).toEqual([]);
+    expect(await service.categories('ar')).toEqual([]);
+    expect(await service.feed('ar')).toEqual([]);
+    expect(await service.home('ar')).toEqual({ page: null, featured: [], latest: [] });
+    expect(repo.posts).not.toHaveBeenCalled();
+    await service.search({ ...list, q: 'إطلاق' });
+    expect(repo.search).toHaveBeenCalledWith(expect.objectContaining({ posts: false }));
+    const address = { locale: 'ar', slug: 'a', updatedAt: NOW };
+    const entry = { ...address, id: 'x', translationOfId: null, coverId: null, mediaIds: [] };
+    repo.sitemap.mockResolvedValue({ pages: [entry], posts: [entry], categories: [address] });
+    expect(new Set((await service.sitemap()).map((e) => e.kind))).toEqual(new Set(['page']));
   });
 
   it('shows a live page with its images and its live other languages', async () => {

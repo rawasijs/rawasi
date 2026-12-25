@@ -15,9 +15,16 @@ import { ActivityCard } from '@/features/audit/ActivityCard';
 import { useSession } from '@/features/auth/useSession';
 // rawasi:end accounts
 // rawasi:feature cms
+import { ChecklistCard } from '@/features/cms/home/ChecklistCard';
 import { MessagesCard } from '@/features/cms/home/MessagesCard';
 import { VisitsCard } from '@/features/cms/home/VisitsCard';
 // rawasi:end cms
+// rawasi:feature follow-ups
+import { MyFollowUpsCard } from '@/features/follow-ups/MyFollowUpsCard';
+// rawasi:end follow-ups
+// rawasi:feature marketing
+import { CampaignsHomeCard } from '@/features/marketing/pages/CampaignsHomeCard';
+// rawasi:end marketing
 import { usePreference } from '@/lib/preference';
 import { arrange, type Placed } from './arrangement';
 import { AttentionCard, FiguresCard, QuickCard } from './cards';
@@ -34,15 +41,22 @@ interface Block {
 
 /** The page's cards in the order a person first sees them. Add the project's own. */
 const BLOCKS: Block[] = [
+  { id: 'figures', Card: FiguresCard },
+  { id: 'attention', Card: AttentionCard, side: true },
+  // rawasi:feature cms
+  { id: 'checklist', Card: ChecklistCard, side: true, permission: 'cms-settings:view' },
+  // rawasi:end cms
+  { id: 'quick', Card: QuickCard, side: true },
+  // rawasi:feature follow-ups
+  { id: 'followUps', Card: MyFollowUpsCard, permission: 'follow-ups:view' },
+  // rawasi:end follow-ups
   // rawasi:feature cms
   { id: 'visits', Card: VisitsCard, permission: 'cms-pages:view' },
-  // rawasi:end cms
-  { id: 'attention', Card: AttentionCard, side: true },
-  { id: 'figures', Card: FiguresCard },
-  { id: 'quick', Card: QuickCard, side: true },
-  // rawasi:feature cms
   { id: 'messages', Card: MessagesCard, permission: 'cms-messages:view' },
   // rawasi:end cms
+  // rawasi:feature marketing
+  { id: 'campaigns', Card: CampaignsHomeCard, permission: 'cms-pages:view' },
+  // rawasi:end marketing
   // rawasi:feature audit
   { id: 'activity', Card: ActivityCard, permission: 'audit:view' },
   // rawasi:end audit
@@ -85,7 +99,11 @@ export function HomePage() {
     <>
       <PageHeader
         title={
-          waiting > 0 ? `${greeting}، ${t('home.waitingCount', { count: waiting })}` : greeting
+          <>
+            {/* A name in English must not pull the count after it to its side. */}
+            <bdi>{greeting}</bdi>
+            {waiting > 0 && `، ${t('home.waitingCount', { count: waiting })}`}
+          </>
         }
         subtitle={civilDate(today())}
         actions={

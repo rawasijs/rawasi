@@ -160,5 +160,6 @@ describe('AttachmentsService', () => {
     expect(cleanFileName('a\u0000b.pdf')).toBe('ab.pdf');
     expect(cleanFileName('   ')).toBe('file');
     expect(cleanFileName(`${'x'.repeat(300)}.pdf`)).toHaveLength(200);
+    expect(cleanFileName(`😀${'x'.repeat(195)}.pdf`)).toBe(`😀${'x'.repeat(195)}.pdf`);
   });
 });

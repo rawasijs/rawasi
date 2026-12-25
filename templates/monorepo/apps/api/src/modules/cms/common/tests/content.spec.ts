@@ -61,9 +61,11 @@ describe('content rules', () => {
   it('makes a slug from the title, refuses a wrong one and the site’s own addresses', () => {
     expect(slugOf(undefined, 'من نحن', 'page')).toBe('من-نحن');
     expect(slugOf('blog', 'x', 'post')).toBe('blog');
-    expect(items(thrown(() => slugOf('blog', 'x', 'page')))[0]).toMatchObject({
-      meta: { reason: 'reserved' },
-    });
+    // The app may stand at /admin beside the site: a page there would never be seen.
+    for (const own of ['blog', 'admin'])
+      expect(items(thrown(() => slugOf(own, 'x', 'page')))[0]).toMatchObject({
+        meta: { reason: 'reserved' },
+      });
     expect(items(thrown(() => slugOf('A B', 'x', 'page')))[0]).toMatchObject({
       meta: { reason: 'format' },
     });
@@ -72,13 +74,20 @@ describe('content rules', () => {
     });
   });
 
-  it('keeps a summary, search text and minutes beside the body', () => {
+  it('keeps a summary, search text, minutes and the pages it leads to beside the body', () => {
     const d = derivedOf('إطلاق', null, [{ type: 'paragraph', text: 'أهلًا **بكم**' }], ['رؤية']);
     expect(d).toEqual({
       excerpt: 'أهلًا بكم',
       searchText: 'اطلاق رويه اهلا بكم',
       readingMinutes: 1,
+      links: [],
     });
+    const linked = derivedOf('t', null, [
+      { type: 'paragraph', text: '[عنّا](/about) و[موقع](https://a.sa)' },
+      { type: 'button', label: 'راسلنا', href: '/contact/?from=x' },
+      { type: 'button', label: 'عنّا', href: '/about#team' },
+    ]);
+    expect(linked.links).toEqual(['/about', '/contact']);
     expect(derivedOf('t', ' ملخص ', []).excerpt).toBe('ملخص');
     expect(searchKey('الإطلاق')).toBe('الاطلاق');
   });

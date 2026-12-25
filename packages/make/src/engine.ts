@@ -69,6 +69,13 @@ const STARTER: Readonly<Record<string, string>> = {
   Region: 'name nameEn',
   Governorate: 'name nameEn',
   City: 'name nameEn',
+  MarketingConversion:
+    'entityType reference channel utmSource utmMedium utmCampaign utmTerm utmContent referrer landingPath:500',
+  MarketingDelivery: 'error:500',
+  MarketingConnection: 'testCode',
+  MarketingPage: 'campaign audience',
+  MarketingSpend: 'channel campaign',
+  FollowUpEntry: 'kind',
 };
 
 /** How long each of those texts is: `User.name` → 255. */
@@ -375,12 +382,31 @@ export function mysqlSearchColumns(schema: string): Map<string, string> {
 }
 
 /**
+ * What the records already there get in the JSON columns a statement adds. Prisma says no default for
+ * them, and MariaDB would keep an empty text, which is not JSON: reading the record fails.
+ */
+function fillJson(statement: string, model: Model | undefined): string {
+  const values = [...statement.matchAll(/ADD COLUMN `(\w+)` JSON\b/g)].flatMap(([, column]) => {
+    const attrs = model?.fields.find((f) => columnOf(f) === column)?.attrs ?? '';
+    const said = /@default\(("(?:[^"\\]|\\.)*")\)/.exec(attrs)?.[1];
+    if (!said) return [];
+    const text = (JSON.parse(said) as string).replace(/[\\']/g, (c) => c + c);
+    return [`\`${column}\` = '${text}'`];
+  });
+  return values.length
+    ? `${statement}\nUPDATE \`${model!.table}\` SET ${values.join(', ')};`
+    : statement;
+}
+
+/**
  * A migration Prisma wrote for `mysqlSchema`'s schema (`prisma migrate diff`), with what Prisma
- * cannot say: each `search_text` and `sound_text` kept by the database, and the texts in keys that
- * are not names compared letter for letter. `schema` is the one written for PostgreSQL.
+ * cannot say: each `search_text` and `sound_text` kept by the database, the texts in keys that are
+ * not names compared letter for letter, and the default of a JSON column for the records already
+ * there. `schema` is the one written for PostgreSQL.
  */
 export function mysqlMigration(sql: string, schema: string): string {
-  const exact = exactColumns(parseModels(schema));
+  const models = parseModels(schema);
+  const exact = exactColumns(models);
   const search = mysqlSearchColumns(schema);
   let table = '';
   return sql
@@ -398,5 +424,11 @@ export function mysqlMigration(sql: string, schema: string): string {
         },
       );
     })
-    .join('\n');
+    .join('\n')
+    .replace(/^ALTER TABLE `(\w+)`[\s\S]*?;$/gm, (statement, name: string) =>
+      fillJson(
+        statement,
+        models.find((m) => m.table === name),
+      ),
+    );
 }

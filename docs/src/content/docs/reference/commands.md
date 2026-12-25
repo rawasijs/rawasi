@@ -33,7 +33,7 @@ description: كل أمر تحتاجه في مشروع رواسي، ومتى تس
 | `pnpm rawasi`                                         | قائمة تسألك: وحدة، أو شاشاتها، أو مهمة خلفية، أو إزالة وحدة            |
 | `pnpm rawasi make:module invoices --fields "…"`       | وحدة كاملة في الواجهة البرمجية (نفس القائمة لكن بالخيارات)             |
 | `pnpm api:types`                                      | بعد تغيير مسار أو DTO: `openapi.json` والأنواع التي تستخدمها التطبيقات |
-| `pnpm rawasi make:page invoices`                      | شاشات الوحدة في الويب والجوال                                          |
+| `pnpm rawasi make:page invoices`                      | شاشات الوحدة: قائمتها، وصفحة لكل سجل                                   |
 | `pnpm rawasi make:job send-receipt --module invoices` | مهمة خلفية، أو مجدولة بـ `--cron`                                      |
 | `pnpm rawasi make:factory lease_items`                | سجلات تجريبية [لجدول كتبته أنت](../../guides/seed/)                    |
 | `pnpm rawasi remove:module invoices`                  | إزالة وحدة مع migration تحذف جدولها                                    |

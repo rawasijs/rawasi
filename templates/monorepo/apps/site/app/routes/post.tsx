@@ -8,8 +8,8 @@ import { missing } from '../lib/not-found.server';
 import { metaFor } from '../lib/seo';
 
 /** A post by its slug; an old slug answers 301 to the new one, an unknown one 404. */
-export async function loader({ request, params }: Route.LoaderArgs) {
-  const { locale } = splitLocale(new URL(request.url).pathname);
+export async function loader({ url, params }: Route.LoaderArgs) {
+  const { locale } = splitLocale(url.pathname);
   const client = siteApi(locale);
   try {
     const post = await client.post(params.slug, { locale });
@@ -19,7 +19,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       switchTo: sitePaths.blog(otherLocale(locale)),
     };
   } catch (error) {
-    throw await missing(error, { client, request, locale, kind: 'post' });
+    throw await missing(error, { client, url, locale, kind: 'post' });
   }
 }
 

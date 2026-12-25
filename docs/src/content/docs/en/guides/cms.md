@@ -6,8 +6,8 @@ description: The site's pages, posts, media and menus, managed from the admin an
 Every project started from `create-rawasi` has a full content management system, in three places:
 
 ```
-apps/api    modules/cms: pages, posts, categories, media, menus, settings, messages, redirects
-apps/web    the admin's «الموقع» group: all of the above, with a drag and drop editor, the identity and SEO
+apps/api    modules/cms: pages, posts, categories, media, menus, options, settings, messages, redirects
+apps/web    the admin's «الموقع», «رسائل الموقع» and «الإعدادات»: all of the above, with a drag and drop editor, the identity and SEO
 apps/site   the public site: server-rendered (React Router), Arabic at the root and English under /en
 ```
 
@@ -23,31 +23,60 @@ pnpm dev        # the API, the admin (web: «الموقع» in the menu) and the
 
 `db:seed` makes the first site once (while the site has no settings yet), then leaves it to you.
 
+**«أكمل موقعك»** on the admin's home page says what the site still lacks: its logo, its home page, its
+menu, an email, a mobile, WhatsApp and accounts, links that open nothing, pages with no English
+version, a tool that measures. Each line opens where it is done, and goes once it is.
+
 ## The page editor: drag and drop on the site itself
 
-A page is built from full-width **sections**, shown in the middle as a visitor will see it, on a
-computer or a phone:
+A page is built from full-width **sections**. The editor takes the whole screen: one pane of tools (the
+sections, the chosen section's settings, or the page's), and the rest for the site as a visitor will
+see it, on a computer or a phone. **«عرض كامل»** (full view) folds the tools and gives the site the
+whole window (Esc brings them back):
 
 - **Drag** a section from the library to its place on the page, or put the sections in order by
   dragging them in the list (or from the keyboard: Space, then the arrows).
 - **Click** any section on the page for its settings, and **type over a text** where it stands.
 - Each section has its content, its look (ground, spacing) and when it shows (hidden, phones only,
   between two dates).
-- Undo and redo, copies, ⌘S to save. Nothing is on the site before a save.
+- Undo and redo, copies, ⌘S to save. Nothing is on the site before a save, and leaving a page with
+  something unsaved asks first.
 - **A phone version:** in the phone view, what is written or chosen for a section (a tall film, a
   shorter title, another link) shows on phones only; what is left empty stays as on a computer. The
   look and when it shows are shared, and an entry's phone words follow it when the list is reordered.
+- **The page's frame:** the site's menu and footer around it, or «مختصر» (the logo, the number to call
+  and the policies only: an offer or a campaign nobody should wander off from), or nothing at all.
+- **Copy a page:** a whole copy of it, a draft at an address of its own, to start one like it.
+- **The home page** is marked in the list, and any published Arabic page becomes it with a button,
+  its translation with it.
 
-| Group     | Sections                                                                                            |
-| --------- | --------------------------------------------------------------------------------------------------- |
-| Cinematic | films that change with the scroll, a wide film with a line over it, steps beside a changing picture |
-| Content   | numbers, cards, text and picture, before and after, questions, logos, the latest posts              |
-| Action    | plans and prices, a last call to action                                                             |
-| Text      | heading, paragraph, image, list, quote, button, YouTube or Vimeo video, questions, divider          |
+| Group     | Sections                                                                                                               |
+| --------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Cinematic | films that change with the scroll, a wide film with a line over it, steps beside a changing picture                    |
+| Content   | numbers, cards, text and picture, before and after, a gallery, customers' words, questions, logos, the latest posts    |
+| Action    | the page's opening, plans and prices, an offer with its price and the days left, a request form, a last call to action |
+| Text      | heading, paragraph, image, list, quote, button, YouTube or Vimeo video, questions, divider                             |
 
 The preview is the site itself in a frame (`/studio`): only the admin's address may open it
 (`APP_URL` in `apps/site`), and it saves nothing. When the site is not running, pages can still be
 changed and saved, without a preview.
+
+### A page for an offer or a campaign
+
+Four sections are enough for a page you advertise: **the page's opening** (the title, the buttons, a few
+figures that reassure), then **a gallery** or **customers' words**, then **the offer**, then **the
+request form**. Give it the «مختصر» (minimal) frame, so that nobody wanders off from it.
+
+- **The offer** has its price, the price before, its points and its last day. The site works out what is
+  left by itself (“6 days left”, “the last day”); after that day it says the offer has ended and takes
+  its button away, even on a page a CDN keeps.
+- **The request form** arrives in «رسائل الموقع» (messages) with the page's name. You choose what it asks for
+  (the name and mobile only, a message with them, or every field), the button's words, and what the
+  visitor reads once it is sent. Beside it stand what you promise and a WhatsApp button for those who
+  prefer it. Any section's button leads to it: “a part of this page” in the link picker.
+
+With [marketing](../marketing/), a campaign's page starts from a template, has a link and a QR code for
+each place it is shared in, and says where each request came from and what it cost.
 
 ### Add a section of your own
 
@@ -65,8 +94,49 @@ export const SECTIONS = sectionCatalog({
 });
 ```
 
-Then its component in `SECTIONS` in `apps/site/app/components/sections/index.tsx`, and its Arabic
+A field's kind is `text`, `longText`, `lines` (a line for each point), `media`, `link`, `choice`,
+`toggle`, `date`, `icon` or `items`. Then its component in `SECTIONS` in `apps/site/app/components/sections/index.tsx`, and its Arabic
 name in `cms.sections.types` in `packages/strings` (new fields' names in `cms.sections.fields`).
+
+## Links: picked, never typed
+
+Every button or link of the site (in sections, texts, menus, the header and footer, redirects) is
+picked in one dialog: a page, a post or a category **by its name**, a part of the same page, WhatsApp
+with a message ready, a call, an email, or an address elsewhere.
+
+- **Your numbers in one place:** a button that opens the site's WhatsApp, number or email
+  (`/whatsapp`, `/call`, `/email`) follows the settings: change the number once and every button
+  changes. With no number in the settings, its button is not shown.
+- **A link that opens nothing says so:** its state stands beside it: a draft, scheduled, archived,
+  closed, or not there.
+- **No visitor meets a dead end in the menu:** a link in the menus or in the header's and footer's
+  buttons to a page not published yet is hidden, and shows by itself once the page is.
+- **Before a page is hidden or deleted,** the admin says what leads to it: menus, buttons, redirects,
+  pages and posts. A file in the library says where it is shown.
+- **Broken links** are on the search page: every link visitors meet that opens nothing, the most met
+  first, with where it is.
+
+The links inside pages and posts are kept at each save: a page not saved since the project was
+upgraded to this version is not counted until it is saved once.
+
+## The site's options
+
+«خيارات الموقع» in the settings is for what the site has by itself, beside what you write:
+
+- **The ready pages** (the blog, search, contact): each is open or closed, with a title and a first
+  line in your words, in Arabic and English. A closed one does not open and nothing leads to it;
+  closing the blog also takes its posts out of search, the RSS feed and the sitemap.
+- **The WhatsApp button** that floats on every page, with its first message.
+- **The «closed» sign:** shown in place of every page, in your words with how to reach you, answered
+  with a 503 so that search engines keep the site. It is a sign, not a lock: the API still answers
+  what is published to whoever asks it. Keep what nobody should see a draft. Previews of drafts work
+  as always.
+
+The site reads them from `site.options` (`openPage` and `pageWords` in `apps/site/app/lib`). A page
+your project builds in the site (a calculator, a map of branches) goes in `SITE_PAGES` in
+`apps/api/src/modules/cms/common/site-pages.ts`, so the link picker offers it, and in `OPTION_PAGES`
+too when it is to be opened and closed from here; then `pnpm api:types`, and the type check names
+what is left.
 
 ## The identity, from the admin
 
@@ -77,10 +147,11 @@ name in `cms.sections.types` in `packages/strings` (new fields' names in `cms.se
   if you want one.
 - **The logo:** for light grounds, for dark ones, and the browser's icon. They show on the site, in
   the admin's menu and on the sign-in page.
-- **The header:** its ground, where the logo stands and its size, whether it stays while scrolling,
-  its button, a notice above it. Its links: where they stand (by the logo, in the middle, by the
-  buttons), the room between them and their size. What does not fit moves to «More» by itself, and
-  a long list under a link opens in columns. The links and their icons are set in «القوائم».
+- **The header:** its ground, where the logo stands and its size, whether it stays while scrolling, a
+  notice above it, and its button: it stays in sight on phones, and search and the language go into
+  the menu. Its links: where they stand (by the logo, in the middle, by the buttons), the room between
+  them and their size. What does not fit moves to «More» by itself, and a long list under a link opens
+  in columns. The links and their icons are set in «القوائم».
 - **The footer:** rows (four at most), each split as chosen (one part, two, wide then narrow and
   more) with its ground and spacing. Each part holds items dragged between parts: the logo and line,
   the site's links, contact, accounts, opening hours, words, a button. The contact details and the
@@ -129,12 +200,14 @@ The API checks every block (`validateBlocks`), and each problem comes back as
 | A post            | `/blog/<slug>`                             |
 | A category, a tag | `/blog/category/<slug>`, `/blog/tag/<tag>` |
 | Search, contact   | `/search`, `/contact`                      |
+| The site's people | `/whatsapp`, `/call`, `/email`             |
 
 - **Slugs are made from titles**, in Arabic as typed (`من-نحن`), without tashkeel or tatweel,
   numbered when taken (`news-2`). The site's own addresses (`blog`, `contact`, `search`…) are
   reserved.
 - **Changing a published page's slug breaks no link:** its old address redirects (301) by itself.
-- **A previous site's pages** go in «التحويلات» (redirects: `/about-us.html` → `/من-نحن`).
+- **A previous site's pages** go in «التحويلات» (redirects: `/about-us.html` → `/من-نحن`); an address
+  pasted whole is kept as its path.
 - **Translations:** an English page is linked to its Arabic original, so the language switch
   leads to it, with `hreflang` tags on the page and in the sitemap.
 - **Settings** (the site's name, line, description, address) are in Arabic and English; an empty
@@ -157,8 +230,47 @@ The API checks every block (`validateBlocks`), and each problem comes back as
   point on the map (a Google Maps link pasted), the city and the price range, told as structured data.
 - **For the whole site:** the shape of titles in results, what the business is (schema.org data, with
   questions, articles and breadcrumbs), hidden before a launch, AI training robots asked to stay out,
-  ownership codes for Google, Bing, Meta and Pinterest, and Google Analytics, Tag Manager and the
-  Meta, TikTok and Snapchat pixels.
+  and ownership codes for Google, Bing, Meta and Pinterest.
+
+## Measuring, and the visitor's consent
+
+«القياس والخصوصية» (measuring and privacy) in the settings connects the site to the platforms that
+measure and advertise: Google (Analytics, Tag Manager, Google Ads), Meta, Snapchat, TikTok, X, LinkedIn
+and Microsoft Clarity.
+
+- **Write the code, or paste the whole snippet** as the platform gives it: the code is read out of it,
+  and no outside script enters the site.
+- **The visitor's consent first.** One of three is chosen:
+
+| Choice                  | What the visitor sees                 | When the platforms run                |
+| ----------------------- | ------------------------------------- | ------------------------------------- |
+| Once they agree (usual) | a bar that asks: agree, or don't      | from the moment they agree            |
+| From the start, told so | a bar that says so, with a button off | from the first page, until turned off |
+| Neither asked nor told  | nothing                               | always                                |
+
+- **The bar** says your words in Arabic and English, or the ready ones, with a link to the privacy
+  policy. It is not shown while no platform is connected. Whoever changes their mind finds «privacy
+  settings» at the foot of every page.
+- **What the platforms are told:** each page opened, a search on the site, a press on WhatsApp or the
+  phone, and a message that arrived from any form on the site. Each platform hears it by its own name, and a
+  message by its number, so it is counted once. In Tag Manager they are events ready for triggers:
+  `search`, `contact` and `lead`.
+- **Never measured:** previews of drafts, the admin, and the site while it is closed.
+
+Asking first, the default, is the safest under the Saudi Personal Data Protection Law. What the
+privacy policy says of the platforms you connect stays yours to write: the ready page is a start.
+
+In the code, `site.tracking` is what was chosen, and `AnalyticsTags` writes the platforms' tags as one
+script that waits for the consent. To tell the platforms of something on a page of your own, `useTell`
+of `apps/site/app/lib/moments.ts`:
+
+```tsx
+// When the page opens, or when the visitor agrees while on it, once for each number.
+useTell(booking ? 'lead' : null, { id: booking?.id, method: 'booking' });
+```
+
+All the rules (consent, the tags, each platform's names) are in
+[`@rawasi/marketing`](https://github.com/rawasijs/rawasi/tree/main/packages/marketing#readme).
 
 ## Media
 
@@ -177,22 +289,33 @@ site shows (in a block, as a cover or the logo) is never deleted.
 | `S3_*`           | with `s3`: `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT` for R2 or MinIO, the keys |
 | `MEDIA_BASE_URL` | where files are read from: the API's `/api/v1/site/media`, or a CDN          |
 | `SITE_URL`       | the public site's address: previews and «view on the site» open there        |
+| `SITE_API_KEY`   | a key the site and the API share: the API tells visitors apart by it         |
 
-## The contact form
+## Messages: the contact form and the pages' own
 
-Visitors' messages are kept in «الرسائل» (messages) and emailed in the background to the site's
-address from the settings. An email or a mobile to answer on is required; a hidden field only
-robots fill makes a message be dropped. Sending is limited to 20 messages a minute per address
-calling the API, and the site's server sends every visitor's message, so the limit is shared:
-put a firewall or a CDN that limits per visitor in front of the site if you need one.
+Visitors' messages are kept in «رسائل الموقع» (messages) and emailed in the background to the site's
+address from the settings. They come from the contact page, and from any page with a request form on it:
+the message says which page it came from, and the list is filtered by page. With
+[follow-ups](../follow-ups/) each message has someone it belongs to, a day they go back to it, and the
+team's notes on it.
+
+An email or a mobile to answer on is required; the mobile is a Saudi one, or any country's with its
+code (`+971…`). The form works without script in the browser; with it, the answer comes in place and no
+other page opens. A hidden field only robots fill makes a message be dropped. A visitor may send 10
+messages a minute.
+
+The site's server speaks to the API for its visitors, and says whose each request is with a key the
+two share: `SITE_API_KEY`, the same value on both. Without it all the site's visitors share one
+limit, so in production the API does not start without it.
 
 ## Visits
 
 The admin's home page shows the site's visits day by day, against the period before (for those with
 `cms-pages:view`). The browser tells the site's server of each page (`POST /visit`), so a visitor is
 counted even when a CDN answered the page. Two counts a day are kept, visits and pages: no cookie, no
-address, nothing about the visitor. Known robots are not counted. It is a quick gauge, not an
-analytics tool.
+address, nothing about the visitor. Known robots are not counted. It is a quick gauge that waits for no
+consent, since it knows nobody, and does not replace
+[a tool that measures](#measuring-and-the-visitors-consent).
 
 ## Permissions
 

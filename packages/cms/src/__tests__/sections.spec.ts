@@ -148,6 +148,39 @@ describe('sections', () => {
     expect(codes(body)).toEqual(['0.section BLOCK_TYPE_UNKNOWN']);
   });
 
+  it('takes a day, as people write one on a calendar, and refuses one there is not', () => {
+    const catalog = sectionCatalog({
+      type: 'offer',
+      group: 'action',
+      fields: [{ name: 'endsOn', kind: 'date' }],
+    });
+    const offer = (endsOn: unknown) =>
+      validateBlocks([{ type: 'section', section: 'offer', data: { endsOn } }], catalog);
+    const first = (endsOn: unknown) => (offer(endsOn).blocks[0] as SectionBlock).data.endsOn;
+    expect(first(' 2026-12-31 ')).toBe('2026-12-31');
+    expect(first('')).toBe('');
+    expect(first(undefined)).toBe('');
+    expect(newSection(catalog.offer!).data).toEqual({ endsOn: '' });
+    for (const wrong of ['2026-02-30', 'الخميس', '2026-12-31T00:00:00Z', 20261231])
+      expect(offer(wrong).errors, String(wrong)).toEqual([
+        { path: '0.data.endsOn', code: 'BLOCK_DATE_INVALID' },
+      ]);
+    // It is no word of the page: search and summaries leave it out.
+    expect(blocksToText(offer('2026-12-31').blocks, catalog)).toBe('');
+  });
+
+  it('needs a day where the section cannot do without one', () => {
+    const catalog = sectionCatalog({
+      type: 'event',
+      group: 'content',
+      fields: [{ name: 'on', kind: 'date', required: true }],
+    });
+    const errors = (style: object) =>
+      validateBlocks([{ type: 'section', section: 'event', data: {}, style }], catalog).errors;
+    expect(errors({})).toEqual([{ path: '0.data.on', code: 'BLOCK_DATE_INVALID' }]);
+    expect(errors({ hidden: true })).toEqual([]);
+  });
+
   it('keeps what phones show of their own: only words, links and files, checked as the rest', () => {
     const errors: BlockError[] = [];
     const block = readSection(

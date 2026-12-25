@@ -7,6 +7,7 @@ import { addPerson, bearer, createTestApp, resetDatabase, signIn } from './harne
 
 type Entry = {
   entityType: string;
+  entityLabel: string;
   entityId: string;
   action: string;
   changes: { field: string; from?: unknown; to?: unknown }[];
@@ -63,6 +64,7 @@ describe('audit (the activity log)', () => {
     expect(mine.map((e) => e.action)).toEqual(['updated', 'created']);
     expect(mine[0]).toMatchObject({
       entityType: 'roles',
+      entityLabel: 'الأدوار والصلاحيات',
       actorName: expect.any(String) as unknown,
       changes: [{ field: 'name', from: 'Sales', to: 'Sales team' }],
     });
@@ -78,9 +80,15 @@ describe('audit (the activity log)', () => {
         .expect(200)
     ).body as Page<Entry>;
     expect(page.meta.total).toBe(1);
-    const kinds = (await http().get(`${URL}/entity-types`).set(bearer(owner)).expect(200))
-      .body as string[];
-    expect(kinds).toContain('roles');
+    // The filter's list: named, searched here in Arabic, a page at a time.
+    type Kinds = Page<{ id: string; label: string }>;
+    const kinds = async (query = '') =>
+      (await http().get(`${URL}/entity-types${query}`).set(bearer(owner)).expect(200))
+        .body as Kinds;
+    expect((await kinds()).data).toContainEqual({ id: 'roles', label: 'الأدوار والصلاحيات' });
+    const found = await kinds(`?search=${encodeURIComponent('ادوار')}`);
+    expect(found.data.map((k) => k.id)).toEqual(['roles']);
+    expect((await kinds('?search=nothing-like-it')).meta.total).toBe(0);
     await http().get(URL).query({ action: 'renamed' }).set(bearer(owner)).expect(400);
   });
 

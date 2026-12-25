@@ -1,8 +1,16 @@
-import { cpSync, existsSync, mkdtempSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { makePage, MakeError } from '../index';
+import { makePage, MakeError, type OpenApi } from '../index';
 
 /**
  * A project made with some of the apps (`create-rawasi --apps api,web`) gets the pages of the
@@ -56,6 +64,38 @@ describe('makePage in a project without one of the apps', () => {
     expect(made.written).toContain('apps/web/src/layout/Sidebar.tsx');
     expect(made.written).not.toContain('apps/web/src/layout/links.ts');
     expect(readFileSync(join(layout, 'Sidebar.tsx'), 'utf8')).toContain("to: '/invoices'");
+  });
+
+  it('writes the list and its form beside it in a project made before records had their page', async () => {
+    const root = project(['apps/mobile', 'apps/web/src/components/records']);
+    const made = await makePage({ root, resource: 'invoices' });
+    expect(made.written).toContain('apps/web/src/features/invoices/InvoiceForm.tsx');
+    expect(made.written).not.toContain('apps/web/src/features/invoices/InvoicePage.tsx');
+    const read = (f: string) => readFileSync(join(root, 'apps/web/src', f), 'utf8');
+    expect(read('features/invoices/InvoiceForm.tsx')).toContain('@/components/Panel');
+    expect(read('app/router.tsx')).toContain("path: 'invoices',");
+    expect(read('app/router.tsx')).not.toContain("records('invoices'");
+  });
+
+  it('gives a list its three routes in a router without the helper for them', async () => {
+    const root = project(['apps/mobile']);
+    const router = join(root, 'apps/web/src/app/router.tsx');
+    writeFileSync(router, readFileSync(router, 'utf8').replace('const records =', 'const three ='));
+    await makePage({ root, resource: 'invoices' });
+    for (const path of ['invoices', 'invoices/new', 'invoices/:id'])
+      expect(readFileSync(router, 'utf8')).toContain(`path: '${path}',`);
+  });
+
+  it('asks for the route a record is read by, and leaves the project as it was', async () => {
+    const root = project(['apps/mobile']);
+    const file = join(root, 'apps/api/openapi.json');
+    const doc = JSON.parse(readFileSync(file, 'utf8')) as OpenApi;
+    delete doc.paths['/api/v1/invoices/{id}']!.get;
+    writeFileSync(file, JSON.stringify(doc));
+    await expect(makePage({ root, resource: 'invoices' })).rejects.toThrow(
+      /GET \/api\/v1\/invoices\/\{id\} is missing/,
+    );
+    expect(existsSync(join(root, 'apps/web/src/features/invoices'))).toBe(false);
   });
 
   it('refuses a project with neither', async () => {

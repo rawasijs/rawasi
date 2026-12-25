@@ -35,6 +35,21 @@ description: شكل الأخطاء والقوائم والمبالغ والصل�
 `page` يبدأ من 1، و`limit` افتراضياً 20 وأقصاه 100. القوائم المنسدلة (`/lookup`) 15 في الصفحة مع
 `search`، و`includeIds` يضيف القيم المختارة حتى لو لم تكن في أول صفحة.
 
+## التعديل
+
+التعديل (`PATCH`) يرسل ما تغيّر فقط. ما لم يُرسل يبقى كما هو، و`null` يفرّغ الحقل الذي يجوز أن يكون فارغاً،
+والذي لا يجوز يُرفض باسمه، لا بخطأ 500. المولّد يكتبه هكذا، وكذلك تكتبه أنت:
+
+```ts
+import { IsOmittable } from '@rawasi/nest-common';
+
+export class UpdateInvoiceDto extends PartialType(CreateInvoiceDto, { skipNullProperties: false }) {
+  @IsOmittable() // لا يُرسل، أو صح أو خطأ: أما `@IsOptional()` فيمرّر null
+  @IsBoolean()
+  isPaid?: boolean;
+}
+```
+
 ## المبالغ
 
 أعداد صحيحة بالهللة، شاملة الضريبة بنسبة 15%. لا كسور عشرية في أي حساب:

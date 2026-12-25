@@ -74,9 +74,17 @@ export const ERROR_CODES = {
   CMS_PREVIEW_INVALID: 'CMS_PREVIEW_INVALID',
   /** A redirect from an address that has one already. */
   CMS_REDIRECT_TAKEN: 'CMS_REDIRECT_TAKEN',
+  /** The home page is an Arabic page: the English home shows its translation. */
+  CMS_HOME_NOT_ARABIC: 'CMS_HOME_NOT_ARABIC',
   /** A contact message with neither an email nor a mobile to answer it on. */
   CMS_MESSAGE_CONTACT_REQUIRED: 'CMS_MESSAGE_CONTACT_REQUIRED',
   // rawasi:end cms
+  // rawasi:feature marketing
+  /** An ad platform turned on or tried without its code, its secret or its address. */
+  MARKETING_CONNECTION_INCOMPLETE: 'MARKETING_CONNECTION_INCOMPLETE',
+  /** A platform tried without its test code: the try would be counted as a real one. */
+  MARKETING_TEST_CODE_NEEDED: 'MARKETING_TEST_CODE_NEEDED',
+  // rawasi:end marketing
   // rawasi:feature attachments
   /** A record already keeps the most files it may (MAX_ATTACHMENTS). */
   ATTACHMENTS_TOO_MANY: 'ATTACHMENTS_TOO_MANY',

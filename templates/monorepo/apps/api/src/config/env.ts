@@ -2,6 +2,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   IsIn,
   IsInt,
+  IsIP,
   IsOptional,
   IsString,
   // rawasi:feature accounts
@@ -34,6 +35,11 @@ export class Env {
   @Max(65_535)
   PORT = 3000;
 
+  /** The address to listen on: every one, or 127.0.0.1 behind a proxy on the same server. */
+  @IsOptional()
+  @IsIP()
+  HOST?: string;
+
   @IsString()
   DATABASE_URL: string;
   // rawasi:feature accounts
@@ -65,6 +71,15 @@ export class Env {
   @IsInt()
   @Min(0)
   TRUST_PROXY_HOPS?: number;
+
+  /**
+   * The requests one address may make a minute, on any route that has no limit of its own. The
+   * people of one office often share an address.
+   */
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  RATE_LIMIT = 300;
 
   /** `bullmq` (Redis) wherever the app runs for real; `inline` runs jobs in process, without Redis. */
   @IsIn(['bullmq', 'inline'])
@@ -220,6 +235,16 @@ export class Env {
   /** The public site's address (apps/site): previews and "view on the site" links open there. */
   @IsUrl({ require_tld: false, protocols: ['http', 'https'] })
   SITE_URL = 'http://localhost:5174';
+
+  /**
+   * The key the site's server and this API share. The site makes its visitors' calls, so all of
+   * them come from its own address: with the key it says whose each one is, and a limit is each
+   * visitor's, not the whole site's. The same value goes in the site's settings.
+   */
+  @IsOptional()
+  @IsString()
+  @MinLength(32)
+  SITE_API_KEY?: string;
 
   /**
    * Where the media library's files are read from: this API's own `/site/media` route (the
@@ -390,7 +415,7 @@ export const ENV = Symbol('ENV');
  * at `localhost`.
  * rawasi:end accounts
  * rawasi:feature cms
- * And the site's: images or previews on `localhost`.
+ * And the site's: images or previews on `localhost`, visitors it cannot tell apart.
  * rawasi:end cms
  * rawasi:feature cms|attachments
  * And uploads kept in memory.
@@ -417,6 +442,8 @@ export function loadEnv(raw: Record<string, unknown> = process.env): Env {
       '  MEDIA_BASE_URL: images would point at localhost; set the API’s public address + /api/v1/site/media',
     /\/\/(localhost|127\.0\.0\.1)\b/.test(env.SITE_URL) &&
       '  SITE_URL: previews would open localhost; set the public site’s address',
+    !env.SITE_API_KEY &&
+      '  SITE_API_KEY: all the site’s visitors would share one rate limit; set 32+ random characters here and in the site’s settings',
     // rawasi:end cms
     // rawasi:feature cms|attachments
     env.STORAGE_DRIVER === 'memory' &&

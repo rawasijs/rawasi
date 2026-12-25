@@ -1,3 +1,4 @@
+import { isCivilDate } from '@rawasi/shared';
 import { safeHref } from './inline';
 import type { BlockError, BlockErrorCode } from './blocks';
 
@@ -22,6 +23,8 @@ export type SectionFieldKind =
   | 'toggle'
   /** A path on the site, or an address elsewhere. */
   | 'link'
+  /** A day of the calendar (`2026-12-31`): when an offer ends, when an event is. */
+  | 'date'
   /** An icon of the site's, by name. */
   | 'icon'
   /** A list of entries, each with `fields` of its own. */
@@ -378,6 +381,11 @@ function readValue(
       if (raw === undefined || raw === null || raw === '') return startOf(field);
       if (typeof raw !== 'string' || !options.includes(raw)) fail(path, 'BLOCK_STYLE_INVALID');
       return typeof raw === 'string' ? raw : startOf(field);
+    }
+    case 'date': {
+      const day = typeof raw === 'string' ? raw.trim() : (raw ?? '');
+      if (day === '' ? required : !isCivilDate(day)) fail(path, 'BLOCK_DATE_INVALID');
+      return typeof day === 'string' ? day : '';
     }
     case 'media': {
       if (raw === undefined || raw === null) {

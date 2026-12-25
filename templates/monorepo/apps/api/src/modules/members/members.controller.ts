@@ -21,7 +21,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { CurrentPrincipal, RequirePermissions, type Principal } from '@rawasi/nest-auth';
-import { ApiPaginatedResponse, LookupQueryDto } from '@rawasi/nest-common';
+import { ApiPaginatedResponse, UuidLookupQueryDto } from '@rawasi/nest-common';
 import {
   ActiveOrganization,
   OrganizationId,
@@ -56,7 +56,7 @@ export class MembersController {
     summary: 'Pick a member, by the person’s id (what `ref:users` fields hold): 15 per page',
   })
   @ApiPaginatedResponse(MemberLookupDto)
-  lookup(@OrganizationId() organizationId: string, @Query() q: LookupQueryDto) {
+  lookup(@OrganizationId() organizationId: string, @Query() q: UuidLookupQueryDto) {
     return this.members.lookup(organizationId, q);
   }
 

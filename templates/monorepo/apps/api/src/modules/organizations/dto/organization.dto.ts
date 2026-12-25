@@ -9,6 +9,7 @@ import {
   MinLength,
   ValidateIf,
 } from 'class-validator';
+import { IsOmittable } from '@rawasi/nest-common';
 import { normalizeDigits } from '@rawasi/shared';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
@@ -56,7 +57,7 @@ export class CreateOrganizationDto {
 
 export class UpdateOrganizationDto {
   @ApiPropertyOptional({ example: 'مؤسسة الرواسي التجارية' })
-  @IsOptional()
+  @IsOmittable()
   @Transform(trim)
   @IsString()
   @MinLength(2)
@@ -64,7 +65,7 @@ export class UpdateOrganizationDto {
   name?: string;
 
   @ApiPropertyOptional({ enum: ['ar', 'en'] })
-  @IsOptional()
+  @IsOmittable()
   @IsIn(['ar', 'en'])
   locale?: 'ar' | 'en';
 

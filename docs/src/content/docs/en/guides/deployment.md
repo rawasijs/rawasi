@@ -23,6 +23,18 @@ another (`example.com`). `prod:init` prints the first administrator's password o
 the settings are in `deploy/.env` (never committed). The database, Redis, uploads and certificates
 live in Docker volumes, kept across deploys.
 
+### The site and the app on one domain
+
+Give `prod:init` the same domain for both: the site is then at `example.com`, the app at
+`example.com/admin` and the API at `example.com/api`. The whole difference is one line of
+`deploy/.env`, `APP_PATH=/admin`: the app is built for that path, the links in emails open there, and
+Caddy reads `Caddyfile.one-domain`. An installation on two domains moves by editing `APP_DOMAIN` and
+`APP_PATH`, then `pnpm prod:up`.
+
+A domain of its own is still the better place for the app, even a subdomain like `app.example.com`. On
+one domain, the ad platforms' tags and any script added to the site run where the browser keeps your
+team's sign-in, and could reach it.
+
 The sections below are the same parts one by one, for a host other than one server.
 
 ## The API
@@ -50,6 +62,7 @@ The production settings in `api.env`:
 | Variable           | Value                                                                                                        |
 | ------------------ | ------------------------------------------------------------------------------------------------------------ |
 | `NODE_ENV`         | `production`                                                                                                 |
+| `HOST`             | the address to listen on: every one unless set, `127.0.0.1` behind nginx on the same server                  |
 | `DATABASE_URL`     | the production database                                                                                      |
 | `JWT_SECRET`       | a random string of 32 characters or more, for production only                                                |
 | `ENCRYPTION_KEYS`  | `k1:` and 32 random bytes in base64, for production only. To rotate: the new one first, then the old         |
@@ -61,16 +74,17 @@ The production settings in `api.env`:
 | `TRUST_PROXY_HOPS` | `1` behind one load balancer                                                                                 |
 | `JOBS_DRIVER`      | `bullmq`, so background jobs survive restarts and retry                                                      |
 | `REDIS_URL`        | with `bullmq`: `redis://…`                                                                                   |
+| `RATE_LIMIT`       | the requests one address may make a minute (300 unless set): one office is often one address                 |
 | `SITE_URL`         | the public site's address: previews and «view on the site» links open there                                  |
+| `SITE_API_KEY`     | 32 random characters or more, the same in the public site's settings: it tells the visitors apart            |
 | `MEDIA_BASE_URL`   | where media files are read from: `https://api.example.com/api/v1/site/media`, or a CDN                       |
 | `STORAGE_DRIVER`   | `local` with a volume on `/app/storage`, or `s3` with `S3_BUCKET` and the other `S3_*`                       |
 
 In production the API refuses to start with `EMAIL_DRIVER=log` (it sends nothing) or `console` (it
 prints the messages in the log, as in development), `SMS_DRIVER=console` (it prints reset codes in
-the log), an `APP_URL`,
-`SITE_URL` or `MEDIA_BASE_URL` on `localhost`, or `STORAGE_DRIVER=memory`: invitations and
-password resets need real emails and working links, and the site's images an address visitors
-reach.
+the log), an `APP_URL`, `SITE_URL` or `MEDIA_BASE_URL` on `localhost`, `STORAGE_DRIVER=memory`, or
+no `SITE_API_KEY`: invitations and password resets need real emails and working links, the site's
+images an address visitors reach, and a limit is each visitor's, not the whole site's.
 
 Health is at `/api/v1/health`, and Swagger at `/docs`.
 
@@ -83,20 +97,22 @@ pnpm --filter @acme/web build
 The result is static files in `apps/web/dist`. Serve them from any static host, sending `/api` to
 the API on the same origin and answering every other path with `index.html`. When the API is on
 another origin, build with `VITE_API_URL=https://api.example.com/api/v1` and add the app's origin to
-`CORS_ORIGINS`.
+`CORS_ORIGINS`. When the app is under a path of the site's domain, build it with `VITE_BASE=/admin/`,
+and give the API and the site the whole address as `APP_URL`: `https://example.com/admin`.
 
 ## The public site
 
 ```bash
 docker build -f apps/site/Dockerfile --build-arg SITE_URL=https://example.com -t acme-site .
-docker run -e API_URL=http://api:3000/api/v1 -e SITE_URL=https://example.com -e APP_URL=https://app.example.com -p 3000:3000 acme-site
+docker run -e API_URL=http://api:3000/api/v1 -e SITE_URL=https://example.com -e APP_URL=https://app.example.com -e SITE_API_KEY=… -p 3000:3000 acme-site
 ```
 
 A Node server rendering pages on the server (React Router). `API_URL` is the API as the server
 reaches it (an internal network is enough); `SITE_URL` its public address, for links, preview
 tags and the sitemap. Put a CDN or a cache in front: its pages say `s-maxage=60`. `SITE_URL` is
 read at build time too: behind a proxy that ends HTTPS, the contact form is accepted from that
-address only.
+address only. `SITE_API_KEY` is the API's own value, and `TRUST_PROXY_HOPS` the proxies in front of
+the site: 1 unless set (the one that ends HTTPS), 2 with a CDN before it.
 
 ## The phone app
 

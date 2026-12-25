@@ -9,8 +9,10 @@ export const CACHE = {
   file: 'public, max-age=300',
 } as const;
 
-/** A route's `headers` export for a page anyone may cache. */
-export const pageHeaders = () => ({ 'Cache-Control': CACHE.page });
+/** A route's `headers` export for a page anyone may cache; what its form is answered never is. */
+export const pageHeaders = ({ actionHeaders }: { actionHeaders?: Headers } = {}) => ({
+  'Cache-Control': actionHeaders?.get('Cache-Control') ?? CACHE.page,
+});
 
 /** A route's `headers` export for what is never cached. */
 export const privateHeaders = () => ({ 'Cache-Control': CACHE.none });

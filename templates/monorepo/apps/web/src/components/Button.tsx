@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { Link, type LinkProps } from 'react-router';
 import { Icon, type IconName } from './Icon';
 
@@ -6,10 +6,10 @@ type Variant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'outline';
 
 const VARIANTS: Record<Variant, string> = {
   primary: 'bg-brand text-on-brand hover:bg-brand-hover disabled:bg-brand-muted',
-  secondary: 'bg-surface text-ink border border-line-strong hover:bg-sunken',
-  outline: 'bg-surface text-brand border border-brand hover:bg-brand-wash',
+  secondary: 'bg-surface text-ink border border-line-strong hover:bg-sunken disabled:opacity-50',
+  outline: 'bg-surface text-brand border border-brand hover:bg-brand-wash disabled:opacity-50',
   danger: 'bg-danger text-on-danger hover:brightness-90 disabled:bg-danger-muted',
-  ghost: 'bg-transparent text-muted hover:bg-sunken',
+  ghost: 'bg-transparent text-muted hover:bg-sunken disabled:opacity-50',
 };
 
 const BASE =
@@ -19,7 +19,7 @@ function buttonClass(variant: Variant = 'primary', extra = '') {
   return `${BASE} ${VARIANTS[variant]} ${extra}`;
 }
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface ButtonProps extends ComponentProps<'button'> {
   variant?: Variant;
   icon?: IconName;
   busy?: boolean;
@@ -70,7 +70,7 @@ export function IconButton({
   tone = 'plain',
   className = '',
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & {
+}: ComponentProps<'button'> & {
   icon: IconName;
   label: string;
   tone?: 'plain' | 'brand' | 'danger';

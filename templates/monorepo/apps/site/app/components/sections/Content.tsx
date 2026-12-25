@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 import { useStrings } from '../../lib/i18n';
+import { useLinkTo } from '../../lib/links';
 import { iconName } from '../../lib/site';
 import { ContentLink } from '../ContentLink';
 import { Icon } from '../Icon';
 import { PostGrid } from '../PostCard';
 import { Film, SHADE } from './Film';
 import { items, point, str, useSection, type Data, type SectionProps } from './data';
-import { Button, Column, Heading, Photo, Words } from './parts';
+import { Button, Column, Heading, Photo, Points, Words } from './parts';
 
 /** The card itself a link, when it has somewhere to go. */
 function Linked({
@@ -19,7 +20,7 @@ function Linked({
   children: ReactNode;
 }) {
   const href = str(data, 'href');
-  return href ? (
+  return useLinkTo(href) ? (
     <ContentLink href={href} className={className}>
       {children}
     </ContentLink>
@@ -36,13 +37,13 @@ export function Numbers({ data }: SectionProps) {
         {items(data).map((n, i) => (
           <li
             key={i}
-            className="border-line-strong px-5 py-9 max-lg:odd:ps-0 max-lg:even:border-s max-lg:nth-[n+3]:border-t lg:py-12 lg:ps-8 lg:not-first:border-s lg:first:ps-0"
+            className="border-line-strong px-5 pt-6 pb-9 max-lg:odd:ps-0 max-lg:even:border-s max-lg:nth-[n+3]:border-t lg:pt-7 lg:pb-12 lg:ps-8 lg:not-first:border-s lg:first:ps-0"
           >
             <Words
               as="span"
               at={`items.${i}.value`}
               hint="0"
-              className="block font-display text-6xl leading-none font-bold text-accent tabular-nums lg:text-8xl"
+              className="block font-display text-6xl font-bold text-accent tabular-nums lg:text-8xl"
             >
               {str(n, 'value')}
             </Words>
@@ -50,7 +51,7 @@ export function Numbers({ data }: SectionProps) {
               as="span"
               at={`items.${i}.label`}
               hint="…"
-              className="mt-4 block text-muted lg:text-lg"
+              className="mt-2 block text-muted lg:text-lg"
             >
               {str(n, 'label')}
             </Words>
@@ -269,18 +270,8 @@ export function Plans({ data }: SectionProps) {
                 </Words>{' '}
                 <Words at={`items.${i}.per`}>{str(plan, 'per')}</Words>
               </p>
-              <ul className="flex-1 space-y-2">
-                {str(plan, 'points')
-                  .split('\n')
-                  .filter((line) => line.trim())
-                  .map((line, j) => (
-                    <li key={j} className="flex gap-2.5 text-ink">
-                      <Icon name="check" className="mt-0.5 text-accent" />
-                      {line}
-                    </li>
-                  ))}
-              </ul>
-              <Button data={plan} />
+              <Points data={plan} />
+              <Button data={plan} className="mt-auto" />
             </li>
           );
         })}

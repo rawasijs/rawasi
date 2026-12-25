@@ -20,6 +20,7 @@ const KINDS: SectionFieldKind[] = [
   'choice',
   'toggle',
   'link',
+  'date',
   'icon',
   'items',
 ];

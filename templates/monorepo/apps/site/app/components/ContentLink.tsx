@@ -1,6 +1,6 @@
 import type { AnchorHTMLAttributes, ReactNode } from 'react';
 import { Link } from 'react-router';
-import { hrefKind } from '../lib/links';
+import { useLinkTo } from '../lib/links';
 
 type Props = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href' | 'target' | 'rel'> & {
   href: string;
@@ -10,10 +10,10 @@ type Props = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href' | 'target' | '
 /**
  * A link written in the content or a menu: a page of the site is followed without a reload, an
  * address elsewhere opens in a new tab (`noopener noreferrer`), `mailto:`/`tel:` stay plain. A
- * link a page must not carry (`javascript:`) is drawn as its text.
+ * link that opens nothing (`useLinkTo`) is drawn as its text; leave a button out instead.
  */
 export function ContentLink({ href, children, className, ...rest }: Props) {
-  const link = hrefKind(href);
+  const link = useLinkTo(href);
   if (!link) return <span className={className}>{children}</span>;
   switch (link.kind) {
     case 'internal':

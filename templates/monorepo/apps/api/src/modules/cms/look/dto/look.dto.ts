@@ -5,6 +5,7 @@ import {
   IsArray,
   IsBoolean,
   IsIn,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -14,6 +15,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { MediaRefDto } from '../../common/content.dto';
+import { LinkTargetDto } from '../../links/dto/link.dto';
 import { LocalizedTextDto } from '../../settings/dto/settings.dto';
 
 /** The faces a site may be set in: each has Arabic and Latin, and is on Google Fonts. */
@@ -27,6 +29,7 @@ export const SITE_FONTS = [
   'Rubik',
   'Changa',
   'El Messiri',
+  'Baloo Bhaijaan 2',
   'Noto Kufi Arabic',
   'Noto Naskh Arabic',
 ] as const;
@@ -190,6 +193,7 @@ export class FooterCellDto {
   @ApiProperty({ type: [FooterItemDto], description: 'Six at most, one under the other' })
   @IsArray()
   @ArrayMaxSize(6)
+  @IsObject({ each: true })
   @ValidateNested({ each: true })
   @Type(() => FooterItemDto)
   items: FooterItemDto[];
@@ -213,6 +217,7 @@ export class FooterRowDto {
   @ApiProperty({ type: [FooterCellDto], description: 'One for each part of its layout' })
   @IsArray()
   @ArrayMaxSize(5)
+  @IsObject({ each: true })
   @ValidateNested({ each: true })
   @Type(() => FooterCellDto)
   cells: FooterCellDto[];
@@ -228,6 +233,7 @@ export class LookFooterDto {
   @ApiProperty({ type: [FooterRowDto], description: 'Its rows, top to bottom (four at most)' })
   @IsArray()
   @ArrayMaxSize(4)
+  @IsObject({ each: true })
   @ValidateNested({ each: true })
   @Type(() => FooterRowDto)
   rows: FooterRowDto[];
@@ -305,6 +311,8 @@ export class UpdateCmsLookDto extends LookChoicesDto {
 }
 
 export class CmsLookDto extends LookChoicesDto {
+  @ApiProperty({ type: [LinkTargetDto], description: 'The pages of the site its buttons open' })
+  links: LinkTargetDto[];
   @ApiProperty({ type: MediaRefDto, nullable: true }) logo: MediaRefDto | null;
   @ApiProperty({ type: MediaRefDto, nullable: true, description: 'For dark grounds' })
   darkLogo: MediaRefDto | null;

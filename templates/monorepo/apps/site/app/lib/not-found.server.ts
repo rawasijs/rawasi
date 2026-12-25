@@ -38,8 +38,8 @@ async function redirectFor(client: SiteApi, pathname: string): Promise<string | 
  * What an address with nothing on it answers: a 301 to where the admin's redirect sends it (a
  * path on the site, or an address elsewhere), else 404. A loader throws the result.
  */
-export async function notFound(client: SiteApi, request: Request): Promise<Response> {
-  const to = await redirectFor(client, new URL(request.url).pathname);
+export async function notFound(client: SiteApi, url: URL): Promise<Response> {
+  const to = await redirectFor(client, url.pathname);
   return to ? redirect(asciiLocation(to), 301) : notFoundResponse();
 }
 
@@ -58,14 +58,14 @@ function movedTo(error: unknown): string | null {
  */
 export async function missing(
   error: unknown,
-  at: { client: SiteApi; request: Request; locale: Locale; kind: 'page' | 'post' },
+  at: { client: SiteApi; url: URL; locale: Locale; kind: 'page' | 'post' },
 ): Promise<Response> {
   if (!isHttpError(error) || error.status !== 404) throw error;
   const slug = movedTo(error);
   if (slug) {
     const path =
       at.kind === 'post' ? sitePaths.post(at.locale, slug) : sitePaths.page(at.locale, slug);
-    return redirect(asciiLocation(`${path}${new URL(at.request.url).search}`), 301);
+    return redirect(asciiLocation(`${path}${at.url.search}`), 301);
   }
-  return notFound(at.client, at.request);
+  return notFound(at.client, at.url);
 }

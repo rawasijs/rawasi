@@ -98,9 +98,10 @@ rawasi make:page <resource> [--label-ar <title>] [--labels-ar "<field>=<label>, 
 
 In a monorepo made by create-rawasi, after the module exists in apps/api/openapi.json (pnpm
 api:types): the module's screens in the web and phone apps it has, read from the API's document. The types and the
-client's routes, the form's checks (packages/shared, with a test), the Arabic words, the web page
-(list with search, filter and paging, form, delete, test; its route and menu link) and the phone's
-list and form screens (hooks, slice, test, a link under «المزيد»). Each control follows its field:
+client's routes, the form's checks (packages/shared, with a test), the Arabic words, the web app's
+list (search, filters, paging) and a full-width page for each record (the form, the save bar, delete),
+with their routes, menu link and test, and the phone's list and form screens (hooks, slice, test, a
+link under «المزيد»). Each control follows its field:
 text, numbers, money, yes/no, dates, a fixed list, a Saudi mobile, a picker for a ref.
 
   --label-ar   the page's title (default: the module's Arabic name in the permission catalog)
@@ -112,14 +113,14 @@ Example:
 
 rawasi add <feature…> [--from <rawasi checkout>] [--yes]
 
-Adds features this project was made without: accounts, organizations, billing, cms, places, audit,
-attachments, spreadsheets, invoicing, notifications, assistant or whatsapp (the ones they need come
-with them), from the create-rawasi it was made with. The starter is made twice the way the project
-was, without and with them, and the difference is merged into the project's files, its own changes
-kept (git merge-file; lines both changed are marked <<<<<<<). New migrations run after the
-project's own; apps/api/.env gets the settings it lacks; then pnpm install. After it:
-pnpm db:setup, pnpm verify, and git diff to review. --from takes create-rawasi from a built
-checkout of rawasijs/rawasi instead of the registry.
+Adds features this project was made without: accounts, organizations, billing, cms, marketing,
+follow-ups, places, audit, attachments, spreadsheets, invoicing, notifications, assistant or
+whatsapp (the ones they need come with them), from the create-rawasi it was made with. The starter
+is made twice the way the project was, without and with them, and the difference is merged into the
+project's files, its own changes kept (git merge-file; lines both changed are marked <<<<<<<). New
+migrations run after the project's own; apps/api/.env gets the settings it lacks; then pnpm
+install. After it: pnpm db:setup, pnpm verify, and git diff to review. --from takes create-rawasi
+from a built checkout of rawasijs/rawasi instead of the registry.
 
 Example:
   pnpm rawasi add accounts

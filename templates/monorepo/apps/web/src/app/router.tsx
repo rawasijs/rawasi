@@ -3,16 +3,29 @@ import { createBrowserRouter, type RouteObject } from 'react-router';
 // rawasi:feature accounts
 import { RequireAuth } from '@/features/auth/RequireAuth';
 // rawasi:end accounts
+import { AppError, PageError } from '@/features/PageError';
 import { AppShell } from '@/layout/AppShell';
+import { loadPage } from '@/lib/loadPage';
 
 /**
  * Each page is its own chunk, fetched the first time it is opened; the router keeps the current
- * page on screen until the next one has arrived. The shell loads with the app. A new page: its
- * route here, its link in `layout/links.ts`, its words in `@starter/strings`.
+ * page on screen until the next one has arrived. The shell loads with the app, and so do the error
+ * pages: they show when a chunk did not arrive. A new page: its route here, its link in
+ * `layout/links.ts`, its words in `@starter/strings`.
  */
 const page =
   <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
-  async () => ({ Component: (await load())[name] });
+  async () => ({ Component: (await loadPage(load))[name] });
+// rawasi:feature accounts
+
+type Page = ReturnType<typeof page>;
+/** A list, and each of its records on a page of its own: a new one, and one opened from the list. */
+const records = (path: string, list: Page, record: Page): RouteObject[] => [
+  { path, lazy: list },
+  { path: `${path}/new`, lazy: record },
+  { path: `${path}/:id`, lazy: record },
+];
+// rawasi:end accounts
 
 /** The app's pages, inside the shell (with accounts, for the signed-in). */
 const pages: RouteObject[] = [
@@ -20,8 +33,21 @@ const pages: RouteObject[] = [
   // rawasi:feature organizations
   // The organization the person acts in.
   { path: 'members', lazy: page(() => import('@/features/members/MembersPage'), 'MembersPage') },
-  { path: 'teams', lazy: page(() => import('@/features/teams/TeamsPage'), 'TeamsPage') },
-  { path: 'roles', lazy: page(() => import('@/features/roles/RolesPage'), 'RolesPage') },
+  {
+    path: 'members/invite',
+    lazy: page(() => import('@/features/members/InvitePage'), 'InvitePage'),
+  },
+  { path: 'members/:id', lazy: page(() => import('@/features/members/MemberPage'), 'MemberPage') },
+  ...records(
+    'teams',
+    page(() => import('@/features/teams/TeamsPage'), 'TeamsPage'),
+    page(() => import('@/features/teams/TeamPage'), 'TeamPage'),
+  ),
+  ...records(
+    'roles',
+    page(() => import('@/features/roles/RolesPage'), 'RolesPage'),
+    page(() => import('@/features/roles/RolePage'), 'RolePage'),
+  ),
   // rawasi:end organizations
   // rawasi:feature billing
   {
@@ -88,21 +114,29 @@ const pages: RouteObject[] = [
   // rawasi:end whatsapp
   // rawasi:feature accounts
   { path: 'account', lazy: page(() => import('@/features/account/AccountPage'), 'AccountPage') },
+  // Everything that is set once: a card for each of its pages.
+  {
+    path: 'settings',
+    lazy: page(() => import('@/features/settings/SettingsPage'), 'SettingsPage'),
+  },
   // For the people who run the app.
   // rawasi:feature organizations
-  {
-    path: 'platform/organizations',
-    lazy: page(() => import('@/features/platform/OrganizationsPage'), 'OrganizationsPage'),
-  },
+  ...records(
+    'platform/organizations',
+    page(() => import('@/features/platform/OrganizationsPage'), 'OrganizationsPage'),
+    page(() => import('@/features/platform/OrganizationPage'), 'PlatformOrganizationPage'),
+  ),
   // rawasi:end organizations
-  {
-    path: 'platform/users',
-    lazy: page(() => import('@/features/platform/UsersPage'), 'UsersPage'),
-  },
-  {
-    path: 'platform/roles',
-    lazy: page(() => import('@/features/platform/StaffRolesPage'), 'StaffRolesPage'),
-  },
+  ...records(
+    'platform/users',
+    page(() => import('@/features/platform/UsersPage'), 'UsersPage'),
+    page(() => import('@/features/platform/UserPage'), 'UserPage'),
+  ),
+  ...records(
+    'platform/roles',
+    page(() => import('@/features/platform/StaffRolesPage'), 'StaffRolesPage'),
+    page(() => import('@/features/platform/StaffRolesPage'), 'StaffRolePage'),
+  ),
   // rawasi:end accounts
   // rawasi:feature cms
   // The site's content (the CMS).
@@ -116,13 +150,18 @@ const pages: RouteObject[] = [
     path: 'cms/posts/:id',
     lazy: page(() => import('@/features/cms/CmsEntriesPages'), 'CmsPostEditorPage'),
   },
-  {
-    path: 'cms/categories',
-    lazy: page(() => import('@/features/cms/categories/CmsCategoriesPage'), 'CmsCategoriesPage'),
-  },
+  ...records(
+    'cms/categories',
+    page(() => import('@/features/cms/categories/CmsCategoriesPage'), 'CmsCategoriesPage'),
+    page(() => import('@/features/cms/categories/CmsCategoryPage'), 'CmsCategoryPage'),
+  ),
   {
     path: 'cms/media',
     lazy: page(() => import('@/features/cms/media/CmsMediaPage'), 'CmsMediaPage'),
+  },
+  {
+    path: 'cms/media/:id',
+    lazy: page(() => import('@/features/cms/media/CmsFilePage'), 'CmsFilePage'),
   },
   {
     path: 'cms/menus',
@@ -133,6 +172,14 @@ const pages: RouteObject[] = [
     lazy: page(() => import('@/features/cms/seo/CmsSeoPage'), 'CmsSeoPage'),
   },
   {
+    path: 'cms/options',
+    lazy: page(() => import('@/features/cms/options/CmsOptionsPage'), 'CmsOptionsPage'),
+  },
+  {
+    path: 'cms/tracking',
+    lazy: page(() => import('@/features/cms/tracking/CmsTrackingPage'), 'CmsTrackingPage'),
+  },
+  {
     path: 'cms/settings',
     lazy: page(() => import('@/features/cms/settings/CmsSettingsPage'), 'CmsSettingsPage'),
   },
@@ -141,9 +188,14 @@ const pages: RouteObject[] = [
     lazy: page(() => import('@/features/cms/messages/CmsMessagesPage'), 'CmsMessagesPage'),
   },
   {
-    path: 'cms/redirects',
-    lazy: page(() => import('@/features/cms/redirects/CmsRedirectsPage'), 'CmsRedirectsPage'),
+    path: 'cms/messages/:id',
+    lazy: page(() => import('@/features/cms/messages/CmsMessagePage'), 'CmsMessagePage'),
   },
+  ...records(
+    'cms/redirects',
+    page(() => import('@/features/cms/redirects/CmsRedirectsPage'), 'CmsRedirectsPage'),
+    page(() => import('@/features/cms/redirects/CmsRedirectPage'), 'CmsRedirectPage'),
+  ),
   // The builder and the identity take the whole screen (the menu as icons).
   {
     path: 'cms/pages/new',
@@ -161,35 +213,93 @@ const pages: RouteObject[] = [
     lazy: page(() => import('@/features/cms/look/CmsLookPage'), 'CmsLookPage'),
   },
   // rawasi:end cms
+  // rawasi:feature marketing
+  // What the adverts bring, the campaigns' pages, and the platforms that are told.
+  {
+    path: 'marketing/report',
+    lazy: page(
+      () => import('@/features/marketing/report/MarketingReportPage'),
+      'MarketingReportPage',
+    ),
+  },
+  {
+    path: 'marketing/pages',
+    lazy: page(() => import('@/features/marketing/pages/CampaignPagesPage'), 'CampaignPagesPage'),
+  },
+  {
+    path: 'marketing/pages/new',
+    lazy: page(() => import('@/features/marketing/pages/NewCampaignPage'), 'NewCampaignPage'),
+  },
+  {
+    path: 'marketing/pages/:id',
+    lazy: page(() => import('@/features/marketing/pages/CampaignPage'), 'CampaignPage'),
+  },
+  ...records(
+    'marketing/spends',
+    page(() => import('@/features/marketing/spends/SpendsPage'), 'SpendsPage'),
+    page(() => import('@/features/marketing/spends/SpendPage'), 'SpendPage'),
+  ),
+  {
+    path: 'marketing/connections',
+    lazy: page(() => import('@/features/marketing/connections/ConnectionsPage'), 'ConnectionsPage'),
+  },
+  {
+    path: 'marketing/connections/:id',
+    lazy: page(() => import('@/features/marketing/connections/ConnectionPage'), 'ConnectionPage'),
+  },
+  {
+    path: 'marketing/deliveries',
+    lazy: page(() => import('@/features/marketing/connections/DeliveriesPage'), 'DeliveriesPage'),
+  },
+  // rawasi:end marketing
+  // rawasi:feature follow-ups
+  {
+    path: 'follow-ups',
+    lazy: page(() => import('@/features/follow-ups/FollowUpsPage'), 'FollowUpsPage'),
+  },
+  // rawasi:end follow-ups
   // rawasi:routes — `pnpm rawasi make:page` adds each page's route above this line
   { path: '*', lazy: page(() => import('@/features/NotFoundPage'), 'NotFoundPage') },
 ];
 
-export const router = createBrowserRouter([
-  {
-    // On a fresh visit, the page stays blank for the moment its chunk takes to arrive.
-    HydrateFallback: () => null,
-    children: [
-      // rawasi:feature accounts
-      { path: '/login', lazy: page(() => import('@/features/auth/LoginPage'), 'LoginPage') },
-      { path: '/sign-up', lazy: page(() => import('@/features/auth/SignUpPage'), 'SignUpPage') },
-      {
-        path: '/forgot-password',
-        lazy: page(() => import('@/features/auth/ForgotPasswordPage'), 'ForgotPasswordPage'),
-      },
-      // rawasi:feature organizations
-      // An invitation's link: /invite#<token>.
-      { path: '/invite', lazy: page(() => import('@/features/auth/InvitePage'), 'InvitePage') },
-      // rawasi:end organizations
-      // rawasi:end accounts
-      // The shell and its pages.
-      {
+/** Where the app lives: `/`, or a path of the site it is served under (`VITE_BASE`). */
+const BASENAME = import.meta.env.BASE_URL.replace(/\/+$/, '') || '/';
+
+export const router = createBrowserRouter(
+  [
+    {
+      // On a fresh visit, the page stays blank for the moment its chunk takes to arrive.
+      HydrateFallback: () => null,
+      ErrorBoundary: AppError,
+      children: [
         // rawasi:feature accounts
-        // Signed in, or off to /login.
-        element: <RequireAuth />,
+        { path: '/login', lazy: page(() => import('@/features/auth/LoginPage'), 'LoginPage') },
+        { path: '/sign-up', lazy: page(() => import('@/features/auth/SignUpPage'), 'SignUpPage') },
+        {
+          path: '/forgot-password',
+          lazy: page(() => import('@/features/auth/ForgotPasswordPage'), 'ForgotPasswordPage'),
+        },
+        // rawasi:feature organizations
+        // An invitation's link: /invite#<token>.
+        { path: '/invite', lazy: page(() => import('@/features/auth/InvitePage'), 'InvitePage') },
+        // rawasi:end organizations
         // rawasi:end accounts
-        children: [{ element: <AppShell />, children: pages }],
-      },
-    ],
-  },
-]);
+        // The shell and its pages.
+        {
+          // rawasi:feature accounts
+          // Signed in, or off to /login.
+          element: <RequireAuth />,
+          // rawasi:end accounts
+          children: [
+            {
+              element: <AppShell />,
+              // A page that fails is replaced inside the frame: the menu still leads elsewhere.
+              children: [{ ErrorBoundary: PageError, children: pages }],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+  { basename: BASENAME },
+);

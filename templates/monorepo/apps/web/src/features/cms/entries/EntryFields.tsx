@@ -3,16 +3,19 @@ import { Link } from 'react-router';
 import type { CmsCategoryOption, CmsEntryOption } from '@starter/api-types';
 import { SITE_LOCALES } from '@starter/shared';
 import { api } from '@/api/client';
-import { Button } from '@/components/Button';
 import { Combobox } from '@/components/Combobox';
 import { Field, Input, Select, Textarea } from '@/components/Field';
 import { fieldError } from '@/lib/errors';
 import { ImageField } from '../components/MediaPicker';
 import { TagsInput } from '../components/TagsInput';
+import { HomeField } from './HomeField';
 import { ENTRY_KINDS, type EntryKind } from './kinds';
 import type { EntryState } from './useEntry';
 
-/** What an entry has beside its body: its address, its picture, what it translates. */
+/**
+ * What an entry has beside its body: its address, its picture, what it translates. For a person who
+ * may only look, the `fieldset` around it is disabled.
+ */
 export function EntryFields({
   kind,
   state,
@@ -41,7 +44,6 @@ export function EntryFields({
               rows={2}
               value={draft.summary}
               onChange={(e) => set({ summary: e.target.value })}
-              readOnly={!state.editable}
             />
           )}
         </Field>
@@ -80,10 +82,29 @@ export function EntryFields({
             dir="auto"
             value={draft.slug}
             onChange={(e) => set({ slug: e.target.value })}
-            readOnly={!state.editable}
           />
         )}
       </Field>
+      {kind === 'page' && (
+        <>
+          <Field label={t('cms.pages.frame')} hint={t(`cms.pages.frames.${draft.frame}.about`)}>
+            {(p) => (
+              <Select
+                {...p}
+                value={draft.frame}
+                onChange={(e) => set({ frame: e.target.value as typeof draft.frame })}
+              >
+                {(['site', 'minimal', 'none'] as const).map((frame) => (
+                  <option key={frame} value={frame}>
+                    {t(`cms.pages.frames.${frame}.name`)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <HomeField state={state} />
+        </>
+      )}
       {kind === 'post' && (
         <>
           <Combobox<CmsCategoryOption>
@@ -93,6 +114,10 @@ export function EntryFields({
             placeholder={t('cms.posts.categoryPlaceholder')}
             searchPlaceholder={t('cms.posts.categorySearch')}
             onChange={(c) => set({ category: { id: c.id, name: c.name } })}
+            none={{
+              label: t('cms.posts.categoryPlaceholder'),
+              onPick: () => set({ category: null }),
+            }}
             fetchPage={(p) =>
               api.cms.categories.lookup({
                 ...p,
@@ -104,11 +129,6 @@ export function EntryFields({
             render={(c) => ({ primary: c.name })}
             error={fieldError(save.error, 'categoryId')}
           />
-          {draft.category && state.editable && (
-            <Button variant="ghost" className="self-start" onClick={() => set({ category: null })}>
-              {t('cms.posts.categoryPlaceholder')}
-            </Button>
-          )}
           <TagsInput
             label={t('cms.posts.tags')}
             value={draft.tags}
@@ -142,7 +162,12 @@ export function EntryFields({
         valueLabel={draft.translationOf?.title}
         placeholder={t('cms.editor.translationPlaceholder')}
         searchPlaceholder={t('cms.editor.translationSearch')}
+        hint={t('cms.editor.translationHint')}
         onChange={(o) => set({ translationOf: { id: o.id, title: o.title } })}
+        none={{
+          label: t('cms.editor.translationPlaceholder'),
+          onPick: () => set({ translationOf: null }),
+        }}
         fetchPage={(p) => {
           const query = { ...p, locale: otherLocale, includeIds: p.includeIds?.join(',') };
           return kind === 'page' ? api.cms.pages.lookup(query) : api.cms.posts.lookup(query);
@@ -151,12 +176,6 @@ export function EntryFields({
         render={(o) => ({ primary: o.title, secondary: t(`cms.locales.${o.locale}`) })}
         error={fieldError(save.error, 'translationOfId')}
       />
-      <span className="-mt-2 text-[12.5px] text-faint">{t('cms.editor.translationHint')}</span>
-      {draft.translationOf && state.editable && (
-        <Button variant="ghost" className="self-start" onClick={() => set({ translationOf: null })}>
-          {t('cms.editor.translationPlaceholder')}
-        </Button>
-      )}
       {entry && entry.translations.length > 0 && (
         <div className="flex flex-col gap-1">
           <span className="text-[13px] font-medium text-ink-2">{t('cms.editor.translations')}</span>

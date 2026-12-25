@@ -1,300 +1,246 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useCan } from '@rawasi/react-hooks';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import type { CmsEntryOption, MenuItem } from '@starter/api-types';
+import { useSearchParams } from 'react-router';
+import type { CmsMenu } from '@starter/api-types';
 import { SITE_LOCALES } from '@starter/shared';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
-import { Button, IconButton } from '@/components/Button';
-import { Combobox } from '@/components/Combobox';
-import { Field, Input } from '@/components/Field';
+import { Button } from '@/components/Button';
 import { FilterTabs } from '@/components/Filters';
 import { Card, PageHeader } from '@/components/Layout';
-import { ErrorState, FormError, Skeleton } from '@/components/States';
+import { SaveBar } from '@/components/SaveBar';
+import { SortableList } from '@/components/Sortable';
+import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { useToast } from '@/components/useToast';
-import { IconPicker } from '../components/IconPicker';
-import { iconOf } from '../components/iconOf';
-import { moveItem, removeItem, replaceItem } from '../editing';
-import { partError } from '../partError';
+import { sameData } from '@/lib/same';
+import { removeItem, replaceItem } from '../editing';
+import { LinkDialog, type PickedLink } from '../links/LinkDialog';
+import { LinksOf } from '../links/LinksOf';
+import { refreshSources } from '../links/queries';
+import { MenuLink } from './MenuLink';
+import { itemsOf, menuId, newRow, rowsOf, type MenuRow } from './rows';
 
 const MENUS = ['header', 'footer'] as const;
-type MenuKey = (typeof MENUS)[number];
-type Locale = (typeof SITE_LOCALES)[number];
 
 /** The site's header and footer menus in each language: links and links under them, in order. */
 export function CmsMenusPage() {
   const { t } = useTranslation();
-  const [key, setKey] = useState<MenuKey>('header');
-  const [locale, setLocale] = useState<Locale>('ar');
-  const q = useQuery({ queryKey: keys.cms.menus, queryFn: api.cms.menus.list });
-  const saved = q.data?.find((m) => m.key === key && m.locale === locale);
-
+  const q = useQuery({
+    queryKey: keys.cms.menus,
+    queryFn: api.cms.menus.list,
+    refetchOnWindowFocus: false,
+  });
   return (
     <>
       <PageHeader title={t('cms.menus.title')} subtitle={t('cms.menus.subtitle')} />
-      <div className="flex flex-wrap items-center gap-3">
-        <FilterTabs
-          label={t('cms.menus.menu')}
-          value={key}
-          options={MENUS.map((m) => ({ value: m, label: t(`cms.menus.${m}`) }))}
-          onChange={setKey}
-        />
-        <FilterTabs
-          label={t('cms.language')}
-          value={locale}
-          options={SITE_LOCALES.map((l) => ({ value: l, label: t(`cms.locales.${l}`) }))}
-          onChange={setLocale}
-        />
-      </div>
-      <Card
-        className="flex flex-col gap-3 p-[18px]"
-        aria-label={`${t(`cms.menus.${key}`)} · ${t(`cms.locales.${locale}`)}`}
-      >
-        {q.isPending ? (
+      {q.isPending ? (
+        <Card className="p-[18px]">
           <Skeleton rows={3} />
-        ) : q.isError ? (
+        </Card>
+      ) : q.isError ? (
+        <Card className="p-[18px]">
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />
-        ) : (
-          <MenuEditor
-            key={`${key}/${locale}/${saved?.updatedAt ?? ''}`}
-            menuKey={key}
-            locale={locale}
-            initial={saved?.items ?? []}
-          />
-        )}
-      </Card>
+        </Card>
+      ) : (
+        <MenusEditor initial={q.data} />
+      )}
     </>
   );
 }
 
-/** One menu's links, from what was saved; saving reads it again. */
-function MenuEditor({
-  menuKey,
-  locale,
-  initial,
-}: {
-  menuKey: MenuKey;
-  locale: Locale;
-  initial: MenuItem[];
-}) {
+/**
+ * Every menu while it is changed. Going from one to another loses nothing, and one save keeps all
+ * that changed.
+ */
+function MenusEditor({ initial }: { initial: CmsMenu[] }) {
   const { t } = useTranslation();
   const { can } = useCan();
   const toast = useToast();
   const client = useQueryClient();
-  const [items, setItems] = useState<MenuItem[]>(initial);
+  const [params, setParams] = useSearchParams();
+  const [saved, setSaved] = useState(initial);
+  const [drafts, setDrafts] = useState<Record<string, MenuRow[]>>(() =>
+    Object.fromEntries(initial.map((m) => [menuId(m), rowsOf(m.items)])),
+  );
+  /** The menu the API refused: its errors are its links' and no other's. */
+  const [refused, setRefused] = useState<string | null>(null);
+  /** The dialog for a new link, under another's or on its own. */
+  const [adding, setAdding] = useState<{ under?: string } | null>(null);
+  const [fresh, setFresh] = useState<string | null>(null);
+
+  const key = MENUS.find((m) => m === params.get('menu')) ?? 'header';
+  const locale = SITE_LOCALES.find((l) => l === params.get('locale')) ?? 'ar';
+  const open = (menu: Pick<CmsMenu, 'key' | 'locale'>) =>
+    setParams({ menu: menu.key, locale: menu.locale }, { replace: true });
+  const id = menuId({ key, locale });
+  const rows = drafts[id] ?? [];
+  const setRows = (next: MenuRow[]) => setDrafts((d) => ({ ...d, [id]: next }));
+
+  const changed = useMemo(
+    () =>
+      saved.filter((m) => !sameData(itemsOf(drafts[menuId(m)] ?? []), itemsOf(rowsOf(m.items)))),
+    [saved, drafts],
+  );
   const save = useMutation({
-    mutationFn: () => api.cms.menus.save(menuKey, locale, items),
-    onSuccess: () => {
+    mutationFn: async () => {
+      setRefused(null);
+      for (const menu of changed) {
+        try {
+          const now = await api.cms.menus.save(
+            menu.key,
+            menu.locale,
+            itemsOf(drafts[menuId(menu)] ?? []),
+          );
+          setSaved((list) => list.map((m) => (menuId(m) === menuId(now) ? now : m)));
+        } catch (error) {
+          setRefused(menuId(menu));
+          open(menu);
+          throw error;
+        }
+      }
+    },
+    onSuccess: () => toast(t('cms.menus.saved')),
+    onSettled: () => {
       void client.invalidateQueries({ queryKey: keys.cms.menus });
-      toast(t('cms.menus.saved'));
+      void client.invalidateQueries({ queryKey: keys.cms.site });
+      refreshSources(client);
     },
   });
   const editable = can('cms-menus:update');
+  const error = refused === id ? save.error : null;
+
+  const add = ({ href, title }: PickedLink) => {
+    const row = newRow({ label: title ?? '', href });
+    // One with no name of its own (an address elsewhere) is given its words now.
+    setFresh(title ? null : row.id);
+    setRows(
+      adding?.under
+        ? rows.map((r) => (r.id === adding.under ? { ...r, children: [...r.children, row] } : r))
+        : [...rows, row],
+    );
+    setAdding(null);
+  };
 
   return (
     <form
       noValidate
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         if (editable) save.mutate();
       }}
     >
-      {items.length === 0 && <p className="text-muted">{t('cms.menus.empty')}</p>}
-      <ol className="flex flex-col gap-2.5">
-        {items.map((item, i) => (
-          <li key={i} className="flex flex-col gap-2">
-            <ItemRow
-              n={i + 1}
-              item={item}
-              path={`items.${i}`}
-              error={save.error}
-              editable={editable}
-              first={i === 0}
-              last={i === items.length - 1}
-              onChange={(it) => setItems(replaceItem(items, i, it))}
-              onMove={(by) => setItems(moveItem(items, i, by))}
-              onRemove={() => setItems(removeItem(items, i))}
-              onAddChild={() =>
-                setItems(
-                  replaceItem(items, i, {
-                    ...item,
-                    children: [...(item.children ?? []), { label: '', href: '/' }],
-                  }),
-                )
-              }
-            />
-            {item.children && item.children.length > 0 && (
-              <ol className="flex flex-col gap-2 border-s-2 border-line ps-5">
-                {item.children.map((child, j) => {
-                  const children = item.children ?? [];
-                  const setChildren = (next: MenuItem[]) =>
-                    setItems(
-                      replaceItem(items, i, { ...item, children: next.length ? next : undefined }),
-                    );
-                  return (
-                    <li key={j}>
-                      <ItemRow
-                        n={j + 1}
-                        item={child}
-                        path={`items.${i}.children.${j}`}
-                        error={save.error}
-                        editable={editable}
-                        first={j === 0}
-                        last={j === children.length - 1}
-                        onChange={(it) => setChildren(replaceItem(children, j, it))}
-                        onMove={(by) => setChildren(moveItem(children, j, by))}
-                        onRemove={() => setChildren(removeItem(children, j))}
-                      />
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
-          </li>
-        ))}
-      </ol>
-      {editable && (
-        <div className="flex flex-wrap items-end gap-3 border-t border-line-soft pt-3">
-          <Button
-            variant="secondary"
-            icon="plus"
-            onClick={() => setItems([...items, { label: '', href: '/' }])}
-          >
-            {t('cms.menus.addLink')}
-          </Button>
-          <div className="min-w-[240px] flex-1">
-            <Combobox<CmsEntryOption>
-              label={t('cms.menus.addPage')}
-              value={null}
-              placeholder={t('cms.menus.pagePlaceholder')}
-              searchPlaceholder={t('cms.menus.pageSearch')}
-              onChange={(p) => setItems([...items, { label: p.title, href: p.path }])}
-              fetchPage={(p) =>
-                api.cms.pages.lookup({ ...p, locale, includeIds: p.includeIds?.join(',') })
-              }
-              getId={(p) => p.id}
-              render={(p) => ({ primary: p.title, secondary: decodeURIComponent(p.path) })}
-            />
-          </div>
-        </div>
-      )}
-      <FormError error={save.error} />
-      {editable && (
-        <Button type="submit" busy={save.isPending} className="self-start">
-          {t('cms.menus.save')}
-        </Button>
-      )}
-    </form>
-  );
-}
-
-function ItemRow({
-  n,
-  item,
-  path,
-  error,
-  editable,
-  first,
-  last,
-  onChange,
-  onMove,
-  onRemove,
-  onAddChild,
-}: {
-  n: number;
-  item: MenuItem;
-  path: string;
-  error: unknown;
-  editable: boolean;
-  first: boolean;
-  last: boolean;
-  onChange: (item: MenuItem) => void;
-  onMove: (by: -1 | 1) => void;
-  onRemove: () => void;
-  onAddChild?: () => void;
-}) {
-  const { t } = useTranslation();
-  const [choosing, setChoosing] = useState(false);
-  return (
-    <div
-      role="group"
-      aria-label={t('cms.menus.item', { n })}
-      className="flex flex-wrap items-end gap-2 rounded-xl bg-sunken p-2.5"
-    >
-      <Field
-        label={t('cms.menus.label')}
-        error={partError(error, `${path}.label`)}
-        className="flex-[1_1_160px]"
-      >
-        {(p) => (
-          <Input
-            {...p}
-            value={item.label}
-            readOnly={!editable}
-            onChange={(e) => onChange({ ...item, label: e.target.value })}
-          />
-        )}
-      </Field>
-      <Field
-        label={t('cms.menus.href')}
-        error={partError(error, `${path}.href`)}
-        className="flex-[1_1_200px]"
-      >
-        {(p) => (
-          <Input
-            {...p}
-            dir="ltr"
-            className="text-end"
-            value={item.href}
-            readOnly={!editable}
-            onChange={(e) => onChange({ ...item, href: e.target.value })}
-          />
-        )}
-      </Field>
-      {editable && (
-        <span className="flex gap-1">
-          <IconButton
-            icon={item.icon ? iconOf(item.icon) : 'palette'}
-            label={t('cms.menus.icon', { n })}
-            aria-expanded={choosing}
-            onClick={() => setChoosing(!choosing)}
-          />
-          {onAddChild && (
-            <IconButton icon="plus" label={t('cms.menus.addChild')} onClick={onAddChild} />
+      <div className="flex flex-wrap items-center gap-3">
+        <FilterTabs
+          label={t('cms.menus.menu')}
+          value={key}
+          options={MENUS.map((m) => ({ value: m, label: t(`cms.menus.${m}`) }))}
+          onChange={(next) => open({ key: next, locale })}
+        />
+        <FilterTabs
+          label={t('cms.language')}
+          value={locale}
+          options={SITE_LOCALES.map((l) => ({ value: l, label: t(`cms.locales.${l}`) }))}
+          onChange={(next) => open({ key, locale: next })}
+        />
+      </div>
+      <LinksOf locale={locale} targets={saved.find((m) => menuId(m) === id)?.links}>
+        <Card
+          className="flex flex-col gap-3 p-3 sm:p-[18px]"
+          aria-label={`${t(`cms.menus.${key}`)} · ${t(`cms.locales.${locale}`)}`}
+        >
+          {rows.length === 0 ? (
+            <EmptyState icon="menu">{t('cms.menus.empty')}</EmptyState>
+          ) : (
+            <SortableList
+              items={rows}
+              nameOf={(r) => r.label}
+              align="start"
+              className="flex flex-col divide-y divide-line-soft"
+              onReorder={setRows}
+              locked={!editable}
+            >
+              {(row) => {
+                const i = rows.indexOf(row);
+                const change = (next: MenuRow) => setRows(replaceItem(rows, i, next));
+                return (
+                  <div className="flex flex-col py-1.5">
+                    <MenuLink
+                      n={i + 1}
+                      row={row}
+                      path={`items.${i}`}
+                      error={error}
+                      editable={editable}
+                      fresh={fresh === row.id}
+                      onChange={change}
+                      onRemove={() => setRows(removeItem(rows, i))}
+                      onAddUnder={() => setAdding({ under: row.id })}
+                    />
+                    {row.children.length > 0 && (
+                      <SortableList
+                        items={row.children}
+                        nameOf={(r) => r.label}
+                        align="start"
+                        className="ms-2 mt-1 flex flex-col border-s-2 border-line ps-1 sm:ms-4 sm:ps-3"
+                        onReorder={(children) => change({ ...row, children })}
+                        locked={!editable}
+                      >
+                        {(child) => {
+                          const j = row.children.indexOf(child);
+                          return (
+                            <MenuLink
+                              n={j + 1}
+                              row={child}
+                              path={`items.${i}.children.${j}`}
+                              error={error}
+                              editable={editable}
+                              fresh={fresh === child.id}
+                              onChange={(next) =>
+                                change({ ...row, children: replaceItem(row.children, j, next) })
+                              }
+                              onRemove={() =>
+                                change({ ...row, children: removeItem(row.children, j) })
+                              }
+                            />
+                          );
+                        }}
+                      </SortableList>
+                    )}
+                  </div>
+                );
+              }}
+            </SortableList>
           )}
-          <IconButton
-            icon="up"
-            label={t('cms.menus.moveUp', { n })}
-            disabled={first}
-            onClick={() => onMove(-1)}
-            className="disabled:opacity-40"
-          />
-          <IconButton
-            icon="down"
-            label={t('cms.menus.moveDown', { n })}
-            disabled={last}
-            onClick={() => onMove(1)}
-            className="disabled:opacity-40"
-          />
-          <IconButton
-            icon="trash"
-            tone="danger"
-            label={t('cms.menus.remove', { n })}
-            onClick={onRemove}
-          />
-        </span>
-      )}
-      {choosing && (
-        <div className="w-full">
-          <IconPicker
-            label={t('cms.menus.iconLabel')}
-            value={item.icon ?? ''}
-            onChange={(icon) => onChange({ ...item, icon: icon || undefined })}
-          />
-        </div>
-      )}
-    </div>
+          {editable && (
+            <Button
+              variant="secondary"
+              icon="plus"
+              className="self-start"
+              onClick={() => setAdding({})}
+            >
+              {t('cms.menus.addLink')}
+            </Button>
+          )}
+        </Card>
+        <LinkDialog
+          open={adding !== null}
+          title={t('cms.menus.addTitle')}
+          value=""
+          onPick={add}
+          onClose={() => setAdding(null)}
+        />
+      </LinksOf>
+      <SaveBar
+        dirty={changed.length > 0}
+        busy={save.isPending}
+        error={save.error}
+        onUndo={() => {
+          save.reset();
+          setDrafts(Object.fromEntries(saved.map((m) => [menuId(m), rowsOf(m.items)])));
+        }}
+      />
+    </form>
   );
 }

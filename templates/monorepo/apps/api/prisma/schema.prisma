@@ -207,6 +207,11 @@ model User {
   // rawasi:feature assistant
   assistantConversations AssistantConversation[]
   // rawasi:end assistant
+  // rawasi:feature follow-ups
+  followUps           FollowUp[]      @relation("FollowUpAssignee")
+  followUpsGiven      FollowUpEntry[] @relation("FollowUpEntryPerson")
+  followUpsWritten    FollowUpEntry[] @relation("FollowUpEntryAuthor")
+  // rawasi:end follow-ups
   // rawasi:feature accounts
 
   @@index([roleId])
@@ -467,6 +472,10 @@ model CmsPage {
   blocks          Json          @default("[]")
   /// Every image the page shows (its blocks and its cover): media in use are never deleted.
   mediaIds        Json          @default("[]") @map("media_ids")
+  /// Every page of the site its body leads to (`sitePathOf`): what leads to a page is known.
+  links           Json          @default("[]")
+  /// What of the site stands around it: `site`, `minimal` (a bar and the rights) or `none`.
+  frame           String        @default("site")
   /// The summary, or the body's first words when there is none: search results, descriptions.
   excerpt         String        @default("")
   /// Title, summary and body, normalized for Arabic search (`normalizeArabic`).
@@ -493,6 +502,13 @@ model CmsPage {
   updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
   oldSlugs        CmsOldSlug[]
   homeOf          CmsSettings[] @relation("CmsSettingsHome")
+  /// What visitors sent from its own form.
+  messages        CmsMessage[]
+  // rawasi:feature marketing
+  /// Made for a campaign: what of it is not the page itself.
+  marketing       MarketingPage?
+  conversions     MarketingConversion[]
+  // rawasi:end marketing
 
   @@unique([locale, slug])
   @@unique([translationOfId, locale])
@@ -516,6 +532,8 @@ model CmsPost {
   blocks          Json         @default("[]")
   /// Every image the post shows (its blocks and its cover): media in use are never deleted.
   mediaIds        Json         @default("[]") @map("media_ids")
+  /// Every page of the site its body leads to (`sitePathOf`): what leads to a page is known.
+  links           Json         @default("[]")
   /// The summary, or the body's first words when there is none: the blog's cards, descriptions.
   excerpt         String       @default("")
   /// Minutes to read the body.
@@ -636,8 +654,12 @@ model CmsSettings {
   icon        CmsMedia? @relation("CmsSettingsIcon", fields: [iconId], references: [id], onDelete: SetNull)
   /// The identity: colours, fonts, corners, the header and the footer (`readLook`).
   look        Json      @default("{}")
-  /// What search engines and analytics need to know (`readSeo`).
+  /// What search engines need to know (`readSeo`).
   seo         Json      @default("{}")
+  /// The site's own pages, its buttons, and whether it is closed (`readOptions`).
+  options     Json      @default("{}")
+  /// What measures its visitors, and how they are asked (`readTracking`).
+  tracking    Json      @default("{}")
   homePage    CmsPage?  @relation("CmsSettingsHome", fields: [homePageId], references: [id], onDelete: SetNull)
   /// Where the contact form's messages are emailed, and the address the site shows.
   email       String?
@@ -664,17 +686,30 @@ model CmsMessage {
   id        String    @id @default(uuid()) @db.Uuid
   name      String
   email     String?
-  /// A Saudi mobile, stored `+9665…`.
+  /// Stored with its country's code (`+9665…`, `+971…`).
   mobile    String?
   subject   String?
+  /// Empty from a page's form that asks for a name and a number alone.
   body      String
+  /// The page whose own form it was sent from; null from the contact page, or once that page is gone.
+  pageId    String?   @map("page_id") @db.Uuid
+  page      CmsPage?  @relation(fields: [pageId], references: [id], onDelete: SetNull)
   /// The language of the site it was sent from.
   locale    String    @default("ar")
   /// When someone in the team read it; null while it is new.
   readAt    DateTime? @map("read_at") @db.Timestamptz(3)
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  // rawasi:feature marketing
+  /// Where its sender came from.
+  source    MarketingConversion?
+  // rawasi:end marketing
+  // rawasi:feature follow-ups
+  /// Who goes back to its sender, and when.
+  followUp  FollowUp?
+  // rawasi:end follow-ups
 
   @@index([createdAt])
+  @@index([pageId, createdAt])
   @@map("cms_messages")
 }
 
@@ -1174,3 +1209,197 @@ model City {
   @@map("cities")
 }
 // rawasi:end places
+// rawasi:feature marketing
+
+/// Something the site brought, and where it came from: each request sent from it, and whatever else
+/// the app tells of (`MARKETING`: a booking, a payment). Nobody's name or number is kept here; they
+/// are read from the record itself when a platform is told.
+model MarketingConversion {
+  id          String              @id @default(uuid()) @db.Uuid
+  /// `lead`, `application` or `purchase`, once each for a record.
+  event       String
+  /// The record: its resource in the permissions (`cms-messages`), and its id.
+  entityType  String              @map("entity_type")
+  entityId    String              @map("entity_id") @db.Uuid
+  /// What people call it (`INV-2027-000012`).
+  reference   String?
+  /// Halalas, for a payment.
+  value       BigInt?
+  /// The request it is, when it was sent from the site: they go together.
+  messageId   String?             @unique @map("message_id") @db.Uuid
+  message     CmsMessage?         @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  /// The page it came of: whose form was sent, or the campaign's page the visit began on.
+  pageId      String?             @map("page_id") @db.Uuid
+  page        CmsPage?            @relation(fields: [pageId], references: [id], onDelete: SetNull)
+  /// `MARKETING_CHANNELS` (@rawasi/marketing); null: nobody said.
+  channel     String?
+  /// The campaign its advert named (`campaignKey`): how it is joined to its visits and its spend.
+  campaign    String              @default("")
+  /// The advert's own words, as its link had them.
+  utmSource   String?             @map("utm_source")
+  utmMedium   String?             @map("utm_medium")
+  utmCampaign String?             @map("utm_campaign")
+  utmTerm     String?             @map("utm_term")
+  utmContent  String?             @map("utm_content")
+  /// The site that linked here, and the page the visit began on.
+  referrer    String?
+  landingPath String?             @map("landing_path")
+  /// What the platforms know the click by: only of who may be measured, and forgotten in time.
+  signals     Json?
+  /// The day in Riyadh.
+  day         DateTime            @db.Date
+  happenedAt  DateTime            @map("happened_at") @db.Timestamptz(3)
+  deliveries  MarketingDelivery[]
+
+  @@unique([event, entityId])
+  @@index([entityId])
+  @@index([pageId, day])
+  @@index([day])
+  @@map("marketing_conversions")
+}
+
+/// One of them told to one platform: once, tried again by the job until it is taken.
+model MarketingDelivery {
+  id           String              @id @default(uuid()) @db.Uuid
+  /// `CONVERSION_PROVIDERS` (@rawasi/marketing).
+  provider     String
+  conversionId String              @map("conversion_id") @db.Uuid
+  conversion   MarketingConversion @relation(fields: [conversionId], references: [id], onDelete: Cascade)
+  /// `pending`, `sent` or `failed`.
+  status       String              @default("pending")
+  attempts     Int                 @default(0)
+  /// What the platform said was wrong.
+  error        String?
+  sentAt       DateTime?           @map("sent_at") @db.Timestamptz(3)
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([provider, conversionId])
+  @@index([createdAt])
+  @@map("marketing_deliveries")
+}
+
+/// A platform told by this server of what its adverts brought. Its code is with the site's own
+/// (`CmsSettings.tracking`).
+model MarketingConnection {
+  provider  String   @id
+  enabled   Boolean  @default(false)
+  /// Its access token, sealed.
+  secret    String?
+  /// The platform's own code for trying events out.
+  testCode  String?  @map("test_code")
+  /// The webhook's address.
+  url       String?
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("marketing_connections")
+}
+
+/// A page of the site made for a campaign: whom it speaks to, and what its links say.
+model MarketingPage {
+  pageId    String   @id @map("page_id") @db.Uuid
+  page      CmsPage  @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  campaign  String?
+  audience  String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("marketing_pages")
+}
+
+/// The site's visits by the page and the advert: counters for a day, nothing about who.
+model MarketingVisit {
+  /// The day in Riyadh.
+  day      DateTime @db.Date
+  /// The page's id; empty for one that is not the CMS's own (the blog, the contact page).
+  page     String   @default("")
+  channel  String
+  /// `campaignKey` (@rawasi/marketing); empty when the advert named none.
+  campaign String   @default("")
+  /// Visits that began here.
+  started  Int      @default(0)
+  /// Visits that saw this page, wherever they began.
+  visits   Int      @default(0)
+  /// Presses on WhatsApp or the phone's number.
+  contacts Int      @default(0)
+
+  @@id([day, page, channel, campaign])
+  @@index([page, day])
+  @@map("marketing_visits")
+}
+
+/// What was paid for adverts, as each platform's bill says it.
+model MarketingSpend {
+  /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
+  searchText  String?  @default(dbgenerated("rawasi_search_key(((COALESCE(campaign, ''::text) || ' '::text) || COALESCE(note, ''::text)))")) @map("search_text")
+  id          String   @id @default(uuid()) @db.Uuid
+  channel     String
+  /// As the advert's link names it (`utm_campaign`), in any letters.
+  campaign    String?
+  startsOn    DateTime @map("starts_on") @db.Date
+  endsOn      DateTime @map("ends_on") @db.Date
+  /// Halalas.
+  amount      BigInt
+  clicks      Int?
+  impressions Int?
+  note        String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@index([startsOn, endsOn])
+  @@map("marketing_spends")
+}
+
+// rawasi:end marketing
+// rawasi:feature follow-ups
+/// Who goes back to a record (a message from the site, a booking) and on which day, a row a record
+/// (modules/follow-ups): nobody's and with no day while it is new. The app's own staff's.
+model FollowUp {
+  id         String          @id @default(uuid()) @db.Uuid
+  /// The record: its resource (`cms-messages`) and id. Who it is about stays in it (`subjects.ts`).
+  entityType String          @map("entity_type")
+  entityId   String          @map("entity_id") @db.Uuid
+  // rawasi:feature cms
+  /// The site's message it is, when it is one: it goes with it.
+  messageId  String?         @unique @map("message_id") @db.Uuid
+  message    CmsMessage?     @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  // rawasi:end cms
+  assigneeId String?         @map("assignee_id") @db.Uuid
+  assignee   User?           @relation("FollowUpAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  /// The day to go back to it, as it is in Riyadh.
+  dueOn      DateTime?       @map("due_on") @db.Date
+  /// When it was finished with; null while it waits.
+  doneAt     DateTime?       @map("done_at") @db.Timestamptz(3)
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  entries    FollowUpEntry[]
+
+  @@unique([entityType, entityId])
+  @@index([assigneeId, doneAt, dueOn])
+  @@index([doneAt, dueOn])
+  @@map("follow_ups")
+}
+
+/// A record's story: what the team wrote on it, and what was decided (given to someone, a day set,
+/// finished with), each with who said so.
+model FollowUpEntry {
+  id         String    @id @default(uuid()) @db.Uuid
+  followUpId String    @map("follow_up_id") @db.Uuid
+  followUp   FollowUp  @relation(fields: [followUpId], references: [id], onDelete: Cascade)
+  /// `note`, `assigned`, `unassigned`, `planned`, `unplanned`, `done` or `reopened`.
+  kind       String
+  /// What was written; null but for a note.
+  body       String?
+  /// Who it was given to; null but for `assigned`, or once their account is gone.
+  personId   String?   @map("person_id") @db.Uuid
+  person     User?     @relation("FollowUpEntryPerson", fields: [personId], references: [id], onDelete: SetNull)
+  /// The day it was put off to; null but for `planned`.
+  day        DateTime? @db.Date
+  authorId   String?   @map("author_id") @db.Uuid
+  author     User?     @relation("FollowUpEntryAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([followUpId, createdAt])
+  @@map("follow_up_entries")
+}
+// rawasi:end follow-ups

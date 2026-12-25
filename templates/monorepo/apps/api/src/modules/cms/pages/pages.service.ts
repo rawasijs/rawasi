@@ -1,7 +1,7 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import type { Block } from '@rawasi/cms';
 import type { ListQuery, PaginationQueryDto } from '@rawasi/nest-common';
-import { paginated } from '@rawasi/shared';
+import { paginated, truncateText, type Locale } from '@rawasi/shared';
 import { IndexNow } from '../seo/indexnow/indexnow';
 import { CLOCK, type Clock } from '../../../common/clock';
 import { AppError, ERROR_CODES } from '../../../common/error-codes';
@@ -17,6 +17,7 @@ import {
   slugTaken,
   translationInvalid,
 } from '../common/content';
+import type { PageFrame } from '../common/cms.constants';
 import type { PublishDto } from '../common/content.dto';
 import { CmsEntries, type EntrySnapshot } from '../common/entries';
 import { MediaUrls } from '../common/media-urls';
@@ -35,6 +36,10 @@ import {
   type PageRow,
 } from './interfaces/pages.repository.interface';
 import type { ICmsPagesService } from './interfaces/pages.service.interface';
+import {
+  CMS_SETTINGS_REPOSITORY,
+  type ICmsSettingsRepository,
+} from '../settings/interfaces/settings.repository.interface';
 
 /**
  * The site's pages: written as drafts, published now or at a time ahead (with `publish`, its own
@@ -44,6 +49,7 @@ import type { ICmsPagesService } from './interfaces/pages.service.interface';
 export class CmsPagesService implements ICmsPagesService {
   constructor(
     @Inject(CMS_PAGES_REPOSITORY) private readonly pages: ICmsPagesRepository,
+    @Inject(CMS_SETTINGS_REPOSITORY) private readonly settings: ICmsSettingsRepository,
     private readonly entries: CmsEntries,
     private readonly urls: MediaUrls,
     private readonly prisma: PrismaService,
@@ -56,6 +62,9 @@ export class CmsPagesService implements ICmsPagesService {
       search: q.search,
       locale: q.locale,
       state: q.state,
+      // rawasi:feature marketing
+      campaign: q.campaign,
+      // rawasi:end marketing
       now: this.now(),
       skip: (q.page - 1) * q.limit,
       take: q.limit,
@@ -101,7 +110,7 @@ export class CmsPagesService implements ICmsPagesService {
     await this.entries.checkTranslation(this.pages, dto.translationOfId, locale);
     const slug = await this.entries.slug(this.pages, 'page', locale, dto.slug, dto.title);
     const summary = dto.summary ?? null;
-    const { excerpt, searchText } = derivedOf(dto.title, summary, blocks);
+    const { excerpt, searchText, links } = derivedOf(dto.title, summary, blocks);
     const data: PageData = {
       locale,
       slug,
@@ -109,6 +118,8 @@ export class CmsPagesService implements ICmsPagesService {
       summary,
       blocks: asJson(blocks),
       mediaIds: this.entries.mediaIdsOf(blocks, dto.coverId),
+      links,
+      frame: dto.frame ?? 'site',
       excerpt,
       searchText,
       seoTitle: dto.seoTitle ?? null,
@@ -146,13 +157,15 @@ export class CmsPagesService implements ICmsPagesService {
         ? await this.entries.slug(this.pages, 'page', page.locale, dto.slug, title, id)
         : page.slug;
     const summary = dto.summary !== undefined ? dto.summary : page.summary;
-    const { excerpt, searchText } = derivedOf(title, summary, blocks);
+    const { excerpt, searchText, links } = derivedOf(title, summary, blocks);
     const data = {
       title,
       slug,
       summary,
       blocks: asJson(blocks),
       mediaIds: this.entries.mediaIdsOf(blocks, coverId),
+      links,
+      frame: dto.frame ?? page.frame,
       excerpt,
       searchText,
       seoTitle: dto.seoTitle !== undefined ? dto.seoTitle : page.seoTitle,
@@ -175,6 +188,39 @@ export class CmsPagesService implements ICmsPagesService {
     const after = await this.get(id);
     await this.indexNow.changed('page', page, after);
     return after;
+  }
+
+  async duplicate(id: string, userId: string): Promise<CmsPageDto> {
+    const page = await this.row(id);
+    const copy = page.locale === 'ar' ? 'نسخة' : 'copy';
+    return this.create(
+      {
+        locale: page.locale as Locale,
+        title: `${truncateText(page.title, 180)} (${copy})`,
+        summary: page.summary,
+        blocks: blocksOf(page.blocks),
+        seoTitle: page.seoTitle,
+        seoDescription: page.seoDescription,
+        noindex: page.noindex,
+        coverId: page.coverId,
+        frame: page.frame as PageFrame,
+      },
+      userId,
+    );
+  }
+
+  async makeHome(id: string): Promise<CmsPageDto> {
+    const page = await this.row(id);
+    // The Arabic page is set: the English home shows its translation.
+    const home = page.locale === 'ar' ? page.id : page.translationOfId;
+    if (!home)
+      throw AppError.of(
+        HttpStatus.BAD_REQUEST,
+        ERROR_CODES.CMS_HOME_NOT_ARABIC,
+        'The home page is an Arabic page: translate one, or link this to its Arabic page',
+      );
+    await this.settings.saveHome(home);
+    return this.get(id);
   }
 
   async publish(id: string, dto: PublishDto): Promise<CmsPageDto> {
@@ -222,7 +268,7 @@ export class CmsPagesService implements ICmsPagesService {
     const page = await this.row(id);
     if (version !== page.version) throw editConflict(page.version);
     const s = await this.entries.snapshot('page', id, revisionId);
-    const { excerpt, searchText } = derivedOf(s.title, s.summary, s.blocks);
+    const { excerpt, searchText, links } = derivedOf(s.title, s.summary, s.blocks);
     await this.prisma.$transaction(async (tx) => {
       const saved = await this.pages.updateIfVersion(
         id,
@@ -232,6 +278,8 @@ export class CmsPagesService implements ICmsPagesService {
           summary: s.summary,
           blocks: asJson(s.blocks),
           mediaIds: this.entries.mediaIdsOf(s.blocks, s.coverId),
+          links,
+          frame: s.frame ?? 'site',
           excerpt,
           searchText,
           seoTitle: s.seoTitle,
@@ -272,6 +320,7 @@ export class CmsPagesService implements ICmsPagesService {
       seoDescription: page.seoDescription,
       noindex: page.noindex,
       coverId: page.coverId,
+      frame: page.frame as PageFrame,
     };
   }
 
@@ -287,6 +336,7 @@ export class CmsPagesService implements ICmsPagesService {
       translationOfId: page.translationOfId,
       translatedTo: page.translations.map((t) => t.locale),
       url: this.entries.url('page', page.locale, page.slug),
+      isHome: page.homeOf.length > 0 || !!page.translationOf?.homeOf.length,
       updatedBy: page.updatedBy,
       updatedAt: page.updatedAt,
     };
@@ -294,16 +344,29 @@ export class CmsPagesService implements ICmsPagesService {
 
   private async dto(page: PageRow): Promise<CmsPageDto> {
     const blocks: Block[] = blocksOf(page.blocks);
+    const [media, links] = await Promise.all([
+      this.entries.mediaFor(blocks),
+      this.entries.linksFor(blocks),
+    ]);
+    const { translationOf } = page;
     return {
       ...this.summary(page),
       summary: page.summary,
       blocks,
-      media: await this.entries.mediaFor(blocks),
+      media,
+      links,
+      frame: page.frame as PageFrame,
       seoTitle: page.seoTitle,
       seoDescription: page.seoDescription,
       noindex: page.noindex,
       cover: this.urls.refOrNull(page.cover),
-      translationOf: page.translationOf,
+      translationOf: translationOf && {
+        id: translationOf.id,
+        locale: translationOf.locale,
+        slug: translationOf.slug,
+        title: translationOf.title,
+        status: translationOf.status,
+      },
       translations: page.translations,
       version: page.version,
       createdAt: page.createdAt,

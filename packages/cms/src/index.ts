@@ -1,6 +1,7 @@
 export * from './text';
 export * from './slug';
 export * from './inline';
+export * from './links';
 export * from './blocks';
 export * from './sections';
 export * from './status';

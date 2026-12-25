@@ -184,7 +184,7 @@ export function Steps({ data }: SectionProps) {
   return (
     <Column>
       <Heading data={data} />
-      <div className="mt-10 grid gap-12 lg:mt-0 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+      <div className="mt-10 grid gap-12 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
         <ol>
           {list.map((step, i) => (
             <li

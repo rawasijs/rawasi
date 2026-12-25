@@ -45,10 +45,14 @@ describe('the site’s settings', () => {
       ...settings,
       updatedAt: '2026-12-02T09:00:00Z',
     });
-    renderScreen(<CmsSettingsPage />);
-    await userEvent.type(await screen.findByLabelText('اسم الموقع بالإنجليزية'), 'Rawasi');
+    renderScreen(<CmsSettingsPage />, { path: '/cms/settings' });
+    const name = await screen.findByLabelText('اسم الموقع بالإنجليزية');
+    expect(screen.getByRole('link', { name: 'الإعدادات' })).toHaveAttribute('href', '/settings');
+    // Nothing to save until something is changed.
+    expect(screen.queryByRole('button', { name: 'احفظ' })).not.toBeInTheDocument();
+    await userEvent.type(name, 'Rawasi');
     await userEvent.type(screen.getByLabelText('واتساب'), '0551234567');
-    await userEvent.click(screen.getByRole('button', { name: 'احفظ الإعدادات' }));
+    await userEvent.click(screen.getByRole('button', { name: 'احفظ' }));
     await waitFor(() =>
       expect(api.cms.settings.save).toHaveBeenCalledWith({
         name: { ar: 'رواسي', en: 'Rawasi' },
@@ -71,15 +75,21 @@ describe('the site’s settings', () => {
       }),
     );
     expect(await screen.findByText('حُفظت الإعدادات.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'افتح الموقع' })).toHaveAttribute(
-      'href',
-      'https://acme.sa',
-    );
   });
 
   it('shows the details only, to someone who may not change them', async () => {
     renderScreen(<CmsSettingsPage />, { permissions: ['cms-settings:view'] });
-    expect(await screen.findByDisplayValue('رواسي')).toHaveAttribute('readonly');
-    expect(screen.queryByRole('button', { name: 'احفظ الإعدادات' })).not.toBeInTheDocument();
+    expect(await screen.findByDisplayValue('رواسي')).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'احفظ' })).not.toBeInTheDocument();
+  });
+
+  it('puts back what was saved when the change is given up', async () => {
+    const { api } = await import('@/api/client');
+    renderScreen(<CmsSettingsPage />);
+    await userEvent.type(await screen.findByLabelText('اسم الموقع بالإنجليزية'), 'Rawasi');
+    await userEvent.click(screen.getByRole('button', { name: 'تراجع' }));
+    expect(screen.getByLabelText('اسم الموقع بالإنجليزية')).toHaveValue('');
+    expect(screen.queryByRole('button', { name: 'احفظ' })).not.toBeInTheDocument();
+    expect(api.cms.settings.save).not.toHaveBeenCalled();
   });
 });

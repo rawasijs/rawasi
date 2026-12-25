@@ -1,27 +1,39 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FeatureName } from '../features';
+import type { CreateAppOptions } from '../index';
 import { MEMBERS, testProject, type TestProject } from './project';
 
 /**
  * Projects made without the features the starter can leave out: with accounts only
- * (organizations, subscriptions, the site's content and so the public site left out), and with
- * the structure only (accounts left out too). Laid out by Prettier as the CLI does, each must
- * still compile, pass its linters and its tests, and its types must be the API's document's. With
+ * (organizations, subscriptions, the site's content and so the public site left out), with a site
+ * that nothing is advertised for, with follow-ups and no site to follow the messages of, and with
+ * the structure only (accounts left out too). Laid out by Prettier as the CLI does, each must still
+ * compile, pass its linters and its tests, and its types must be the API's document's. With
  * CREATE_TEST_DATABASE_URL (an empty database), the API's e2e tests run too, one of them checking
  * its cut openapi.json against its code.
  */
 const DB = process.env.CREATE_TEST_DATABASE_URL;
 
-const VARIANTS: { name: string; features: FeatureName[]; gone: string[]; kept: string[] }[] = [
+interface Variant {
+  name: string;
+  apps: CreateAppOptions['apps'];
+  features: FeatureName[];
+  gone: string[];
+  kept: string[];
+}
+const VARIANTS: Variant[] = [
   {
     name: 'accounts only (every other feature left out)',
+    apps: ['api', 'web', 'mobile'],
     features: ['accounts'],
     gone: [
       '/api/v1/subscriptions',
       '/api/v1/members',
       '/api/v1/cms',
+      '/api/v1/marketing',
+      '/api/v1/follow-ups',
       '/api/v1/countries',
       '/api/v1/cities',
       '/api/v1/audit',
@@ -36,34 +48,52 @@ const VARIANTS: { name: string; features: FeatureName[]; gone: string[]; kept: s
     kept: ['/api/v1/auth/login', '/api/v1/platform/users'],
   },
   {
+    name: 'accounts and the site’s content (its visitors measured, no marketing, nobody followed)',
+    apps: ['api', 'web', 'site'],
+    features: ['accounts', 'cms'],
+    gone: ['/api/v1/marketing', '/api/v1/site/marketing', 'utmCampaign', 'followUp'],
+    kept: ['/api/v1/cms/messages', '/api/v1/site/messages', 'tracking'],
+  },
+  {
+    name: 'accounts and follow-ups, for its own records (no site)',
+    apps: ['api', 'web'],
+    features: ['accounts', 'follow-ups'],
+    gone: ['/api/v1/cms', 'cms-messages', 'CmsMessage'],
+    kept: ['/api/v1/follow-ups/{entityType}/{entityId}'],
+  },
+  {
     name: 'the structure only (no accounts either)',
+    apps: ['api', 'web', 'mobile'],
     features: [],
     gone: ['/api/v1/auth', '/api/v1/platform', 'x-organization-id'],
     kept: ['/api/v1/health/ready'],
   },
 ];
 
-describe.each(VARIANTS)('a project with $name', ({ features, gone, kept }) => {
+describe.each(VARIANTS)('a project with $name', ({ apps, features, gone, kept }) => {
   let project: TestProject;
+  const has = (member: string) => existsSync(join(project.dir, member));
 
   beforeAll(() => {
-    project = testProject({ apps: ['api', 'web', 'mobile'], features });
+    project = testProject({ apps, features });
   }, 120_000);
 
   afterAll(() => project.remove());
 
   it('compiles, every app and package', () => {
-    for (const m of ['apps/api', ...MEMBERS]) project.run(m, 'tsc', ['--noEmit']);
+    if (has('apps/site')) project.run('apps/site', 'react-router', ['typegen']);
+    for (const m of ['apps/api', ...MEMBERS].filter(has)) project.run(m, 'tsc', ['--noEmit']);
   }, 600_000);
 
   it('passes its linters', () => {
-    for (const m of ['apps/api', 'apps/web', 'apps/mobile']) project.run(m, 'eslint', ['.']);
+    for (const m of ['apps/api', 'apps/web', 'apps/mobile', 'apps/site'].filter(has))
+      project.run(m, 'eslint', ['.']);
   }, 600_000);
 
-  it('passes its unit tests: the API’s, the web app’s and the phone app’s', () => {
+  it('passes its unit tests: the API’s and its apps’', () => {
     project.run('apps/api', 'vitest', ['run', '--project', 'unit']);
-    project.run('apps/web', 'vitest', ['run']);
-    project.run('apps/mobile', 'jest', ['--ci']);
+    for (const m of ['apps/web', 'apps/site'].filter(has)) project.run(m, 'vitest', ['run']);
+    if (has('apps/mobile')) project.run('apps/mobile', 'jest', ['--ci']);
   }, 600_000);
 
   it('has its types made from its cut document', () => {

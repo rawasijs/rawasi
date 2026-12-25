@@ -1,0 +1,24 @@
+# rawasi:app site
+# Caddy when the site and the app share one domain (APP_PATH in deploy/.env): the public site at its
+# root, the app under APP_PATH, the API under /api, all behind one certificate.
+{
+	email {$ACME_EMAIL}
+	{$CADDY_OPTIONS}
+}
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+	redir {$APP_PATH} {$APP_PATH}/ 308
+	handle_path {$APP_PATH}/* {
+		root * /srv/web
+		try_files {path} /index.html
+		file_server
+	}
+	handle {
+		reverse_proxy site:3000
+	}
+}
+# rawasi:app-end site

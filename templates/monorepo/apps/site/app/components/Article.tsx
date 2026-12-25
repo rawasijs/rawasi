@@ -4,10 +4,11 @@ import { sitePaths } from '@starter/shared';
 import { useId } from 'react';
 import { Link } from 'react-router';
 import { t, useStrings } from '../lib/i18n';
+import { COLUMN, NARROW } from '../lib/ui';
 import { Blocks } from './Blocks';
 import { PostGrid, PostMeta } from './PostCard';
 import { Sections } from './sections';
-import { hasSections, opensOnFilm } from './sections/kinds';
+import { hasSections, opensWithTitle } from './sections/kinds';
 
 /** An entry's cover, the width of the text. */
 function Cover({ image }: { image: MediaRef }) {
@@ -61,23 +62,23 @@ export function PageArticle({
   page,
   posts,
 }: {
-  page: Pick<PublicPage, 'title' | 'summary' | 'blocks' | 'media' | 'cover'>;
+  /** Without an `id`, one that is still being written. */
+  page: Pick<PublicPage, 'title' | 'summary' | 'blocks' | 'media' | 'cover'> &
+    Partial<Pick<PublicPage, 'id'>>;
   /** For a section that shows the latest posts. */
   posts?: readonly PostCard[];
 }) {
   if (hasSections(page.blocks))
     return (
       <article>
-        {!opensOnFilm(page.blocks) && <h1 className="sr-only">{page.title}</h1>}
-        <Sections blocks={page.blocks} media={page.media} posts={posts} />
+        {!opensWithTitle(page.blocks) && <h1 className="sr-only">{page.title}</h1>}
+        <Sections page={page} blocks={page.blocks} media={page.media} posts={posts} />
       </article>
     );
   return (
-    <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
+    <article className={`${NARROW} py-10 sm:py-14`}>
       <header>
-        <h1 className="font-display text-3xl leading-tight font-bold text-ink sm:text-4xl">
-          {page.title}
-        </h1>
+        <h1 className="font-display text-3xl font-bold text-ink sm:text-4xl">{page.title}</h1>
         {page.summary && <p className="mt-4 text-lg text-muted">{page.summary}</p>}
       </header>
       {page.cover && <Cover image={page.cover} />}
@@ -97,7 +98,7 @@ export function PostArticle({ post }: { post: PublicPost }) {
   const related = useId();
   return (
     <>
-      <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
+      <article className={`${NARROW} py-10 sm:py-14`}>
         <header>
           {post.category && (
             <Link
@@ -107,7 +108,7 @@ export function PostArticle({ post }: { post: PublicPost }) {
               {post.category.name}
             </Link>
           )}
-          <h1 className="mt-4 font-display text-3xl leading-tight font-bold text-ink sm:text-4xl">
+          <h1 className="mt-4 font-display text-3xl font-bold text-ink sm:text-4xl">
             {post.title}
           </h1>
           {post.summary && <p className="mt-4 text-lg text-muted">{post.summary}</p>}
@@ -146,7 +147,7 @@ export function PostArticle({ post }: { post: PublicPost }) {
       </article>
       {post.related.length > 0 && (
         <section aria-labelledby={related} className="border-t border-line bg-sunken">
-          <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+          <div className={`${COLUMN} py-12`}>
             <h2 id={related} className="mb-6 font-display text-2xl font-bold text-ink">
               {words.blog.related}
             </h2>

@@ -7,6 +7,7 @@ import {
   IsArray,
   IsIn,
   IsInt,
+  IsObject,
   IsOptional,
   IsString,
   Matches,
@@ -77,6 +78,7 @@ export class CheckSheetImportDto {
   @ApiProperty({ type: [SheetColumnMatchDto], description: 'A field left out stays empty' })
   @IsArray()
   @ArrayMaxSize(200)
+  @IsObject({ each: true })
   @ValidateNested({ each: true })
   @Type(() => SheetColumnMatchDto)
   columns: SheetColumnMatchDto[];

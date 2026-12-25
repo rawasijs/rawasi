@@ -103,9 +103,20 @@ export type CmsCategoryOption = Schemas['CmsCategoryLookupDto'];
 export type CreateCmsCategory = Schemas['CreateCmsCategoryDto'];
 export type UpdateCmsCategory = Schemas['UpdateCmsCategoryDto'];
 export type CmsMedia = Schemas['CmsMediaDto'];
+export type CmsMediaUse = Schemas['CmsMediaUseDto'];
 export type UpdateCmsMedia = Schemas['UpdateCmsMediaDto'];
 export type MenuItem = Schemas['MenuItemDto'];
 export type CmsMenu = Schemas['CmsMenuDto'];
+/** What a link of the site opens, by its title, and whether visitors find it. */
+export type LinkTarget = Schemas['LinkTargetDto'];
+export type LinkKind = LinkTarget['kind'];
+export type LinkState = LinkTarget['state'];
+export type LinkSource = Schemas['LinkSourceDto'];
+export type BrokenLink = Schemas['BrokenLinkDto'];
+export type CmsOptions = Schemas['CmsOptionsDto'];
+export type SitePageOption = Schemas['SitePageOptionDto'];
+export type CmsChecklist = Schemas['CmsChecklistDto'];
+export type ChecklistKey = CmsChecklist['items'][number]['key'];
 export type CmsSettings = Schemas['CmsSettingsDto'];
 export type UpdateCmsSettings = Schemas['UpdateCmsSettingsDto'];
 export type LocalizedText = Schemas['LocalizedTextDto'];
@@ -115,6 +126,7 @@ export type CreateCmsRedirect = Schemas['CreateCmsRedirectDto'];
 export type UpdateCmsRedirect = Schemas['UpdateCmsRedirectDto'];
 export type CmsMessage = Schemas['CmsMessageDto'];
 export type CreateCmsMessage = Schemas['CreateCmsMessageDto'];
+export type CmsMessageReceived = Schemas['CmsMessageReceivedDto'];
 export type UpdateCmsMessage = Schemas['UpdateCmsMessageDto'];
 export type CmsVisits = Schemas['CmsVisitsDto'];
 export type CmsLook = Schemas['CmsLookDto'];
@@ -122,6 +134,9 @@ export type UpdateCmsLook = Schemas['UpdateCmsLookDto'];
 export type SiteLook = Schemas['SiteLookDto'];
 export type CmsSeoSettings = Schemas['CmsSeoSettingsDto'];
 export type CmsSeoHealth = Schemas['CmsSeoHealthDto'];
+/** What measures the site's visitors, and how they are asked. */
+export type CmsTracking = Schemas['CmsTrackingDto'];
+export type UpdateCmsTracking = Schemas['UpdateCmsTrackingDto'];
 export type IndexNowKey = Schemas['IndexNowKeyDto'];
 export type CmsSections = Schemas['CmsSectionsDto'];
 export type SectionDefinition = Schemas['SectionDefinitionDto'];
@@ -141,6 +156,36 @@ export type FeedItem = Schemas['FeedItemDto'];
 export type Preview = Schemas['PreviewDto'];
 export type Alternate = Schemas['AlternateDto'];
 // rawasi:end cms
+// rawasi:feature marketing
+
+// What the adverts bring: the campaigns' pages, the report, what was spent, the ad platforms.
+/** Where a visit or a request came from; null when nobody said. */
+export type MarketingSource = Schemas['SourceDto'];
+export type MarketingChannel = Schemas['MarketingSpendDto']['channel'];
+export type MarketingResults = Schemas['MarketingResultsDto'];
+export type MarketingReport = Schemas['MarketingReportDto'];
+export type MarketingDay = Schemas['MarketingDayDto'];
+export type ChannelResults = Schemas['ChannelResultsDto'];
+export type CampaignResults = Schemas['CampaignResultsDto'];
+export type CampaignOption = Schemas['CampaignOptionDto'];
+export type MarketingPage = Schemas['MarketingPageDto'];
+export type MarketingPageRow = Schemas['MarketingPageRowDto'];
+export type MarketingPageNumbers = Schemas['MarketingPageNumbersDto'];
+export type MarketingPageReport = Schemas['MarketingPageReportDto'];
+export type MarketingTemplate = Schemas['MarketingTemplateDto'];
+export type CreateMarketingPage = Schemas['CreateMarketingPageDto'];
+export type UpdateMarketingPage = Schemas['UpdateMarketingPageDto'];
+export type MarketingSpend = Schemas['MarketingSpendDto'];
+export type CreateMarketingSpend = Schemas['CreateMarketingSpendDto'];
+export type UpdateMarketingSpend = Schemas['UpdateMarketingSpendDto'];
+export type MarketingConnection = Schemas['MarketingConnectionDto'];
+export type MarketingProvider = MarketingConnection['provider'];
+export type UpdateMarketingConnection = Schemas['UpdateMarketingConnectionDto'];
+export type MarketingConnectionTest = Schemas['MarketingConnectionTestDto'];
+export type MarketingDelivery = Schemas['MarketingDeliveryDto'];
+export type RecordMarketingVisit = Schemas['RecordMarketingVisitDto'];
+export type RecordMarketingContact = Schemas['RecordMarketingContactDto'];
+// rawasi:end marketing
 
 /** Every list: `{ data, meta }`. */
 export interface Page<T> {
@@ -177,6 +222,8 @@ export type CmsEntryLookupQuery = QueryOf<'/api/v1/cms/pages/lookup'>;
 export type CmsCategoryQuery = QueryOf<'/api/v1/cms/categories'>;
 export type CmsCategoryLookupQuery = QueryOf<'/api/v1/cms/categories/lookup'>;
 export type CmsMediaQuery = QueryOf<'/api/v1/cms/media'>;
+export type CmsLinkQuery = QueryOf<'/api/v1/cms/links'>;
+export type CmsLinkSourcesQuery = QueryOf<'/api/v1/cms/links/sources'>;
 export type CmsMessageQuery = QueryOf<'/api/v1/cms/messages'>;
 export type CmsRedirectQuery = QueryOf<'/api/v1/cms/redirects'>;
 export type CmsVisitsQuery = QueryOf<'/api/v1/cms/visits'>;
@@ -185,6 +232,16 @@ export type SiteLocaleQuery = QueryOf<'/api/v1/site'>;
 export type SitePostsQuery = QueryOf<'/api/v1/site/posts'>;
 export type SiteSearchQuery = QueryOf<'/api/v1/site/search'>;
 // rawasi:end cms
+// rawasi:feature marketing
+export type MarketingReportQuery = QueryOf<'/api/v1/marketing/report'>;
+export type CampaignReportQuery = QueryOf<'/api/v1/marketing/campaigns'>;
+export type CampaignLookupQuery = QueryOf<'/api/v1/marketing/campaigns/lookup'>;
+export type MarketingPageQuery = QueryOf<'/api/v1/marketing/pages'>;
+export type MarketingPageReportQuery = QueryOf<'/api/v1/marketing/pages/{id}/report'>;
+export type MarketingTemplatesQuery = QueryOf<'/api/v1/marketing/pages/templates'>;
+export type MarketingSpendQuery = QueryOf<'/api/v1/marketing/spends'>;
+export type MarketingDeliveryQuery = QueryOf<'/api/v1/marketing/deliveries'>;
+// rawasi:end marketing
 // rawasi:feature places
 /** What an address is made of: countries, and the Kingdom's regions, governorates and cities. */
 export type CountryOption = Schemas['CountryLookupDto'];
@@ -199,6 +256,7 @@ export type CityLookupQuery = QueryOf<'/api/v1/cities/lookup'>;
 /** The activity log: an entry, and the list's filters. */
 export type AuditEntry = Schemas['AuditEntryDto'];
 export type AuditQuery = QueryOf<'/api/v1/audit'>;
+export type AuditTypeOption = Schemas['AuditTypeOptionDto'];
 // rawasi:end audit
 // rawasi:feature attachments
 /** A file attached to a record, and the record it belongs to. */
@@ -223,6 +281,8 @@ export type SaveTaxInvoice = Schemas['SaveTaxInvoiceDto'];
 export type TaxInvoiceBuyer = Schemas['TaxInvoiceBuyerDto'];
 export type TaxCreditNote = Schemas['TaxCreditNoteDto'];
 export type TaxInvoicesQuery = QueryOf<'/api/v1/invoicing/invoices'>;
+export type ExemptionReason = Schemas['ExemptionReasonDto'];
+export type ExemptionReasonQuery = QueryOf<'/api/v1/invoicing/invoices/exemption-reasons'>;
 export type InvoicingSeller = Schemas['InvoicingSellerDto'];
 export type UpdateInvoicingSeller = Schemas['UpdateInvoicingSellerDto'];
 export type ZatcaState = Schemas['ZatcaStateDto'];
@@ -255,5 +315,26 @@ export type WhatsAppMessage = Schemas['WhatsAppMessageDto'];
 export type SendWhatsAppMessage = Schemas['SendWhatsAppMessageDto'];
 export type SentWhatsAppMessage = Schemas['SentWhatsAppMessageDto'];
 // rawasi:end whatsapp
+// rawasi:feature follow-ups
+/** Who goes back to a record, and when: on the record itself, and in the list of them all. */
+export type FollowUpState = Pick<
+  Schemas['FollowUpDto'],
+  'assignee' | 'dueOn' | 'isLate' | 'doneAt'
+>;
+export type FollowUp = Schemas['FollowUpDto'];
+export type FollowUpCounts = Schemas['FollowUpCountsDto'];
+export type FollowUpEntry = Schemas['FollowUpEntryDto'];
+export type FollowUpAssigneeOption = Schemas['FollowUpAssigneeOptionDto'];
+export type UpdateFollowUp = Schemas['UpdateFollowUpDto'];
+export type FollowUpQuery = QueryOf<'/api/v1/follow-ups'>;
+export type FollowUpStatus = NonNullable<FollowUpQuery['status']>;
+export type FollowUpCountsQuery = QueryOf<'/api/v1/follow-ups/counts'>;
+export type FollowUpAssigneeQuery = QueryOf<'/api/v1/follow-ups/assignees'>;
+/** The record followed: its resource (`cms-messages`) and its id. */
+export interface FollowedRecord {
+  entityType: string;
+  entityId: string;
+}
+// rawasi:end follow-ups
 
 // rawasi:types — `pnpm rawasi make:page` adds each page's types above this line

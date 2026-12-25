@@ -12,6 +12,7 @@ import { normalizeDigits, toArabicIndicDigits } from '../digits';
 import {
   formatSaudiMobile,
   mobileSearchDigits,
+  normalizePhone,
   normalizeSaudiMobile,
   whatsappNumber,
 } from '../phone';
@@ -105,6 +106,15 @@ describe('cleanText', () => {
     expect(cleanText(' أحمد\u200f ')).toBe('أحمد');
     expect(cleanText('\ufeffسارة\u200b')).toBe('سارة');
   });
+  it('removes the character no database keeps in a text (U+0000), and no other control', () => {
+    expect(cleanText('أح\u0000مد')).toBe('أحمد');
+    // What parts a GS1 barcode's fields (a medicine's batch and number).
+    expect(cleanText('10ABC\u001d21XYZ')).toBe('10ABC\u001d21XYZ');
+  });
+  it('removes half an emoji, left where a text was cut in the middle of one', () => {
+    expect(cleanText('أهلًا \ud83d')).toBe('أهلًا');
+    expect(cleanText('\ude00أهلًا 😀')).toBe('أهلًا 😀');
+  });
   it('keeps the joiners emoji and some scripts need, and line breaks', () => {
     expect(cleanText('👨\u200d👩\u200d👧')).toBe('👨\u200d👩\u200d👧');
     expect(cleanText('سطر\nسطر')).toBe('سطر\nسطر');
@@ -151,8 +161,36 @@ describe('Saudi mobile numbers', () => {
   it('formats for local reading', () => {
     expect(formatSaudiMobile('+966551234567')).toBe('055 123 4567');
   });
-  it('gives the wa.me number without the plus', () => {
+  it.each([
+    ['0551234567', '+966551234567'],
+    ['+966 11 234 5678', '+966112345678'],
+    ['+971 50 123 4567', '+971501234567'],
+    ['00965 9876 5432', '+96598765432'],
+    ['+٩٧٣ ٣٦٠٠ ١٢٣٤', '+97336001234'],
+    ['+1 (415) 555-0132', '+14155550132'],
+  ])('reads %s, whatever its country, as %s', (typed, phone) => {
+    expect(normalizePhone(typed)).toBe(phone);
+  });
+  it.each([
+    '0501234', // too short
+    '0112345678', // a landline without its country
+    '050 123 4567 89',
+    '98765432', // another country's, which one is not said
+    '+96655123456', // a digit short of a Saudi number
+    '+0112345678',
+    '+971 50 123 4567 8901',
+    'call me',
+    '',
+    null,
+  ])('refuses %s: no one could be reached on it', (typed) => {
+    expect(normalizePhone(typed)).toBeNull();
+  });
+  it('gives the wa.me number without the plus, of any country written with its code', () => {
     expect(whatsappNumber('0551234567')).toBe('966551234567');
+    expect(whatsappNumber('+971 50 123 4567')).toBe('971501234567');
+    // A Saudi landline is not on WhatsApp, and a local number does not say whose it is.
+    expect(whatsappNumber('+966112345678')).toBeNull();
+    expect(whatsappNumber('0501')).toBeNull();
   });
   it.each([
     ['0551', '551'],

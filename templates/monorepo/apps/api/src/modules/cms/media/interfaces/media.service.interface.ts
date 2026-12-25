@@ -1,8 +1,9 @@
-import type { ListQuery } from '@rawasi/nest-common';
+import type { ListQuery, PaginationQueryDto } from '@rawasi/nest-common';
 import type { Paginated } from '@rawasi/shared';
 import type {
   CmsMediaDto,
   CmsMediaFilterDto,
+  CmsMediaUseDto,
   UpdateCmsMediaDto,
   UploadCmsMediaDto,
 } from '../dto/media.dto';
@@ -19,6 +20,7 @@ export interface UploadedFileData {
 export interface ICmsMediaService {
   list(q: ListQuery<CmsMediaFilterDto>): Promise<Paginated<CmsMediaDto>>;
   get(id: string): Promise<CmsMediaDto>;
+  uses(id: string, q: ListQuery<PaginationQueryDto>): Promise<Paginated<CmsMediaUseDto>>;
   upload(file: UploadedFileData | undefined, dto: UploadCmsMediaDto): Promise<CmsMediaDto>;
   update(id: string, dto: UpdateCmsMediaDto): Promise<CmsMediaDto>;
   remove(id: string): Promise<void>;

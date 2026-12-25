@@ -9,20 +9,26 @@ import { siteApi } from '../lib/api.server';
 import { privateHeaders } from '../lib/cache';
 import { stringsFor, t, useStrings } from '../lib/i18n';
 import { everyLanguage } from '../lib/languages';
+import { useTell } from '../lib/moments';
+import { pageWords } from '../lib/options';
 import { metaFor } from '../lib/seo';
-import { pageNumber } from '../lib/site';
+import { pageNumber, useSite } from '../lib/site';
+import { openPage } from '../lib/site.server';
+import { COLUMN } from '../lib/ui';
 
 /** What the API searches for: two characters at least, a hundred at most. */
 const MIN_QUERY = 2;
 const MAX_QUERY = 100;
 
 /** The search page: the form, then the pages and posts that match `?q=` (none asked below two letters). */
-export async function loader({ request }: Route.LoaderArgs) {
-  const url = new URL(request.url);
+export async function loader({ url, context }: Route.LoaderArgs) {
   const { locale } = splitLocale(url.pathname);
   const q = (url.searchParams.get('q') ?? '').trim().slice(0, MAX_QUERY);
   const page = pageNumber(url.searchParams.get('page')) ?? 1;
-  const results = q.length >= MIN_QUERY ? await siteApi(locale).search({ q, locale, page }) : null;
+  const [, results] = await Promise.all([
+    openPage('search', { url, context }),
+    q.length >= MIN_QUERY ? siteApi(locale).search({ q, locale, page }) : null,
+  ]);
   return { locale, q, results, languages: everyLanguage(sitePaths.search) };
 }
 
@@ -36,7 +42,9 @@ export function meta({ loaderData, matches }: Route.MetaArgs) {
     siteUrl,
     locale: loaderData.locale,
     path: sitePaths.search(loaderData.locale),
-    title: loaderData.results ? t(words.search.results, { q: loaderData.q }) : words.search.title,
+    title: loaderData.results
+      ? t(words.search.results, { q: loaderData.q })
+      : pageWords(site.options, 'search', words.search).title,
     noindex: true,
   });
 }
@@ -66,9 +74,10 @@ function Hit({ hit }: { hit: SearchHit }) {
 export default function Search({ loaderData }: Route.ComponentProps) {
   const words = useStrings();
   const { locale, q, results } = loaderData;
+  useTell(results ? 'search' : null, { term: q });
   return (
     <>
-      <PageTitle title={words.search.title}>
+      <PageTitle {...pageWords(useSite()?.options, 'search', words.search)}>
         <Form method="get" role="search" className="mt-6 flex max-w-2xl gap-2">
           <label htmlFor="q" className="sr-only">
             {words.search.placeholder}
@@ -93,7 +102,7 @@ export default function Search({ loaderData }: Route.ComponentProps) {
           </button>
         </Form>
       </PageTitle>
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6" aria-live="polite">
+      <div className={`${COLUMN} py-10`} aria-live="polite">
         {q.length > 0 && q.length < MIN_QUERY && <p className="text-muted">{words.search.short}</p>}
         {results && results.data.length === 0 && (
           <p className="text-muted">{t(words.search.none, { q })}</p>

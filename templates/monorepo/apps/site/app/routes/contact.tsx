@@ -1,129 +1,47 @@
+import { mailHref, telHref, whatsappHref } from '@rawasi/cms';
 import type { Site } from '@starter/api-types';
 import { sitePaths, splitLocale } from '@starter/shared';
-import { useEffect, useId, useRef } from 'react';
-import { data, Form, redirect, useNavigation } from 'react-router';
+import { useId } from 'react';
 import type { Route } from './+types/contact';
-import { Icon } from '../components/Icon';
+import { MessageForm } from '../components/MessageForm';
 import { PageTitle } from '../components/PageTitle';
 import { siteApi } from '../lib/api.server';
 import { privateHeaders } from '../lib/cache';
-import {
-  contactErrors,
-  contactMessage,
-  HONEYPOT,
-  readContactForm,
-  type ContactErrors,
-  type ContactField,
-  type ContactValues,
-} from '../lib/contact';
+import { CONTACT_FIELDS } from '../lib/contact';
 import { stringsFor, useStrings } from '../lib/i18n';
 import { everyLanguage } from '../lib/languages';
-import { telHref, whatsappHref } from '../lib/links';
+import { receiveMessage } from '../lib/message.server';
+import { pageWords } from '../lib/options';
 import { metaFor } from '../lib/seo';
+import { openPage } from '../lib/site.server';
+import { COLUMN } from '../lib/ui';
 
-export function loader({ request }: Route.LoaderArgs) {
-  const url = new URL(request.url);
+export async function loader({ url, context }: Route.LoaderArgs) {
   const { locale } = splitLocale(url.pathname);
-  return {
-    locale,
-    sent: url.searchParams.get('sent') === '1',
-    languages: everyLanguage(sitePaths.contact),
-  };
+  await openPage('contact', { url, context });
+  return { locale, languages: everyLanguage(sitePaths.contact) };
 }
 
-/**
- * The form's message to the API; then back to the page with `?sent=1` (Post/Redirect/Get, so a
- * reload sends nothing twice), or the form again with what to correct, in the page's words.
- */
-export async function action({ request }: Route.ActionArgs) {
-  const { locale } = splitLocale(new URL(request.url).pathname);
-  const { values, website } = readContactForm(await request.formData());
-  try {
-    await siteApi(locale).sendMessage(contactMessage(values, website, locale));
-  } catch (error) {
-    const errors = contactErrors(error, values, stringsFor(locale).contact);
-    return data({ values, errors }, { status: errors.status });
-  }
-  return redirect(`${sitePaths.contact(locale)}?sent=1`, 303);
+/** The form's message to the API, while the page is open. */
+export async function action({ request, url, context }: Route.ActionArgs) {
+  const { locale } = await openPage('contact', { url, context });
+  return receiveMessage({ request, url }, siteApi(locale, request));
 }
 
 export const headers = privateHeaders;
 
 export function meta({ loaderData, matches }: Route.MetaArgs) {
   const { site, siteUrl } = matches[0].loaderData;
-  const words = stringsFor(loaderData.locale);
+  const words = pageWords(site.options, 'contact', stringsFor(loaderData.locale).contact);
   return metaFor({
     site,
     siteUrl,
     locale: loaderData.locale,
     path: sitePaths.contact(loaderData.locale),
-    title: words.contact.title,
-    description: words.contact.subtitle,
+    title: words.title,
+    description: words.subtitle,
     languages: loaderData.languages,
   });
-}
-
-const INPUT =
-  'mt-1.5 block min-h-12 w-full rounded-control border border-field bg-surface px-3.5 text-base text-ink focus:border-brand aria-[invalid=true]:border-danger';
-
-function Field({
-  name,
-  label,
-  values,
-  errors,
-  required = false,
-  optional,
-  type = 'text',
-  autoComplete,
-  inputMode,
-  multiline = false,
-}: {
-  name: ContactField;
-  label: string;
-  values: ContactValues | undefined;
-  errors: ContactErrors['fields'] | undefined;
-  required?: boolean;
-  optional?: string;
-  type?: 'text' | 'email' | 'tel';
-  autoComplete?: string;
-  inputMode?: 'email' | 'tel';
-  multiline?: boolean;
-}) {
-  const id = `contact-${name}`;
-  const error = errors?.[name];
-  const shared = {
-    id,
-    name,
-    defaultValue: values?.[name] ?? '',
-    required,
-    'aria-invalid': error ? true : undefined,
-    'aria-describedby': error ? `${id}-error` : undefined,
-  };
-  return (
-    <div>
-      <label htmlFor={id} className="font-medium text-ink">
-        {label}
-        {optional && <span className="ms-1 text-sm font-normal text-faint">{optional}</span>}
-      </label>
-      {multiline ? (
-        <textarea {...shared} rows={7} className={`${INPUT} py-3 leading-relaxed`} />
-      ) : (
-        <input
-          {...shared}
-          type={type}
-          autoComplete={autoComplete}
-          inputMode={inputMode}
-          dir={type === 'text' ? undefined : 'ltr'}
-          className={`${INPUT} ${type === 'text' ? '' : 'text-start'}`}
-        />
-      )}
-      {error && (
-        <p id={`${id}-error`} className="mt-1.5 text-sm text-danger">
-          {error}
-        </p>
-      )}
-    </div>
-  );
 }
 
 /** How to reach the site's people, from its settings. */
@@ -132,7 +50,7 @@ function Reach({ site }: { site: Site }) {
   const id = useId();
   const rows: { label: string; href: string; text: string; external?: boolean }[] = [];
   if (site.email)
-    rows.push({ label: words.contact.email, href: `mailto:${site.email}`, text: site.email });
+    rows.push({ label: words.contact.email, href: mailHref(site.email), text: site.email });
   if (site.phone)
     rows.push({ label: words.contact.phone, href: telHref(site.phone), text: site.phone });
   if (site.whatsapp)
@@ -178,103 +96,23 @@ function Reach({ site }: { site: Site }) {
   );
 }
 
-export default function Contact({ loaderData, actionData, matches }: Route.ComponentProps) {
+export default function Contact({ matches }: Route.ComponentProps) {
   const words = useStrings();
   const { site } = matches[0].loaderData;
-  const sending = useNavigation().state === 'submitting';
-  const form = useRef<HTMLFormElement>(null);
-  const errors = actionData?.errors;
-  // After a refused send, the first field to correct takes the focus.
-  useEffect(() => {
-    if (errors) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-  }, [errors]);
   return (
     <>
-      <PageTitle title={words.contact.title} subtitle={words.contact.subtitle} />
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1fr_20rem]">
-        {loaderData.sent ? (
-          <p
-            role="status"
-            className="flex items-start gap-3 self-start rounded-card border border-brand-muted bg-brand-wash p-6 text-lg text-ink"
-          >
-            <Icon name="check" className="mt-1 text-brand" />
-            {words.contact.sent}
-          </p>
-        ) : (
-          <Form
-            ref={form}
-            method="post"
-            noValidate
-            className="grid max-w-2xl gap-5 self-start"
-            aria-busy={sending || undefined}
-          >
-            {errors?.form && (
-              <p
-                role="alert"
-                className="rounded-control border border-danger-line bg-danger-soft p-4 text-danger"
-              >
-                {errors.form}
-              </p>
-            )}
-            <Field
-              name="name"
-              label={words.contact.name}
-              values={actionData?.values}
-              errors={errors?.fields}
-              required
-              autoComplete="name"
-            />
-            <div className="grid gap-5 sm:grid-cols-2">
-              <Field
-                name="email"
-                label={words.contact.email}
-                values={actionData?.values}
-                errors={errors?.fields}
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-              />
-              <Field
-                name="mobile"
-                label={words.contact.mobile}
-                values={actionData?.values}
-                errors={errors?.fields}
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-              />
-            </div>
-            <Field
-              name="subject"
-              label={words.contact.subject}
-              values={actionData?.values}
-              errors={errors?.fields}
-              optional={words.contact.optional}
-            />
-            <Field
-              name="body"
-              label={words.contact.body}
-              values={actionData?.values}
-              errors={errors?.fields}
-              required
-              multiline
-            />
-            {/* Robots fill every field; people never see this one. */}
-            <div aria-hidden="true" className="sr-only">
-              <input type="text" name={HONEYPOT} tabIndex={-1} autoComplete="off" defaultValue="" />
-            </div>
-            <p>
-              <button
-                type="submit"
-                disabled={sending}
-                className="inline-flex min-h-12 items-center gap-2 rounded-control bg-brand px-6 font-semibold text-surface hover:bg-brand-hover disabled:bg-brand-muted"
-              >
-                <Icon name="message" size={18} />
-                {sending ? words.contact.sending : words.contact.send}
-              </button>
-            </p>
-          </Form>
-        )}
+      <PageTitle {...pageWords(site.options, 'contact', words.contact)} />
+      <div className={`${COLUMN} grid gap-10 py-12 lg:grid-cols-[1fr_20rem]`}>
+        <div className="max-w-2xl">
+          <MessageForm
+            at="form"
+            asks={CONTACT_FIELDS}
+            required={['name', 'body']}
+            button={words.contact.send}
+            thanks={words.contact.sent}
+            wide
+          />
+        </div>
         <Reach site={site} />
       </div>
     </>

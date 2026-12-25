@@ -357,6 +357,34 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.19.5)(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.3(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
 
+  packages/marketing:
+    dependencies:
+      '@rawasi/server':
+        specifier: workspace:^
+        version: link:../server
+      '@rawasi/shared':
+        specifier: workspace:^
+        version: link:../shared
+      '@rawasi/webhooks':
+        specifier: workspace:^
+        version: link:../webhooks
+    devDependencies:
+      '@rawasi/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.19.5
+      tsup:
+        specifier: ^9.0.0
+        version: 9.0.0(@swc/core@1.16.30)(jiti@2.7.0)(postcss@8.5.35)(tsx@4.23.16)(typescript@6.0.3)(yaml@2.9.1)
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@24.19.5)(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.3(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+
   packages/mcp:
     devDependencies:
       '@modelcontextprotocol/sdk':
@@ -1248,6 +1276,9 @@ importers:
       '@rawasi/invoicing':
         specifier: workspace:^
         version: link:../../../../packages/invoicing
+      '@rawasi/marketing':
+        specifier: workspace:^
+        version: link:../../../../packages/marketing
       '@rawasi/mcp':
         specifier: workspace:^
         version: link:../../../../packages/mcp
@@ -1535,6 +1566,12 @@ importers:
       '@rawasi/http':
         specifier: workspace:^
         version: link:../../../../packages/http
+      '@rawasi/marketing':
+        specifier: workspace:^
+        version: link:../../../../packages/marketing
+      '@rawasi/server':
+        specifier: workspace:^
+        version: link:../../../../packages/server
       '@rawasi/shared':
         specifier: workspace:^
         version: link:../../../../packages/shared
@@ -1641,6 +1678,9 @@ importers:
       '@rawasi/http':
         specifier: workspace:^
         version: link:../../../../packages/http
+      '@rawasi/marketing':
+        specifier: workspace:^
+        version: link:../../../../packages/marketing
       '@rawasi/react-hooks':
         specifier: workspace:^
         version: link:../../../../packages/react-hooks

@@ -22,7 +22,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { CurrentPrincipal, RequirePermissions, type Principal } from '@rawasi/nest-auth';
-import { ApiPaginatedResponse, LookupQueryDto } from '@rawasi/nest-common';
+import { ApiPaginatedResponse, UuidLookupQueryDto } from '@rawasi/nest-common';
 import { PERMISSIONS } from '../../../common/permissions';
 import { CreateUserDto } from './dto/create-user.dto';
 import { FilterUserDto } from './dto/filter-user.dto';
@@ -50,7 +50,7 @@ export class UsersController {
   @RequirePermissions(PERMISSIONS.users.view)
   @ApiOperation({ summary: 'Pick an account: 15 per page, search, includeIds' })
   @ApiPaginatedResponse(UserLookupDto)
-  lookup(@Query() q: LookupQueryDto) {
+  lookup(@Query() q: UuidLookupQueryDto) {
     return this.users.lookup(q);
   }
 

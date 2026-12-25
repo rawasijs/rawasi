@@ -10,7 +10,9 @@ The project's generators (`pnpm rawasi …`). Start every feature with them, the
   (PostgreSQL, or MySQL and MariaDB): never write one by hand for a table it can make.
 - With the `places` feature a city, a region, a governorate or a country is a ref to the seed's own
   (`cityId:ref:cities`, `nationalityId:ref:countries`), never a text or a new module.
-- `make:page <resource>`: its screens in the web and phone apps, from `apps/api/openapi.json`.
+- `make:page <resource>`: its screens in the web and phone apps, from `apps/api/openapi.json`. On the
+  web: the list, and a full-width page for each record at `/<resource>/new` and `/<resource>/:id`
+  (`components/records`). A record never opens in a side pane or a dialog.
 - `make:factory <table>`: the same factory for a table that has none (one written by hand). It lists
   the columns left empty: say in the file what they hold.
 - `make:job <name> --module <m> [--cron …]`, `remove:module <resource>`, `add <feature>`.

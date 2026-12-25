@@ -1,6 +1,6 @@
 # @rawasi/nest-common
 
-Error filter, validation errors, pagination DTOs, `setupApp`, OpenAPI, request ids/context, health, idempotency, rate limit storage, logging, `@IsSaudiMobile`, `@IsSaudiId`, `@IsSaudiIban`.
+Error filter, validation errors, pagination DTOs, `setupApp`, OpenAPI, request ids/context, health, idempotency, rate limit storage, logging, `@IsSaudiMobile`, `@IsPhone`, `@IsSaudiId`, `@IsSaudiIban`.
 
 ```bash
 pnpm add @rawasi/nest-common
@@ -23,12 +23,14 @@ list(@Query() q: SearchPaginationQueryDto) { … return paginated(rows, total, q
 
 Every error becomes `{ statusCode, error, message, errors: [{ code, field?, message, meta? }], timestamp, path, requestId }`,
 in Arabic for an Arabic `Accept-Language`. An `AppError` keeps its own code at any status (a 502
-`PAYMENT_PROVIDER_DOWN` stays that code); only unexpected errors become `INTERNAL_ERROR`. Also: `LookupQueryDto` (15 + `includeIds`),
+`PAYMENT_PROVIDER_DOWN` stays that code); only unexpected errors become `INTERNAL_ERROR`. Also: `LookupQueryDto` (15 + `includeIds`; `UuidLookupQueryDto`
+where the ids are uuids), `@IsOmittable()` (a field that may be left out, never null: `@IsOptional()` lets null through),
 `createEnvValidator`, `createHealthController({ checks })`, `IdempotencyInterceptor` +
 `RedisIdempotencyStore`, `RedisThrottlerStorage`, `currentContext()`/`currentActor()`,
 `pinoHttpOptions()`, `ListQuery<FilterDto>` (what a service's `list()` takes: a job can pass a
 plain object), and `@IsSaudiMobile()` (any local form in, `+966551234567` out; anything else
-is a field error with the rule `isSaudiMobile`), `@IsSaudiId()` (a national ID or Iqama number,
+is a field error with the rule `isSaudiMobile`), `@IsPhone()` (the same, and any other country's
+number that has its code, `+971501234567`: for what the public writes; rule `isPhone`), `@IsSaudiId()` (a national ID or Iqama number,
 or `@IsSaudiId('resident')` for an Iqama only: ten Latin digits out, the check digit checked,
 rule `isSaudiId`) and `@IsSaudiIban()` (`SA0380000000608010167519` out, mod 97 checked, rule
 `isSaudiIban`).

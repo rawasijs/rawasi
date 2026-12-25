@@ -3,6 +3,13 @@ import { accentOf, BRAND, colors, fonts, paletteCss, paletteOf } from '@starter/
 
 export type Look = Site['look'];
 
+/** What the header, the footer and its rows stand on, as the identity chose. */
+export const GROUNDS: Record<Look['header']['ground'], string> = {
+  light: 'bg-surface border-line',
+  dark: 'ground-dark border-transparent',
+  brand: 'ground-brand border-transparent',
+};
+
 /** Corners: controls (a button, a field), cards, pictures. */
 const CORNERS = {
   sharp: ['2px', '3px', '4px'],

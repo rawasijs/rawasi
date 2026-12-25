@@ -1,8 +1,11 @@
 import { applyDecorators, type Type as ClassType } from '@nestjs/common';
 import { ApiExtraModels, ApiOkResponse, ApiPropertyOptional, getSchemaPath } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 import { normalizeDigits, PAGINATION, SEARCH_MAX_LENGTH } from '@rawasi/shared';
+
+/** The last page there can be: further, its offset is more than a database counts to. */
+const MAX_PAGE = 2_147_483_647;
 
 /** `page` (1-based, default 1) and `limit` (default 20, max 100). Every list's filter DTO extends this. */
 export class PaginationQueryDto {
@@ -11,6 +14,7 @@ export class PaginationQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(MAX_PAGE)
   page: number = PAGINATION.DEFAULT_PAGE;
 
   @ApiPropertyOptional({
@@ -81,6 +85,12 @@ export class LookupQueryDto extends SearchPaginationQueryDto {
   @IsString({ each: true })
   @MaxLength(64, { each: true })
   includeIds?: string[];
+}
+
+/** The same, for records whose ids are uuids: a uuid column cannot be asked for anything else. */
+export class UuidLookupQueryDto extends LookupQueryDto {
+  @IsUUID(undefined, { each: true })
+  override includeIds?: string[] = undefined;
 }
 
 /** Swagger for a `{ data: Model[], meta }` response. */

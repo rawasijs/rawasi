@@ -96,15 +96,103 @@ from an older `version` refused with CMS_EDIT_CONFLICT, translations by `transla
 address of a published entry kept in `cms_old_slugs` so `/site` answers CMS_MOVED), `categories`,
 `look` (the identity: colours, fonts, logos, header, footer) and `seo` (the site's search settings, a
 local business's hours and place, each entry's score, and `IndexNow`: every live change of a page or
-post queued as `cms-indexnow`, its key at `GET /site/indexnow`), `sections` (the types a page is built from, described in `common/sections.ts`: what is
+post queued as `cms-indexnow`, its key at `GET /site/indexnow`), `tracking` (the platforms' codes and how the
+visitor is asked first, read whole by `readTracking`), `sections` (the types a page is built from, described in `common/sections.ts`: what is
 saved is checked against them; a project's own section is added there), `media` (uploads checked by their bytes through `@rawasi/storage`, `STORAGE_DRIVER` local or s3,
-films up to `FILM_MAX_MB` with their still, served at `/site/media/<key>` in the ranges asked for, a file in use refused deletion), `menus`, `settings`, `redirects`,
-`messages` (the contact form; the `cms-message-received` job emails the site's address) and `site`
+films up to `FILM_MAX_MB` with their still, served at `/site/media/<key>` in the ranges asked for, a file in use refused deletion: `/cms/media/:id/uses` says where), `menus`, `settings`, `redirects`,
+`messages` (what visitors send from the contact page or a page's own request form, with that page:
+`pageId`; the `cms-message-received` job emails the site's address) and `site`
 (the public routes: `@Public`, no throttling on reads, published content only, `common/content.ts`
 `sitePath` = the site's addresses). Tables, routes (`/cms`, `/site`) and permissions (`cms-*`) are
 prefixed: a generated module never collides with them.
 
+**The site's links** (`cms/links`): each page and post keeps the pages its body leads to
+(`links`, written at every save), so what leads to an address (`/cms/links/sources`: menus, the
+identity's buttons, redirects, pages, posts), what a picker offers (`/cms/links`) and the links that
+open nothing (`/cms/links/broken`) are a query each. An address of the site is a `LinkTarget`: its
+name and whether visitors find it (`open`, `scheduled`, `draft`, `archived`, `closed`, `missing`).
+Visitors get only links that open: `visitorLinks` leaves out of the menus, the header's and footer's
+buttons and the notice what leads to a page not open yet, and gives the identity's links in their
+language. A new place that holds links goes into `links.repository.ts` too, or a page would say that
+nothing leads to it.
+
+**What the site itself has** is in `common/site-pages.ts` (home, blog, contact, search, and the
+contacts `/whatsapp`, `/call`, `/email`) and `options` (`cms_settings.options`, read whole by
+`readOptions`): each of its pages open or closed with words of its own, the WhatsApp button, the
+closed sign. A closed blog is closed everywhere: its posts, its feed, search and the sitemap. A page's
+`frame` is what stands around it (`site`, `minimal` for an offer: the logo only, `none`).
+`GET /cms/checklist` is what the site still lacks (each step a query, in `checklist.repository.ts`).
+
+**Whose call it is:** the site's server calls for its visitors, all from its own address. With
+`SITE_API_KEY` (the same in both) it names each one (`visitorHeaders`), and `visitorOf(req, key)` of
+@rawasi/server is the visitor: the rate limits count by it (`app.module.ts`). Whatever keeps or limits
+by an address on a `/site` route asks it, never `req.ip`.
+
 <!-- rawasi:end cms -->
+<!-- rawasi:feature marketing -->
+
+`marketing` is what adverts cost and bring (@rawasi/marketing). `conversions` is where whoever asked,
+applied or paid came from (`marketing_conversions`: the channel, the campaign, the page, and what the
+ad platforms match it by, kept only of who may be measured), `visits` what the site counts (numbers per
+day, page, channel and campaign: nobody's address or click), `spends` what was paid, `report` the three
+together, `pages` the campaigns' pages (a CMS page with a campaign and an audience, made from
+`pages/templates.ts`; edited, published and deleted under `/cms/pages`) and `connections` telling Meta,
+TikTok, Snapchat, Google Analytics and a webhook from the server, a delivery and a job (`send-conversion`)
+for each, what failed kept with why. Their codes are `cms/tracking`'s, their secrets sealed.
+
+**A record of the project's own that adverts bring** (a booking, a payment) joins the report and is told
+to the platforms with one call, made after its transaction commits. It never throws:
+
+```ts
+await this.marketing.happened({
+  event: 'lead',
+  entityType: 'bookings',
+  entityId: booking.id,
+  source,
+  visitor,
+});
+await this.marketing.happened({
+  event: 'purchase',
+  entityType: 'payments',
+  entityId: payment.id,
+  value: payment.amount,
+  from: booking.id,
+});
+await this.marketing.undone('lead', booking.id); // cancelled
+```
+
+`@Inject(MARKETING) marketing: IMarketing`, global. Its resource gets a line in `conversions/subjects.ts`:
+whose it is, read when a platform is told, so a name or a mobile is never kept twice. `source` is what the
+site's form sent (`SentSourceDto`): what is wrong in it never refuses the record. `from` is an earlier
+record of the same person, whose source it takes. Two names of one campaign are one by `campaignKey`,
+never compared as they are.
+
+<!-- rawasi:end marketing -->
+<!-- rawasi:feature follow-ups -->
+
+`follow-ups` is who goes back to each record the team answers, on which day (`due_on`, a day in Riyadh),
+and its story: the notes, and each decision (given to someone, its day set, done) with who made it
+(`follow_ups`, `follow_up_entries`). What a change comes to is one pure function (`decide.ts`); how it
+stands, late once its day has gone by, is `followUpState` everywhere. It is for the app's own staff:
+`follow-ups:view` and `update`, beside the record's own `view`, without which nobody sees that it is
+followed or is given it. The `follow-up-assigned` job tells whoever it is given to; `follow-ups-due` tells
+each person every morning how many wait for them.
+
+**A record of the project's own that someone goes back to** (a booking, a quotation) joins with one call,
+made after its transaction commits. None of these throws:
+
+```ts
+await this.followUps.opened('bookings', booking.id); // it waits for someone to take it
+await this.followUps.closed('bookings', booking.id); // paid or cancelled: nobody has to any more
+await this.followUps.removed('bookings', booking.id); // deleted: its day and its notes go with it
+```
+
+`@Inject(FOLLOW_UPS) followUps: IFollowUps`, global. Its resource gets an entry in
+`follow-ups/subjects.ts` (who it is about, how it is searched, its page in the web app), read when it is
+shown, so a name or a mobile is never kept twice. Never an `assigned_to` or a `next_call_at` on the
+module's own table.
+
+<!-- rawasi:end follow-ups -->
 <!-- rawasi:feature places -->
 
 `places` is what an address is made of: the world's countries (with their nationality and calling
@@ -394,6 +482,9 @@ Written for this database:
   column in the migration.
 - `pnpm db:migrate` makes a database of its own to try a new migration on: in development the user
   in `DATABASE_URL` may create one.
+- A list added to a table that has records (`Json @default("[]")`): the migration says it for them,
+  `UPDATE … SET tags = '[]';` after the `ALTER TABLE`. MariaDB keeps an empty text there otherwise, and
+  reading the record fails.
 - A searched column (`search_text`) by hand is `searchText String? @map("search_text") @db.LongText`
   in the schema, and in the migration `LONGTEXT GENERATED ALWAYS AS (…) STORED` with the expression
   this prints, for the texts it is made from:
@@ -421,7 +512,11 @@ A name's other column (`sound_text`: how it sounds, in either language) is the s
 - **Errors:** `AppError` from `common/error-codes.ts` with a code from `ERROR_CODES`
   (SCREAMING_SNAKE_CASE, added, never renamed). Clients branch on `errors[].code`.
 - **Lists:** filter DTOs extend `SearchPaginationQueryDto`; answer `paginated(rows, total, page, limit)`
-  with a stable order (ending in `id`). Dropdowns use `LookupQueryDto` (15, `search`, `includeIds`).
+  with a stable order (ending in `id`). Dropdowns use `UuidLookupQueryDto` (15, `search`, `includeIds`).
+- **A change** leaves alone what is not sent, and null empties only what may be empty: its form is
+  `PartialType(Create…Dto, { skipNullProperties: false })`, and a field by hand that may be left out but
+  never emptied is `@IsOmittable()` (`@IsOptional()` lets null through, to a column that refuses it: a
+  500). A list of nested records has `@IsObject({ each: true })` beside its `@ValidateNested`.
 - **Arabic search:** never `contains` alone on text people search. The table keeps `search_text`, a
   column the database makes from its texts, and the repository matches
   `{ searchText: { contains: searchKey(search) } }` (@rawasi/shared): «احمد» finds «أحمد», «سياره»
@@ -441,7 +536,8 @@ A name's other column (`sound_text`: how it sounds, in either language) is the s
 - **Migrations:** one per table change, never edit a committed one.
 - **Swagger** on every route (`@ApiOperation`, responses): it is the apps' contract (`pnpm -w api:types`).
 - **Tests:** a service spec for every service; an e2e spec for every route (200, 401, 403, 400,
-  404 and the edge cases). No `console.*`, no `any`.
+  404 and the edge cases). With accounts, `odd-input.e2e-spec.ts` asks every route of the document what
+  no form sends (null, an id that is none), a new module's too. No `console.*`, no `any`.
 
 ## Commands
 

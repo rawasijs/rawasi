@@ -100,6 +100,14 @@ describe('organizations', () => {
       expect((bad.body as ErrorBody).errors.map((e) => e.field)).toEqual(
         expect.arrayContaining(['vatNumber', 'crNumber']),
       );
+      const emptied = await http()
+        .patch('/api/v1/organization')
+        .set(bearer(admin))
+        .send({ name: null, locale: null })
+        .expect(400);
+      expect((emptied.body as ErrorBody).errors.map((e) => e.field)).toEqual(
+        expect.arrayContaining(['name', 'locale']),
+      );
       await http()
         .patch('/api/v1/organization')
         .set(bearer(admin))
@@ -302,6 +310,12 @@ describe('organizations', () => {
         .send({ isActive: true })
         .expect(200);
       await http().get('/api/v1/members').set(bearer(other, seed.other.id)).expect(200);
+      for (const body of [{ isActive: null }, { name: null }])
+        await http()
+          .patch(`/api/v1/platform/organizations/${seed.other.id}`)
+          .set(bearer(admin))
+          .send(body)
+          .expect(400);
       await http()
         .patch('/api/v1/platform/organizations/00000000-0000-4000-8000-000000000000')
         .set(bearer(admin))

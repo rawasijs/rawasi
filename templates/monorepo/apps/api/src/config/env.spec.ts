@@ -32,6 +32,13 @@ describe('loadEnv', () => {
     // rawasi:end cms
   });
 
+  it('listens on every address, or on the one a proxy on the same server calls', () => {
+    expect(loadEnv(base).HOST).toBeUndefined();
+    expect(loadEnv({ ...base, HOST: '127.0.0.1' }).HOST).toBe('127.0.0.1');
+    // What some shells keep there (the computer's name) is nothing to listen on.
+    expect(() => loadEnv({ ...base, HOST: 'my-laptop' })).toThrow(/HOST/);
+  });
+
   it('takes the defaults in development: emails kept in memory', () => {
     expect(loadEnv(base)).toMatchObject({
       NODE_ENV: 'development',
@@ -69,6 +76,7 @@ describe('loadEnv', () => {
       NODE_ENV: 'production',
       APP_URL: 'https://app.acme.sa',
       SITE_URL: 'https://acme.sa',
+      SITE_API_KEY: 's'.repeat(40),
       MEDIA_BASE_URL: 'https://api.acme.sa/api/v1/site/media',
     };
     expect(() => loadEnv({ ...production, EMAIL_DRIVER: 'console' })).toThrow(
@@ -98,6 +106,7 @@ describe('loadEnv', () => {
         RESEND_API_KEY: 're_x',
         APP_URL: 'https://app.acme.sa',
         SITE_URL: 'https://acme.sa',
+        SITE_API_KEY: 's'.repeat(40),
         MEDIA_BASE_URL: 'https://api.acme.sa/api/v1/site/media',
       }),
     ).toMatchObject({ EMAIL_DRIVER: 'resend', APP_URL: 'https://app.acme.sa' });
@@ -130,6 +139,14 @@ describe('loadEnv', () => {
       STORAGE_DRIVER: 'memory',
     };
     expect(() => loadEnv(production)).toThrow(/MEDIA_BASE_URL[\s\S]*SITE_URL[\s\S]*STORAGE_DRIVER/);
+  });
+
+  it('refuses, in production, a site whose visitors would share one limit, and a weak key', () => {
+    expect(() => loadEnv({ ...base, NODE_ENV: 'production', SITE_URL: 'https://acme.sa' })).toThrow(
+      /SITE_API_KEY/,
+    );
+    expect(() => loadEnv({ ...base, SITE_API_KEY: 'short' })).toThrow(/SITE_API_KEY/);
+    expect(loadEnv(base).SITE_API_KEY).toBeUndefined();
   });
   // rawasi:end cms
 });

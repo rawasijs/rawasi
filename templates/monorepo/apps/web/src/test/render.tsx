@@ -1,8 +1,9 @@
 import type { ReactElement } from 'react';
 import { PermissionsProvider } from '@rawasi/react-hooks';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import { AppQueryClient } from '@/app/queryClient';
 import { ToastProvider } from '@/components/Toast';
 
 /**
@@ -23,7 +24,7 @@ export function renderScreen(
     permissions?: string[];
   } = {},
 ) {
-  const client = new QueryClient({
+  const client = new AppQueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   // Anywhere else the screen sends the person (after a sign-in, a reset) is a blank page here.

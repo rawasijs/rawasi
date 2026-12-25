@@ -7,8 +7,8 @@ export async function openPage(page: Page, name: string, group?: string) {
     const fold = menu.getByRole('button', { name: new RegExp(`^${group}`) });
     if ((await fold.getAttribute('aria-expanded')) === 'false') await fold.click();
   }
-  // A link may carry a count after its name.
-  await menu.getByRole('link', { name: new RegExp(`^${name}( ?\\d+)?$`) }).click();
+  // A link may carry a count after its name (`12`, `99+`).
+  await menu.getByRole('link', { name: new RegExp(`^${name}( ?\\d+\\+?)?$`) }).click();
 }
 
 /** Opens a page of «الإعدادات» by its card. */

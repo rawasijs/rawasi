@@ -2,6 +2,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   IsIn,
   IsInt,
+  IsIP,
   IsOptional,
   IsString,
   // rawasi:feature accounts
@@ -33,6 +34,11 @@ export class Env {
   @Min(1)
   @Max(65_535)
   PORT = 3000;
+
+  /** The address to listen on: every one, or 127.0.0.1 behind a proxy on the same server. */
+  @IsOptional()
+  @IsIP()
+  HOST?: string;
 
   @IsString()
   DATABASE_URL: string;

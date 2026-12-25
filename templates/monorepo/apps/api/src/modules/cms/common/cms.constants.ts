@@ -8,8 +8,12 @@ export const CMS_LOCALES = SUPPORTED_LOCALES;
 export const MENU_KEYS = ['header', 'footer'] as const;
 export type MenuKey = (typeof MENU_KEYS)[number];
 
-/** Pages live at `/<slug>`: these addresses are the site's own (apps/site's routes). */
+/**
+ * Pages live at `/<slug>`: these addresses are the site's own (apps/site's routes), and the app's
+ * where it shares the site's domain (`/admin`).
+ */
 export const RESERVED_PAGE_SLUGS: readonly string[] = [
+  'admin',
   'ar',
   'en',
   'api',

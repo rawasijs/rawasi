@@ -176,3 +176,8 @@ origin (or set `VITE_API_URL`, see `.env.example`), and every other path answere
 `index.html`. The access token is kept in memory only; the refresh token (spent on each use) in
 the browser's storage, so a reload keeps the session; when the API cannot be reached, the session is
 kept and the page offers to try again (`resumeSession`).
+
+The app may stand under a path of the site's own domain (`example.com/admin`): built with
+`VITE_BASE=/admin/` (`APP_PATH` in `deploy/.env` does it), its files and its router start there. So
+links go through the router and are written from `/`, a file of `public/` is read from
+`import.meta.env.BASE_URL`, and no address of the app is made from `window.location.origin`.

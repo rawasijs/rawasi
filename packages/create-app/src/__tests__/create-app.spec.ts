@@ -8,7 +8,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
@@ -1143,7 +1143,7 @@ describe('the production stack (deploy/)', () => {
       expect(compose, s).toContain(`\n  ${s}`);
     expect(read(target, 'Caddyfile')).toContain('{$SITE_DOMAIN} {');
     expect(read(target, '.env.example')).toMatch(/^SITE_DOMAIN=/m);
-    for (const f of ['compose.yml', 'Caddyfile', '.env.example'])
+    for (const f of ['compose.yml', 'Caddyfile', 'Caddyfile.one-domain', '.env.example'])
       expect(read(target, f), f).not.toContain('rawasi:app');
     expect(existsSync(join(target, 'apps/web/Dockerfile'))).toBe(true);
     expect(readPkg(join(target, 'package.json')).scripts!['prod:up']).toContain(
@@ -1159,8 +1159,41 @@ describe('the production stack (deploy/)', () => {
     expect(compose).not.toContain('SITE_DOMAIN');
     expect(compose).not.toMatch(/web: \{ condition/);
     expect(read(target, 'Caddyfile')).not.toContain('SITE_DOMAIN');
-    expect(read(target, '.env.example')).not.toContain('SITE_DOMAIN');
+    expect(read(target, '.env.example')).not.toMatch(/SITE_DOMAIN|APP_PATH/);
+    // Nothing to share a domain with: the file that says how goes too.
+    expect(existsSync(join(target, 'deploy/Caddyfile.one-domain'))).toBe(false);
     expect(compose).toContain('\n  api:');
+  });
+
+  it('gives the site and the app a domain each, or puts the app at /admin on the site’s', () => {
+    const target = make();
+    const env = join(target, 'deploy/.env');
+    const init = (...domains: [string, string]) => {
+      rmSync(env, { force: true });
+      const [domain, siteDomain] = domains;
+      const said = execFileSync(
+        'node',
+        ['scripts/prod.mjs', '--domain', domain, '--site-domain', siteDomain]
+          .concat(['--email', 'ops@acme.sa', '--admin-email', 'ops@acme.sa'])
+          .concat(['--resend-key', 're_test', '--email-from', 'Acme <no-reply@acme.sa>']),
+        { cwd: target, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+      );
+      return { said, env: readFileSync(env, 'utf8') };
+    };
+    const two = init('app.acme.sa', 'acme.sa');
+    expect(two.env).toMatch(/^APP_DOMAIN=app\.acme\.sa$/m);
+    expect(two.env).toMatch(/^APP_PATH=$/m);
+    expect(two.said).toContain('Point app.acme.sa and acme.sa at this server');
+    const one = init('acme.sa', 'acme.sa');
+    expect(one.env).toMatch(/^SITE_DOMAIN=acme\.sa$/m);
+    expect(one.env).toMatch(/^APP_PATH=\/admin$/m);
+    expect(one.said).toContain('https://acme.sa/admin');
+    expect(one.said).toContain('Point acme.sa at this server');
+    // The stack reads that one word: where the app is built for, its links, and Caddy's file.
+    const compose = read(target, 'compose.yml');
+    expect(compose).toContain("VITE_BASE: '${APP_PATH:-}/'");
+    expect(compose).toContain('./Caddyfile${APP_PATH:+.one-domain}:/etc/caddy/Caddyfile:ro');
+    expect(read(target, 'Caddyfile.one-domain')).toContain('handle_path {$APP_PATH}/* {');
   });
 });
 

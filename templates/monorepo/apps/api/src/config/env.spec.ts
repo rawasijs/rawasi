@@ -32,6 +32,13 @@ describe('loadEnv', () => {
     // rawasi:end cms
   });
 
+  it('listens on every address, or on the one a proxy on the same server calls', () => {
+    expect(loadEnv(base).HOST).toBeUndefined();
+    expect(loadEnv({ ...base, HOST: '127.0.0.1' }).HOST).toBe('127.0.0.1');
+    // What some shells keep there (the computer's name) is nothing to listen on.
+    expect(() => loadEnv({ ...base, HOST: 'my-laptop' })).toThrow(/HOST/);
+  });
+
   it('takes the defaults in development: emails kept in memory', () => {
     expect(loadEnv(base)).toMatchObject({
       NODE_ENV: 'development',

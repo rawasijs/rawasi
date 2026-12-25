@@ -5,6 +5,8 @@
 //   pnpm prod:init
 //   pnpm prod:init --domain app.acme.sa --site-domain acme.sa --email ops@acme.sa \
 //     --smtp-host smtp.example.com --smtp-user … --smtp-pass …     (or --resend-key re_…)
+//
+// The same domain for both puts the app at /admin beside the site (deploy/Caddyfile.one-domain).
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
@@ -49,16 +51,21 @@ async function ask(value, question, fallback = '') {
   const a = (await rl.question(`${question}${fallback ? ` (${fallback})` : ''}: `)).trim();
   return a || fallback;
 }
+/** Where the app is when it shares the site's domain: the CMS gives no page this address. */
+const ONE_DOMAIN_PATH = '/admin';
 const DOMAIN = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i;
 
 const appDomain = await ask(values.domain, 'The web app and the API’s domain (app.example.com)');
 if (!DOMAIN.test(appDomain)) fail(`"${appDomain}" is not a domain: --domain app.example.com`);
 const siteDomain = hasSite
-  ? await ask(values['site-domain'], 'The public site’s domain (example.com)')
+  ? await ask(
+      values['site-domain'],
+      `The public site’s domain (example.com; or ${appDomain} again: the app is then at ${appDomain}${ONE_DOMAIN_PATH})`,
+    )
   : undefined;
 if (hasSite && !DOMAIN.test(siteDomain))
   fail(`"${siteDomain}" is not a domain: --site-domain example.com`);
-if (siteDomain === appDomain) fail('The site and the app need a domain each');
+const appPath = siteDomain?.toLowerCase() === appDomain.toLowerCase() ? ONE_DOMAIN_PATH : '';
 const acme = await ask(values.email, 'Your email, for the certificates’ notices (Let’s Encrypt)');
 if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(acme))
   fail(`"${acme}" is not an email: --email you@example.com (Caddy needs one for the certificates)`);
@@ -91,7 +98,7 @@ const adminPassword = randomBytes(18).toString('base64url');
 const set = {
   PROJECT_NAME: project.replace(/[^a-z0-9-]/g, '-'),
   APP_DOMAIN: appDomain,
-  ...(hasSite ? { SITE_DOMAIN: siteDomain } : {}),
+  ...(hasSite ? { SITE_DOMAIN: siteDomain, APP_PATH: appPath } : {}),
   ACME_EMAIL: acme,
   // Hex: it goes inside DATABASE_URL as it is.
   DATABASE_PASSWORD: randomBytes(24).toString('hex'),
@@ -114,10 +121,18 @@ const text = example
   .join('\n');
 writeFileSync(ENV, text, { mode: 0o600 });
 
+const addresses = [
+  existsSync('apps/web') && `  the app    https://${appDomain}${appPath}`,
+  `  the API    https://${appDomain}/api/v1`,
+  siteDomain && `  the site   https://${siteDomain}`,
+].filter(Boolean);
+const domains = [appDomain, appPath ? undefined : siteDomain].filter(Boolean);
 say(`
 ${ENV} written. The first administrator: ${adminEmail} / ${adminPassword}
 
-Point ${[appDomain, siteDomain].filter(Boolean).join(' and ')} at this server (an A record), open
+${addresses.join('\n')}
+
+Point ${domains.join(' and ')} at this server (an A record), open
 ports 80 and 443, then:
 
   pnpm prod:up        # builds and starts it all (again to deploy a new version)

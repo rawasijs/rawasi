@@ -24,7 +24,10 @@ x-api: &api
     REDIS_URL: redis://redis:6379
     JOBS_DRIVER: bullmq
     TRUST_PROXY_HOPS: '1'
-    APP_URL: https://${APP_DOMAIN:?run pnpm prod:init}
+    # rawasi:app site
+    # APP_PATH: where the app is on the site's domain (/admin); empty on a domain of its own.
+    # rawasi:app-end site
+    APP_URL: https://${APP_DOMAIN:?run pnpm prod:init}${APP_PATH:-}
     # rawasi:app site
     SITE_URL: https://${SITE_DOMAIN:?run pnpm prod:init}
     # rawasi:app-end site
@@ -135,7 +138,10 @@ services:
   # rawasi:app web
   # The web app's files, copied into the volume Caddy serves.
   web:
-    build: { context: .., dockerfile: apps/web/Dockerfile }
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+      args: { VITE_BASE: '${APP_PATH:-}/' }
     image: ${PROJECT_NAME:-app}-web
     volumes: [web:/out]
   # rawasi:app-end web
@@ -167,11 +173,15 @@ services:
       APP_DOMAIN: ${APP_DOMAIN}
       # rawasi:app site
       SITE_DOMAIN: ${SITE_DOMAIN}
+      APP_PATH: ${APP_PATH:-}
       # rawasi:app-end site
       ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in deploy/.env}
       CADDY_OPTIONS: ${CADDY_OPTIONS:-}
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # rawasi:app site
+      # The site and the app on one domain (APP_PATH): Caddyfile.one-domain.
+      # rawasi:app-end site
+      - ./Caddyfile${APP_PATH:+.one-domain}:/etc/caddy/Caddyfile:ro
       - web:/srv/web:ro
       - caddy-data:/data
       - caddy-config:/config

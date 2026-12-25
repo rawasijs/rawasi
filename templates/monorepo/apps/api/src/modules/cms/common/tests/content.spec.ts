@@ -61,9 +61,11 @@ describe('content rules', () => {
   it('makes a slug from the title, refuses a wrong one and the site’s own addresses', () => {
     expect(slugOf(undefined, 'من نحن', 'page')).toBe('من-نحن');
     expect(slugOf('blog', 'x', 'post')).toBe('blog');
-    expect(items(thrown(() => slugOf('blog', 'x', 'page')))[0]).toMatchObject({
-      meta: { reason: 'reserved' },
-    });
+    // The app may stand at /admin beside the site: a page there would never be seen.
+    for (const own of ['blog', 'admin'])
+      expect(items(thrown(() => slugOf(own, 'x', 'page')))[0]).toMatchObject({
+        meta: { reason: 'reserved' },
+      });
     expect(items(thrown(() => slugOf('A B', 'x', 'page')))[0]).toMatchObject({
       meta: { reason: 'format' },
     });

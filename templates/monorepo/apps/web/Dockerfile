@@ -6,6 +6,9 @@ FROM node:24-alpine AS build
 WORKDIR /repo
 RUN corepack enable
 COPY . .
+# Where the app is on its domain: / on one of its own, /admin/ beside the public site.
+ARG VITE_BASE=/
+ENV VITE_BASE=$VITE_BASE
 RUN pnpm install --frozen-lockfile --filter @starter/web... \
  && pnpm --filter @starter/web build
 

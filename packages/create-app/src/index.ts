@@ -532,14 +532,20 @@ export const settleApps = (text: string, apps: readonly AppName[], file?: string
     file,
   });
 
-/** The production stack (deploy/) for the apps kept: their services, domains and routes. */
+/**
+ * The production stack (deploy/) for the apps kept: their services, domains and routes. A file all
+ * of one app's (one domain for the site and the app) goes with it.
+ */
 function settleDeploy(target: string, apps: readonly AppName[]) {
   const dir = join(target, 'deploy');
   if (!existsSync(dir)) return;
   for (const name of readdirSync(dir)) {
     const file = join(dir, name);
     const text = readFileSync(file, 'utf8');
-    if (text.includes('rawasi:app')) writeFileSync(file, settleApps(text, apps, `deploy/${name}`));
+    if (!text.includes('rawasi:app')) continue;
+    const kept = settleApps(text, apps, `deploy/${name}`);
+    if (kept.trim()) writeFileSync(file, kept);
+    else rmSync(file);
   }
 }
 

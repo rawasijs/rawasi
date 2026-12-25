@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -21,7 +22,8 @@ const read = vi.fn((q: LookupParams) => {
   );
 });
 const onChange = vi.fn();
-const show = (more: { locked?: string; valueLabel?: string } = {}) =>
+const onNew = vi.fn();
+const show = (more: Partial<ComponentProps<typeof Combobox<City>>> = {}) =>
   renderScreen(
     <Combobox<City>
       label="المدينة"
@@ -41,6 +43,7 @@ describe('Combobox', () => {
   beforeEach(() => {
     read.mockClear();
     onChange.mockClear();
+    onNew.mockClear();
   });
 
   it('reads a page of fifteen when opened, and the next at the end of the list', async () => {
@@ -62,6 +65,37 @@ describe('Combobox', () => {
     await userEvent.keyboard('{Enter}');
     expect(onChange).toHaveBeenCalledWith(CITIES[16]);
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(button()).toHaveFocus();
+  });
+
+  it('chooses nothing at Enter while the list is still the last search’s', async () => {
+    show();
+    await userEvent.click(button());
+    await screen.findAllByRole('option');
+    await userEvent.type(screen.getByRole('combobox'), 'مدينة 17{Enter}');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(await screen.findByRole('option', { name: 'مدينة 17' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1));
+    await userEvent.keyboard('{Enter}');
+    expect(onChange).toHaveBeenCalledWith(CITIES[16]);
+  });
+
+  it('takes a new one as it was typed, where one may be new, under what was found', async () => {
+    show({
+      create: { label: (text) => `أضف «${text}»`, is: (c, text) => c.name === text, onPick: onNew },
+    });
+    await userEvent.click(button());
+    await screen.findAllByRole('option');
+    // Nothing typed, nothing new to add; and one that is there is not added again.
+    expect(screen.queryByRole('option', { name: /أضف/ })).not.toBeInTheDocument();
+    await userEvent.type(screen.getByRole('combobox'), 'مدينة 20');
+    await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1));
+    expect(screen.queryByRole('option', { name: /أضف/ })).not.toBeInTheDocument();
+    await userEvent.type(screen.getByRole('combobox'), '27 ');
+    expect(await screen.findByRole('option', { name: 'أضف «مدينة 2027»' })).toBeInTheDocument();
+    expect(screen.queryByText('لا نتائج.')).not.toBeInTheDocument();
+    await userEvent.keyboard('{Enter}');
+    expect(onNew).toHaveBeenCalledWith('مدينة 2027');
     expect(button()).toHaveFocus();
   });
 

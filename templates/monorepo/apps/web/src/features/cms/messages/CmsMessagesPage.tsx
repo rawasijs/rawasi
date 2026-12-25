@@ -6,6 +6,9 @@ import { keys } from '@/api/keys';
 import { Chip } from '@/components/Chip';
 import { RecordsPage } from '@/components/records/RecordsPage';
 import type { Filter } from '@/components/records/types';
+// rawasi:feature marketing
+import { CHANNEL_OPTIONS, channelName } from '@/features/marketing/channels';
+// rawasi:end marketing
 
 const STATUSES = ['new', 'read'] as const;
 
@@ -29,6 +32,15 @@ export function CmsMessagesPage() {
       all: t('cms.messages.allPages'),
       resource: 'cms/pages',
     });
+  // rawasi:feature marketing
+  filters.push({
+    kind: 'select',
+    key: 'channel',
+    label: t('marketing.channel'),
+    all: t('marketing.allChannels'),
+    options: CHANNEL_OPTIONS,
+  });
+  // rawasi:end marketing
   return (
     <RecordsPage
       resource="cms-messages"
@@ -63,6 +75,26 @@ export function CmsMessagesPage() {
             </div>
           ),
         },
+        // rawasi:feature marketing
+        {
+          key: 'source',
+          label: t('marketing.source.title'),
+          className: 'text-muted',
+          cell: ({ source }) =>
+            source?.channel ? (
+              <div className="min-w-0">
+                {channelName(source.channel)}
+                {source.utmCampaign && (
+                  <span className="block text-[13px] text-faint">
+                    <bdi>{source.utmCampaign}</bdi>
+                  </span>
+                )}
+              </div>
+            ) : (
+              '—'
+            ),
+        },
+        // rawasi:end marketing
         {
           key: 'received',
           label: t('cms.messages.received'),

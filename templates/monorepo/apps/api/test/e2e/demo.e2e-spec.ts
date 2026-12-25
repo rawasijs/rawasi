@@ -8,6 +8,10 @@ import { seedPlaces } from '../../prisma/places';
 // rawasi:end places
 import { PrismaService } from '../../src/database/prisma.service';
 import { Prisma } from '../../src/generated/prisma';
+// rawasi:feature marketing
+import { addCivilDays, businessToday } from '@rawasi/shared';
+import type { MarketingReportDto } from '../../src/modules/marketing/report/dto/report.dto';
+// rawasi:end marketing
 import { bearer, createTestApp, PASSWORD, resetDatabase, signIn, tokenFor } from './harness';
 
 const ARABIC = /[\u0621-\u064a]/;
@@ -111,6 +115,40 @@ describe('demo data', () => {
       expect.arrayContaining([...live, 'نشارك في المعرض السنوي', 'دليل الموظف الجديد']),
     );
     expect((await get('cms/messages?status=new', admin)).meta.total).toBe(3);
+    const visits = await request(app.getHttpServer())
+      .get('/api/v1/cms/visits?days=30')
+      .set(bearer(admin))
+      .expect(200);
+    const { visits: now, previousVisits: before } = visits.body as Record<string, number>;
+    expect(before).toBeGreaterThan(1000);
+    expect(now).toBeGreaterThan(before!);
   });
   // rawasi:end cms
+  // rawasi:feature marketing
+
+  it('runs campaigns: their pages, who came and who asked, and what that cost', async () => {
+    const admin = await tokenFor(app, prisma, 'admin@example.com');
+    const pages = await get('marketing/pages?days=90', admin);
+    expect(pages.data).toHaveLength(3);
+    for (const { state, numbers } of pages.data) {
+      const { visits, leads } = numbers as Record<string, number>;
+      // The one still being written brought nobody.
+      expect(visits! > 100 && leads! > 0).toBe(state === 'published');
+    }
+    const today = businessToday(new Date());
+    const report = await request(app.getHttpServer())
+      .get(`/api/v1/marketing/report?from=${addCivilDays(today, -29)}&to=${today}`)
+      .set(bearer(admin))
+      .expect(200);
+    const { total, previous, channels } = report.body as MarketingReportDto;
+    // Each lead is a request from the site, of who asked in a campaign's page.
+    expect(total.leads).toBe(channels.reduce((sum, c) => sum + c.leads, 0));
+    expect(previous.visits).toBeGreaterThan(0);
+    expect(channels.find((c) => c.channel === 'snapchat')).toMatchObject({
+      costPerLead: expect.any(Number) as number,
+    });
+    const requests = await get('cms/messages?channel=snapchat&limit=1', admin);
+    expect(requests.data[0]).toMatchObject({ source: { channel: 'snapchat' } });
+  });
+  // rawasi:end marketing
 });

@@ -1,9 +1,10 @@
 import { seoLevel } from '@rawasi/cms';
 import { useCan } from '@rawasi/react-hooks';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { Button, IconButton } from '@/components/Button';
 import { Icon } from '@/components/Icon';
+import type { ListLink } from '@/components/records/address';
 import { fieldError } from '@/lib/errors';
 import { Segments } from '../components/Choice';
 import { ENTRY_KINDS, type EntryKind } from '../entries/kinds';
@@ -30,8 +31,8 @@ export function BuilderBar({
 }: {
   kind: EntryKind;
   state: EntryState;
-  /** Its list, as it was left. */
-  back: string;
+  /** Its list, as it was left, or the page that led to it. */
+  back: ListLink;
   bench: WorkbenchState;
   device: Device;
   onDevice: (device: Device) => void;
@@ -46,14 +47,19 @@ export function BuilderBar({
   const { t } = useTranslation();
   const { can } = useCan();
   const navigate = useNavigate();
+  const { state: from } = useLocation() as { state: unknown };
   const { entry, draft, dirty, editable, save, set } = state;
   const translation = entry?.translations[0];
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-line bg-surface px-2 py-1.5 sm:px-3.5">
       <IconButton
         icon="back"
-        label={t('cms.editor.back')}
-        onClick={() => void navigate(back)}
+        label={
+          back.to.startsWith(k.base)
+            ? t('cms.editor.back')
+            : t('cms.editor.backTo', { page: back.label })
+        }
+        onClick={() => void navigate(back.to, { state: back.state })}
         className="border-0"
       />
       <div className="flex min-w-0 flex-[1_1_180px] flex-col">
@@ -95,7 +101,9 @@ export function BuilderBar({
           label={t('cms.builder.language')}
           value={draft.locale}
           onChange={(locale) =>
-            locale !== draft.locale && translation && void navigate(`${k.base}/${translation.id}`)
+            locale !== draft.locale &&
+            translation &&
+            void navigate(`${k.base}/${translation.id}`, { state: from })
           }
           options={(['ar', 'en'] as const).map((l) => ({
             value: l,

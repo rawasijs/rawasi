@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { addUp, byWorth, countsOf, NOTHING, plus, rateOf, resultsOf, totalOf } from '../results';
+import {
+  addUp,
+  byChannel,
+  byWorth,
+  countsOf,
+  NOTHING,
+  plus,
+  rateOf,
+  resultsOf,
+  totalOf,
+} from '../results';
 
 describe('what marketing brought', () => {
   it('counts each event as what it is', () => {
@@ -59,5 +69,11 @@ describe('what marketing brought', () => {
     const seen = { ...NOTHING, visits: 900 };
     const paid = { ...NOTHING, spend: 900 };
     expect([paid, seen, asked].sort(byWorth)).toEqual([asked, seen, paid]);
+  });
+
+  it('puts channels that brought the same as they are listed, an unknown one last', () => {
+    expect([null, 'tiktok' as const, 'meta' as const].sort(byChannel)).toEqual([
+      ...['meta', 'tiktok', null],
+    ]);
   });
 });

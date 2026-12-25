@@ -4,6 +4,9 @@ import { within } from '@testing-library/react';
 // rawasi:end cms
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+// rawasi:feature marketing
+import type { MarketingConnection } from '@starter/api-types';
+// rawasi:end marketing
 // rawasi:feature accounts
 import type { Me } from '@starter/api-types';
 import { session } from '@/api/client';
@@ -80,6 +83,27 @@ describe('HomePage', () => {
     expect(visits).toHaveBeenLastCalledWith({ days: 7 });
   });
   // rawasi:end cms
+  // rawasi:feature marketing
+
+  it('says when an ad platform refuses what it is told, and leads to it', async () => {
+    const platform = (provider: string, failed: number, enabled = true) => ({
+      ...{ provider, failed, enabled, code: '1', hasSecret: true, testCode: null },
+      ...{ needsTestCode: false, url: null, ready: true, events: [], sent: 5, lastSentAt: null },
+    });
+    vi.spyOn(api.marketing.connections, 'list').mockResolvedValue([
+      platform('meta', 0),
+      platform('tiktok', 3),
+      // Turned off: nobody waits for it.
+      platform('snapchat', 2, false),
+    ] as MarketingConnection[]);
+    renderScreen(<HomePage />, { permissions: ['marketing:view'] });
+    const waiting = within(await screen.findByRole('region', { name: 'ينتظرك' }));
+    expect(await waiting.findByRole('link', { name: /^راجع الربط/ })).toHaveAttribute(
+      'href',
+      '/marketing/connections/tiktok',
+    );
+  });
+  // rawasi:end marketing
 
   it('hides a card someone does without, remembers it, and puts everything back', async () => {
     const { unmount } = renderScreen(<HomePage />);

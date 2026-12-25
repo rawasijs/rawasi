@@ -34,6 +34,12 @@ export const ar = {
     cmsMessages: 'رسائل الموقع',
     cmsLook: 'الهوية',
     // rawasi:end cms
+    // rawasi:feature marketing
+    marketing: 'التسويق',
+    marketingReport: 'نتائج التسويق',
+    marketingPages: 'صفحات الحملات',
+    marketingSpends: 'الإنفاق الإعلاني',
+    // rawasi:end marketing
     // rawasi:feature invoicing
     invoicing: 'الفواتير',
     // rawasi:end invoicing
@@ -72,6 +78,9 @@ export const ar = {
       page: 'صفحة جديدة',
       post: 'اكتب مقالة',
       // rawasi:end cms
+      // rawasi:feature marketing
+      campaignPage: 'صفحة حملة جديدة',
+      // rawasi:end marketing
       // rawasi:feature organizations
       invite: 'ادعُ شخصًا',
       // rawasi:end organizations
@@ -106,6 +115,7 @@ export const ar = {
     loading: 'يحمّل…',
     loadingMore: 'يحمّل المزيد…',
     optional: '(اختياري)',
+    today: 'اليوم',
     you: '(أنت)',
     noResults: 'لا نتائج.',
     listFailed: 'تعذّر تحميل القائمة.',
@@ -239,6 +249,12 @@ export const ar = {
         about: 'عنوان قديم يفتح صفحة جديدة، وروابط قصيرة للحملات.',
       },
       // rawasi:end cms
+      // rawasi:feature marketing
+      connections: {
+        name: 'ربط منصات الإعلان',
+        about: 'إبلاغ Meta وتيك توك وسناب شات بكل طلب من التطبيق مباشرة.',
+      },
+      // rawasi:end marketing
       users: { name: 'الحسابات', about: 'من يدخل التطبيق، ودور كل واحد في فريقه.' },
       roles: { name: 'أدوار الفريق', about: 'ما يراه كل دور في فريق التطبيق وما يعدّله.' },
       // rawasi:feature notifications
@@ -425,6 +441,15 @@ export const ar = {
       messages_other: '{{count}} رسالة جديدة من الموقع',
       read: 'اقرأها',
       // rawasi:end cms
+      // rawasi:feature marketing
+      refused_zero: 'منصات الإعلان يصلها كل شيء',
+      refused_one: 'منصة إعلان لم يصلها كل ما أُبلغت به',
+      refused_two: 'منصتا إعلان لم يصلهما كل ما أُبلغتا به',
+      refused_few: '{{count}} منصات إعلان لم يصلها كل ما أُبلغت به',
+      refused_many: '{{count}} منصة إعلان لم يصلها كل ما أُبلغت به',
+      refused_other: '{{count}} منصة إعلان لم يصلها كل ما أُبلغت به',
+      reconnect: 'راجع الربط',
+      // rawasi:end marketing
       // rawasi:feature invoicing
       drafts_zero: 'لا مسودات فواتير',
       drafts_one: 'مسودة فاتورة لم تُصدر',
@@ -510,6 +535,9 @@ export const ar = {
       // rawasi:feature cms
       messages: 'آخر رسائل الموقع',
       // rawasi:end cms
+      // rawasi:feature marketing
+      campaigns: 'صفحات الحملات',
+      // rawasi:end marketing
       // rawasi:feature audit
       activity: 'آخر النشاطات',
       // rawasi:end audit
@@ -970,6 +998,11 @@ export const ar = {
     CMS_MESSAGE_CONTACT_REQUIRED: 'اكتب بريدًا أو رقم جوال لنرد عليك.',
     CMS_PREVIEW_INVALID: 'رابط المعاينة غير صالح، أو انتهت مدته.',
     // rawasi:end cms
+    // rawasi:feature marketing
+    MARKETING_CONNECTION_INCOMPLETE: 'ينقص الربط معرّف المنصة أو رمزها. أكمله ثم أعد المحاولة.',
+    MARKETING_TEST_CODE_NEEDED:
+      'اكتب رمز الاختبار من المنصة أولًا، حتى لا تُحسب التجربة طلبًا حقيقيًا.',
+    // rawasi:end marketing
     // rawasi:feature attachments
     ATTACHMENTS_TOO_MANY: 'وصل هذا السجل إلى أكثر عدد من الملفات؛ احذف ملفًا قبل إضافة غيره.',
     // rawasi:end attachments
@@ -1104,6 +1137,7 @@ export const ar = {
     },
     editor: {
       back: 'رجوع إلى القائمة',
+      backTo: 'رجوع إلى {{page}}',
       title: 'العنوان',
       titlePlaceholder: 'اكتب العنوان',
       slug: 'العنوان في الرابط',
@@ -2001,6 +2035,236 @@ export const ar = {
     },
   },
   // rawasi:end cms
+  // rawasi:feature marketing
+  // Where people come from, what it cost, and what the advert platforms are told of it. The
+  // channels' own names are the package's (`CHANNEL_LABELS` of `@rawasi/marketing`).
+  marketing: {
+    channel: 'القناة',
+    allChannels: 'كل القنوات',
+    unknown: 'غير معروف',
+    campaign: 'الحملة',
+    findCampaign: 'ابحث، أو اكتب اسمًا جديدًا',
+    newCampaign: 'حملة جديدة باسم «{{name}}»',
+    noCampaign: 'بلا حملة',
+    period: { label: 'الفترة', custom: 'فترة أخرى', from: 'من', to: 'إلى' },
+    // What a report tells, on its cards, its chart and its tables.
+    measures: {
+      visits: 'الزيارات',
+      contacts: 'ضغطات التواصل',
+      leads: 'الطلبات',
+      leadRate: 'نسبة من طلب',
+      applications: 'طلبات التقديم',
+      purchases: 'المدفوعات',
+      revenue: 'الإيراد المحصّل',
+      spend: 'الإنفاق',
+      clicks: 'نقرات الإعلانات',
+      costPerLead: 'تكلفة الطلب',
+      returnOnSpend: 'العائد لكل ريال',
+    },
+    change: {
+      up: 'أعلى بـ {{percent}}%',
+      down: 'أقل بـ {{percent}}%',
+      same: 'كما كان',
+      was: 'كانت {{value}}',
+      before: 'مقارنة بالفترة التي قبلها',
+    },
+    chart: {
+      title: 'يومًا بيوم',
+      shown: 'ما يعرضه الرسم',
+      summary: '{{measure}} يومًا بيوم، والمجموع {{total}}',
+      table: 'اعرض الأرقام في جدول',
+      day: 'اليوم',
+    },
+    nothing: 'لا شيء في هذه الفترة.',
+    report: {
+      title: 'نتائج التسويق',
+      subtitle: 'من أين يأتي عملاؤك، وكم كلّفك كل طلب، وما الذي عاد منه.',
+      total: 'مجمل الفترة',
+      channels: 'القنوات',
+      share: 'العمود الملوّن حصة القناة من كل الطلبات.',
+      campaigns: 'الحملات',
+      campaignsHint: 'بالاسم المكتوب في روابط الإعلانات.',
+      searchCampaign: 'ابحث باسم الحملة',
+      noCampaigns: 'لا حملات في هذه الفترة. انسخ رابط الإعلان من صفحة الحملة، فيحمل اسمها وقناتها.',
+      requestsOf: 'طلبات {{name}}',
+    },
+    pages: {
+      title: 'صفحات الحملات',
+      subtitle: 'صفحة لكل حملة ولكل جمهور: اختر قالبًا، عدّل النص، انشر، ثم تابع ما جلبته.',
+      add: 'صفحة حملة جديدة',
+      empty: 'اختر قالبًا جاهزًا لحملتك القادمة: خدمة، عرض لفترة محدودة، فعالية، أو تسجيل اهتمام.',
+      page: 'الصفحة',
+      allStates: 'كل الحالات',
+      searchPlaceholder: 'ابحث بعنوان الصفحة',
+      edit: 'عدّل الصفحة',
+      duplicate: 'انسخ الصفحة',
+      duplicated: 'نُسخت الصفحة. حدّد حملتها وجمهورها، ثم عدّلها.',
+      requests: 'طلبات هذه الصفحة',
+      draft: 'الصفحة لم تُنشر بعد. عدّلها وانشرها، ثم شارك روابطها، وتابع هنا ما تجلبه.',
+      sources: 'من أين جاؤوا',
+      sourcesHint: 'العمود الملوّن حصته من طلبات الصفحة.',
+      whom: 'الحملة والجمهور',
+      audience: 'الجمهور المستهدف',
+      audienceHint: 'لكم وحدكم: من تخاطبه هذه الصفحة.',
+      campaignHint: 'يجمع نتائج الصفحات والإعلانات والإنفاق تحت اسم واحد.',
+      removeText:
+        'تختفي من الموقع ويتوقف رابطها، ولو كان في إعلان يعمل. تبقى الطلبات التي وصلت منها.',
+      release: {
+        action: 'أعدها إلى صفحات الموقع',
+        title: 'تعود «{{name}}» إلى صفحات الموقع؟',
+        text: 'تبقى في الموقع كما هي وعلى رابطها، وتجدها في «الصفحات». يُنسى اسم حملتها وجمهورها.',
+        confirm: 'نعم، أعدها',
+        done: 'صارت بين صفحات الموقع.',
+      },
+      new: {
+        pick: 'اختر القالب الأقرب لحملتك، وكل ما فيه قابل للتعديل.',
+        other: 'قالب آخر',
+        create: 'أنشئها وافتحها للتعديل',
+        name: 'العنوان الرئيسي',
+        nameHint: 'أول ما يقرؤه الزائر: وعد واضح لجمهور واحد.',
+        nameExample: 'مثال: جدّد مجلسك قبل رمضان',
+        slugHint: 'اتركه ليُكتب من العنوان. الإنجليزي أسهل في الإعلانات.',
+      },
+      share: {
+        title: 'روابط الحملة',
+        hint: 'رابط لكل مكان تنشرها فيه، ليظهر لك من أين جاء كل طلب.',
+        place: 'أين ستنشرها',
+        copy: 'انسخ الرابط',
+        draft: 'انشر الصفحة قبل أن تشارك رابطها.',
+        noCampaign: 'أضف اسم الحملة، ليجمع التقرير نتائج إعلاناتها كلها.',
+        qr: 'رمز QR للرابط',
+        download: 'نزّل الرمز للطباعة',
+      },
+      places: {
+        snapchat: 'سناب شات',
+        tiktok: 'تيك توك',
+        instagram: 'إنستغرام',
+        x: 'إكس',
+        google: 'إعلانات Google',
+        whatsapp: 'رسائل واتساب',
+        influencer: 'مؤثر أو شريك',
+        print: 'مطبوعات',
+      },
+    },
+    spends: {
+      title: 'الإنفاق الإعلاني',
+      subtitle: 'ما دفعته في كل قناة وحملة. منه تُحسب تكلفة الطلب والعائد في نتائج التسويق.',
+      add: 'سجّل إنفاقًا',
+      empty: 'سجّل ما تنفقه على الإعلانات، لتعرف كم يكلّفك كل طلب.',
+      searchPlaceholder: 'ابحث باسم الحملة أو الملاحظة',
+      days: 'المدة',
+      startsOn: 'من تاريخ',
+      endsOn: 'إلى تاريخ',
+      endsBeforeStart: 'تاريخ النهاية قبل تاريخ البداية.',
+      amount: 'المبلغ',
+      campaignHint: 'كما هو في رابط الإعلان، لتُحسب طلباته عليه.',
+      seen: 'ما ظهر في المنصة',
+      seenHint: 'اختياري: كما تعرضه لوحة الإعلانات.',
+      clicks: 'النقرات',
+      impressions: 'مرات الظهور',
+      perClick: 'تكلفة النقرة',
+      note: 'ملاحظة',
+      removeText: 'تتغيّر تكلفة الطلب في نتائج هذه المدة، ولا رجعة في الحذف.',
+    },
+    connections: {
+      title: 'ربط منصات الإعلان',
+      subtitle:
+        'يبلّغ التطبيق المنصة مباشرة بكل طلب ودفع، ولو أغلق الزائر الصفحة أو منع متصفحه الأكواد، فتوجّه إعلاناتك إلى من يشبه عملاءك. يصلها ما وافق الزائر على قياسه فقط.',
+      status: { live: 'يعمل', off: 'متوقف', missing: 'ينقصه إعداد', none: 'لم يُربط بعد' },
+      providers: {
+        meta: { name: 'Meta', about: 'Conversions API لفيسبوك وإنستغرام.' },
+        tiktok: { name: 'TikTok', about: 'Events API لإعلانات تيك توك.' },
+        snapchat: { name: 'Snapchat', about: 'Conversions API لإعلانات سناب شات.' },
+        ga4: {
+          name: 'Google Analytics 4',
+          about: 'Measurement Protocol: تصله الدفعات، ومنه تستوردها إعلانات Google.',
+        },
+        webhook: {
+          name: 'رابط خارجي (Webhook)',
+          about: 'لنظام آخر أو Zapier أو Make: يصله كل حدث بصيغة JSON.',
+        },
+      },
+      setup: 'إعداد الربط',
+      code: 'معرّف المنصة',
+      needsCode: 'اكتب معرّف {{name}} أولًا في',
+      enabled: 'أبلِغ {{name}} بالنتائج',
+      events: 'يصلها: {{events}}',
+      url: 'رابط الإرسال',
+      secret: {
+        meta: 'رمز الوصول (Access token)',
+        tiktok: 'رمز الوصول (Access token)',
+        snapchat: 'رمز الوصول (Access token)',
+        ga4: 'مفتاح API (API secret)',
+        webhook: 'مفتاح التوقيع',
+      },
+      secretHint: {
+        meta: 'Events Manager ← الإعدادات ← Conversions API ← إنشاء رمز وصول.',
+        tiktok: 'Events Manager ← البكسل ← الإعدادات ← Generate Access Token.',
+        snapchat: 'Ads Manager ← Business Details ← Conversions API Tokens.',
+        ga4: 'المشرف ← مصادر البيانات ← Measurement Protocol API secrets.',
+        webhook: 'اختياري: يُوقَّع به كل إرسال، ليتأكد نظامك أنه من هنا.',
+      },
+      kept: 'محفوظ ومشفّر. اكتب رمزًا جديدًا لتستبدله.',
+      forget: {
+        action: 'احذف الرمز',
+        title: 'حذف رمز {{name}}؟',
+        text: 'يتوقف إبلاغها بالنتائج حتى تكتب رمزًا جديدًا.',
+        confirm: 'نعم، احذف الرمز',
+        done: 'حُذف الرمز، وتوقف الربط.',
+      },
+      testCode: 'رمز الاختبار',
+      testCodeHint: 'من تبويب Test Events. احذفه بعد أن تنتهي من التجربة.',
+      saved: 'حُفظ ربط {{name}}.',
+      test: {
+        title: 'جرّب الربط',
+        hint: 'يُرسل حدث تجربة واحد، وتظهر لك إجابة المنصة.',
+        action: 'أرسل تجربة',
+        first: 'أكمل الربط واحفظه، ثم جرّبه.',
+        ok: 'الربط يعمل: قبلت {{name}} حدث التجربة.',
+        refused: 'رفضت {{name}} حدث التجربة: {{problem}}',
+      },
+      week: {
+        title: 'آخر 7 أيام',
+        sent: 'وصل',
+        failed: 'تعذّر',
+        last: 'آخر وصول',
+        never: 'لم يُرسل شيء بعد.',
+        seeFailed: 'شاهد ما تعذّر وسببه',
+        retry: 'أعد إرسال ما تعذّر',
+        retried: 'يُعاد الإرسال الآن. راجع السجل بعد دقيقة.',
+      },
+    },
+    deliveries: {
+      title: 'سجل الإبلاغ',
+      subtitle: 'كل ما أُبلغت به المنصات، الأحدث أولًا.',
+      provider: 'المنصة',
+      allProviders: 'كل المنصات',
+      event: 'الحدث',
+      events: { lead: 'طلب', application: 'طلب تقديم', purchase: 'دفع' },
+      status: 'الحالة',
+      statuses: { pending: 'ينتظر', sent: 'وصل', failed: 'تعذّر' },
+      when: 'الوقت',
+      attempts: 'المحاولات: {{count}}',
+      empty: 'لا شيء بعد. يظهر هنا كل طلب ودفع تُبلَّغ به منصة.',
+      // Why one did not arrive, where it is not the platform's own words.
+      problems: {
+        not_connected: 'أُوقف الربط قبل أن يُرسل.',
+        record_gone: 'حُذف السجل قبل أن يُرسل.',
+        timeout: 'لم تُجب المنصة في الوقت.',
+        no_answer: 'تعذّر الوصول إلى المنصة.',
+        url_not_allowed: 'الرابط داخل الشبكة، ولا يُسمح بالإرسال إليه.',
+      },
+    },
+    // Where a message came from, on its page and in the list of messages.
+    source: {
+      title: 'من أين جاء',
+      advert: 'الإعلان',
+      words: 'كلمة البحث',
+      landing: 'أول صفحة فتحها',
+      referrer: 'الموقع الذي قبله',
+    },
+  },
+  // rawasi:end marketing
   // rawasi:feature audit
   audit: {
     title: 'سجل النشاطات',

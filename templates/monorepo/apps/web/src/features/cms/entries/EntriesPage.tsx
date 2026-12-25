@@ -19,7 +19,17 @@ type Row = CmsPageSummary | CmsPostSummary;
 
 const sourceOf = (kind: EntryKind): Source<Row> =>
   kind === 'page'
-    ? { list: api.cms.pages.list, remove: api.cms.pages.remove }
+    ? {
+        list: (query) =>
+          api.cms.pages.list({
+            ...query,
+            // rawasi:feature marketing
+            // The campaigns' pages have a list of their own, with what each brought.
+            campaign: false,
+            // rawasi:end marketing
+          }),
+        remove: api.cms.pages.remove,
+      }
     : { list: api.cms.posts.list, remove: api.cms.posts.remove };
 
 /** The site's pages, or its posts: search, a state, a language; write, open, copy a page, delete. */

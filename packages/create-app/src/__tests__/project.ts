@@ -14,7 +14,7 @@ import { createApp, type CreateAppOptions } from '../index';
 
 export const STARTER = resolve(__dirname, '../../../../templates/monorepo');
 const PLATFORM = resolve(STARTER, '../..');
-/** The project's apps and packages besides the API, whose modules link to its own folders. */
+/** A project's apps and packages besides the API, whose modules link to its own folders. */
 export const MEMBERS = [
   'packages/api-types',
   'packages/api-client',
@@ -23,6 +23,7 @@ export const MEMBERS = [
   'packages/tokens',
   'apps/web',
   'apps/mobile',
+  'apps/site',
 ];
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
 

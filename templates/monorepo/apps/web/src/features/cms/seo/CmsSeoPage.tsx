@@ -23,6 +23,7 @@ import { BrokenLinks } from './BrokenLinks';
 import { BusinessCard } from './BusinessCard';
 import { OnePage } from './OnePage';
 import { SeoScore } from '../components/SeoScore';
+import { legible } from '../links/words';
 import { useSite } from '../useSite';
 
 const TABS = ['page', 'health', 'settings'] as const;
@@ -99,7 +100,7 @@ function Health() {
                 <span className="flex flex-col">
                   <span className="font-semibold">{e.title}</span>
                   <span dir="ltr" className="truncate text-end text-[12.5px] text-faint">
-                    {decodeURI(e.path)}
+                    {legible(e.path)}
                   </span>
                 </span>
                 {e.problems.length > 0 ? (

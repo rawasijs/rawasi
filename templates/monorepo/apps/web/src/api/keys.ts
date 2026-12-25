@@ -46,6 +46,9 @@ export const keys = {
     site: ['site'] as const,
   },
   // rawasi:end cms
+  // rawasi:feature marketing
+  marketing: ['marketing'] as const,
+  // rawasi:end marketing
   // rawasi:feature audit
   audit: ['audit'] as const,
   // rawasi:end audit

@@ -43,7 +43,7 @@ export interface LinkWords {
 }
 
 /** An address as people read it: Arabic in letters, not `%D9%85`. */
-const legible = (href: string) => {
+export const legible = (href: string) => {
   try {
     return decodeURI(href);
   } catch {

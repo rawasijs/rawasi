@@ -34,6 +34,11 @@ export type Filter =
       label: string;
       /** No filter, where «الكل» alone does not say of what (a second row of tabs). */
       all?: string;
+      /**
+       * One is always chosen, this one until another is: the days a list's figures are of. It
+       * hides no row, so it is not «تصفية»: there is no «الكل», and nothing to clear.
+       */
+      usual?: string;
       options: { value: string; label: string }[];
     }
   /** One of a fixed list too long for tabs. */

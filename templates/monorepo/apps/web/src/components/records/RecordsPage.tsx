@@ -139,8 +139,17 @@ export function RecordsPage<T extends { id: string }>({
     const value = list.filters[keyOf(f)]?.[0];
     if (f.kind === 'published') picked[PUBLISHED] = value ? value === 'true' : undefined;
     else if (f.kind === 'lookup') picked[f.key] = lockOf(f) ? undefined : value;
-    else picked[f.key] = f.options.some((o) => o.value === value) ? value : undefined;
+    else
+      picked[f.key] = f.options.some((o) => o.value === value)
+        ? value
+        : f.kind === 'tabs'
+          ? f.usual
+          : undefined;
   }
+  /** Rows may be hidden by what is searched or chosen: «لا نتائج», and not «لا شيء بعد». */
+  const narrowed =
+    Boolean(list.search) ||
+    filters.some((f) => !(f.kind === 'tabs' && f.usual) && list.filters[keyOf(f)]);
   const query = { page: list.page, limit: list.limit, ...picked };
   const q = useQuery({
     queryKey: [...queryKey, query],
@@ -275,13 +284,15 @@ export function RecordsPage<T extends { id: string }>({
                   ]
                 : f.options;
             const value = list.filters[key]?.[0];
+            const usual = f.kind === 'tabs' ? f.usual : undefined;
+            const none = usual ?? 'all';
             return (
               <FilterTabs
                 key={key}
                 label={f.kind === 'published' ? t('records.published.label') : f.label}
-                value={options.some((o) => o.value === value) ? value! : 'all'}
+                value={options.some((o) => o.value === value) ? value! : none}
                 options={[
-                  {
+                  !usual && {
                     value: 'all',
                     // Beside another row of tabs, two «الكل» would not say which is which.
                     label:
@@ -294,8 +305,8 @@ export function RecordsPage<T extends { id: string }>({
                           ),
                   },
                   ...options,
-                ]}
-                onChange={(v) => list.setFilter(key, v === 'all' ? undefined : v)}
+                ].filter((o) => o !== false)}
+                onChange={(v) => list.setFilter(key, v === none ? undefined : v)}
               />
             );
           })}
@@ -308,7 +319,7 @@ export function RecordsPage<T extends { id: string }>({
         ) : q.isError ? (
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />
         ) : q.data.data.length === 0 ? (
-          list.activeFilterCount ? (
+          narrowed ? (
             <EmptyState
               icon="search"
               action={

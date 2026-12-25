@@ -129,6 +129,45 @@ closed sign. A closed blog is closed everywhere: its posts, its feed, search and
 by an address on a `/site` route asks it, never `req.ip`.
 
 <!-- rawasi:end cms -->
+<!-- rawasi:feature marketing -->
+
+`marketing` is what adverts cost and bring (@rawasi/marketing). `conversions` is where whoever asked,
+applied or paid came from (`marketing_conversions`: the channel, the campaign, the page, and what the
+ad platforms match it by, kept only of who may be measured), `visits` what the site counts (numbers per
+day, page, channel and campaign: nobody's address or click), `spends` what was paid, `report` the three
+together, `pages` the campaigns' pages (a CMS page with a campaign and an audience, made from
+`pages/templates.ts`; edited, published and deleted under `/cms/pages`) and `connections` telling Meta,
+TikTok, Snapchat, Google Analytics and a webhook from the server, a delivery and a job (`send-conversion`)
+for each, what failed kept with why. Their codes are `cms/tracking`'s, their secrets sealed.
+
+**A record of the project's own that adverts bring** (a booking, a payment) joins the report and is told
+to the platforms with one call, made after its transaction commits. It never throws:
+
+```ts
+await this.marketing.happened({
+  event: 'lead',
+  entityType: 'bookings',
+  entityId: booking.id,
+  source,
+  visitor,
+});
+await this.marketing.happened({
+  event: 'purchase',
+  entityType: 'payments',
+  entityId: payment.id,
+  value: payment.amount,
+  from: booking.id,
+});
+await this.marketing.undone('lead', booking.id); // cancelled
+```
+
+`@Inject(MARKETING) marketing: IMarketing`, global. Its resource gets a line in `conversions/subjects.ts`:
+whose it is, read when a platform is told, so a name or a mobile is never kept twice. `source` is what the
+site's form sent (`SentSourceDto`): what is wrong in it never refuses the record. `from` is an earlier
+record of the same person, whose source it takes. Two names of one campaign are one by `campaignKey`,
+never compared as they are.
+
+<!-- rawasi:end marketing -->
 <!-- rawasi:feature places -->
 
 `places` is what an address is made of: the world's countries (with their nationality and calling

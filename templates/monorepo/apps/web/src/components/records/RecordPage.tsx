@@ -12,14 +12,10 @@ import { Card, PageHeader } from '@/components/Layout';
 import { SaveBar } from '@/components/SaveBar';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { useToast } from '@/components/useToast';
-import { useWayBack } from './address';
+import { useWayBack, type ListLink } from './address';
 import { AGAIN, type PageForm } from './useRecord';
 
-/** The list a record is in: where it is (as the person left it), and its name. */
-export interface ListLink {
-  to: string;
-  label: string;
-}
+export type { ListLink } from './address';
 
 /**
  * The record the address asks for (`/cities/<id>`), read when it is opened; at `/cities/new`, a
@@ -34,13 +30,13 @@ export function OpenRecord<T extends { id: string }>({
 }: {
   queryKey: QueryKey;
   read: (id: string) => Promise<T>;
-  /** Its list: its address, and its name. */
+  /** Its list: its address, and its name. Opened from another page, it goes back there. */
   back: ListLink;
   children: (row: T | undefined, back: ListLink) => ReactNode;
 }) {
   const { t } = useTranslation();
   const { id } = useParams();
-  const wayBack = { to: useWayBack(back.to), label: back.label };
+  const wayBack = useWayBack(back);
   const q = useQuery({
     queryKey: [...queryKey, id],
     queryFn: () => read(id!),
@@ -68,7 +64,7 @@ export function OpenRecord<T extends { id: string }>({
           <EmptyState
             icon="search"
             action={
-              <ButtonLink to={wayBack.to} variant="secondary">
+              <ButtonLink to={wayBack.to} state={wayBack.state} variant="secondary">
                 {wayBack.label}
               </ButtonLink>
             }
@@ -174,7 +170,7 @@ export function RecordPage({
         predicate: (q) => q.queryKey[queryKey.length] !== row?.id,
       });
       for (const key of also) void client.invalidateQueries({ queryKey: key });
-      await navigate(back?.to ?? '/', { replace: true });
+      await navigate(back?.to ?? '/', { replace: true, state: back?.state });
     },
   });
   const may = editable && can(`${resource}:${row ? 'update' : 'create'}`);
@@ -266,7 +262,7 @@ export function RecordPage({
                         </Button>
                       )}
                       {back && (
-                        <ButtonLink to={back.to} variant="ghost">
+                        <ButtonLink to={back.to} state={back.state} variant="ghost">
                           {t('common.cancel')}
                         </ButtonLink>
                       )}

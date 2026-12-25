@@ -130,6 +130,26 @@ describe('useLookup', () => {
     expect(result.current.items.map((i) => i.id)).toEqual(['new']);
   });
 
+  it('says when its items answer what is typed, and when they are still the last search’s', async () => {
+    const fetchPage = vi.fn((p: { search?: string }) =>
+      p.search === 'broken'
+        ? Promise.reject(new Error('offline'))
+        : Promise.resolve(page(['a'], 1, 1)),
+    );
+    const { result } = renderHook(() =>
+      useLookup<Item>({ fetchPage, getId: (i) => i.id, debounceMs: 0 }),
+    );
+    expect(result.current.settled).toBe(false);
+    await waitFor(() => expect(result.current.settled).toBe(true));
+    act(() => result.current.setSearch('new'));
+    expect(result.current.items).toHaveLength(1);
+    expect(result.current.settled).toBe(false);
+    await waitFor(() => expect(result.current.settled).toBe(true));
+    act(() => result.current.setSearch('broken'));
+    await waitFor(() => expect(result.current.error).toBeInstanceOf(Error));
+    expect(result.current.settled).toBe(false);
+  });
+
   it('does not fetch while closed', () => {
     const fetchPage = vi.fn();
     renderHook(() => useLookup<Item>({ fetchPage, getId: (i) => i.id, enabled: false }));

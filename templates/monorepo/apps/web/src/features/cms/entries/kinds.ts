@@ -29,6 +29,13 @@ export const pathOf = (kind: EntryKind, e: { locale: 'ar' | 'en'; slug: string }
 
 /** What shows an entry elsewhere, asked again once it changed: its list, where links lead. */
 export function refreshEntries(client: QueryClient, kind: EntryKind) {
-  for (const queryKey of [ENTRY_KINDS[kind].key, keys.cms.links])
+  const also = [
+    keys.cms.links,
+    // rawasi:feature marketing
+    // A campaign's page is in their list and its numbers too.
+    keys.marketing,
+    // rawasi:end marketing
+  ];
+  for (const queryKey of [ENTRY_KINDS[kind].key, ...also])
     void client.invalidateQueries({ queryKey });
 }

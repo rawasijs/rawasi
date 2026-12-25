@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 
-/** The invoice's QR (its base64 TLV payload), drawn as an SVG. */
+/** What a phone's camera reads (an invoice's payload, a page's address), drawn as an SVG. */
 export function QrCode({
   value,
   label,

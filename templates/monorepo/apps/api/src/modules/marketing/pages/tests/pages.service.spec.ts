@@ -194,4 +194,19 @@ describe('MarketingPagesService', () => {
     // Money is the report's to show, for who may read that.
     expect(report.numbers).not.toHaveProperty('revenue');
   });
+
+  it('puts sources that brought the same in one order, whatever order the database gives', async () => {
+    const one = ([channel, campaign]: string[]) => ({ channel, campaign, leads: 1 });
+    const inOrder = [
+      ['snapchat', 'spring'],
+      ['tiktok', 'autumn'],
+      ['tiktok', 'winter-sale'],
+    ];
+    for (const given of [inOrder, [...inOrder].reverse()]) {
+      counts.bySource.mockResolvedValue(given.map(one));
+      const { sources } = await service.report('p-1', 7);
+      expect(sources.map((s) => s.channel)).toEqual(['snapchat', 'tiktok', 'tiktok']);
+      expect(sources.map((s) => s.campaign)).toEqual(['spring', 'autumn', 'Winter Sale']);
+    }
+  });
 });

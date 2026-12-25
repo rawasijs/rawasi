@@ -13,7 +13,7 @@ export function PageHeader({
   subtitle?: ReactNode;
   eyebrow?: ReactNode;
   /** The page this one belongs to («الإعدادات»), one press away above the title. */
-  back?: { to: string; label: string };
+  back?: { to: string; label: string; state?: unknown };
   actions?: ReactNode;
 }) {
   return (
@@ -22,6 +22,7 @@ export function PageHeader({
         {back && (
           <Link
             to={back.to}
+            state={back.state}
             className="-ms-1 inline-flex min-h-8 items-center gap-1 self-start rounded-md pe-2 text-[13px] font-semibold text-brand no-underline hover:underline"
           >
             <Icon name="back" size={15} />

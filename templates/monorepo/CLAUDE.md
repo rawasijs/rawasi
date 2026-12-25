@@ -55,6 +55,16 @@ opened and closed from «خيارات الموقع».
 **A section of the project's own:** describe it in `apps/api/src/modules/cms/common/sections.ts`, draw it in
 `apps/site/app/components/sections`, name it in `cms.sections` in `packages/strings`. The admin needs nothing.
 
+<!-- rawasi:feature marketing -->
+
+**What adverts bring:** the site counts where each visit came from and sends it with whatever a visitor
+sends (`<SourceField />`); `apps/api/src/modules/marketing` keeps it with the request, adds what was spent,
+and tells the ad platforms; `apps/web` shows it under «التسويق». A form or a payment of the project's own
+joins with `marketing.happened(…)` (`apps/api/CLAUDE.md`). Never write `utm_` parameters by hand: a
+campaign's links are `campaignLink`'s.
+
+<!-- rawasi:end marketing -->
+
 <!-- rawasi:end cms -->
 
 ## Commands

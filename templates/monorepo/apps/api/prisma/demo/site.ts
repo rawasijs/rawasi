@@ -1,5 +1,6 @@
 import { slugify, type Block } from '@rawasi/cms';
 import { ArabicFaker } from '@rawasi/seed';
+import { addCivilDays } from '@rawasi/shared';
 import { asJson, checkBlocks, derivedOf } from '../../src/modules/cms/common/content';
 import type { Demo } from './index';
 import { EDITORS } from './people';
@@ -208,8 +209,8 @@ const MESSAGES: readonly (readonly [subject: string, body: string])[] = [
   ['تعديل الطلب', 'أرغب في تغيير عنوان التوصيل قبل شحن الطلب.'],
 ];
 
-/** The blog's posts, published, scheduled and drafted, and what visitors wrote. */
-export async function fillSite({ prisma, now }: Demo): Promise<void> {
+/** The blog's posts, published, scheduled and drafted, its visits, and what visitors wrote. */
+export async function fillSite({ prisma, now, today }: Demo): Promise<void> {
   const faker = new ArabicFaker('site');
   const names = [NEWS, ARTICLES, OFFERS];
   await prisma.cmsCategory.createMany({
@@ -261,5 +262,17 @@ export async function fillSite({ prisma, now }: Demo): Promise<void> {
         readAt: i < 3 ? null : faker.instant(createdAt, 0, 1),
       };
     }),
+  });
+  await prisma.cmsVisit.createMany({
+    data: faker.times(90, (i) => {
+      // A little more each week.
+      const visits = Math.round((100 - i * 0.6) * (0.75 + faker.next() * 0.5));
+      return {
+        day: new Date(`${addCivilDays(today, -i - 1)}T00:00:00Z`),
+        visits,
+        views: Math.round(visits * (1.8 + faker.next())),
+      };
+    }),
+    skipDuplicates: true,
   });
 }

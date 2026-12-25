@@ -12,10 +12,10 @@ import { Chip } from '@/components/Chip';
 import { ConfirmDialog, Dialog } from '@/components/Dialog';
 import { Field, Input } from '@/components/Field';
 import { Card, PageHeader, TableBox } from '@/components/Layout';
+import { QrCode } from '@/components/QrCode';
 import { ErrorState, FormError, Skeleton } from '@/components/States';
 import { useToast } from '@/components/useToast';
 import { fieldError } from '@/lib/errors';
-import { QrCode } from './QrCode';
 
 /** An invoice or a credit note: printable, and what can be done with it now. */
 export function InvoicePage() {

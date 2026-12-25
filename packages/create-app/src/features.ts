@@ -271,8 +271,12 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
   marketing: {
     paths: [
       'apps/api/src/modules/marketing',
+      'apps/api/prisma/demo/marketing.ts',
       'apps/api/test/e2e/marketing*',
       'apps/api/prisma/migrations/*_marketing',
+      'apps/web/src/features/marketing',
+      // Shared with the invoices: kept while either is.
+      'apps/web/src/components/QrCode.tsx',
       'apps/site/app/components/SourceField*',
       'apps/site/app/lib/arrivals*',
       'apps/site/app/routes/arrival.ts',
@@ -366,6 +370,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/api/test/e2e/invoicing-zatca.e2e-spec.ts',
       'apps/api/prisma/migrations/*_invoicing',
       'apps/web/src/features/invoicing',
+      'apps/web/src/components/QrCode.tsx',
       'apps/mobile/src/app/invoicing',
       'apps/mobile/src/components/features/invoicing',
       'apps/mobile/src/hooks/useTaxInvoicesData*',

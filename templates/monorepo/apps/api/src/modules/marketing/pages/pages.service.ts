@@ -1,6 +1,6 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import type { ListQuery } from '@rawasi/nest-common';
-import { pickLocalized, type Locale } from '@rawasi/shared';
+import { compareArabic, pickLocalized, type Locale } from '@rawasi/shared';
 import { CLOCK, type Clock } from '../../../common/clock';
 import { AppError, ERROR_CODES } from '../../../common/error-codes';
 import { checkBlocks } from '../../cms/common/content';
@@ -10,7 +10,15 @@ import {
   type ICmsPagesService,
 } from '../../cms/pages/interfaces/pages.service.interface';
 import { before, daysOf, lastDays } from '../common/days';
-import { addUp, byWorth, NOTHING, rateOf, totalOf, type Counts } from '../common/results';
+import {
+  addUp,
+  byChannel,
+  byWorth,
+  NOTHING,
+  rateOf,
+  totalOf,
+  type Counts,
+} from '../common/results';
 import { campaignNames } from '../report/campaigns';
 import {
   COUNTS_REPOSITORY,
@@ -149,16 +157,24 @@ export class MarketingPagesService implements IMarketingPagesService {
       previous: numbersOf(totalOf(earlier)),
       days: daysOf(period).map((day) => ({ day, ...peopleOf(counted.get(day) ?? NOTHING) })),
       sources: [...addUp(sources, (r) => JSON.stringify([r.channel, r.campaign]))]
-        .sort(([, a], [, b]) => byWorth(a, b))
-        .slice(0, SOURCES)
         .map(([key, counts]) => {
-          const row = sources.find((r) => JSON.stringify([r.channel, r.campaign]) === key)!;
-          return {
-            channel: row.channel,
-            campaign: names.get(row.campaign)?.name ?? (row.campaign || null),
-            ...numbersOf(counts),
-          };
-        }),
+          const { channel, campaign } = sources.find(
+            (r) => JSON.stringify([r.channel, r.campaign]) === key,
+          )!;
+          return { channel, campaign, counts };
+        })
+        .sort(
+          (a, b) =>
+            byWorth(a.counts, b.counts) ||
+            byChannel(a.channel, b.channel) ||
+            compareArabic(a.campaign, b.campaign),
+        )
+        .slice(0, SOURCES)
+        .map(({ channel, campaign, counts }) => ({
+          channel,
+          campaign: names.get(campaign)?.name ?? (campaign || null),
+          ...numbersOf(counts),
+        })),
     };
   }
 }

@@ -59,7 +59,7 @@ pnpm add @rawasi/shared
 - [`@rawasi/marketing`](https://github.com/rawasijs/rawasi/tree/main/packages/marketing): what adverts
   bring, with the visitor's consent: the channel they came by, consent before anything is measured,
   the platforms' tags in one script, a campaign's links, and telling Meta, TikTok, Snapchat and
-  Google Analytics from the server.
+  Google Analytics from the server. [The guide](../../guides/marketing/).
 
 ## Business
 

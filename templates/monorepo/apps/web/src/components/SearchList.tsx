@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import type { Paginated } from '@rawasi/shared';
 import { useLookup, type LookupParams } from '@rawasi/react-hooks';
 import { useTranslation } from 'react-i18next';
+import { Icon } from './Icon';
 
 export interface SearchListProps<T> {
   /** Where its parts are named from. */
@@ -16,6 +17,16 @@ export interface SearchListProps<T> {
   render: (item: T) => { primary: ReactNode; secondary?: ReactNode };
   /** For a value that may be none: what choosing none is called, and what it does. */
   none?: { label: string; onPick: () => void };
+  /**
+   * For a value that may be a new one (a campaign's name): what is typed is offered under what was
+   * found, unless one of those is it.
+   */
+  create?: {
+    label: (text: string) => string;
+    /** Whether one that was found is what is typed. */
+    is: (item: T, text: string) => boolean;
+    onPick: (text: string) => void;
+  };
   onPick: (item: T) => void;
   onEscape?: () => void;
   /** Its first rows are in sight. */
@@ -61,6 +72,7 @@ function Found<T>({
   getId,
   render,
   none,
+  create,
   onPick,
   onEscape,
   onRead,
@@ -79,8 +91,15 @@ function Found<T>({
     if (read) seen.current?.();
   }, [read]);
 
+  const typed = lookup.search.trim();
+  const fresh =
+    typed && lookup.settled && !lookup.items.some((item) => create?.is(item, typed))
+      ? create
+      : undefined;
+  const rows = lookup.items.length + (fresh ? 1 : 0);
+
   const go = (to: number) => {
-    const next = Math.max(0, Math.min(to, lookup.items.length - 1));
+    const next = Math.max(0, Math.min(to, rows - 1));
     setActive(next);
     list.current?.children[next]?.scrollIntoView?.({ block: 'nearest' });
     if (next >= lookup.items.length - 2) lookup.loadMore();
@@ -94,8 +113,11 @@ function Found<T>({
       go(active - 1);
     } else if (e.key === 'Enter') {
       e.preventDefault();
+      // Pressed before the answer is here, it would choose from the search before this one.
+      if (!lookup.settled) return;
       const item = lookup.items[active];
       if (item) onPick(item);
+      else fresh?.onPick(typed);
     } else if (e.key === 'Escape' && onEscape) {
       // Closes the list, not the dialog around it.
       e.preventDefault();
@@ -114,7 +136,7 @@ function Found<T>({
         aria-controls={listId}
         aria-expanded="true"
         aria-autocomplete="list"
-        aria-activedescendant={lookup.items.length ? `${id}-opt-${active}` : undefined}
+        aria-activedescendant={rows ? `${id}-opt-${active}` : undefined}
         aria-label={searchPlaceholder}
         placeholder={searchPlaceholder}
         value={lookup.search}
@@ -164,15 +186,27 @@ function Found<T>({
             </li>
           );
         })}
+        {fresh && (
+          <li
+            id={`${id}-opt-${lookup.items.length}`}
+            role="option"
+            aria-selected={false}
+            onMouseDown={(e) => e.preventDefault()}
+            onMouseEnter={() => setActive(lookup.items.length)}
+            onClick={() => fresh.onPick(typed)}
+            className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2.5 font-medium text-brand ${active === lookup.items.length ? 'bg-brand-wash' : ''}`}
+          >
+            <Icon name="plus" size={16} className="shrink-0" />
+            <span className="min-w-0 break-words">{fresh.label(typed)}</span>
+          </li>
+        )}
       </ul>
       {lookup.loading ? (
         <p className="px-2.5 py-2 text-[13px] text-faint">{t('common.loading')}</p>
       ) : lookup.error ? (
         failed
       ) : (
-        lookup.items.length === 0 && (
-          <p className="px-2.5 py-2 text-[13px] text-faint">{t('common.noResults')}</p>
-        )
+        rows === 0 && <p className="px-2.5 py-2 text-[13px] text-faint">{t('common.noResults')}</p>
       )}
     </>
   );

@@ -13,6 +13,9 @@ import { Facts } from '@/components/Facts';
 import { Card } from '@/components/Layout';
 import { AsideCard, OpenRecord, RecordPage, type ListLink } from '@/components/records/RecordPage';
 import { FormError } from '@/components/States';
+// rawasi:feature marketing
+import { SourceCard } from '@/features/marketing/SourceCard';
+// rawasi:end marketing
 
 /** One message from the site: what they wrote, who they are, and the ways to answer. */
 export function CmsMessagePage() {
@@ -82,62 +85,67 @@ function MessageRecord({ message, back }: { message: CmsMessage; back: ListLink 
         done: t('cms.messages.remove.done'),
       }}
       aside={
-        <AsideCard title={t('cms.messages.from')}>
-          <Facts
-            facts={[
-              [t('cms.messages.name'), message.name],
-              [
-                t('cms.messages.email'),
-                message.email && (
-                  <a href={`mailto:${message.email}`} className="text-brand">
-                    <bdi dir="ltr">{message.email}</bdi>
-                  </a>
-                ),
-              ],
-              [
-                t('cms.messages.mobile'),
-                message.mobile && (
-                  <a href={`tel:${message.mobile}`} className="text-brand">
-                    <bdi dir="ltr">{mobile(message.mobile)}</bdi>
-                  </a>
-                ),
-              ],
-              [
-                t('cms.messages.page'),
-                page && can('cms-pages:view') ? (
-                  <Link to={`/cms/pages/${page.id}`} className="text-brand">
-                    {page.title}
-                  </Link>
-                ) : (
-                  page?.title
-                ),
-              ],
-              [t('cms.language'), t(`cms.locales.${message.locale}`)],
-              [t('cms.messages.received'), instantDate(message.createdAt)],
-            ]}
-          />
-          <span className="flex flex-wrap gap-2">
-            {message.email && (
-              <ButtonLink
-                to={`mailto:${message.email}?subject=${encodeURIComponent(message.subject ?? '')}`}
-                icon="mail"
-              >
-                {t('cms.messages.reply')}
-              </ButtonLink>
-            )}
-            {digits && (
-              <ButtonLink
-                to={`https://wa.me/${digits}`}
-                target="_blank"
-                rel="noreferrer"
-                variant={message.email ? 'secondary' : 'primary'}
-                icon="whatsapp"
-              >
-                {t('cms.messages.whatsapp')}
-              </ButtonLink>
-            )}
-          </span>
-        </AsideCard>
+        <>
+          <AsideCard title={t('cms.messages.from')}>
+            <Facts
+              facts={[
+                [t('cms.messages.name'), message.name],
+                [
+                  t('cms.messages.email'),
+                  message.email && (
+                    <a href={`mailto:${message.email}`} className="text-brand">
+                      <bdi dir="ltr">{message.email}</bdi>
+                    </a>
+                  ),
+                ],
+                [
+                  t('cms.messages.mobile'),
+                  message.mobile && (
+                    <a href={`tel:${message.mobile}`} className="text-brand">
+                      <bdi dir="ltr">{mobile(message.mobile)}</bdi>
+                    </a>
+                  ),
+                ],
+                [
+                  t('cms.messages.page'),
+                  page && can('cms-pages:view') ? (
+                    <Link to={`/cms/pages/${page.id}`} className="text-brand">
+                      {page.title}
+                    </Link>
+                  ) : (
+                    page?.title
+                  ),
+                ],
+                [t('cms.language'), t(`cms.locales.${message.locale}`)],
+                [t('cms.messages.received'), instantDate(message.createdAt)],
+              ]}
+            />
+            <span className="flex flex-wrap gap-2">
+              {message.email && (
+                <ButtonLink
+                  to={`mailto:${message.email}?subject=${encodeURIComponent(message.subject ?? '')}`}
+                  icon="mail"
+                >
+                  {t('cms.messages.reply')}
+                </ButtonLink>
+              )}
+              {digits && (
+                <ButtonLink
+                  to={`https://wa.me/${digits}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  variant={message.email ? 'secondary' : 'primary'}
+                  icon="whatsapp"
+                >
+                  {t('cms.messages.whatsapp')}
+                </ButtonLink>
+              )}
+            </span>
+          </AsideCard>
+          {/* rawasi:feature marketing */}
+          <SourceCard source={message.source} />
+          {/* rawasi:end marketing */}
+        </>
       }
     >
       <Card aria-label={t('cms.messages.text')} className="p-4 sm:p-6">

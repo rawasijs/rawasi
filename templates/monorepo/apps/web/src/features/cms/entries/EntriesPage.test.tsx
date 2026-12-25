@@ -71,7 +71,9 @@ describe('the site’s pages and posts', () => {
     );
     const draft = screen.getByRole('rowheader', { name: /مسودة/ }).closest('tr')!;
     expect(within(draft).queryByRole('link', { name: /في الموقع/ })).not.toBeInTheDocument();
-    expect(api.cms.pages.list).toHaveBeenCalledWith({ page: 1, limit: 20 });
+    expect(api.cms.pages.list).toHaveBeenCalledWith(
+      expect.objectContaining({ page: 1, limit: 20 }),
+    );
   });
 
   it('asks the API for the state and language picked', async () => {
@@ -80,12 +82,9 @@ describe('the site’s pages and posts', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'مجدولة' }));
     await userEvent.click(screen.getByRole('button', { name: 'English' }));
     await waitFor(() =>
-      expect(api.cms.pages.list).toHaveBeenLastCalledWith({
-        page: 1,
-        limit: 20,
-        state: 'scheduled',
-        locale: 'en',
-      }),
+      expect(api.cms.pages.list).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page: 1, limit: 20, state: 'scheduled', locale: 'en' }),
+      ),
     );
   });
 

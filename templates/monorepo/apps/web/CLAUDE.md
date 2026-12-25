@@ -37,7 +37,9 @@ e2e/              # admin.spec.ts (Playwright, against the real API)
 - **A dropdown of data** is a `Combobox` on a `/lookup` route: fifteen at a time, searched by the API
   (`search`, `includeIds`), more as it is scrolled; `none` is its first row where a value may be none.
   `Select` is only for the few fixed values of the code itself (a status, a language). The same list
-  with no box around it (in a dialog) is `SearchList`.
+  with no box around it (in a dialog) is `SearchList`. Where a value may also be a new one (a tag, a
+  campaign's name), `create` offers what was typed as the last row: one box, never a picker beside a
+  text field.
 - **Tables on a phone:** a table with `className="t records"` turns its rows into cards, each cell
   saying its part with `data-phone` (`label` with `data-label`, `actions`, `hide`).
 - **Saving** a page is `SaveBar`: in sight while something is unsaved, at Ctrl S too, and leaving the
@@ -63,16 +65,19 @@ e2e/              # admin.spec.ts (Playwright, against the real API)
 <!-- rawasi:feature accounts -->
 
 **A list of records** is a `RecordsPage` (`components/records`): described, not drawn (its columns, its
-filters: `tabs`, `select`, `lookup`, `published`); the search, paging, the publish switch, the order
-and Excel come with it. **A record opens on a page of its own, the whole width of it:** `/roles/new`
-and `/roles/:id` (`records()` in `app/router.tsx`), never a side pane or a dialog. `OpenRecord` reads
+filters: `tabs`, `select`, `lookup`, `published`; a tab the API takes when nothing is said is its
+`usual`); the search, paging, the publish switch, the order and Excel come with it. **A record opens on
+a page of its own, the whole width of it:** `/roles/new` and `/roles/:id` (`records()` in
+`app/router.tsx`), never a side pane or a dialog. `OpenRecord` reads
 it and `RecordPage` draws it: `useRecord` holds the form (its check, its save, what the API refused),
 `FormSection` and `fields.tsx` its fields, `AboutCard` and `AsideCard` what stands beside them. A field
 picked inside another (a region's cities) is a `LookupField` with `within` and `locked`: its value goes
 when the other changes. What may be done with a record besides deleting it (suspend, resend) is a button
 on its page, not in the row. A page that keeps its values itself gives `RecordPage` a `PageForm`. What
 else a delete touches is said before it: `remove.note` (what leads here), `remove.stopped` (why it
-cannot be), and `also` names the queries that change with it.
+cannot be), and `also` names the queries that change with it. **The way back** is to the list as it was
+left (its search and page). A page opened from another that is not its list (a campaign's, to its
+builder) is linked with `state={useFromPage(label)}`, and goes back there instead.
 
 **Permissions:** `useCan()` hides what the API would refuse; the API still decides. What the
 person may do is their staff role's keys (`permissionsIn`, in `RequireAuth`, the route in front of
@@ -130,6 +135,18 @@ their own state; a background refetch never replaces it. A save sends `version`;
 to open it again.
 
 <!-- rawasi:end cms -->
+<!-- rawasi:feature marketing -->
+
+**Marketing** is `features/marketing`: the results (`report/`), the campaigns' pages (`pages/`: made from
+a template, edited in the CMS's builder), what was spent (`spends/`) and the ad platforms
+(`connections/`). What a figure is called and how it is written are in one place, `report/measures.ts`
+(`aboutOf`, `figureOf`): a new one is a line there, never a second way to write it. The days a page tells of are
+`usePeriod`'s, kept in the address, with the one `PeriodBar` above all it changes. A campaign is picked by
+name with `CampaignField`, a new one typed in it. Where a message came from is `SourceCard`. A chart has
+one measure, one axis and its table (`DaysCard`); what changed is said with what it was, not by a colour
+alone.
+
+<!-- rawasi:end marketing -->
 
 ## Commands
 

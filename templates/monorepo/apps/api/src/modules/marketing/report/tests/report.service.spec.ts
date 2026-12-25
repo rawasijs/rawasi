@@ -61,6 +61,20 @@ describe('MarketingReportService', () => {
     expect(channels[0]).toMatchObject({ visits: 200, leads: 5, spend: 31_000, leadRate: 2.5 });
   });
 
+  it('puts channels that brought the same in one order, whatever order the database gives', async () => {
+    const one = (channel: string | null) => ({ channel, campaign: '', leads: 1 });
+    repo.spends.mockResolvedValue([]);
+    for (const given of [
+      [null, 'tiktok', 'snapchat'],
+      ['tiktok', 'snapchat', null],
+    ]) {
+      repo.bySource.mockResolvedValue(given.map(one));
+      const { channels } = await service.report(january);
+      // The list's own order, and those whose source nobody knows after them.
+      expect(channels.map((c) => c.channel)).toEqual(['snapchat', 'tiktok', null]);
+    }
+  });
+
   it('compares it with as many days right before', async () => {
     repo.bySource = vi.fn(({ from }: { from: string }) =>
       Promise.resolve(from === '2026-12-01' ? [{ channel: 'x', campaign: '', visits: 7 }] : []),

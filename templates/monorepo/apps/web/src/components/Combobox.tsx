@@ -94,6 +94,15 @@ export function Combobox<T>(props: ComboboxProps<T>) {
                 },
               }
             }
+            create={
+              props.create && {
+                ...props.create,
+                onPick: (text) => {
+                  props.create!.onPick(text);
+                  close();
+                },
+              }
+            }
             onPick={(item) => {
               props.onChange(item);
               close();

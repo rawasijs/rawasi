@@ -75,6 +75,9 @@ request form**. Give it the «مختصر» (minimal) frame, so that nobody wande
   visitor reads once it is sent. Beside it stand what you promise and a WhatsApp button for those who
   prefer it. Any section's button leads to it: “a part of this page” in the link picker.
 
+With [marketing](../marketing/), a campaign's page starts from a template, has a link and a QR code for
+each place it is shared in, and says where each request came from and what it cost.
+
 ### Add a section of your own
 
 A section is a description and a component. Its form in the admin is drawn from the description.

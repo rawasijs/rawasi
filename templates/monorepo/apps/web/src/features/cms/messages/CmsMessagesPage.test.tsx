@@ -98,6 +98,53 @@ describe('the contact messages', () => {
     expect(api.cms.messages.update).toHaveBeenCalledTimes(1);
   });
 
+  // rawasi:feature marketing
+  it('say where each came from, and are asked for by it', async () => {
+    const { api } = await import('@/api/client');
+    const from: NonNullable<CmsMessage['source']> = {
+      ...{ channel: 'snapchat', utmSource: 'snapchat', utmMedium: 'paid_social' },
+      ...{ utmCampaign: 'افتتاح-الدمام', utmTerm: null, utmContent: 'فيديو 15 ثانية' },
+      ...{ referrer: null, landingPath: '/%D8%A7%D9%84%D8%B9%D8%B1%D8%B6' },
+    };
+    vi.mocked(api.cms.messages.list).mockResolvedValue({
+      data: [message({ source: from }), message({ id: 'msg2', name: 'نورة' })],
+      meta: { total: 2, page: 1, limit: 20, totalPages: 1 },
+    });
+    renderScreen(<CmsMessagesPage />);
+    const row = async (name: RegExp) =>
+      within((await screen.findByRole('rowheader', { name })).closest('tr')!);
+    const told = await row(/سارة/);
+    expect(told.getByText('سناب شات')).toBeInTheDocument();
+    expect(told.getByText('افتتاح-الدمام')).toBeInTheDocument();
+    expect((await row(/نورة/)).getByText('—')).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'القناة' }), 'واتساب');
+    await waitFor(() =>
+      expect(api.cms.messages.list).toHaveBeenLastCalledWith({
+        ...{ page: 1, limit: 20, channel: 'whatsapp' },
+      }),
+    );
+    cleanup();
+
+    const opened = { ...read, source: from };
+    vi.mocked(api.cms.messages.get).mockReset().mockResolvedValue(opened);
+    renderScreen(<CmsMessagePage />, AT);
+    const card = within(await screen.findByRole('region', { name: 'من أين جاء' }));
+    expect(card.getByText('فيديو 15 ثانية')).toBeInTheDocument();
+    // An address in its letters, as the browser shows it.
+    expect(card.getByText('/العرض')).toBeInTheDocument();
+    expect(card.queryByText('كلمة البحث')).not.toBeInTheDocument();
+    cleanup();
+
+    // Nobody said: there is no card to read.
+    vi.mocked(api.cms.messages.get).mockResolvedValue({
+      ...{ ...read, source: null },
+    });
+    renderScreen(<CmsMessagePage />, AT);
+    expect(await screen.findByText('أود معرفة الأسعار.')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'من أين جاء' })).not.toBeInTheDocument();
+  });
+  // rawasi:end marketing
+
   it('stay as they are for someone who may only look', async () => {
     const { api } = await import('@/api/client');
     renderScreen(<CmsMessagePage />, { ...AT, permissions: ['cms-messages:view'] });

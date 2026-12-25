@@ -62,11 +62,18 @@ const CityPage = () => (
   </OpenRecord>
 );
 function Page() {
-  const { pathname, search } = useLocation();
-  return pathname === '/cities' ? <p>{`القائمة ${search}`}</p> : <CityPage />;
+  const at = useLocation();
+  if (at.pathname === '/cities') return <p>{`القائمة ${at.search}`}</p>;
+  if (at.pathname.startsWith('/cities/')) return <CityPage />;
+  // Another page, that a city was opened from.
+  return <p>{`${at.pathname}${at.search} ${JSON.stringify(at.state)}`}</p>;
 }
 const show = (at: string | { pathname: string; state?: unknown }, permissions?: string[]) =>
-  renderScreen(<Page />, { path: ['/cities', '/cities/new', '/cities/:id'], at, permissions });
+  renderScreen(<Page />, {
+    path: ['/cities', '/cities/new', '/cities/:id', '/campaigns/:id'],
+    at,
+    permissions,
+  });
 
 describe('a record on a page of its own', () => {
   beforeEach(() => {
@@ -116,6 +123,16 @@ describe('a record on a page of its own', () => {
     await userEvent.click(screen.getByRole('link', { name: 'المدن' }));
     await userEvent.click(await screen.findByRole('button', { name: 'اخرج بلا حفظ' }));
     expect(await screen.findByText('القائمة ?page=2')).toBeInTheDocument();
+  });
+
+  it('goes back to the page that led to it, as that page was opened, when it asked for that', async () => {
+    const lead = { to: '/campaigns/k1?days=7', label: 'حملة الصيف', state: { list: '?page=2' } };
+    show({ pathname: '/cities/c1', state: { back: lead } });
+    await screen.findByLabelText('الاسم');
+    const back = screen.getByRole('link', { name: 'حملة الصيف' });
+    expect(back).toHaveAttribute('href', '/campaigns/k1?days=7');
+    await userEvent.click(back);
+    expect(await screen.findByText('/campaigns/k1?days=7 {"list":"?page=2"}')).toBeInTheDocument();
   });
 
   it('is deleted after asking, then its list is shown', async () => {

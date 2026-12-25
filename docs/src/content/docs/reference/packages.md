@@ -57,7 +57,7 @@ pnpm add @rawasi/shared
   [الدليل](../../guides/cms/).
 - [`@rawasi/marketing`](https://github.com/rawasijs/rawasi/tree/main/packages/marketing): ما تجيبه
   الإعلانات، بموافقة الزائر: القناة التي جاء منها، والموافقة قبل أي قياس، ووسوم المنصات في سكربت واحد،
-  وروابط الحملة، وتبليغ ميتا وتيك توك وسناب وتحليلات Google من الخادم.
+  وروابط الحملة، وتبليغ ميتا وتيك توك وسناب وتحليلات Google من الخادم. [الدليل](../../guides/marketing/).
 
 ## الأعمال
 

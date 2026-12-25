@@ -12,6 +12,7 @@ export type NavKey = Exclude<
   | 'account'
   // The groups' names.
   | 'site'
+  | 'marketing'
   | 'team'
   | 'platform'
 >;
@@ -72,6 +73,27 @@ export const GROUPS: NavGroup[] = [
     ],
   },
   // rawasi:end cms
+  // rawasi:feature marketing
+  {
+    name: 'nav.marketing',
+    icon: 'megaphone',
+    links: [
+      {
+        to: '/marketing/report',
+        key: 'marketingReport',
+        icon: 'chart',
+        permission: 'marketing:view',
+      },
+      { to: '/marketing/pages', key: 'marketingPages', icon: 'page', permission: 'cms-pages:view' },
+      {
+        to: '/marketing/spends',
+        key: 'marketingSpends',
+        icon: 'wallet',
+        permission: 'marketing-spends:view',
+      },
+    ],
+  },
+  // rawasi:end marketing
   // rawasi:feature organizations
   {
     name: 'nav.team',

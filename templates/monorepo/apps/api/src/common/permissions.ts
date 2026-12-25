@@ -226,7 +226,7 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
   },
   {
     resource: 'marketing-spends',
-    label: { ar: 'مصروف الإعلانات', en: 'Ad spend' },
+    label: { ar: 'الإنفاق الإعلاني', en: 'Ad spend' },
     actions: CRUD_ACTIONS,
     peopleOnly: ['delete'],
     platform: CRUD_ACTIONS,

@@ -66,6 +66,14 @@ export const SETTINGS: SettingsGroup[] = [
       { to: '/cms/options', key: 'options', icon: 'settings', permission: 'cms-settings:view' },
       { to: '/cms/seo', key: 'seo', icon: 'search', permission: 'cms-pages:view' },
       { to: '/cms/tracking', key: 'tracking', icon: 'chart', permission: 'cms-settings:view' },
+      // rawasi:feature marketing
+      {
+        to: '/marketing/connections',
+        key: 'connections',
+        icon: 'megaphone',
+        permission: 'marketing:view',
+      },
+      // rawasi:end marketing
       {
         to: '/cms/redirects',
         key: 'redirects',

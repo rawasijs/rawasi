@@ -4,7 +4,15 @@ import type { ListQuery, LookupQueryDto } from '@rawasi/nest-common';
 import { compareArabic, paginated, searchKey } from '@rawasi/shared';
 import { AppError, ERROR_CODES } from '../../../common/error-codes';
 import { before, daysOf, lengthOf, type Period } from '../common/days';
-import { addUp, byWorth, NOTHING, resultsOf, totalOf, type Counts } from '../common/results';
+import {
+  addUp,
+  byChannel,
+  byWorth,
+  NOTHING,
+  resultsOf,
+  totalOf,
+  type Counts,
+} from '../common/results';
 import type { ChannelResultsDto } from '../common/results.dto';
 import { spentByDay, spentIn } from '../common/spending';
 import { campaignNames } from './campaigns';
@@ -115,7 +123,7 @@ export class MarketingReportService implements IMarketingReportService {
 
 const channelsOf = (rows: readonly SourceCounts[]): ChannelResultsDto[] =>
   [...addUp(rows, (r): MarketingChannel | null => r.channel)]
-    .sort(([, a], [, b]) => byWorth(a, b))
+    .sort(([a, brought], [b, other]) => byWorth(brought, other) || byChannel(a, b))
     .map(([channel, counts]) => ({ channel, ...resultsOf(counts) }));
 
 /** The period, refused backwards or longer than a year. */

@@ -12,6 +12,7 @@ import { ENTRY_KINDS, type EntryKind } from '../entries/kinds';
 import { OpenAgain } from '../entries/OpenAgain';
 import { SeoFields } from '../entries/SeoFields';
 import { useEntry, type Entry } from '../entries/useEntry';
+import { legible } from '../links/words';
 
 const KINDS: EntryKind[] = ['page', 'post'];
 
@@ -64,7 +65,7 @@ export function OnePage() {
               return kind === 'page' ? api.cms.pages.lookup(query) : api.cms.posts.lookup(query);
             }}
             getId={(o) => o.id}
-            render={(o) => ({ primary: o.title, secondary: decodeURI(o.path) })}
+            render={(o) => ({ primary: o.title, secondary: legible(o.path) })}
           />
         </div>
         <Segments

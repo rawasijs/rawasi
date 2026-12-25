@@ -247,7 +247,7 @@ export function PageBuilder({ kind, initial, reread, back }: EntryEditorProps) {
             <BuilderBar
               kind={kind}
               state={state}
-              back={back.to}
+              back={back}
               bench={bench}
               device={device}
               onDevice={setDevice}

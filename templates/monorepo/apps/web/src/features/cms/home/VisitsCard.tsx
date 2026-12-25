@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { civilDate, whole } from '@starter/shared';
+import { civilDate, today, whole } from '@starter/shared';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { AreaChart } from '@/components/AreaChart';
@@ -22,6 +22,7 @@ export function VisitsCard() {
   const visits = q.data?.visits ?? 0;
   const before = q.data?.previousVisits ?? 0;
   const change = before > 0 ? Math.round((visits / before - 1) * 100) : null;
+  const now = today();
   return (
     <section
       aria-label={t('cms.visits.title')}
@@ -73,7 +74,8 @@ export function VisitsCard() {
       ) : (
         <AreaChart
           points={(q.data?.days ?? []).map((d) => ({
-            label: civilDate(d.day, false),
+            // Said by its name: it is lower only because it is not over.
+            label: d.day === now ? t('common.today') : civilDate(d.day, false),
             value: d.visits,
           }))}
           format={whole}

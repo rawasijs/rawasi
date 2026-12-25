@@ -9,6 +9,7 @@ import { Card } from '@/components/Layout';
 import { Segments } from '../components/Choice';
 import { ImageField } from '../components/MediaPicker';
 import { SeoGauge } from '../components/SeoScore';
+import { legible } from '../links/words';
 import { useSite } from '../useSite';
 import { seoOf } from './seo';
 import type { EntryState } from './useEntry';
@@ -128,7 +129,7 @@ export function SeoFields({
     site?.name ?? '',
     site?.seo.titlePattern,
   );
-  const url = entry ? decodeURI(entry.url) : '';
+  const url = entry ? legible(entry.url) : '';
   const report = (
     <section className="flex flex-col gap-3">
       <div className="flex items-center gap-4">

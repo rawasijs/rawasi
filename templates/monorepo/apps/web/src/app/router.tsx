@@ -213,6 +213,45 @@ const pages: RouteObject[] = [
     lazy: page(() => import('@/features/cms/look/CmsLookPage'), 'CmsLookPage'),
   },
   // rawasi:end cms
+  // rawasi:feature marketing
+  // What the adverts bring, the campaigns' pages, and the platforms that are told.
+  {
+    path: 'marketing/report',
+    lazy: page(
+      () => import('@/features/marketing/report/MarketingReportPage'),
+      'MarketingReportPage',
+    ),
+  },
+  {
+    path: 'marketing/pages',
+    lazy: page(() => import('@/features/marketing/pages/CampaignPagesPage'), 'CampaignPagesPage'),
+  },
+  {
+    path: 'marketing/pages/new',
+    lazy: page(() => import('@/features/marketing/pages/NewCampaignPage'), 'NewCampaignPage'),
+  },
+  {
+    path: 'marketing/pages/:id',
+    lazy: page(() => import('@/features/marketing/pages/CampaignPage'), 'CampaignPage'),
+  },
+  ...records(
+    'marketing/spends',
+    page(() => import('@/features/marketing/spends/SpendsPage'), 'SpendsPage'),
+    page(() => import('@/features/marketing/spends/SpendPage'), 'SpendPage'),
+  ),
+  {
+    path: 'marketing/connections',
+    lazy: page(() => import('@/features/marketing/connections/ConnectionsPage'), 'ConnectionsPage'),
+  },
+  {
+    path: 'marketing/connections/:id',
+    lazy: page(() => import('@/features/marketing/connections/ConnectionPage'), 'ConnectionPage'),
+  },
+  {
+    path: 'marketing/deliveries',
+    lazy: page(() => import('@/features/marketing/connections/DeliveriesPage'), 'DeliveriesPage'),
+  },
+  // rawasi:end marketing
   // rawasi:routes — `pnpm rawasi make:page` adds each page's route above this line
   { path: '*', lazy: page(() => import('@/features/NotFoundPage'), 'NotFoundPage') },
 ];

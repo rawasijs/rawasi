@@ -130,6 +130,43 @@ describe('RecordsPage', () => {
     expect(screen.getByRole('button', { name: /^المحافظة/ })).toBeEnabled();
   });
 
+  it('keeps one choice always made where its rows are only told of by it', async () => {
+    list.mockResolvedValue({ data: [], meta: { total: 0 } });
+    renderScreen(
+      <RecordsPage<City>
+        resource="cities"
+        queryKey={['cities']}
+        source={{ list }}
+        title="المدن"
+        empty="لا مدن بعد."
+        icon="building"
+        lead={{ label: 'المدينة', title: (c) => c.name }}
+        columns={[]}
+        filters={[
+          {
+            kind: 'tabs',
+            key: 'days',
+            label: 'الفترة',
+            usual: '30',
+            options: [
+              { value: '7', label: 'أسبوع' },
+              { value: '30', label: 'شهر' },
+            ],
+          },
+        ]}
+      />,
+    );
+    expect(await screen.findByRole('button', { name: 'شهر', pressed: true })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'الكل' })).not.toBeInTheDocument();
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ days: '30' }));
+    await userEvent.click(screen.getByRole('button', { name: 'أسبوع' }));
+    await waitFor(() =>
+      expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ days: '7' })),
+    );
+    // It hid nothing: the list has none yet, whatever the days.
+    expect(await screen.findByText('لا مدن بعد.')).toBeInTheDocument();
+  });
+
   it('shows a row on the site, and takes it off', async () => {
     publish.mockResolvedValue(undefined);
     show();

@@ -62,6 +62,26 @@ export function useAttention(): Waiting[] {
       action: t('home.waiting.read'),
     });
   // rawasi:end cms
+  // rawasi:feature marketing
+  const platforms = useQuery({
+    queryKey: [...keys.marketing, 'connections'],
+    queryFn: () => api.marketing.connections.list(),
+    enabled: can('marketing:view'),
+  });
+  // A token that lapsed: the adverts go on without what they are measured by.
+  const refused = platforms.data?.filter((p) => p.enabled && p.failed > 0) ?? [];
+  if (refused.length)
+    waiting.push({
+      key: 'platforms',
+      icon: 'megaphone',
+      title: t('home.waiting.refused', { count: refused.length }),
+      to:
+        refused.length === 1
+          ? `/marketing/connections/${refused[0]!.provider}`
+          : '/marketing/connections',
+      action: t('home.waiting.reconnect'),
+    });
+  // rawasi:end marketing
   // rawasi:feature invoicing
   const drafts = useQuery({
     queryKey: [...keys.invoicing, 'list', { status: 'draft', limit: 1 }],

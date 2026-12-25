@@ -44,6 +44,7 @@ export default defineConfig({
             { slug: 'guides/databases' },
             { slug: 'guides/ai-tools' },
             { slug: 'guides/cms' },
+            { slug: 'guides/marketing' },
             { slug: 'guides/activity-log' },
             { slug: 'guides/attachments' },
             { slug: 'guides/spreadsheets' },

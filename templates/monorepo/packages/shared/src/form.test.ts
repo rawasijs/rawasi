@@ -6,6 +6,12 @@ describe('form helpers', () => {
     expect(parseWhole(' 42 ')).toBe(42);
     expect(parseWhole('٤٢')).toBe(42);
     expect(parseWhole('-3')).toBe(-3);
+    // Pasted as another program shows it.
+    expect(parseWhole('1,048,575')).toBe(1_048_575);
+    expect(parseWhole('٣٦٬٦٤٢')).toBe(36_642);
+    // Not a thousand of anything: a fraction, by who writes it so.
+    expect(parseWhole('4,5')).toBeNull();
+    expect(parseWhole('36,64')).toBeNull();
     expect(parseWhole('4.5')).toBeNull();
     expect(parseWhole('')).toBeNull();
   });

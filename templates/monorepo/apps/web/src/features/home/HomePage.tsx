@@ -19,6 +19,9 @@ import { ChecklistCard } from '@/features/cms/home/ChecklistCard';
 import { MessagesCard } from '@/features/cms/home/MessagesCard';
 import { VisitsCard } from '@/features/cms/home/VisitsCard';
 // rawasi:end cms
+// rawasi:feature marketing
+import { CampaignsHomeCard } from '@/features/marketing/pages/CampaignsHomeCard';
+// rawasi:end marketing
 import { usePreference } from '@/lib/preference';
 import { arrange, type Placed } from './arrangement';
 import { AttentionCard, FiguresCard, QuickCard } from './cards';
@@ -45,6 +48,9 @@ const BLOCKS: Block[] = [
   { id: 'visits', Card: VisitsCard, permission: 'cms-pages:view' },
   { id: 'messages', Card: MessagesCard, permission: 'cms-messages:view' },
   // rawasi:end cms
+  // rawasi:feature marketing
+  { id: 'campaigns', Card: CampaignsHomeCard, permission: 'cms-pages:view' },
+  // rawasi:end marketing
   // rawasi:feature audit
   { id: 'activity', Card: ActivityCard, permission: 'audit:view' },
   // rawasi:end audit

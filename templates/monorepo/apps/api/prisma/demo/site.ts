@@ -209,6 +209,19 @@ const MESSAGES: readonly (readonly [subject: string, body: string])[] = [
   ['تعديل الطلب', 'أرغب في تغيير عنوان التوصيل قبل شحن الطلب.'],
 ];
 
+/** Ninety days of visits before today, a little more each week. */
+function visitsBefore(today: string) {
+  const faker = new ArabicFaker('visits');
+  return faker.times(90, (i) => {
+    const visits = Math.round((100 - i * 0.6) * (0.75 + faker.next() * 0.5));
+    return {
+      day: new Date(`${addCivilDays(today, -i - 1)}T00:00:00Z`),
+      visits,
+      views: Math.round(visits * (1.8 + faker.next())),
+    };
+  });
+}
+
 /** The blog's posts, published, scheduled and drafted, its visits, and what visitors wrote. */
 export async function fillSite({ prisma, now, today }: Demo): Promise<void> {
   const faker = new ArabicFaker('site');
@@ -245,6 +258,11 @@ export async function fillSite({ prisma, now, today }: Demo): Promise<void> {
     skipDuplicates: true,
   });
 
+  // The days before the site was first opened: what was counted since is its own.
+  const before = new Date(`${today}T00:00:00Z`);
+  if (!(await prisma.cmsVisit.count({ where: { day: { lt: before } } })))
+    await prisma.cmsVisit.createMany({ data: visitsBefore(today) });
+
   // Nothing tells one message from another: only where nobody has written yet.
   if (await prisma.cmsMessage.count()) return;
   await prisma.cmsMessage.createMany({
@@ -262,17 +280,5 @@ export async function fillSite({ prisma, now, today }: Demo): Promise<void> {
         readAt: i < 3 ? null : faker.instant(createdAt, 0, 1),
       };
     }),
-  });
-  await prisma.cmsVisit.createMany({
-    data: faker.times(90, (i) => {
-      // A little more each week.
-      const visits = Math.round((100 - i * 0.6) * (0.75 + faker.next() * 0.5));
-      return {
-        day: new Date(`${addCivilDays(today, -i - 1)}T00:00:00Z`),
-        visits,
-        views: Math.round(visits * (1.8 + faker.next())),
-      };
-    }),
-    skipDuplicates: true,
   });
 }

@@ -8,8 +8,15 @@ import { seedPlaces } from '../../prisma/places';
 // rawasi:end places
 import { PrismaService } from '../../src/database/prisma.service';
 import { Prisma } from '../../src/generated/prisma';
+// rawasi:feature cms
+import {
+  // rawasi:feature marketing
+  addCivilDays,
+  // rawasi:end marketing
+  businessToday,
+} from '@rawasi/shared';
+// rawasi:end cms
 // rawasi:feature marketing
-import { addCivilDays, businessToday } from '@rawasi/shared';
 import type { MarketingReportDto } from '../../src/modules/marketing/report/dto/report.dto';
 // rawasi:end marketing
 import { bearer, createTestApp, PASSWORD, resetDatabase, signIn, tokenFor } from './harness';
@@ -122,6 +129,16 @@ describe('demo data', () => {
     const { visits: now, previousVisits: before } = visits.body as Record<string, number>;
     expect(before).toBeGreaterThan(1000);
     expect(now).toBeGreaterThan(before!);
+  });
+
+  it('gives a site opened and written to before it the visits of the days before', async () => {
+    const day = new Date(`${businessToday(new Date())}T00:00:00Z`);
+    await prisma.cmsVisit.deleteMany();
+    await prisma.cmsVisit.create({ data: { day, visits: 1, views: 1 } });
+    await fill();
+    const { visits } = (await prisma.cmsVisit.aggregate({ _sum: { visits: true } }))._sum;
+    expect(visits).toBeGreaterThan(5000);
+    expect(await prisma.cmsVisit.findUnique({ where: { day } })).toMatchObject({ visits: 1 });
   });
   // rawasi:end cms
   // rawasi:feature follow-ups

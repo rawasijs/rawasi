@@ -8,9 +8,9 @@ import { MEMBERS, testProject, type TestProject } from './project';
 /**
  * Projects made without the features the starter can leave out: with accounts only
  * (organizations, subscriptions, the site's content and so the public site left out), with a site
- * that nothing is advertised for, and with the structure only (accounts left out too). Laid out by
- * Prettier as the CLI does, each must
- * still compile, pass its linters and its tests, and its types must be the API's document's. With
+ * that nothing is advertised for, with follow-ups and no site to follow the messages of, and with
+ * the structure only (accounts left out too). Laid out by Prettier as the CLI does, each must still
+ * compile, pass its linters and its tests, and its types must be the API's document's. With
  * CREATE_TEST_DATABASE_URL (an empty database), the API's e2e tests run too, one of them checking
  * its cut openapi.json against its code.
  */
@@ -33,6 +33,7 @@ const VARIANTS: Variant[] = [
       '/api/v1/members',
       '/api/v1/cms',
       '/api/v1/marketing',
+      '/api/v1/follow-ups',
       '/api/v1/countries',
       '/api/v1/cities',
       '/api/v1/audit',
@@ -47,11 +48,18 @@ const VARIANTS: Variant[] = [
     kept: ['/api/v1/auth/login', '/api/v1/platform/users'],
   },
   {
-    name: 'accounts and the site’s content (its visitors measured, no marketing)',
+    name: 'accounts and the site’s content (its visitors measured, no marketing, nobody followed)',
     apps: ['api', 'web', 'site'],
     features: ['accounts', 'cms'],
-    gone: ['/api/v1/marketing', '/api/v1/site/marketing', 'utmCampaign'],
+    gone: ['/api/v1/marketing', '/api/v1/site/marketing', 'utmCampaign', 'followUp'],
     kept: ['/api/v1/cms/messages', '/api/v1/site/messages', 'tracking'],
+  },
+  {
+    name: 'accounts and follow-ups, for its own records (no site)',
+    apps: ['api', 'web'],
+    features: ['accounts', 'follow-ups'],
+    gone: ['/api/v1/cms', 'cms-messages', 'CmsMessage'],
+    kept: ['/api/v1/follow-ups/{entityType}/{entityId}'],
   },
   {
     name: 'the structure only (no accounts either)',

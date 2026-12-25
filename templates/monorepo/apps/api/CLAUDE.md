@@ -168,6 +168,31 @@ record of the same person, whose source it takes. Two names of one campaign are 
 never compared as they are.
 
 <!-- rawasi:end marketing -->
+<!-- rawasi:feature follow-ups -->
+
+`follow-ups` is who goes back to each record the team answers, on which day (`due_on`, a day in Riyadh),
+and its story: the notes, and each decision (given to someone, its day set, done) with who made it
+(`follow_ups`, `follow_up_entries`). What a change comes to is one pure function (`decide.ts`); how it
+stands, late once its day has gone by, is `followUpState` everywhere. It is for the app's own staff:
+`follow-ups:view` and `update`, beside the record's own `view`, without which nobody sees that it is
+followed or is given it. The `follow-up-assigned` job tells whoever it is given to; `follow-ups-due` tells
+each person every morning how many wait for them.
+
+**A record of the project's own that someone goes back to** (a booking, a quotation) joins with one call,
+made after its transaction commits. None of these throws:
+
+```ts
+await this.followUps.opened('bookings', booking.id); // it waits for someone to take it
+await this.followUps.closed('bookings', booking.id); // paid or cancelled: nobody has to any more
+await this.followUps.removed('bookings', booking.id); // deleted: its day and its notes go with it
+```
+
+`@Inject(FOLLOW_UPS) followUps: IFollowUps`, global. Its resource gets an entry in
+`follow-ups/subjects.ts` (who it is about, how it is searched, its page in the web app), read when it is
+shown, so a name or a mobile is never kept twice. Never an `assigned_to` or a `next_call_at` on the
+module's own table.
+
+<!-- rawasi:end follow-ups -->
 <!-- rawasi:feature places -->
 
 `places` is what an address is made of: the world's countries (with their nationality and calling

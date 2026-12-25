@@ -6,6 +6,11 @@ import type { Demo, SignIn } from './index';
 /** The staff role whose people write the site. */
 export const EDITORS = 'محرر المحتوى';
 // rawasi:end cms
+// rawasi:feature follow-ups
+
+/** The staff role whose people answer what comes in, and go back to it. */
+export const ANSWERERS = 'خدمة العملاء';
+// rawasi:end follow-ups
 
 /** The app's own staff: the roles they hold, and how many people hold each. */
 const STAFF = [
@@ -29,6 +34,14 @@ const STAFF = [
     people: 4,
   },
   // rawasi:end cms
+  // rawasi:feature follow-ups
+  {
+    name: ANSWERERS,
+    description: 'يردون على ما يصل، ويعودون إليه في موعده',
+    permissions: PERMISSION_KEYS.filter((key) => /^(follow-ups|cms-messages):/.test(key)),
+    people: 5,
+  },
+  // rawasi:end follow-ups
 ];
 
 /**

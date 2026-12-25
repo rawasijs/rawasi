@@ -61,6 +61,7 @@ packages/       what the apps share:
 - **`pnpm verify`** at the root before every commit.
 
 The site's content (pages, posts, media, menus) is managed from the admin: see
-[The CMS and the site](../cms/). Campaigns' pages and what they bring are in [Marketing](../marketing/).
+[The CMS and the site](../cms/). Campaigns' pages and what they bring are in [Marketing](../marketing/),
+and who answers each message, and when, in [Follow-ups](../follow-ups/).
 
 Each app has a `CLAUDE.md` with its rules in detail, for you and for coding assistants alike.

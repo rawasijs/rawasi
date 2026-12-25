@@ -65,19 +65,24 @@ e2e/              # admin.spec.ts (Playwright, against the real API)
 <!-- rawasi:feature accounts -->
 
 **A list of records** is a `RecordsPage` (`components/records`): described, not drawn (its columns, its
-filters: `tabs`, `select`, `lookup`, `published`; a tab the API takes when nothing is said is its
-`usual`); the search, paging, the publish switch, the order and Excel come with it. **A record opens on
+filters: `tiles`, the states with how many are in each, above the search; `tabs`, `select`, `lookup`,
+with the choices most made beside it as `quick`; `published`; a tab the API takes when nothing is said is
+its `usual`); the search, paging, the publish switch, the order and Excel come with it. Rows of different
+kinds each say their own page (`to` as a function). **A record opens on
 a page of its own, the whole width of it:** `/roles/new` and `/roles/:id` (`records()` in
 `app/router.tsx`), never a side pane or a dialog. `OpenRecord` reads
 it and `RecordPage` draws it: `useRecord` holds the form (its check, its save, what the API refused),
-`FormSection` and `fields.tsx` its fields, `AboutCard` and `AsideCard` what stands beside them. A field
-picked inside another (a region's cities) is a `LookupField` with `within` and `locked`: its value goes
-when the other changes. What may be done with a record besides deleting it (suspend, resend) is a button
+`FormSection` and `fields.tsx` its fields, `AboutCard` and `AsideCard` what stands beside them, and what
+happened with it since (its notes, what was decided) is its `story`, read last. A field picked inside
+another (a region's cities) is a `LookupField` with `within` and `locked`: its value goes when the other
+changes. What may be done with a record besides deleting it (suspend, resend) is a button
 on its page, not in the row. A page that keeps its values itself gives `RecordPage` a `PageForm`. What
 else a delete touches is said before it: `remove.note` (what leads here), `remove.stopped` (why it
 cannot be), and `also` names the queries that change with it. **The way back** is to the list as it was
 left (its search and page). A page opened from another that is not its list (a campaign's, to its
-builder) is linked with `state={useFromPage(label)}`, and goes back there instead.
+builder) is linked with `state={useFromPage(label)}`, and goes back there instead. **What one press in a
+row does** can be taken back: `toast(message, undo)` offers «تراجع» for a few seconds, rather than asking
+before each. **Ways to reach someone** (WhatsApp, a call, an email) are `ContactLinks`.
 
 **Permissions:** `useCan()` hides what the API would refuse; the API still decides. What the
 person may do is their staff role's keys (`permissionsIn`, in `RequireAuth`, the route in front of
@@ -147,6 +152,14 @@ one measure, one axis and its table (`DaysCard`); what changed is said with what
 alone.
 
 <!-- rawasi:end marketing -->
+<!-- rawasi:feature follow-ups -->
+
+**Follow-ups** are `features/follow-ups`: the list (`/follow-ups`), and for the page of any record that is
+followed, `FollowUpCard` in its `aside` (who goes back to it and when, each choice saved as it is made)
+and `FollowUpStory` as its `story` (the notes, what was decided); `FollowUpCell` in a list whose rows
+carry `followUp`. What a kind of record is called, its icon and its list are a line in `kinds.ts`.
+
+<!-- rawasi:end follow-ups -->
 
 ## Commands
 

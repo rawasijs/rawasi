@@ -231,6 +231,17 @@ import type {
   WhatsAppMessage,
   WhatsAppNumber,
   // rawasi:end whatsapp
+  // rawasi:feature follow-ups
+  FollowedRecord,
+  FollowUp,
+  FollowUpAssigneeOption,
+  FollowUpAssigneeQuery,
+  FollowUpCounts,
+  FollowUpCountsQuery,
+  FollowUpEntry,
+  FollowUpQuery,
+  UpdateFollowUp,
+  // rawasi:end follow-ups
   // rawasi:imports — `pnpm rawasi make:page` adds each page's types above this line
 } from '@starter/api-types';
 // rawasi:end accounts
@@ -404,6 +415,9 @@ export function createApi(http: HttpClient) {
     // rawasi:feature marketing
     marketing: createMarketingApi(http),
     // rawasi:end marketing
+    // rawasi:feature follow-ups
+    followUps: createFollowUpsApi(http),
+    // rawasi:end follow-ups
     // rawasi:feature places
     /** Pickers of what an address is made of: each takes its parent's id to show only its own. */
     places: {
@@ -823,3 +837,29 @@ export function createMarketingApi(http: HttpClient) {
   };
 }
 // rawasi:end marketing
+// rawasi:feature follow-ups
+
+/** Who goes back to each record the team answers, on which day, and what was said of it. */
+export function createFollowUpsApi(http: HttpClient) {
+  const of = ({ entityType, entityId }: FollowedRecord) => `follow-ups/${entityType}/${entityId}`;
+  return {
+    list: (query: FollowUpQuery = {}) => http.get<Page<FollowUp>>('follow-ups', { query }),
+    counts: (query: FollowUpCountsQuery = {}) =>
+      http.get<FollowUpCounts>('follow-ups/counts', { query }),
+    /** People on the staff who may follow a record up. */
+    assignees: (query: FollowUpAssigneeQuery = {}) =>
+      http.get<Page<FollowUpAssigneeOption>>('follow-ups/assignees', { query }),
+    get: (record: FollowedRecord) => http.get<FollowUp>(of(record)),
+    /** Only what changes: who goes back to it, the day, or that it is finished with. */
+    update: (record: FollowedRecord, body: UpdateFollowUp) =>
+      http.patch<FollowUp>(of(record), body),
+    /** Its notes and what was decided, the newest first. */
+    entries: (record: FollowedRecord, query: PageQuery = {}) =>
+      http.get<Page<FollowUpEntry>>(`${of(record)}/entries`, { query }),
+    addNote: (record: FollowedRecord, body: string) =>
+      http.post<FollowUpEntry>(`${of(record)}/notes`, { body }),
+    removeNote: (record: FollowedRecord, noteId: string) =>
+      http.delete<void>(`${of(record)}/notes/${noteId}`),
+  };
+}
+// rawasi:end follow-ups

@@ -46,6 +46,9 @@ export const LINKS: NavItem[] = [
   // rawasi:feature cms
   { to: '/cms/messages', key: 'cmsMessages', icon: 'mail', permission: 'cms-messages:view' },
   // rawasi:end cms
+  // rawasi:feature follow-ups
+  { to: '/follow-ups', key: 'followUps', icon: 'calendar', permission: 'follow-ups:view' },
+  // rawasi:end follow-ups
   // rawasi:feature invoicing
   { to: '/invoicing', key: 'invoicing', icon: 'card', permission: 'invoicing-invoices:view' },
   // rawasi:end invoicing

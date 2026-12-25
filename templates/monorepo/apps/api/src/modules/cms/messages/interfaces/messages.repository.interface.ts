@@ -3,6 +3,9 @@ import type { Db } from '../../../../database/prisma.service';
 // rawasi:feature marketing
 import type { SourceDto } from '../../../marketing/conversions/dto/source.dto';
 // rawasi:end marketing
+// rawasi:feature follow-ups
+import type { FollowUpStateRow } from '../../../follow-ups/state';
+// rawasi:end follow-ups
 
 export const CMS_MESSAGES_REPOSITORY = Symbol('CMS_MESSAGES_REPOSITORY');
 
@@ -12,6 +15,9 @@ export type CmsMessageRow = Omit<CmsMessage, 'searchText' | 'soundText' | 'pageI
   // rawasi:feature marketing
   source: SourceDto | null;
   // rawasi:end marketing
+  // rawasi:feature follow-ups
+  followUp: FollowUpStateRow | null;
+  // rawasi:end follow-ups
 };
 
 export type NewCmsMessage = Pick<

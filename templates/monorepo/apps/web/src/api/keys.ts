@@ -49,6 +49,9 @@ export const keys = {
   // rawasi:feature marketing
   marketing: ['marketing'] as const,
   // rawasi:end marketing
+  // rawasi:feature follow-ups
+  followUps: ['follow-ups'] as const,
+  // rawasi:end follow-ups
   // rawasi:feature audit
   audit: ['audit'] as const,
   // rawasi:end audit

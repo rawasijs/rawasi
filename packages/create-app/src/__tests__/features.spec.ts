@@ -346,9 +346,9 @@ describe('cutTypes', () => {
 describe('documentEdits', () => {
   it('is what each feature left out adds, together', () => {
     expect(documentEdits([])).toEqual({ securitySchemes: [], properties: {}, parameters: {} });
-    expect(documentEdits(['organizations', 'marketing'])).toMatchObject({
+    expect(documentEdits(['organizations', 'marketing', 'follow-ups'])).toMatchObject({
       securitySchemes: ['organization'],
-      properties: { MeDto: ['organizations'], CmsMessageDto: ['source'] },
+      properties: { MeDto: ['organizations'], CmsMessageDto: ['source', 'followUp'] },
       parameters: { CmsMessages_list: ['channel'] },
     });
   });
@@ -364,11 +364,12 @@ describe('the starter’s features', () => {
   it.each([
     [['billing']],
     [['marketing']],
+    [['follow-ups']],
     [['cms', 'marketing']],
     [['places']],
     [['billing', 'cms', 'marketing']],
     [['organizations', 'billing']],
-    [['organizations', 'billing', 'cms', 'marketing']],
+    [['organizations', 'billing', 'cms', 'marketing', 'follow-ups']],
   ] as const)(
     'cut out (%j), its types are the ones openapi-typescript writes for the cut document',
     (off) => {

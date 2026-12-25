@@ -252,6 +252,12 @@ const pages: RouteObject[] = [
     lazy: page(() => import('@/features/marketing/connections/DeliveriesPage'), 'DeliveriesPage'),
   },
   // rawasi:end marketing
+  // rawasi:feature follow-ups
+  {
+    path: 'follow-ups',
+    lazy: page(() => import('@/features/follow-ups/FollowUpsPage'), 'FollowUpsPage'),
+  },
+  // rawasi:end follow-ups
   // rawasi:routes — `pnpm rawasi make:page` adds each page's route above this line
   { path: '*', lazy: page(() => import('@/features/NotFoundPage'), 'NotFoundPage') },
 ];

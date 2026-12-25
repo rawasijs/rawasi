@@ -4,6 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // rawasi:feature marketing
 import type { IMarketing } from '../../../marketing/conversions/interfaces/marketing.interface';
 // rawasi:end marketing
+// rawasi:feature follow-ups
+import type { IFollowUps } from '../../../follow-ups/interfaces/follow-ups.interface';
+// rawasi:end follow-ups
 import { NOW, testEnv, type Mocked } from '../../common/tests/fixtures';
 import type { ICmsMessagesRepository } from '../interfaces/messages.repository.interface';
 import { MessageReceivedHandler } from '../jobs/message-received.handler';
@@ -31,6 +34,9 @@ describe('CmsMessagesService', () => {
   // rawasi:feature marketing
   let marketing: Mocked<IMarketing>;
   // rawasi:end marketing
+  // rawasi:feature follow-ups
+  let followUps: Mocked<IFollowUps>;
+  // rawasi:end follow-ups
   let service: CmsMessagesService;
 
   beforeEach(() => {
@@ -47,6 +53,9 @@ describe('CmsMessagesService', () => {
     // rawasi:feature marketing
     marketing = { happened: vi.fn(), undone: vi.fn() };
     // rawasi:end marketing
+    // rawasi:feature follow-ups
+    followUps = { opened: vi.fn(), closed: vi.fn(), removed: vi.fn() };
+    // rawasi:end follow-ups
     service = new CmsMessagesService(
       repo as unknown as ICmsMessagesRepository,
       jobs as unknown as JobQueue,
@@ -54,6 +63,9 @@ describe('CmsMessagesService', () => {
       // rawasi:feature marketing
       marketing as unknown as IMarketing,
       // rawasi:end marketing
+      // rawasi:feature follow-ups
+      followUps as unknown as IFollowUps,
+      // rawasi:end follow-ups
     );
   });
 
@@ -122,6 +134,24 @@ describe('CmsMessagesService', () => {
     expect(marketing.happened).toHaveBeenCalledTimes(1);
   });
   // rawasi:end marketing
+
+  // rawasi:feature follow-ups
+  it('hands each to the team, and says who goes back to it and when', async () => {
+    await service.receive({ name: 'سارة', email: 'sara@example.com', body: 'مرحبا بكم' });
+    expect(followUps.opened).toHaveBeenCalledWith('cms-messages', 'msg1');
+    await service.receive({ name: 'bot', email: 'bot@example.com', website: 'https://x.test' });
+    expect(followUps.opened).toHaveBeenCalledTimes(1);
+
+    const assignee = { id: 'u1', name: 'نورة', isActive: true };
+    const followUp = { assignee, dueOn: new Date('2026-12-15'), doneAt: null };
+    repo.findById.mockResolvedValue(message({ followUp }));
+    expect((await service.get('msg1')).followUp).toEqual({
+      ...{ assignee, dueOn: '2026-12-15', isLate: true, doneAt: null },
+    });
+    repo.findPage.mockResolvedValue({ rows: [message({ followUp: null })], total: 1 });
+    expect((await service.list({ page: 1, limit: 20 })).data[0]!.followUp).toBeNull();
+  });
+  // rawasi:end follow-ups
 
   it('marks read and new again, writing only a change', async () => {
     await service.update('msg1', { read: true });

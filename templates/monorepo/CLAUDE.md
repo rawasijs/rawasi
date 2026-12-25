@@ -66,6 +66,17 @@ campaign's links are `campaignLink`'s.
 <!-- rawasi:end marketing -->
 
 <!-- rawasi:end cms -->
+<!-- rawasi:feature follow-ups -->
+
+## Follow-ups
+
+Who goes back to each record the team answers, on which day, and what was said: kept in
+`apps/api/src/modules/follow-ups`, shown in `apps/web` under «المتابعات» and on the record's own page. The
+site's messages are followed, where there is a site. A record of the project's own that people go back to (a
+booking, a quotation) joins with `followUps.opened(…)`: never an "assigned to", a "next call" or a notes
+field on its own table (`apps/api/CLAUDE.md`, `apps/web/CLAUDE.md`).
+
+<!-- rawasi:end follow-ups -->
 
 ## Commands
 

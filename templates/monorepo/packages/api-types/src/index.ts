@@ -315,5 +315,26 @@ export type WhatsAppMessage = Schemas['WhatsAppMessageDto'];
 export type SendWhatsAppMessage = Schemas['SendWhatsAppMessageDto'];
 export type SentWhatsAppMessage = Schemas['SentWhatsAppMessageDto'];
 // rawasi:end whatsapp
+// rawasi:feature follow-ups
+/** Who goes back to a record, and when: on the record itself, and in the list of them all. */
+export type FollowUpState = Pick<
+  Schemas['FollowUpDto'],
+  'assignee' | 'dueOn' | 'isLate' | 'doneAt'
+>;
+export type FollowUp = Schemas['FollowUpDto'];
+export type FollowUpCounts = Schemas['FollowUpCountsDto'];
+export type FollowUpEntry = Schemas['FollowUpEntryDto'];
+export type FollowUpAssigneeOption = Schemas['FollowUpAssigneeOptionDto'];
+export type UpdateFollowUp = Schemas['UpdateFollowUpDto'];
+export type FollowUpQuery = QueryOf<'/api/v1/follow-ups'>;
+export type FollowUpStatus = NonNullable<FollowUpQuery['status']>;
+export type FollowUpCountsQuery = QueryOf<'/api/v1/follow-ups/counts'>;
+export type FollowUpAssigneeQuery = QueryOf<'/api/v1/follow-ups/assignees'>;
+/** The record followed: its resource (`cms-messages`) and its id. */
+export interface FollowedRecord {
+  entityType: string;
+  entityId: string;
+}
+// rawasi:end follow-ups
 
 // rawasi:types — `pnpm rawasi make:page` adds each page's types above this line

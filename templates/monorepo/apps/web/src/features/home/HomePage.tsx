@@ -19,6 +19,9 @@ import { ChecklistCard } from '@/features/cms/home/ChecklistCard';
 import { MessagesCard } from '@/features/cms/home/MessagesCard';
 import { VisitsCard } from '@/features/cms/home/VisitsCard';
 // rawasi:end cms
+// rawasi:feature follow-ups
+import { MyFollowUpsCard } from '@/features/follow-ups/MyFollowUpsCard';
+// rawasi:end follow-ups
 // rawasi:feature marketing
 import { CampaignsHomeCard } from '@/features/marketing/pages/CampaignsHomeCard';
 // rawasi:end marketing
@@ -44,6 +47,9 @@ const BLOCKS: Block[] = [
   { id: 'checklist', Card: ChecklistCard, side: true, permission: 'cms-settings:view' },
   // rawasi:end cms
   { id: 'quick', Card: QuickCard, side: true },
+  // rawasi:feature follow-ups
+  { id: 'followUps', Card: MyFollowUpsCard, permission: 'follow-ups:view' },
+  // rawasi:end follow-ups
   // rawasi:feature cms
   { id: 'visits', Card: VisitsCard, permission: 'cms-pages:view' },
   { id: 'messages', Card: MessagesCard, permission: 'cms-messages:view' },

@@ -9,6 +9,9 @@ import { useTranslation } from 'react-i18next';
 import { useSession } from '@/features/auth/useSession';
 // rawasi:end accounts
 import type { IconName } from '@/components/Icon';
+// rawasi:feature follow-ups
+import { useFollowUpCounts } from '@/features/follow-ups/useFollowUp';
+// rawasi:end follow-ups
 
 export interface Waiting {
   key: string;
@@ -47,6 +50,17 @@ export function useAttention(): Waiting[] {
       action: t('home.waiting.pay'),
     });
   // rawasi:end billing
+  // rawasi:feature follow-ups
+  const mine = useFollowUpCounts('me');
+  if (mine.data?.now)
+    waiting.push({
+      key: 'follow-ups',
+      icon: 'calendar',
+      title: t('home.waiting.followUps', { count: mine.data.now }),
+      to: '/follow-ups?assignee=me',
+      action: t('home.waiting.answer'),
+    });
+  // rawasi:end follow-ups
   // rawasi:feature cms
   const messages = useQuery({
     queryKey: [...keys.cms.messages, { status: 'new', limit: 1 }],

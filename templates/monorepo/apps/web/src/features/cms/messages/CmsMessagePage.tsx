@@ -7,12 +7,17 @@ import type { CmsMessage } from '@starter/api-types';
 import { ago, instantDate, mobile } from '@starter/shared';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
-import { Button, ButtonLink } from '@/components/Button';
+import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
+import { ContactLinks } from '@/components/Contact';
 import { Facts } from '@/components/Facts';
 import { Card } from '@/components/Layout';
 import { AsideCard, OpenRecord, RecordPage, type ListLink } from '@/components/records/RecordPage';
 import { FormError } from '@/components/States';
+// rawasi:feature follow-ups
+import { FollowUpCard } from '@/features/follow-ups/FollowUpCard';
+import { FollowUpStory } from '@/features/follow-ups/FollowUpStory';
+// rawasi:end follow-ups
 // rawasi:feature marketing
 import { SourceCard } from '@/features/marketing/SourceCard';
 // rawasi:end marketing
@@ -51,13 +56,18 @@ function MessageRecord({ message, back }: { message: CmsMessage; back: ListLink 
     // Once, when it is opened: it may be marked new again while it is read.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const digits = message.mobile?.replace(/\D/g, '');
   const { page } = message;
+  // rawasi:feature follow-ups
+  const record = { entityType: 'cms-messages', entityId: message.id };
+  // rawasi:end follow-ups
 
   return (
     <RecordPage
       resource="cms-messages"
       queryKey={keys.cms.messages}
+      // rawasi:feature follow-ups
+      also={[keys.followUps]}
+      // rawasi:end follow-ups
       row={message}
       back={back}
       title={
@@ -120,33 +130,24 @@ function MessageRecord({ message, back }: { message: CmsMessage; back: ListLink 
                 [t('cms.messages.received'), instantDate(message.createdAt)],
               ]}
             />
-            <span className="flex flex-wrap gap-2">
-              {message.email && (
-                <ButtonLink
-                  to={`mailto:${message.email}?subject=${encodeURIComponent(message.subject ?? '')}`}
-                  icon="mail"
-                >
-                  {t('cms.messages.reply')}
-                </ButtonLink>
-              )}
-              {digits && (
-                <ButtonLink
-                  to={`https://wa.me/${digits}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  variant={message.email ? 'secondary' : 'primary'}
-                  icon="whatsapp"
-                >
-                  {t('cms.messages.whatsapp')}
-                </ButtonLink>
-              )}
-            </span>
+            <ContactLinks
+              name={message.name}
+              phone={message.mobile}
+              email={message.email}
+              subject={message.subject}
+            />
           </AsideCard>
+          {/* rawasi:feature follow-ups */}
+          <FollowUpCard record={record} />
+          {/* rawasi:end follow-ups */}
           {/* rawasi:feature marketing */}
           <SourceCard source={message.source} />
           {/* rawasi:end marketing */}
         </>
       }
+      // rawasi:feature follow-ups
+      story={<FollowUpStory record={record} />}
+      // rawasi:end follow-ups
     >
       <Card aria-label={t('cms.messages.text')} className="p-4 sm:p-6">
         {message.body ? (

@@ -176,8 +176,12 @@ describe('Saudi mobile numbers', () => {
   ])('refuses %s: no one could be reached on it', (typed) => {
     expect(normalizePhone(typed)).toBeNull();
   });
-  it('gives the wa.me number without the plus', () => {
+  it('gives the wa.me number without the plus, of any country written with its code', () => {
     expect(whatsappNumber('0551234567')).toBe('966551234567');
+    expect(whatsappNumber('+971 50 123 4567')).toBe('971501234567');
+    // A Saudi landline is not on WhatsApp, and a local number does not say whose it is.
+    expect(whatsappNumber('+966112345678')).toBeNull();
+    expect(whatsappNumber('0501')).toBeNull();
   });
   it.each([
     ['0551', '551'],

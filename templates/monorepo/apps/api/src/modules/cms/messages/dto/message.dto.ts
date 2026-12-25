@@ -29,6 +29,9 @@ import { SUPPORTED_LOCALES, type Locale } from '@rawasi/shared';
 // rawasi:feature marketing
 import { SentSourceDto, SourceDto } from '../../../marketing/conversions/dto/source.dto';
 // rawasi:end marketing
+// rawasi:feature follow-ups
+import { FollowUpStateDto } from '../../../follow-ups/dto/follow-up.dto';
+// rawasi:end follow-ups
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 const trimOrUndefined = ({ value }: { value: unknown }) =>
@@ -178,6 +181,14 @@ export class CmsMessageDto {
   })
   source: SourceDto | null;
   // rawasi:end marketing
+  // rawasi:feature follow-ups
+  @ApiProperty({
+    type: FollowUpStateDto,
+    nullable: true,
+    description: 'Who goes back to it, and when; null for one nobody has done anything about',
+  })
+  followUp: FollowUpStateDto | null;
+  // rawasi:end follow-ups
   @ApiProperty({ type: Date, nullable: true, description: 'Null while it is new' })
   readAt: Date | null;
   @ApiProperty() createdAt: Date;

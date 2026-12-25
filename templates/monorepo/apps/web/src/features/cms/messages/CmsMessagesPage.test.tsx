@@ -9,7 +9,12 @@ import { CmsMessagesPage } from './CmsMessagesPage';
 
 vi.mock('@/api/client', async (original) => ({
   ...(await original<typeof Client>()),
-  api: { cms: { messages: { list: vi.fn(), get: vi.fn(), update: vi.fn(), remove: vi.fn() } } },
+  api: {
+    cms: { messages: { list: vi.fn(), get: vi.fn(), update: vi.fn(), remove: vi.fn() } },
+    // rawasi:feature follow-ups
+    followUps: { get: vi.fn(), entries: vi.fn() },
+    // rawasi:end follow-ups
+  },
 }));
 
 const message = (over: Partial<CmsMessage> = {}): CmsMessage => ({
@@ -21,6 +26,9 @@ const message = (over: Partial<CmsMessage> = {}): CmsMessage => ({
   body: 'أود معرفة الأسعار.',
   locale: 'ar',
   page: null,
+  // rawasi:feature follow-ups
+  followUp: { assignee: null, dueOn: null, isLate: false, doneAt: null },
+  // rawasi:end follow-ups
   // rawasi:feature marketing
   source: null,
   // rawasi:end marketing
@@ -41,6 +49,17 @@ describe('the contact messages', () => {
     });
     vi.mocked(api.cms.messages.get).mockResolvedValueOnce(message()).mockResolvedValue(read);
     vi.mocked(api.cms.messages.update).mockResolvedValue(read);
+    // rawasi:feature follow-ups
+    vi.mocked(api.followUps.get).mockResolvedValue({
+      ...{ entityType: 'cms-messages', entityId: 'msg1', page: '/cms/messages/msg1' },
+      ...{ assignee: { id: 'u2', name: 'نورة', isActive: true }, dueOn: null, doneAt: null },
+      ...{ isLate: false, subject: null, openedAt: null },
+    });
+    vi.mocked(api.followUps.entries).mockResolvedValue({
+      data: [],
+      meta: { total: 0, page: 1, limit: 10, totalPages: 0 },
+    });
+    // rawasi:end follow-ups
   });
 
   it('are listed with what each is about, and asked for by whether they were read', async () => {
@@ -90,7 +109,7 @@ describe('the contact messages', () => {
     await waitFor(() =>
       expect(api.cms.messages.update).toHaveBeenCalledWith('msg1', { read: true }),
     );
-    expect(screen.getByRole('link', { name: 'راسله على واتساب' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'راسل سارة على واتساب' })).toHaveAttribute(
       'href',
       'https://wa.me/966551234567',
     );
@@ -144,6 +163,41 @@ describe('the contact messages', () => {
     expect(screen.queryByRole('region', { name: 'من أين جاء' })).not.toBeInTheDocument();
   });
   // rawasi:end marketing
+  // rawasi:feature follow-ups
+
+  it('say who goes back to each and when, on the list and on its own page', async () => {
+    const { api } = await import('@/api/client');
+    const followUp: CmsMessage['followUp'] = {
+      ...{ assignee: { id: 'u2', name: 'نورة', isActive: true }, dueOn: null },
+      ...{ isLate: false, doneAt: null },
+    };
+    vi.mocked(api.cms.messages.list).mockResolvedValue({
+      data: [message({ followUp }), message({ id: 'msg2', name: 'فهد' })],
+      meta: { total: 2, page: 1, limit: 20, totalPages: 1 },
+    });
+    renderScreen(<CmsMessagesPage />);
+    const row = async (name: RegExp) =>
+      within((await screen.findByRole('rowheader', { name })).closest('tr')!);
+    expect((await row(/سارة/)).getByText('نورة')).toBeInTheDocument();
+    expect((await row(/فهد/)).getByText('بلا مسؤول')).toBeInTheDocument();
+    cleanup();
+
+    renderScreen(<CmsMessagePage />, AT);
+    const card = within(await screen.findByRole('region', { name: 'المتابعة' }));
+    expect(await card.findByRole('button', { name: /نورة/ })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'أضف ملاحظة' })).toBeInTheDocument();
+    const record = { entityType: 'cms-messages', entityId: 'msg1' };
+    expect(api.followUps.get).toHaveBeenCalledWith(record);
+    cleanup();
+
+    // Whoever may not see the follow-ups reads the message alone, and is asked for none.
+    vi.mocked(api.followUps.get).mockClear();
+    renderScreen(<CmsMessagePage />, { ...AT, permissions: ['cms-messages:view'] });
+    expect(await screen.findByText('أود معرفة الأسعار.')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'المتابعة' })).not.toBeInTheDocument();
+    expect(api.followUps.get).not.toHaveBeenCalled();
+  });
+  // rawasi:end follow-ups
 
   it('stay as they are for someone who may only look', async () => {
     const { api } = await import('@/api/client');

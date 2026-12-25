@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 // rawasi:feature spreadsheets
 import type { SheetFormat } from '@starter/api-types';
 // rawasi:end spreadsheets
+import type { Tile } from '@/components/Filters';
 import type { IconName } from '@/components/Icon';
 import type { LookupPage } from './lookup';
 
@@ -41,6 +42,20 @@ export type Filter =
       usual?: string;
       options: { value: string; label: string }[];
     }
+  /** Which of its states is looked at, above everything else, with how many are in each. */
+  | {
+      kind: 'tiles';
+      key: string;
+      label: string;
+      /** The one the list opens on. */
+      usual: string;
+      /**
+       * The API's word for all of them: what a search looks among, or whoever is searched for in
+       * the wrong state would not be found. Left out, a search looks in the one pressed.
+       */
+      searched?: string;
+      options: Tile[];
+    }
   /** One of a fixed list too long for tabs. */
   | {
       kind: 'select';
@@ -60,6 +75,8 @@ export type Filter =
       read?: LookupPage;
       /** The filter it is inside (a region's cities): shut until that one is chosen. */
       within?: { key: string; locked: string };
+      /** Those chosen most, one press each beside `all`; the picker, called `other`, has the rest. */
+      quick?: { options: { value: string; label: string }[]; other: string };
     }
   /** Shown on the site, or not yet (`isPublished`). */
   | { kind: 'published' };

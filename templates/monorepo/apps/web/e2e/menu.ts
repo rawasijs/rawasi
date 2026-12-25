@@ -24,7 +24,7 @@ export async function openSetting(page: Page, name: string) {
 export const backTo = (page: Page, list: string) =>
   page.getByRole('main').getByRole('link', { name: list, exact: true }).click();
 
-/** What was just said, in the corner of the screen. */
+/** What was just said, at the foot of the screen. */
 export const said = (page: Page, text: string) =>
   page.getByRole('status').filter({ hasText: text });
 

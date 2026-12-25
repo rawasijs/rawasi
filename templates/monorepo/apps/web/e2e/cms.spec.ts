@@ -184,6 +184,34 @@ test('reads a request a visitor sent from the page, and says which page', async 
   // Opening it reads it.
   await expect(page.getByRole('button', { name: 'علّمها جديدة' })).toBeVisible();
 });
+// rawasi:feature follow-ups
+
+test('takes the request to go back to today, and finishes with it from the list', async () => {
+  const card = page.getByRole('region', { name: 'المتابعة' });
+  await card.getByRole('button', { name: 'أتابعها أنا' }).click();
+  await expect(card.getByRole('button', { name: 'أتابعها أنا' })).toHaveCount(0);
+  await card.getByRole('button', { name: 'اليوم' }).click();
+  await expect(card.getByRole('button', { name: 'اليوم' })).toHaveAttribute('aria-pressed', 'true');
+  const story = page.getByRole('region', { name: 'الملاحظات وما جرى' });
+  await story.getByLabel('أضف ملاحظة').fill('اتصلت، والموعد المناسب مساءً.');
+  await story.getByRole('button', { name: 'أضف ملاحظة' }).click();
+  await expect(story.getByRole('listitem').first()).toContainText('والموعد المناسب مساءً');
+
+  await openPage(page, 'المتابعات');
+  await page.getByRole('main').getByRole('button', { name: 'متابعاتي' }).click();
+  const row = page
+    .getByRole('table')
+    .getByRole('row')
+    .filter({ hasText: `زائر ${run}` });
+  await expect(row).toContainText('اليوم');
+  await row.getByRole('button', { name: `تمت متابعة زائر ${run}` }).click();
+  await expect(said(page, 'تمت متابعة')).toBeVisible();
+  await expect(row).toHaveCount(0);
+  // Pressed by mistake: it waits again, for the same day.
+  await said(page, 'تمت متابعة').getByRole('button', { name: 'تراجع' }).click();
+  await expect(row).toContainText('اليوم');
+});
+// rawasi:end follow-ups
 
 test('says what leads to a page before it is hidden, and the menu hides its link', async () => {
   await openPage(page, 'الصفحات', 'الموقع');

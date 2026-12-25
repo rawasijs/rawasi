@@ -11763,6 +11763,650 @@
         ]
       }
     },
+    "/api/v1/follow-ups": {
+      "get": {
+        "operationId": "FollowUps_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "now (today’s and the late), coming, unplanned (no day yet), done, or any of them",
+            "schema": {
+              "default": "now",
+              "type": "string",
+              "enum": [
+                "now",
+                "coming",
+                "unplanned",
+                "done",
+                "any"
+              ]
+            }
+          },
+          {
+            "name": "assignee",
+            "required": false,
+            "in": "query",
+            "description": "`me`, `none` (nobody’s, or of someone whose account is stopped), `all`, or a person’s id",
+            "schema": {
+              "default": "all",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FollowUpDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The records someone goes back to: today’s and the late, coming, with no day, or done",
+        "tags": [
+          "follow-ups"
+        ],
+        "x-permissions": {
+          "all": [
+            "follow-ups:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/follow-ups/counts": {
+      "get": {
+        "operationId": "FollowUps_counts",
+        "parameters": [
+          {
+            "name": "assignee",
+            "required": false,
+            "in": "query",
+            "description": "`me`, `none` (nobody’s, or of someone whose account is stopped), `all`, or a person’s id",
+            "schema": {
+              "default": "all",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowUpCountsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "How many wait today, how many are late, coming or with no day yet",
+        "tags": [
+          "follow-ups"
+        ],
+        "x-permissions": {
+          "all": [
+            "follow-ups:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/follow-ups/assignees": {
+      "get": {
+        "operationId": "FollowUps_assignees",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 15,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeIds",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated ids to include first",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityType",
+            "required": false,
+            "in": "query",
+            "description": "Only those who may open this resource’s records; left out, anyone who follows up",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FollowUpAssigneeOptionDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Pick who follows a record up: people on the staff who may",
+        "tags": [
+          "follow-ups"
+        ],
+        "x-permissions": {
+          "all": [
+            "follow-ups:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/follow-ups/{entityType}/{entityId}": {
+      "get": {
+        "operationId": "FollowUps_get",
+        "parameters": [
+          {
+            "name": "entityType",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowUpDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Who goes back to a record, and when",
+        "tags": [
+          "follow-ups"
+        ],
+        "x-permissions": {
+          "all": [
+            "follow-ups:view"
+          ]
+        }
+      },
+      "patch": {
+        "operationId": "FollowUps_update",
+        "parameters": [
+          {
+            "name": "entityType",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFollowUpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowUpDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Give a record to someone, set the day to go back to it, or finish it",
+        "tags": [
+          "follow-ups"
+        ],
+        "x-permissions": {
+          "all": [
+            "follow-ups:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/follow-ups/{entityType}/{entityId}/entries": {
+      "get": {
+        "operationId": "FollowUps_entries",
+        "parameters": [
+          {
+            "name": "entityType",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FollowUpEntryDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "A record’s story: its notes and what was decided, the newest first",
+        "tags": [
+          "follow-ups"
+        ],
+        "x-permissions": {
+          "all": [
+            "follow-ups:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/follow-ups/{entityType}/{entityId}/notes": {
+      "post": {
+        "operationId": "FollowUps_addNote",
+        "parameters": [
+          {
+            "name": "entityType",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFollowUpNoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowUpEntryDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Write a note on a record, for the team",
+        "tags": [
+          "follow-ups"
+        ],
+        "x-permissions": {
+          "all": [
+            "follow-ups:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/follow-ups/{entityType}/{entityId}/notes/{noteId}": {
+      "delete": {
+        "operationId": "FollowUps_removeNote",
+        "parameters": [
+          {
+            "name": "entityType",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "noteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Delete a note: your own, or anyone’s for an administrator",
+        "tags": [
+          "follow-ups"
+        ],
+        "x-permissions": {
+          "all": [
+            "follow-ups:update"
+          ]
+        }
+      }
+    },
     "/api/v1/invoicing/invoices": {
       "get": {
         "operationId": "TaxInvoices_list",
@@ -21194,6 +21838,64 @@
           "landingPath"
         ]
       },
+      "FollowUpAssigneeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "False once their account is stopped: someone else has to take it"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "isActive"
+        ]
+      },
+      "FollowUpStateDto": {
+        "type": "object",
+        "properties": {
+          "assignee": {
+            "nullable": true,
+            "description": "Null: nobody yet",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FollowUpAssigneeDto"
+              }
+            ]
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2027-01-15"
+          },
+          "isLate": {
+            "type": "boolean",
+            "description": "Its day has gone by, and it still waits"
+          },
+          "doneAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Null while it waits"
+          }
+        },
+        "required": [
+          "assignee",
+          "dueOn",
+          "isLate",
+          "doneAt"
+        ]
+      },
       "CmsMessageDto": {
         "type": "object",
         "properties": {
@@ -21247,6 +21949,16 @@
               }
             ]
           },
+          "followUp": {
+            "nullable": true,
+            "description": "Who goes back to it, and when; null for one nobody has done anything about",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FollowUpStateDto"
+              }
+            ]
+          },
           "readAt": {
             "format": "date-time",
             "type": "string",
@@ -21268,6 +21980,7 @@
           "locale",
           "page",
           "source",
+          "followUp",
           "readAt",
           "createdAt"
         ]
@@ -24214,6 +24927,263 @@
             "$ref": "#/components/schemas/CountedSourceDto"
           }
         }
+      },
+      "FollowUpSubjectDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "about": {
+            "type": "string",
+            "nullable": true,
+            "description": "What it is about, in a few words"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name",
+          "about",
+          "phone",
+          "email"
+        ]
+      },
+      "FollowUpDto": {
+        "type": "object",
+        "properties": {
+          "assignee": {
+            "nullable": true,
+            "description": "Null: nobody yet",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FollowUpAssigneeDto"
+              }
+            ]
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2027-01-15"
+          },
+          "isLate": {
+            "type": "boolean",
+            "description": "Its day has gone by, and it still waits"
+          },
+          "doneAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Null while it waits"
+          },
+          "entityType": {
+            "type": "string",
+            "description": "The record’s resource, as the permission catalog names it"
+          },
+          "entityId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The record’s id"
+          },
+          "subject": {
+            "nullable": true,
+            "description": "Null: it was deleted",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FollowUpSubjectDto"
+              }
+            ]
+          },
+          "page": {
+            "type": "string",
+            "example": "/bookings/4b1c…",
+            "description": "Its page in the web app"
+          },
+          "openedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Since when it is followed; null for one nobody has done anything about"
+          }
+        },
+        "required": [
+          "assignee",
+          "dueOn",
+          "isLate",
+          "doneAt",
+          "entityType",
+          "entityId",
+          "subject",
+          "page",
+          "openedAt"
+        ]
+      },
+      "FollowUpCountsDto": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "number",
+            "description": "Today’s, and the late ones"
+          },
+          "late": {
+            "type": "number",
+            "description": "Of them, those whose day has gone by"
+          },
+          "coming": {
+            "type": "number"
+          },
+          "unplanned": {
+            "type": "number",
+            "description": "With no day yet"
+          }
+        },
+        "required": [
+          "now",
+          "late",
+          "coming",
+          "unplanned"
+        ]
+      },
+      "FollowUpAssigneeOptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ]
+      },
+      "UpdateFollowUpDto": {
+        "type": "object",
+        "properties": {
+          "assigneeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Who goes back to it (`GET /follow-ups/assignees`): they are told. Null: nobody"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2027-01-15",
+            "description": "The day to go back to it: today or later. It opens again what was finished with"
+          },
+          "done": {
+            "type": "boolean",
+            "description": "Finished with (true), or waiting again (false)"
+          }
+        }
+      },
+      "FollowUpPersonDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "FollowUpEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "note",
+              "assigned",
+              "unassigned",
+              "planned",
+              "unplanned",
+              "done",
+              "reopened"
+            ]
+          },
+          "body": {
+            "type": "string",
+            "nullable": true,
+            "description": "What the note says"
+          },
+          "person": {
+            "nullable": true,
+            "description": "assigned: who it was given to; null once their account is gone",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FollowUpPersonDto"
+              }
+            ]
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "planned: its day"
+          },
+          "author": {
+            "nullable": true,
+            "description": "Null when the app did it, or once their account is gone",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FollowUpPersonDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "body",
+          "person",
+          "day",
+          "author",
+          "createdAt"
+        ]
+      },
+      "CreateFollowUpNoteDto": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 4000,
+            "example": "اتصلت به، يفضّل موعدًا مسائيًا"
+          }
+        },
+        "required": [
+          "body"
+        ]
       },
       "TaxInvoiceSummaryDto": {
         "type": "object",

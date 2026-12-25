@@ -6,6 +6,10 @@ import { keys } from '@/api/keys';
 import { Chip } from '@/components/Chip';
 import { RecordsPage } from '@/components/records/RecordsPage';
 import type { Filter } from '@/components/records/types';
+// rawasi:feature follow-ups
+import type { CmsMessage } from '@starter/api-types';
+import { FollowUpCell } from '@/features/follow-ups/FollowUpState';
+// rawasi:end follow-ups
 // rawasi:feature marketing
 import { CHANNEL_OPTIONS, channelName } from '@/features/marketing/channels';
 // rawasi:end marketing
@@ -45,6 +49,9 @@ export function CmsMessagesPage() {
     <RecordsPage
       resource="cms-messages"
       queryKey={keys.cms.messages}
+      // rawasi:feature follow-ups
+      also={[keys.followUps]}
+      // rawasi:end follow-ups
       source={api.cms.messages}
       to="/cms/messages"
       title={t('cms.messages.title')}
@@ -75,6 +82,17 @@ export function CmsMessagesPage() {
             </div>
           ),
         },
+        // rawasi:feature follow-ups
+        ...(can('follow-ups:view')
+          ? [
+              {
+                key: 'followUp',
+                label: t('followUps.card'),
+                cell: ({ followUp }: CmsMessage) => <FollowUpCell state={followUp} />,
+              },
+            ]
+          : []),
+        // rawasi:end follow-ups
         // rawasi:feature marketing
         {
           key: 'source',

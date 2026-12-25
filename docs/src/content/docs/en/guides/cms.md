@@ -294,7 +294,9 @@ site shows (in a block, as a cover or the logo) is never deleted.
 
 Visitors' messages are kept in «الرسائل» (messages) and emailed in the background to the site's
 address from the settings. They come from the contact page, and from any page with a request form on it:
-the message says which page it came from, and the list is filtered by page.
+the message says which page it came from, and the list is filtered by page. With
+[follow-ups](../follow-ups/) each message has someone it belongs to, a day they go back to it, and the
+team's notes on it.
 
 An email or a mobile to answer on is required; the mobile is a Saudi one, or any country's with its
 code (`+971…`). The form works without script in the browser; with it, the answer comes in place and no

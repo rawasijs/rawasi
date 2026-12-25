@@ -1,4 +1,4 @@
-import { useState, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, useState, type MouseEvent, type ReactNode } from 'react';
 import { useCan, useListState } from '@rawasi/react-hooks';
 import {
   keepPreviousData,
@@ -12,7 +12,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Button, ButtonLink, IconButton } from '@/components/Button';
 import { ConfirmDialog } from '@/components/Dialog';
 import { Select } from '@/components/Field';
-import { FilterTabs, SearchBox } from '@/components/Filters';
+import { FilterTabs, FilterTiles, SearchBox } from '@/components/Filters';
 import { Icon, IconTile, type IconName } from '@/components/Icon';
 import { Card, PageHeader, VisuallyHidden } from '@/components/Layout';
 import { Pagination } from '@/components/Pagination';
@@ -23,13 +23,15 @@ import { ImportButton } from '@/components/sheets/ImportButton';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { RowSwitch } from '@/components/Switch';
 import { useToast } from '@/components/useToast';
-import { useFromList } from './address';
+import { useFromList, useFromPage } from './address';
 import { LookupFilter } from './fields';
 import { OrderDialog } from './OrderDialog';
 import type { Column, Filter, Lead, ListQuery, Source } from './types';
 
 const PUBLISHED = 'isPublished';
 const keyOf = (f: Filter) => (f.kind === 'published' ? PUBLISHED : f.key);
+/** One of its choices is always made: it says which rows these are, and hides none of them. */
+const alwaysOne = (f: Filter) => f.kind === 'tiles' || (f.kind === 'tabs' && Boolean(f.usual));
 
 /**
  * A module's records: the list (search, filters, 20 a page; a table on a computer, cards on a
@@ -72,8 +74,11 @@ export function RecordsPage<T extends { id: string }>({
   /** Other lists one of them shows up in: read again once it is deleted. */
   also?: readonly QueryKey[];
   source: Source<T>;
-  /** Its own address: a record's is under it. Left out where a row is all there is to see of one. */
-  to?: string;
+  /**
+   * Its own address: a record's is under it. Where the rows are records of other lists, each one's
+   * page (it goes back here). Left out where a row is all there is to see of one.
+   */
+  to?: string | ((row: T) => string | undefined);
   title: string;
   subtitle?: ReactNode;
   back?: { to: string; label: string };
@@ -115,6 +120,7 @@ export function RecordsPage<T extends { id: string }>({
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const fromList = useFromList();
+  const fromPage = useFromPage(title);
   const list = useListState({
     searchParams: params,
     setSearchParams: (next) => setParams(next, { replace: true }),
@@ -134,22 +140,28 @@ export function RecordsPage<T extends { id: string }>({
     next.delete('page');
     setParams(next, { replace: true });
   };
+  /** A search looks in every state, so it leaves the one pressed; one pressed since is kept. */
+  const search = (text: string) => {
+    const next = new URLSearchParams(params);
+    if (text) next.set('search', text);
+    else next.delete('search');
+    if (!list.search)
+      for (const f of filters) if (f.kind === 'tiles' && f.searched) next.delete(f.key);
+    next.delete('page');
+    setParams(next, { replace: true });
+  };
   const picked: ListQuery = { search: list.search || undefined };
   for (const f of filters) {
     const value = list.filters[keyOf(f)]?.[0];
     if (f.kind === 'published') picked[PUBLISHED] = value ? value === 'true' : undefined;
     else if (f.kind === 'lookup') picked[f.key] = lockOf(f) ? undefined : value;
-    else
-      picked[f.key] = f.options.some((o) => o.value === value)
-        ? value
-        : f.kind === 'tabs'
-          ? f.usual
-          : undefined;
+    else if (f.options.some((o) => o.value === value)) picked[f.key] = value;
+    else if (f.kind === 'tiles') picked[f.key] = (list.search && f.searched) || f.usual;
+    else picked[f.key] = f.kind === 'tabs' ? f.usual : undefined;
   }
   /** Rows may be hidden by what is searched or chosen: «لا نتائج», and not «لا شيء بعد». */
   const narrowed =
-    Boolean(list.search) ||
-    filters.some((f) => !(f.kind === 'tabs' && f.usual) && list.filters[keyOf(f)]);
+    Boolean(list.search) || filters.some((f) => !alwaysOne(f) && list.filters[keyOf(f)]);
   const query = { page: list.page, limit: list.limit, ...picked };
   const q = useQuery({
     queryKey: [...queryKey, query],
@@ -181,17 +193,18 @@ export function RecordsPage<T extends { id: string }>({
   const mayRemove = source.remove !== undefined && can(`${resource}:delete`);
   const total = q.data?.meta.total ?? 0;
 
-  const pageOf = (r: T) => to && `${to}/${r.id}`;
+  const pageOf = (r: T) => (typeof to === 'function' ? to(r) : to && `${to}/${r.id}`);
+  const from = typeof to === 'function' ? fromPage : fromList;
   /** A press anywhere on a row opens it; one on what the row holds does only that. */
   const openRow = (e: MouseEvent<HTMLElement>, page: string) => {
     if ((e.target as HTMLElement).closest('a, button, input, select, label')) return;
     // Words being selected to copy, or a tab asked for: the link in the row does that.
     if (window.getSelection()?.toString()) return;
-    void navigate(page, { state: fromList });
+    void navigate(page, { state: from });
   };
   const adding = (variant: 'primary' | 'outline') =>
     add &&
-    to &&
+    typeof to === 'string' &&
     can(`${resource}:create`) && (
       <ButtonLink to={`${to}/new`} state={fromList} icon="plus" variant={variant}>
         {add}
@@ -229,31 +242,56 @@ export function RecordsPage<T extends { id: string }>({
           </>
         }
       />
+      {filters.map(
+        (f) =>
+          f.kind === 'tiles' && (
+            <FilterTiles
+              key={f.key}
+              label={f.label}
+              value={picked[f.key] as string}
+              options={f.options}
+              onChange={(v) => list.setFilter(f.key, v === f.usual && !list.search ? undefined : v)}
+            />
+          ),
+      )}
       <div className="flex flex-col gap-3 empty:hidden">
         <div className="flex flex-wrap items-center gap-3 empty:hidden">
           {searchPlaceholder && (
             <SearchBox
               value={list.search}
-              onSearch={list.setSearch}
+              onSearch={search}
               placeholder={searchPlaceholder}
               className="sm:max-w-[380px]"
             />
           )}
           {filters.map((f) => {
-            if (f.kind === 'lookup')
+            if (f.kind === 'lookup') {
+              const value = list.filters[f.key]?.[0];
+              const quick = f.quick?.options.some((o) => o.value === value);
               return (
-                <LookupFilter
-                  key={f.key}
-                  label={f.label}
-                  all={f.all}
-                  resource={f.resource}
-                  read={f.read}
-                  within={f.within && { [f.within.key]: list.filters[f.within.key]?.[0] }}
-                  locked={lockOf(f)}
-                  value={list.filters[f.key]?.[0]}
-                  onChange={(id) => pickRecord(f.key, id)}
-                />
+                <Fragment key={f.key}>
+                  {f.quick && (
+                    <FilterTabs
+                      label={f.label}
+                      value={quick ? value! : value ? '' : 'all'}
+                      options={[{ value: 'all', label: f.all }, ...f.quick.options]}
+                      onChange={(v) => pickRecord(f.key, v === 'all' ? undefined : v)}
+                    />
+                  )}
+                  <LookupFilter
+                    label={f.quick?.other ?? f.label}
+                    all={f.all}
+                    placeholder={f.quick?.other}
+                    resource={f.resource}
+                    read={f.read}
+                    within={f.within && { [f.within.key]: list.filters[f.within.key]?.[0] }}
+                    locked={lockOf(f)}
+                    value={quick ? undefined : value}
+                    onChange={(id) => pickRecord(f.key, id)}
+                  />
+                </Fragment>
               );
+            }
             if (f.kind === 'select')
               return (
                 <span key={f.key} className="min-w-[150px]">
@@ -274,7 +312,7 @@ export function RecordsPage<T extends { id: string }>({
             return null;
           })}
           {filters.map((f) => {
-            if (f.kind === 'lookup' || f.kind === 'select') return null;
+            if (f.kind !== 'tabs' && f.kind !== 'published') return null;
             const key = keyOf(f);
             const options =
               f.kind === 'published'
@@ -373,7 +411,7 @@ export function RecordsPage<T extends { id: string }>({
                         onClick={page ? (e) => openRow(e, page) : undefined}
                       >
                         <th role="rowheader" scope="row">
-                          <LeadCell row={r} lead={lead} icon={icon} to={page} />
+                          <LeadCell row={r} lead={lead} icon={icon} to={page} from={from} />
                         </th>
                         {columns.map((c) => (
                           <td
@@ -473,13 +511,15 @@ function LeadCell<T>({
   lead,
   icon,
   to,
+  from,
 }: {
   row: T;
   lead: Lead<T>;
   icon: IconName;
   to: string | undefined;
+  /** The way back, handed to its page. */
+  from: unknown;
 }) {
-  const fromList = useFromList();
   const picture = lead.picture?.(row);
   const note = lead.note?.(row);
   return (
@@ -499,7 +539,7 @@ function LeadCell<T>({
           {to ? (
             <Link
               to={to}
-              state={fromList}
+              state={from}
               className="text-[14.5px] font-semibold text-ink no-underline hover:text-brand hover:underline"
             >
               {lead.title(row)}

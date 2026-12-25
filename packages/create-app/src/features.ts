@@ -13,6 +13,7 @@ export type FeatureName =
   | 'billing'
   | 'cms'
   | 'marketing'
+  | 'follow-ups'
   | 'places'
   | 'audit'
   | 'attachments'
@@ -27,6 +28,7 @@ export const FEATURE_NAMES: readonly FeatureName[] = [
   'billing',
   'cms',
   'marketing',
+  'follow-ups',
   'places',
   'audit',
   'attachments',
@@ -238,7 +240,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
   cms: {
     paths: [
       'apps/api/src/modules/cms',
-      'apps/api/prisma/demo/site.ts',
+      'apps/api/prisma/demo/site*',
       'apps/api/test/e2e/cms-*',
       'apps/api/prisma/migrations/*_cms_',
       'apps/web/src/features/cms',
@@ -291,6 +293,23 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       properties: { CreateCmsMessageDto: ['source'], CmsMessageDto: ['source'] },
       parameters: { CmsMessages_list: ['channel'], CmsPages_list: ['campaign'] },
     },
+  },
+  // Whom the team goes back to: a record given to someone, the day it is gone back to, the notes on
+  // it and what was decided, with a list of what waits and a word to whoever it was given to. The
+  // site's messages are followed so; a record of the project's own joins them.
+  'follow-ups': {
+    paths: [
+      'apps/api/src/modules/follow-ups',
+      'apps/api/prisma/demo/site-follow-ups.ts',
+      'apps/api/test/e2e/follow-ups.e2e-spec.ts',
+      'apps/api/test/e2e/cms-follow-ups.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_follow_ups',
+      'apps/web/src/features/follow-ups',
+    ],
+    dependencies: {},
+    routes: ['/api/v1/follow-ups'],
+    needs: ['accounts'],
+    document: { properties: { CmsMessageDto: ['followUp'] } },
   },
   // What an address is made of, in Arabic and in English: the countries, and the Kingdom's regions,
   // governorates and cities, added by the seed (from @rawasi/seed) and picked from by any form.

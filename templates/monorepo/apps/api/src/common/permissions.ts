@@ -208,7 +208,7 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
   },
   {
     resource: 'cms-messages',
-    label: { ar: 'رسائل التواصل', en: 'Contact messages' },
+    label: { ar: 'رسائل الموقع', en: 'Site messages' },
     actions: ['view', 'update', 'delete'],
     peopleOnly: ['delete'],
     platform: ['view', 'update', 'delete'],
@@ -232,6 +232,16 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     platform: CRUD_ACTIONS,
   },
   // rawasi:end marketing
+  // rawasi:feature follow-ups
+  // Who goes back to a record, when, and what was said (modules/follow-ups): besides the record's
+  // own `view`, without which nobody sees that it is followed.
+  {
+    resource: 'follow-ups',
+    label: { ar: 'المتابعات', en: 'Follow-ups' },
+    actions: ['view', 'update'],
+    platform: ['view', 'update'],
+  },
+  // rawasi:end follow-ups
 ];
 
 export const PERMISSION_KEYS: readonly string[] = catalogKeys(PERMISSION_CATALOG);
@@ -374,5 +384,8 @@ export const PERMISSIONS = {
     delete: 'marketing-spends:delete',
   },
   // rawasi:end marketing
+  // rawasi:feature follow-ups
+  followUps: { view: 'follow-ups:view', update: 'follow-ups:update' },
+  // rawasi:end follow-ups
   // rawasi:permissions — `pnpm rawasi make:module` adds keys above this line
 } as const;

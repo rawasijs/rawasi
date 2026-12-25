@@ -167,6 +167,105 @@ describe('RecordsPage', () => {
     expect(await screen.findByText('لا مدن بعد.')).toBeInTheDocument();
   });
 
+  describe('with its states above it', () => {
+    const STATES = [
+      { value: 'now', label: 'اليوم', count: 1200, alert: 'منها 3 متأخرة' },
+      { value: 'later', label: 'لاحقًا' },
+      { value: 'done', label: 'تمت', count: null },
+    ];
+    const filters: Filter[] = [
+      {
+        kind: 'tiles',
+        key: 'state',
+        label: 'الحالة',
+        ...{ usual: 'now', searched: 'any', options: STATES },
+      },
+      {
+        kind: 'lookup',
+        key: 'regionId',
+        label: 'المنطقة',
+        all: 'كل المناطق',
+        resource: 'regions',
+        quick: { options: [{ value: 'mine', label: 'منطقتي' }], other: 'منطقة بعينها' },
+      },
+    ];
+    const Stated = () =>
+      useLocation().pathname === '/places' ? (
+        <RecordsPage<City>
+          resource="cities"
+          queryKey={['cities']}
+          source={{ list }}
+          // Each opens where its own list keeps it; one of them nowhere.
+          to={(c) => (c.id === 'c1' ? `/cities/${c.id}` : undefined)}
+          title="الأماكن"
+          empty="لا أماكن بعد."
+          icon="building"
+          searchPlaceholder="ابحث"
+          lead={{ label: 'المدينة', title: (c) => c.name }}
+          columns={[]}
+          filters={filters}
+        />
+      ) : (
+        <Opened />
+      );
+    const showStates = (at = '/places') =>
+      renderScreen(<Stated />, { path: ['/places', '/cities/:id'], at });
+    const asked = () => list.mock.lastCall![0];
+    const pressed = () =>
+      within(screen.getByRole('group', { name: 'الحالة' }))
+        .getAllByRole('button')
+        .flatMap((b, i) => (b.getAttribute('aria-pressed') === 'true' ? [STATES[i]!.value] : []));
+
+    it('says how many are in each, and shows the one pressed', async () => {
+      showStates();
+      expect(
+        await screen.findByRole('button', { name: 'اليوم 1,200 منها 3 متأخرة', pressed: true }),
+      ).toBeInTheDocument();
+      expect(asked()).toMatchObject({ state: 'now' });
+      // Its number is on its way.
+      await userEvent.click(screen.getByRole('button', { name: 'لاحقًا', pressed: false }));
+      await waitFor(() => expect(asked()).toMatchObject({ state: 'later' }));
+      expect(pressed()).toEqual(['later']);
+    });
+
+    it('looks for a name in all of them, until one is pressed', async () => {
+      showStates('/places?state=later');
+      await userEvent.type(await screen.findByRole('searchbox'), 'جدة');
+      await waitFor(() => expect(asked()).toMatchObject({ search: 'جدة', state: 'any' }));
+      expect(pressed()).toEqual([]);
+      await userEvent.click(screen.getByRole('button', { name: /^اليوم/ }));
+      await waitFor(() => expect(asked()).toMatchObject({ search: 'جدة', state: 'now' }));
+      expect(pressed()).toEqual(['now']);
+      // Typing on keeps the one pressed.
+      await userEvent.type(screen.getByRole('searchbox'), ' ا');
+      await waitFor(() => expect(asked()).toMatchObject({ search: 'جدة ا', state: 'now' }));
+    });
+
+    it('has the choices made most a press away, and the rest in the picker beside them', async () => {
+      showStates();
+      const quick = within(await screen.findByRole('group', { name: 'المنطقة' }));
+      await userEvent.click(quick.getByRole('button', { name: 'منطقتي' }));
+      await waitFor(() => expect(asked()).toMatchObject({ regionId: 'mine' }));
+      await userEvent.click(screen.getByRole('button', { name: /^منطقة بعينها/ }));
+      await userEvent.click(await screen.findByRole('option', { name: 'منطقة الرياض' }));
+      await waitFor(() => expect(asked()).toMatchObject({ regionId: 'r1' }));
+      expect(quick.queryByRole('button', { pressed: true })).not.toBeInTheDocument();
+      await userEvent.click(quick.getByRole('button', { name: 'كل المناطق' }));
+      await waitFor(() => expect(asked()).not.toMatchObject({ regionId: 'r1' }));
+    });
+
+    it('opens each row where it is kept, and is what that page goes back to', async () => {
+      showStates('/places?state=later');
+      expect(within(await row('جدة')).queryByRole('link')).not.toBeInTheDocument();
+      await userEvent.click(within(await row('الرياض')).getByRole('link', { name: 'الرياض' }));
+      expect(
+        await screen.findByText(
+          '/cities/c1 {"back":{"to":"/places?state=later","label":"الأماكن","state":null}}',
+        ),
+      ).toBeInTheDocument();
+    });
+  });
+
   it('shows a row on the site, and takes it off', async () => {
     publish.mockResolvedValue(undefined);
     show();

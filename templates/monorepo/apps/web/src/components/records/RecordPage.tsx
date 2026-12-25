@@ -106,6 +106,7 @@ export function RecordPage({
   aside,
   before,
   after,
+  story,
   children,
 }: {
   /** Whose permissions it needs (`cities:create`, `:update`, `:delete`). */
@@ -152,6 +153,8 @@ export function RecordPage({
   before?: ReactNode;
   /** What is not part of the save (its people, its history), under the fields. */
   after?: ReactNode;
+  /** What happened with it since, read last: under all of this on a phone, `aside` too. */
+  story?: ReactNode;
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -217,7 +220,9 @@ export function RecordPage({
       />
       <div
         className={
-          aside ? 'grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]' : ''
+          aside
+            ? `grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] ${story ? 'xl:grid-rows-[auto_1fr]' : ''}`
+            : 'flex min-w-0 flex-col gap-5'
         }
       >
         <div className="flex min-w-0 flex-col gap-5">
@@ -233,7 +238,14 @@ export function RecordPage({
           )}
           {after}
         </div>
-        {aside && <aside className="flex min-w-0 flex-col gap-5">{aside}</aside>}
+        {aside && (
+          <aside
+            className={`flex min-w-0 flex-col gap-5 ${story ? 'xl:col-start-2 xl:row-span-2 xl:row-start-1' : ''}`}
+          >
+            {aside}
+          </aside>
+        )}
+        {story && <div className="flex min-w-0 flex-col gap-5 xl:col-start-1">{story}</div>}
       </div>
       {form && may && (
         <SaveBar
@@ -327,14 +339,28 @@ export function FormSection({
  * A card beside a record's fields: what is known of it, its state, its files. With nothing in it
  * (the files, for someone who may not see them) it is not there.
  */
-export function AsideCard({ title, children }: { title?: string; children: ReactNode }) {
+export function AsideCard({
+  title,
+  mark,
+  children,
+}: {
+  title?: string;
+  /** Beside the title: its state, in a chip. */
+  mark?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <Card
       as="section"
       aria-label={title}
       className="flex min-w-0 flex-col gap-3 p-4 empty:hidden sm:p-5"
     >
-      {title && <h2 className="font-display text-[15.5px] font-semibold">{title}</h2>}
+      {title && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-[15.5px] font-semibold">{title}</h2>
+          {mark}
+        </div>
+      )}
       {children}
     </Card>
   );

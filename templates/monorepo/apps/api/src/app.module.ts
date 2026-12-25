@@ -41,6 +41,9 @@ import { CmsModule } from './modules/cms/cms.module';
 // rawasi:feature marketing
 import { MarketingModule } from './modules/marketing/marketing.module';
 // rawasi:end marketing
+// rawasi:feature follow-ups
+import { FollowUpsModule } from './modules/follow-ups/follow-ups.module';
+// rawasi:end follow-ups
 // rawasi:feature invoicing
 import { InvoicingModule } from './modules/invoicing/invoicing.module';
 // rawasi:end invoicing
@@ -154,6 +157,10 @@ import { TeamsModule } from './modules/teams/teams.module';
     // What marketing costs and brings: the campaigns' pages, the ad platforms, the report.
     MarketingModule,
     // rawasi:end marketing
+    // rawasi:feature follow-ups
+    // Who goes back to each record the team answers, on which day, and what was said.
+    FollowUpsModule,
+    // rawasi:end follow-ups
     // rawasi:feature invoicing
     // Tax invoices and credit notes, the seller's details, and its unit with ZATCA (phase 2).
     InvoicingModule,

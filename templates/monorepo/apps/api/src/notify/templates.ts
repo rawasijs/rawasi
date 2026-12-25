@@ -110,4 +110,40 @@ export const TEMPLATES = {
     // rawasi:end notifications
   },
   // rawasi:end invoicing
+  // rawasi:feature follow-ups
+  followUpAssigned: {
+    key: 'follow-ups.assigned',
+    email: {
+      subject: { ar: 'متابعة لك: {{name}}', en: 'Yours to follow up: {{name}}' },
+      body: {
+        ar: 'أُسندت إليك متابعة {{name}} في {{app}}.\n\nالموضوع: {{about}}\nيوم الرجوع إليها: {{due}}\n\n{{link}}',
+        en: '{{name}} on {{app}} is now yours to follow up.\n\nAbout: {{about}}\nThe day to go back to it: {{due}}\n\n{{link}}',
+      },
+    },
+    // rawasi:feature notifications
+    inApp: {
+      title: { ar: 'متابعة لك: {{name}}', en: 'Yours to follow up: {{name}}' },
+      body: { ar: '{{about}}', en: '{{about}}' },
+      link: '{{page}}',
+    },
+    // rawasi:end notifications
+  },
+  followUpsDue: {
+    key: 'follow-ups.due',
+    email: {
+      subject: { ar: 'متابعاتك اليوم: {{due}}', en: 'Your follow-ups today: {{due}}' },
+      body: {
+        ar: 'متابعاتك اليوم في {{app}}: {{due}}\nالمتأخر منها: {{late}}\n\n{{link}}',
+        en: 'Your follow-ups on {{app}} today: {{due}}\nLate, of them: {{late}}\n\n{{link}}',
+      },
+    },
+    // rawasi:feature notifications
+    inApp: {
+      title: { ar: 'متابعاتك اليوم: {{due}}', en: 'Your follow-ups today: {{due}}' },
+      body: { ar: 'المتأخر منها: {{late}}', en: 'Late, of them: {{late}}' },
+      link: '/follow-ups',
+    },
+    // rawasi:end notifications
+  },
+  // rawasi:end follow-ups
 } satisfies Record<string, NotificationTemplate>;

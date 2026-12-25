@@ -1,8 +1,8 @@
 import type { Channel } from '@rawasi/notify';
 import type { Localized } from '@rawasi/shared';
-// rawasi:feature billing|invoicing
+// rawasi:feature billing|invoicing|follow-ups
 import { TEMPLATES } from '../../notify/templates';
-// rawasi:end billing|invoicing
+// rawasi:end billing|invoicing|follow-ups
 
 /** A notification people may turn off, and on which channels. */
 export interface NotificationChoice {
@@ -31,6 +31,18 @@ export const NOTIFICATION_CHOICES: readonly NotificationChoice[] = [
     channels: ['email', 'in_app'],
   },
   // rawasi:end invoicing
+  // rawasi:feature follow-ups
+  {
+    key: TEMPLATES.followUpAssigned.key,
+    label: { ar: 'أُسندت إليّ متابعة', en: 'I was given something to follow up' },
+    channels: ['email', 'in_app'],
+  },
+  {
+    key: TEMPLATES.followUpsDue.key,
+    label: { ar: 'متابعاتي لليوم، كل صباح', en: 'My follow-ups for the day, every morning' },
+    channels: ['email', 'in_app'],
+  },
+  // rawasi:end follow-ups
 ];
 
 /** Whether a person may turn this notification off on this channel. */

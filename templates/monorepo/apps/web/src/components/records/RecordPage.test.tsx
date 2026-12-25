@@ -1,6 +1,7 @@
 import { HttpError } from '@rawasi/http';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
@@ -28,7 +29,15 @@ const update = vi.fn<(id: string, body: { name: string }) => Promise<City>>();
 const remove = vi.fn<(id: string) => Promise<unknown>>();
 const check = checkWith(z.object({ name: z.string().trim().min(1, 'common.required') }));
 
-function Form({ city, back }: { city: City | undefined; back: ListLink }) {
+function Form({
+  city,
+  back,
+  story,
+}: {
+  city: City | undefined;
+  back: ListLink;
+  story?: ReactNode;
+}) {
   const form = useRecord({
     row: city,
     start: (c) => ({ name: c?.name ?? '' }),
@@ -49,6 +58,7 @@ function Form({ city, back }: { city: City | undefined; back: ListLink }) {
       again
       remove={city && { run: () => remove(city.id), title: `حذف «${city.name}»؟` }}
       aside={city && <AboutCard row={city} />}
+      story={story}
     >
       <FormSection title="البيانات">
         <TextField form={form} name="name" label="الاسم" />
@@ -133,6 +143,15 @@ describe('a record on a page of its own', () => {
     expect(back).toHaveAttribute('href', '/campaigns/k1?days=7');
     await userEvent.click(back);
     expect(await screen.findByText('/campaigns/k1?days=7 {"list":"?page=2"}')).toBeInTheDocument();
+  });
+
+  it('tells what happened with it last, after what is known of it', () => {
+    const back = { to: '/cities', label: 'المدن' };
+    renderScreen(<Form city={RIYADH} back={back} story={<p>أضيفت إليها ثلاثة أحياء</p>} />);
+    const aside = screen.getByRole('complementary');
+    const story = screen.getByText('أضيفت إليها ثلاثة أحياء');
+    expect(aside).not.toContainElement(story);
+    expect(aside.compareDocumentPosition(story)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it('is deleted after asking, then its list is shown', async () => {

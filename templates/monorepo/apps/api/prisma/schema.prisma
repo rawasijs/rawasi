@@ -207,6 +207,11 @@ model User {
   // rawasi:feature assistant
   assistantConversations AssistantConversation[]
   // rawasi:end assistant
+  // rawasi:feature follow-ups
+  followUps           FollowUp[]      @relation("FollowUpAssignee")
+  followUpsGiven      FollowUpEntry[] @relation("FollowUpEntryPerson")
+  followUpsWritten    FollowUpEntry[] @relation("FollowUpEntryAuthor")
+  // rawasi:end follow-ups
   // rawasi:feature accounts
 
   @@index([roleId])
@@ -698,6 +703,10 @@ model CmsMessage {
   /// Where its sender came from.
   source    MarketingConversion?
   // rawasi:end marketing
+  // rawasi:feature follow-ups
+  /// Who goes back to its sender, and when.
+  followUp  FollowUp?
+  // rawasi:end follow-ups
 
   @@index([createdAt])
   @@index([pageId, createdAt])
@@ -1340,4 +1349,57 @@ model MarketingSpend {
   @@index([startsOn, endsOn])
   @@map("marketing_spends")
 }
+
 // rawasi:end marketing
+// rawasi:feature follow-ups
+/// Who goes back to a record (a message from the site, a booking) and on which day, a row a record
+/// (modules/follow-ups): nobody's and with no day while it is new. The app's own staff's.
+model FollowUp {
+  id         String          @id @default(uuid()) @db.Uuid
+  /// The record: its resource (`cms-messages`) and id. Who it is about stays in it (`subjects.ts`).
+  entityType String          @map("entity_type")
+  entityId   String          @map("entity_id") @db.Uuid
+  // rawasi:feature cms
+  /// The site's message it is, when it is one: it goes with it.
+  messageId  String?         @unique @map("message_id") @db.Uuid
+  message    CmsMessage?     @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  // rawasi:end cms
+  assigneeId String?         @map("assignee_id") @db.Uuid
+  assignee   User?           @relation("FollowUpAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  /// The day to go back to it, as it is in Riyadh.
+  dueOn      DateTime?       @map("due_on") @db.Date
+  /// When it was finished with; null while it waits.
+  doneAt     DateTime?       @map("done_at") @db.Timestamptz(3)
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  entries    FollowUpEntry[]
+
+  @@unique([entityType, entityId])
+  @@index([assigneeId, doneAt, dueOn])
+  @@index([doneAt, dueOn])
+  @@map("follow_ups")
+}
+
+/// A record's story: what the team wrote on it, and what was decided (given to someone, a day set,
+/// finished with), each with who said so.
+model FollowUpEntry {
+  id         String    @id @default(uuid()) @db.Uuid
+  followUpId String    @map("follow_up_id") @db.Uuid
+  followUp   FollowUp  @relation(fields: [followUpId], references: [id], onDelete: Cascade)
+  /// `note`, `assigned`, `unassigned`, `planned`, `unplanned`, `done` or `reopened`.
+  kind       String
+  /// What was written; null but for a note.
+  body       String?
+  /// Who it was given to; null but for `assigned`, or once their account is gone.
+  personId   String?   @map("person_id") @db.Uuid
+  person     User?     @relation("FollowUpEntryPerson", fields: [personId], references: [id], onDelete: SetNull)
+  /// The day it was put off to; null but for `planned`.
+  day        DateTime? @db.Date
+  authorId   String?   @map("author_id") @db.Uuid
+  author     User?     @relation("FollowUpEntryAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([followUpId, createdAt])
+  @@map("follow_up_entries")
+}
+// rawasi:end follow-ups

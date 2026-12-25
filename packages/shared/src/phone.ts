@@ -58,7 +58,11 @@ export function formatSaudiMobile(e164: string): string {
   return m ? `0${m[1]} ${m[2]} ${m[3]}` : e164;
 }
 
-/** The `wa.me` number for a WhatsApp link: digits only, no plus. Null when it is not a mobile. */
+/**
+ * The `wa.me` number for a WhatsApp link: digits only, no plus. A Saudi mobile, or a number of
+ * another country written with its code; null for the rest (a Saudi landline, a digit missing).
+ */
 export function whatsappNumber(input: string | null | undefined): string | null {
-  return normalizeSaudiMobile(input)?.slice(1) ?? null;
+  const phone = normalizePhone(input);
+  return phone && (isSaudiMobile(phone) || !phone.startsWith('+966')) ? phone.slice(1) : null;
 }

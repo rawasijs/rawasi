@@ -75,6 +75,7 @@ const STARTER: Readonly<Record<string, string>> = {
   MarketingConnection: 'testCode',
   MarketingPage: 'campaign audience',
   MarketingSpend: 'channel campaign',
+  FollowUpEntry: 'kind',
 };
 
 /** How long each of those texts is: `User.name` → 255. */

@@ -3,6 +3,9 @@ import { mobileSearchDigits } from '@rawasi/shared';
 import type { Prisma } from '../../../generated/prisma';
 import { nameSearch } from '../../../database/name-search';
 import { PrismaService, type Db } from '../../../database/prisma.service';
+// rawasi:feature follow-ups
+import { FOLLOW_UP_STATE } from '../../follow-ups/state';
+// rawasi:end follow-ups
 import type {
   ICmsMessagesRepository,
   NewCmsMessage,
@@ -30,6 +33,9 @@ const read = {
     // rawasi:feature marketing
     source: { select: source },
     // rawasi:end marketing
+    // rawasi:feature follow-ups
+    followUp: { select: FOLLOW_UP_STATE },
+    // rawasi:end follow-ups
   },
 } as const;
 

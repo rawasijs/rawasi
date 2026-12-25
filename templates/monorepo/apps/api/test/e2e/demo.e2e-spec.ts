@@ -124,6 +124,34 @@ describe('demo data', () => {
     expect(now).toBeGreaterThan(before!);
   });
   // rawasi:end cms
+  // rawasi:feature follow-ups
+  // rawasi:feature cms
+
+  it('gives the site’s messages to people to go back to, each with its story', async () => {
+    const admin = await tokenFor(app, prisma, 'admin@example.com');
+    const counted = await request(app.getHttpServer())
+      .get('/api/v1/follow-ups/counts')
+      .set(bearer(admin))
+      .expect(200);
+    const { now, late, coming, unplanned } = counted.body as Record<string, number>;
+    expect(late).toBeGreaterThan(0);
+    expect(now).toBeGreaterThan(late!);
+    expect(coming).toBeGreaterThan(0);
+    // The three nobody has read are nobody's.
+    expect(unplanned).toBeGreaterThan(3);
+    expect((await get('follow-ups?status=unplanned&assignee=none', admin)).meta.total).toBe(3);
+    expect((await get('follow-ups?assignee=me', admin)).meta.total).toBeGreaterThan(0);
+
+    const answerer = people.find((p) => p.who === 'خدمة العملاء')!;
+    const token = await tokenFor(app, prisma, answerer.email);
+    const [done] = (await get('follow-ups?status=done', token)).data;
+    const story = await get(`follow-ups/cms-messages/${String(done!.entityId)}/entries`, token);
+    expect(texts(story, 'kind')).toEqual(expect.arrayContaining(['done', 'planned', 'assigned']));
+    expect(texts(story, 'kind')[0]).toBe('done');
+    expect(new Date(String(story.data[0]!.createdAt)).getTime()).toBeLessThanOrEqual(Date.now());
+  });
+  // rawasi:end cms
+  // rawasi:end follow-ups
   // rawasi:feature marketing
 
   it('runs campaigns: their pages, who came and who asked, and what that cost', async () => {

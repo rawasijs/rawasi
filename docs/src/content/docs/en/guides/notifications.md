@@ -23,6 +23,8 @@ A project made with notifications (the `notifications` feature: on by default, o
   subscriptions).
 - **ZATCA rejected an invoice:** to the person who issued it, by email and in the app (with
   invoicing).
+- **Something was given to them to follow up, and theirs for the day, every morning:** to that person,
+  by email and in the app (with [follow-ups](../follow-ups/)).
 
 ## A new notification
 

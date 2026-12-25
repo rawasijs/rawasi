@@ -40,6 +40,9 @@ export const ar = {
     marketingPages: 'صفحات الحملات',
     marketingSpends: 'الإنفاق الإعلاني',
     // rawasi:end marketing
+    // rawasi:feature follow-ups
+    followUps: 'المتابعات',
+    // rawasi:end follow-ups
     // rawasi:feature invoicing
     invoicing: 'الفواتير',
     // rawasi:end invoicing
@@ -134,6 +137,7 @@ export const ar = {
     created: 'تمت الإضافة.',
     saved: 'حُفظت التغييرات.',
     copied: 'نُسخ.',
+    undo: 'تراجع',
     required: 'هذا الحقل مطلوب.',
     invalidNumber: 'اكتب رقمًا صحيحًا.',
     invalidAmount: 'اكتب مبلغًا صحيحًا.',
@@ -152,6 +156,15 @@ export const ar = {
       confirm: 'نعم، احذف',
       done: 'تم الحذف.',
     },
+  },
+  // The ways to answer someone (`components/Contact`); a list's row says whom each reaches.
+  contact: {
+    whatsapp: 'واتساب',
+    call: 'اتصال',
+    email: 'بريد',
+    whatsappTo: 'راسل {{name}} على واتساب',
+    callTo: 'اتصل على {{name}}',
+    emailTo: 'راسل {{name}} بالبريد',
   },
   // rawasi:feature accounts
   // A list of records, and the page of one of them (`components/records`).
@@ -432,6 +445,15 @@ export const ar = {
       payment: 'اشتراك المنشأة ينتظر الدفع',
       pay: 'ادفع',
       // rawasi:end billing
+      // rawasi:feature follow-ups
+      followUps_zero: 'لا متابعات لك اليوم',
+      followUps_one: 'متابعة لك حان يومها',
+      followUps_two: 'متابعتان لك حان يومهما',
+      followUps_few: '{{count}} متابعات لك حان يومها',
+      followUps_many: '{{count}} متابعة لك حان يومها',
+      followUps_other: '{{count}} متابعة لك حان يومها',
+      answer: 'ابدأ بها',
+      // rawasi:end follow-ups
       // rawasi:feature cms
       messages_zero: 'لا رسائل جديدة من الموقع',
       messages_one: 'رسالة جديدة من الموقع',
@@ -493,9 +515,9 @@ export const ar = {
     // rawasi:feature audit
     activity: 'آخر النشاطات',
     // rawasi:end audit
-    // rawasi:feature cms|audit
+    // rawasi:feature cms|audit|follow-ups
     all: 'الكل',
-    // rawasi:end cms|audit
+    // rawasi:end cms|audit|follow-ups
     // rawasi:feature cms
     checklist: {
       title: 'أكمل موقعك',
@@ -532,6 +554,9 @@ export const ar = {
       attention: 'ينتظرك',
       figures: 'الأرقام',
       quick: 'إجراءات سريعة',
+      // rawasi:feature follow-ups
+      followUps: 'متابعاتي',
+      // rawasi:end follow-ups
       // rawasi:feature cms
       messages: 'آخر رسائل الموقع',
       // rawasi:end cms
@@ -1987,7 +2012,7 @@ export const ar = {
       summary: '{{visits}} زيارة في آخر {{days}} يومًا',
     },
     messages: {
-      title: 'رسائل التواصل',
+      title: 'رسائل الموقع',
       subtitle: 'ما يرسله الزوار من صفحة التواصل ومن نماذج صفحاتك.',
       statuses: { all: 'الكل', new: 'جديدة', read: 'مقروءة' },
       searchPlaceholder: 'ابحث بالاسم أو البريد أو النص',
@@ -2008,8 +2033,6 @@ export const ar = {
       new: 'جديدة',
       markRead: 'علّمها مقروءة',
       markNew: 'علّمها جديدة',
-      reply: 'رد بالبريد',
-      whatsapp: 'راسله على واتساب',
       remove: {
         title: 'حذف رسالة {{name}}؟',
         text: 'لا رجعة في الحذف.',
@@ -2265,6 +2288,87 @@ export const ar = {
     },
   },
   // rawasi:end marketing
+  // rawasi:feature follow-ups
+  // Whom the team goes back to, on which day, and what was said: the list, the card beside a record
+  // and its story.
+  followUps: {
+    title: 'المتابعات',
+    subtitle: 'من ينتظر أن تعودوا إليه: المتأخر واليوم أولًا، ثم القادم، ثم ما لم يُحدَّد له موعد.',
+    searchPlaceholder: 'ابحث بالاسم أو الجوال',
+    statuses: { now: 'اليوم', coming: 'قادمة', unplanned: 'بلا موعد', done: 'تمت' },
+    lateOnes_zero: 'لا متأخرة',
+    lateOnes_one: 'منها واحدة متأخرة',
+    lateOnes_two: 'منها اثنتان متأخرتان',
+    lateOnes_few: 'منها {{count}} متأخرة',
+    lateOnes_many: 'منها {{count}} متأخرة',
+    lateOnes_other: 'منها {{count}} متأخرة',
+    empty: {
+      now: 'لا متابعة تنتظر اليوم.',
+      coming: 'لا متابعات قادمة.',
+      unplanned: 'لا متابعة بلا موعد.',
+      done: 'لم تتم متابعة بعد.',
+    },
+    whose: { all: 'الجميع', me: 'متابعاتي', other: 'شخص بعينه' },
+    // Each kind of record that is followed, one of them.
+    kinds: {
+      // rawasi:feature cms
+      cmsMessage: 'رسالة من الموقع',
+      // rawasi:end cms
+    },
+    gone: 'سجل محذوف',
+    who: 'مع من',
+    about: 'الموضوع',
+    assignee: 'المسؤول',
+    when: 'الموعد',
+    contact: 'التواصل',
+    nobody: 'بلا مسؤول',
+    stopped: 'حسابه موقوف',
+    noDay: 'بلا موعد',
+    late: 'متأخرة منذ {{day}}',
+    isLate: 'متأخرة',
+    finished: 'تمت {{when}}',
+    finishRow: 'تمت',
+    finishOf: 'تمت متابعة {{name}}',
+    doneOf: 'تمت متابعة {{name}}.',
+    reopen: 'أعد فتحها',
+    reopenOf: 'أعد فتح متابعة {{name}}',
+    openOf: 'فُتحت متابعة {{name}} من جديد.',
+    // The card beside a record.
+    card: 'المتابعة',
+    take: 'أتابعها أنا',
+    giveIt: 'هذا الحساب موقوف، فأسندها إلى شخص آخر.',
+    quick: {
+      today: 'اليوم',
+      tomorrow: 'غدًا',
+      sunday: 'الأحد القادم',
+      week: 'بعد أسبوع',
+    },
+    otherDay: 'يوم آخر',
+    setDay: 'حدده',
+    finish: 'تمت المتابعة',
+    doneNow: 'تمت المتابعة.',
+    story: {
+      title: 'الملاحظات وما جرى',
+      add: 'أضف ملاحظة',
+      placeholder: 'ماذا جرى؟ مثل: اتصلت، والموعد المناسب مساءً.',
+      hint: 'يراها فريقك فقط.',
+      empty: 'لا ملاحظات بعد.',
+      more: 'الأقدم',
+      remove: 'احذف الملاحظة',
+      removeTitle: 'حذف هذه الملاحظة؟',
+      removed: 'حُذفت الملاحظة.',
+      assignedGone: 'أُسندت إلى شخص حُذف حسابه',
+      kinds: {
+        assigned: 'أُسندت إلى {{name}}',
+        unassigned: 'صارت بلا مسؤول',
+        planned: 'حُدد موعدها: {{day}}',
+        unplanned: 'أُلغي موعدها',
+        done: 'تمت المتابعة',
+        reopened: 'فُتحت من جديد',
+      },
+    },
+  },
+  // rawasi:end follow-ups
   // rawasi:feature audit
   audit: {
     title: 'سجل النشاطات',

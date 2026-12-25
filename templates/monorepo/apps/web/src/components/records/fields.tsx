@@ -280,6 +280,7 @@ export function LookupField<V>({
 export function LookupFilter({
   label,
   all,
+  placeholder = all,
   resource,
   read,
   within,
@@ -290,6 +291,8 @@ export function LookupFilter({
   label: string;
   /** No filter: «كل العملاء». */
   all: string;
+  /** What it says while nothing is chosen, where that is not «كل العملاء». */
+  placeholder?: string;
   resource: string;
   /** Its route, where it is not the module's `/lookup`. */
   read?: LookupPage;
@@ -308,7 +311,7 @@ export function LookupFilter({
       label={label}
       value={value ?? null}
       valueLabel={name}
-      placeholder={all}
+      placeholder={placeholder}
       searchPlaceholder={t('common.searchPlaceholder')}
       locked={locked}
       onChange={(r) => onChange(r.id)}

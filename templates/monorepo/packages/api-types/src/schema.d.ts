@@ -2493,6 +2493,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/follow-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The records someone goes back to: today’s and the late, coming, with no day, or done */
+        get: operations["FollowUps_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/follow-ups/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many wait today, how many are late, coming or with no day yet */
+        get: operations["FollowUps_counts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/follow-ups/assignees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pick who follows a record up: people on the staff who may */
+        get: operations["FollowUps_assignees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/follow-ups/{entityType}/{entityId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who goes back to a record, and when */
+        get: operations["FollowUps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Give a record to someone, set the day to go back to it, or finish it */
+        patch: operations["FollowUps_update"];
+        trace?: never;
+    };
+    "/api/v1/follow-ups/{entityType}/{entityId}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A record’s story: its notes and what was decided, the newest first */
+        get: operations["FollowUps_entries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/follow-ups/{entityType}/{entityId}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write a note on a record, for the team */
+        post: operations["FollowUps_addNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/follow-ups/{entityType}/{entityId}/notes/{noteId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a note: your own, or anyone’s for an administrator */
+        delete: operations["FollowUps_removeNote"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invoicing/invoices": {
         parameters: {
             query?: never;
@@ -5282,6 +5402,29 @@ export interface components {
             /** @description The page their visit began on */
             landingPath: string | null;
         };
+        FollowUpAssigneeDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description False once their account is stopped: someone else has to take it */
+            isActive: boolean;
+        };
+        FollowUpStateDto: {
+            /** @description Null: nobody yet */
+            assignee: components["schemas"]["FollowUpAssigneeDto"] | null;
+            /**
+             * Format: date
+             * @example 2027-01-15
+             */
+            dueOn: string | null;
+            /** @description Its day has gone by, and it still waits */
+            isLate: boolean;
+            /**
+             * Format: date-time
+             * @description Null while it waits
+             */
+            doneAt: string | null;
+        };
         CmsMessageDto: {
             /** Format: uuid */
             id: string;
@@ -5297,6 +5440,8 @@ export interface components {
             page: components["schemas"]["CmsMessagePageDto"] | null;
             /** @description Where whoever sent it came from; null when it was not kept */
             source: components["schemas"]["SourceDto"] | null;
+            /** @description Who goes back to it, and when; null for one nobody has done anything about */
+            followUp: components["schemas"]["FollowUpStateDto"] | null;
             /**
              * Format: date-time
              * @description Null while it is new
@@ -6223,6 +6368,105 @@ export interface components {
              */
             pageId?: string;
             source?: components["schemas"]["CountedSourceDto"];
+        };
+        FollowUpSubjectDto: {
+            name: string;
+            /** @description What it is about, in a few words */
+            about: string | null;
+            phone: string | null;
+            email: string | null;
+        };
+        FollowUpDto: {
+            /** @description Null: nobody yet */
+            assignee: components["schemas"]["FollowUpAssigneeDto"] | null;
+            /**
+             * Format: date
+             * @example 2027-01-15
+             */
+            dueOn: string | null;
+            /** @description Its day has gone by, and it still waits */
+            isLate: boolean;
+            /**
+             * Format: date-time
+             * @description Null while it waits
+             */
+            doneAt: string | null;
+            /** @description The record’s resource, as the permission catalog names it */
+            entityType: string;
+            /**
+             * Format: uuid
+             * @description The record’s id
+             */
+            entityId: string;
+            /** @description Null: it was deleted */
+            subject: components["schemas"]["FollowUpSubjectDto"] | null;
+            /**
+             * @description Its page in the web app
+             * @example /bookings/4b1c…
+             */
+            page: string;
+            /**
+             * Format: date-time
+             * @description Since when it is followed; null for one nobody has done anything about
+             */
+            openedAt: string | null;
+        };
+        FollowUpCountsDto: {
+            /** @description Today’s, and the late ones */
+            now: number;
+            /** @description Of them, those whose day has gone by */
+            late: number;
+            coming: number;
+            /** @description With no day yet */
+            unplanned: number;
+        };
+        FollowUpAssigneeOptionDto: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+        };
+        UpdateFollowUpDto: {
+            /**
+             * Format: uuid
+             * @description Who goes back to it (`GET /follow-ups/assignees`): they are told. Null: nobody
+             */
+            assigneeId?: string | null;
+            /**
+             * Format: date
+             * @description The day to go back to it: today or later. It opens again what was finished with
+             * @example 2027-01-15
+             */
+            dueOn?: string | null;
+            /** @description Finished with (true), or waiting again (false) */
+            done?: boolean;
+        };
+        FollowUpPersonDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        FollowUpEntryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "note" | "assigned" | "unassigned" | "planned" | "unplanned" | "done" | "reopened";
+            /** @description What the note says */
+            body: string | null;
+            /** @description assigned: who it was given to; null once their account is gone */
+            person: components["schemas"]["FollowUpPersonDto"] | null;
+            /**
+             * Format: date
+             * @description planned: its day
+             */
+            day: string | null;
+            /** @description Null when the app did it, or once their account is gone */
+            author: components["schemas"]["FollowUpPersonDto"] | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CreateFollowUpNoteDto: {
+            /** @example اتصلت به، يفضّل موعدًا مسائيًا */
+            body: string;
         };
         TaxInvoiceSummaryDto: {
             /** Format: uuid */
@@ -12687,6 +12931,256 @@ export interface operations {
                 content?: never;
             };
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FollowUps_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description now (today’s and the late), coming, unplanned (no day yet), done, or any of them */
+                status?: "now" | "coming" | "unplanned" | "done" | "any";
+                /** @description `me`, `none` (nobody’s, or of someone whose account is stopped), `all`, or a person’s id */
+                assignee?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FollowUpDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    FollowUps_counts: {
+        parameters: {
+            query?: {
+                /** @description `me`, `none` (nobody’s, or of someone whose account is stopped), `all`, or a person’s id */
+                assignee?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowUpCountsDto"];
+                };
+            };
+        };
+    };
+    FollowUps_assignees: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Comma-separated ids to include first */
+                includeIds?: string;
+                /** @description Only those who may open this resource’s records; left out, anyone who follows up */
+                entityType?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FollowUpAssigneeOptionDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    FollowUps_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entityType: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowUpDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FollowUps_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entityType: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFollowUpDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowUpDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FollowUps_entries: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                entityType: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FollowUpEntryDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FollowUps_addNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entityType: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFollowUpNoteDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowUpEntryDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FollowUps_removeNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entityType: string;
+                entityId: string;
+                noteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

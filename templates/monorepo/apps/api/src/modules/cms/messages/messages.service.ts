@@ -14,6 +14,10 @@ import {
   type IMarketing,
 } from '../../marketing/conversions/interfaces/marketing.interface';
 // rawasi:end marketing
+// rawasi:feature follow-ups
+import { FOLLOW_UPS, type IFollowUps } from '../../follow-ups/interfaces/follow-ups.interface';
+import { followUpState } from '../../follow-ups/state';
+// rawasi:end follow-ups
 import type {
   CmsMessageDto,
   CmsMessageFilterDto,
@@ -39,6 +43,9 @@ export class CmsMessagesService implements ICmsMessagesService {
     // rawasi:feature marketing
     @Inject(MARKETING) private readonly marketing: IMarketing,
     // rawasi:end marketing
+    // rawasi:feature follow-ups
+    @Inject(FOLLOW_UPS) private readonly followUps: IFollowUps,
+    // rawasi:end follow-ups
   ) {}
 
   async list(q: ListQuery<CmsMessageFilterDto>) {
@@ -52,17 +59,22 @@ export class CmsMessagesService implements ICmsMessagesService {
       skip: (q.page - 1) * q.limit,
       take: q.limit,
     });
-    return paginated<CmsMessageDto>(rows, total, q.page, q.limit);
+    return paginated(
+      rows.map((row) => this.shown(row)),
+      total,
+      q.page,
+      q.limit,
+    );
   }
 
   async get(id: string): Promise<CmsMessageDto> {
-    return this.row(id);
+    return this.shown(await this.row(id));
   }
 
   async update(id: string, dto: UpdateCmsMessageDto): Promise<CmsMessageDto> {
     const message = await this.row(id);
-    if (dto.read === (message.readAt !== null)) return message;
-    return this.messages.setReadAt(id, dto.read ? this.now() : null);
+    if (dto.read === (message.readAt !== null)) return this.shown(message);
+    return this.shown(await this.messages.setReadAt(id, dto.read ? this.now() : null));
   }
 
   async remove(id: string): Promise<void> {
@@ -106,8 +118,21 @@ export class CmsMessagesService implements ICmsMessagesService {
       pageId: from,
     });
     // rawasi:end marketing
+    // rawasi:feature follow-ups
+    await this.followUps.opened('cms-messages', message.id);
+    // rawasi:end follow-ups
     await this.jobs.enqueue(CMS_MESSAGE_RECEIVED, { messageId: message.id });
     return { id: message.id };
+  }
+
+  /** A message as the staff read it. */
+  private shown(message: CmsMessageRow): CmsMessageDto {
+    return {
+      ...message,
+      // rawasi:feature follow-ups
+      followUp: message.followUp && followUpState(message.followUp, this.now()),
+      // rawasi:end follow-ups
+    };
   }
 
   private async row(id: string): Promise<CmsMessageRow> {

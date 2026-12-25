@@ -6,6 +6,7 @@ import {
   instantDate,
   mobile,
   money,
+  nearDay,
   parseSar,
   sarInput,
   today,
@@ -42,6 +43,16 @@ describe('dates, mobiles and names', () => {
   it('reads civil dates in Arabic, with or without the year', () => {
     expect(civilDate('2026-12-01')).toBe('1 ديسمبر 2026');
     expect(civilDate('2026-12-01', false)).toBe('1 ديسمبر');
+  });
+
+  it('says a day near this one as people do', () => {
+    // Already Tuesday the 15th in Riyadh.
+    const now = new Date('2026-12-14T21:30:00Z');
+    expect(nearDay('2026-12-14', now)).toBe('أمس');
+    expect(nearDay('2026-12-15', now)).toBe('اليوم');
+    expect(nearDay('2026-12-16', now)).toBe('غدًا');
+    expect(nearDay('2026-12-20', now)).toBe('الأحد، 20 ديسمبر');
+    expect(nearDay('2026-12-10', now)).toBe('الخميس، 10 ديسمبر');
   });
 
   it('reads an instant in Riyadh, with or without the year', () => {

@@ -1,6 +1,8 @@
 @import 'tailwindcss';
 /* The colours and fonts, shared with the web app and the phone app. */
 @import '@starter/tokens/theme.css';
+/* Arabic lines: never cut through the dots of their letters, nor touching each other. */
+@import '@starter/tokens/lines.css';
 
 /* The look chosen in the admin sets these again (`lib/look.ts`). */
 @theme {
@@ -197,7 +199,7 @@
     font-family: var(--font-display);
     color: var(--color-ink);
     font-weight: 700;
-    line-height: 1.35;
+    line-height: var(--leading-title);
     margin-block-start: 2em;
   }
   .prose h2 {

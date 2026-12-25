@@ -24,11 +24,7 @@ export function Hero({ data, first }: Opening) {
       className={picture ? 'grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16' : ''}
     >
       <div className={picture ? '' : 'mx-auto max-w-3xl text-center'}>
-        <Head
-          data={data}
-          level={first ? 'h1' : 'h2'}
-          size="text-[clamp(2.2rem,5.4vw,3.9rem)] !leading-[1.18]"
-        />
+        <Head data={data} level={first ? 'h1' : 'h2'} size="text-[clamp(2.2rem,5.4vw,3.9rem)]" />
         <div
           className={`mt-8 flex flex-wrap gap-3 empty:hidden ${picture ? '' : 'justify-center'}`}
         >
@@ -51,7 +47,7 @@ export function Hero({ data, first }: Opening) {
                     {str(figure, 'label')}
                   </Words>
                 </dt>
-                <dd className="font-display text-3xl leading-tight font-bold text-ink tabular-nums">
+                <dd className="font-display text-3xl font-bold text-ink tabular-nums">
                   <Words at={`figures.${i}.value`} hint="0">
                     {str(figure, 'value')}
                   </Words>
@@ -153,7 +149,7 @@ export function Offer({ data, first }: Opening) {
           <Head data={data} level={first ? 'h1' : 'h2'} />
           <Points data={data} className="text-lg" />
         </div>
-        <div className="flex flex-col items-center justify-center gap-5 border-dashed border-line-strong bg-sunken p-7 text-center max-lg:border-t-2 sm:p-10 lg:border-s-2">
+        <div className="flex flex-col items-center justify-center gap-6 border-dashed border-line-strong bg-sunken p-7 text-center max-lg:border-t-2 sm:p-10 lg:border-s-2">
           <p className="empty:hidden">
             {str(data, 'oldPrice') && <span className="sr-only">{words.oldPrice}: </span>}
             <Words
@@ -164,7 +160,7 @@ export function Offer({ data, first }: Opening) {
             </Words>
             <Words
               at="price"
-              className="block font-display text-[clamp(2.4rem,5vw,3.6rem)] leading-tight font-bold text-ink"
+              className="block font-display text-[clamp(2.4rem,5vw,3.6rem)] leading-title font-bold text-ink"
             >
               {str(data, 'price')}
             </Words>
@@ -214,7 +210,7 @@ export function RequestForm({ data, first }: Opening) {
         as={promised ? 'h3' : 'h2'}
         at="formTitle"
         hint="…"
-        className="mb-5 font-display text-2xl leading-snug font-bold text-ink"
+        className="mb-5 font-display text-2xl font-bold text-ink"
       >
         {str(data, 'formTitle')}
       </Words>

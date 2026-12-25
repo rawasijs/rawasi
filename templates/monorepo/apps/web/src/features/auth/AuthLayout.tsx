@@ -21,9 +21,7 @@ export function AuthLayout({
         <div className="flex items-center gap-3">
           <Brand large />
         </div>
-        <p className="max-w-[460px] font-display text-4xl leading-[1.35] font-semibold">
-          {t('auth.headline')}
-        </p>
+        <p className="max-w-[460px] font-display text-4xl font-semibold">{t('auth.headline')}</p>
         <p className="text-[13px] text-nav-muted">
           {t('auth.copyright', { year: new Date().getFullYear() })}
         </p>
@@ -32,7 +30,7 @@ export function AuthLayout({
       <main className="flex flex-[1_1_440px] items-center justify-center px-6 py-10">
         <div className="flex w-full max-w-[400px] flex-col gap-5">
           <div className="flex flex-col gap-1">
-            <h1 className="font-display text-[26px] leading-[1.35] font-semibold">{title}</h1>
+            <h1 className="font-display text-[26px] leading-title font-semibold">{title}</h1>
             {subtitle && <p className="text-muted">{subtitle}</p>}
           </div>
           {children}

@@ -70,7 +70,7 @@ export function BuilderBar({
           value={draft.title}
           readOnly={!editable}
           onChange={(e) => set({ title: e.target.value })}
-          className="min-w-0 rounded-md bg-transparent px-1 font-display text-[17px] leading-tight font-semibold hover:bg-sunken focus:bg-sunken aria-invalid:outline aria-invalid:outline-danger"
+          className="-mt-1.5 -mb-1 min-w-0 rounded-md bg-transparent px-1 font-display text-[17px] font-semibold -outline-offset-2 hover:bg-sunken focus:bg-sunken aria-invalid:outline aria-invalid:outline-danger"
         />
         <span role="status" className="truncate px-1 text-[12.5px] text-muted">
           {entry ? t(`cms.states.${entry.state}`) : t('cms.builder.newPage')}

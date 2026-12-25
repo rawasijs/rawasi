@@ -128,6 +128,10 @@ same two to its own route, which gives them to `marketing.happened(…)`.
   (Riyadh, Latin digits).
 - **RTL first:** logical classes only (`ms-`, `pe-`, `start-`, `text-start`); colours from the
   tokens (`bg-surface`, `text-ink`, `text-brand`, …); `forward`/`back` icons take `directional`.
+- **Arabic lines** (`@starter/tokens/lines.css`, for whichever font the identity has): a title's size
+  comes with its line, `leading-title` where the size is one of its own (`text-[25px]`), never
+  `leading-tight`: the tails of «ح» and «ي» touch the letters under them. A line that may not fit is
+  `truncate` or `line-clamp-3`, never `overflow-hidden` by hand, which cuts the dots under «ي».
 - **Works without script:** links, the search form, the message forms (Post/Redirect/Get), the menus
   (`<details>`). Script only adds client-side navigation and closing the menus on Escape.
 - **Tests** beside the code (`*.test.ts(x)`, Vitest + Testing Library, no React Router plugin).

@@ -14,7 +14,7 @@ export function LinkSummary({ href }: { href: string }) {
         size={18}
         className={`shrink-0 ${problem?.tone === 'danger' ? 'text-danger' : 'text-brand'}`}
       />
-      <span className="flex min-w-0 flex-1 flex-col leading-tight">
+      <span className="flex min-w-0 flex-1 flex-col leading-snug">
         <bdi className="truncate font-medium text-ink">{title}</bdi>
         {note && (
           <bdi dir={ltr ? 'ltr' : undefined} className="truncate text-end text-[12px] text-faint">

@@ -71,7 +71,8 @@ project (`eas init` writes `extra.eas.projectId`); without one, or on a simulato
 - **Secrets:** a token (with accounts, the refresh token) is kept in the keychain/keystore
   (`expo-secure-store`), an access token in memory only. Nothing personal in logs.
 - **Text sizes and fonts** only through `<Text>` (variants, weights; a custom font has one family
-  per weight). No raw colour, size or font in a screen.
+  per weight; its lines hold the dots under «ي», which a phone cuts at a tighter one). No raw colour,
+  size, line height or font in a screen.
 
 ## Commands
 

@@ -31,7 +31,8 @@ e2e/              # admin.spec.ts (Playwright, against the real API)
   again by itself, once: after a release, an open tab still asks for the old files.
 - **Calls** go through `api` with their `keys`; screens never call `fetch`. One call per view:
   when a screen needs more, the API's response grows (list rows carry their figures), never a call
-  per row.
+  per row. After a change, `invalidateQueries` the keys it touches: an answer asked for before it is
+  never taken (`AppQueryClient`).
 - **Lists** keep page, search and filters in the address (`useListState`) and ask the API to
   filter.
 - **A dropdown of data** is a `Combobox` on a `/lookup` route: fifteen at a time, searched by the API
@@ -58,6 +59,10 @@ e2e/              # admin.spec.ts (Playwright, against the real API)
   `pnpm brand '#0f766e'` (at the root) writes all of them from the project's colour.
 - **Dragging** a list into order: `SortableList` (pointer, finger and keyboard).
 - **RTL:** logical classes only (`ms-`, `pe-`, `start-`, `text-start`); no raw colours (tokens).
+- **Arabic lines** (`@starter/tokens/lines.css`): a line that may not fit is `truncate` (a few lines:
+  `line-clamp-2`), never `overflow-hidden` by hand, which cuts the dots under «ي». A title's size comes
+  with its line, `leading-title` where the size is one of its own, never `leading-tight`: its tails
+  touch the letters under them.
 - **Tests:** component tests beside the code (`*.test.tsx`, Vitest + Testing Library); with
   accounts, the administrator's journey in `e2e/` against the real API (CI runs it on the built
   app).

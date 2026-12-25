@@ -57,7 +57,7 @@ export function PostCard({ post, level = 3 }: { post: Card; level?: 2 | 3 }) {
             {post.category.name}
           </Link>
         )}
-        <Title className="font-display text-lg leading-snug font-semibold text-ink">
+        <Title className="font-display text-lg leading-title font-semibold text-ink">
           <Link to={href} className="hover:text-brand hover:underline">
             {post.title}
           </Link>

@@ -128,7 +128,7 @@ function EntryEditor({ kind, initial, reread, back }: EntryEditorProps) {
                 value={draft.title}
                 placeholder={t('cms.editor.titlePlaceholder')}
                 onChange={(e) => set({ title: e.target.value })}
-                className="font-display text-xl leading-loose font-semibold"
+                className="font-display text-xl font-semibold"
               />
             )}
           </Field>

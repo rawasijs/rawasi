@@ -8,7 +8,7 @@ import { useBrand } from '@/features/cms/brand';
 export function Brand({ rail = false, large = false }: { rail?: boolean; large?: boolean }) {
   const { t } = useTranslation();
   const box = large ? 'size-11 rounded-xl' : 'size-[38px] rounded-[11px]';
-  const words = `font-display leading-tight font-bold ${large ? 'text-2xl' : 'text-xl'}`;
+  const words = `font-display leading-title font-bold ${large ? 'text-2xl' : 'text-xl'}`;
   // rawasi:feature cms
   const brand = useBrand();
   const mark = brand?.icon ?? (rail ? brand?.logo : null);

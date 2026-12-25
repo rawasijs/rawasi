@@ -30,7 +30,7 @@ export function PageHeader({
           </Link>
         )}
         {eyebrow && <p className="text-[13px] text-faint">{eyebrow}</p>}
-        <h1 className="font-display text-[25px] leading-[1.35] font-semibold sm:text-[28px]">
+        <h1 className="font-display text-[25px] leading-title font-semibold sm:text-[28px]">
           {title}
         </h1>
         {subtitle && <p className="max-w-3xl text-sm text-muted">{subtitle}</p>}

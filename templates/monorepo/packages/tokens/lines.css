@@ -1,0 +1,51 @@
+/*
+ * Lines of Arabic, in both web apps. The dots under «ي» and the tail of «ج» hang lower than a line's
+ * own box, in some fonts by a third of the letters' size: they touch the line under them, and whatever
+ * cuts at that box loses them («في» is read «فى»).
+ */
+
+/* A title of several lines: the tails of one stand clear of the tall letters of the next. Every size
+   larger than a paragraph's takes it, and `leading-title` where the size is one of its own. */
+@theme {
+  --leading-title: 1.45;
+  --text-xl--line-height: var(--leading-title);
+  --text-2xl--line-height: var(--leading-title);
+  --text-3xl--line-height: var(--leading-title);
+  --text-4xl--line-height: var(--leading-title);
+  --text-5xl--line-height: var(--leading-title);
+  --text-6xl--line-height: var(--leading-title);
+  --text-7xl--line-height: var(--leading-title);
+  --text-8xl--line-height: var(--leading-title);
+  --text-9xl--line-height: var(--leading-title);
+}
+/* Latin letters need less. */
+:lang(en) {
+  --leading-title: 1.25;
+}
+
+/* What is typed or picked is cut at its line's height, however tall its box is. In no layer: a size
+   of text (`text-base`) comes with a tighter line of its own. */
+input,
+select {
+  line-height: 1.9;
+}
+
+/* A line shortened to «…» is cut at its end, and only there. In no layer, to stand over Tailwind's. */
+.truncate {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+@layer base {
+  /* It may be narrower than its words, beside others in a row. */
+  .truncate {
+    min-width: 0;
+  }
+}
+
+@layer components {
+  /* Text cut after a few lines keeps the dots of the last, and shows nothing of the next. */
+  [class*='line-clamp-'] {
+    padding-bottom: 0.12em;
+  }
+}

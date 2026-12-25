@@ -7,7 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./theme.css": "./theme.css",
-    "./dark.css": "./dark.css"
+    "./dark.css": "./dark.css",
+    "./lines.css": "./lines.css"
   },
   "scripts": {
     "brand": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/brand.mjs",

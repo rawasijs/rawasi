@@ -2,6 +2,8 @@
 /* The colours and fonts, shared with the phone app. */
 @import '@starter/tokens/theme.css';
 @import '@starter/tokens/dark.css';
+/* Arabic lines: never cut through the dots of their letters, nor touching each other. */
+@import '@starter/tokens/lines.css';
 
 @layer base {
   html {

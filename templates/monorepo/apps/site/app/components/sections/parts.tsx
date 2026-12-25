@@ -74,7 +74,7 @@ export function Heading({
   const studio = useEditing();
   if (!studio && !str(data, 'title') && !str(data, 'accent')) return null;
   return (
-    <Level className={`font-display leading-[1.25] font-bold text-balance text-ink ${className}`}>
+    <Level className={`font-display leading-title font-bold text-balance text-ink ${className}`}>
       <Words at={`${at}title`} hint="…">
         {str(data, 'title')}
       </Words>{' '}

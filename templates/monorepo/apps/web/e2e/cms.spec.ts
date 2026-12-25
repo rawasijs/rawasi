@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { opened, openPage, said } from './menu';
 
 /**
@@ -26,6 +26,31 @@ function png(width: number, height: number): Buffer {
   return b;
 }
 
+/**
+ * How much of the dots under «ي» is cut off (in pixels): they hang lower than a line's own box, where
+ * a text box, and a line shortened to «…», cut what is written.
+ */
+const cutUnder = (line: Locator) =>
+  line.evaluate((el) => {
+    const { font, lineHeight, overflowY } = getComputedStyle(el);
+    if (overflowY === 'visible' && !(el instanceof HTMLInputElement)) return 0;
+    const pen = document.createElement('canvas').getContext('2d')!;
+    pen.font = font;
+    const m = pen.measureText('في');
+    const spare = parseFloat(lineHeight) - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent;
+    return m.actualBoundingBoxDescent - m.fontBoundingBoxDescent - spare / 2;
+  });
+
+/** How far the tails of a title's line would reach into the letters of the line under it (in pixels). */
+const linesTouch = (title: Locator) =>
+  title.evaluate((el) => {
+    const { font, lineHeight } = getComputedStyle(el);
+    const pen = document.createElement('canvas').getContext('2d')!;
+    pen.font = font;
+    const tails = pen.measureText('ح ج ع ي').actualBoundingBoxDescent;
+    return tails + pen.measureText('ا ك ف ث').actualBoundingBoxAscent - parseFloat(lineHeight);
+  });
+
 test.describe.configure({ mode: 'serial' });
 
 let page: Page;
@@ -43,7 +68,9 @@ test.afterAll(async () => {
 
 test('builds a page from sections, publishes it, and the site serves it', async () => {
   await openPage(page, 'الصفحات', 'الموقع');
-  await expect(page.getByRole('heading', { level: 1, name: 'الصفحات' })).toBeVisible();
+  const heading = page.getByRole('heading', { level: 1, name: 'الصفحات' });
+  await expect(heading).toBeVisible();
+  expect(await linesTouch(heading)).toBeLessThanOrEqual(0);
   await page.getByRole('link', { name: 'صفحة جديدة' }).click();
   const parts = page.getByRole('navigation', { name: 'أقسام الصفحة' });
   const tools = page.getByRole('complementary', { name: 'أدوات الصفحة' });
@@ -80,6 +107,9 @@ test('builds a page from sections, publishes it, and the site serves it', async 
   }).toPass();
   await handle.press('Space');
   await expect(parts.getByRole('listitem').first()).toContainText('فقرة');
+  // Whole to the dots of its letters: «في», never «فى».
+  expect(await cutUnder(page.getByLabel('العنوان', { exact: true }))).toBeLessThanOrEqual(0);
+  expect(await cutUnder(parts.getByText('فقرة', { exact: true }))).toBeLessThanOrEqual(0);
 
   await page.getByRole('button', { name: 'أنشئ المسودة' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'أُنشئت المسودة.' })).toBeVisible();
@@ -109,7 +139,7 @@ test('builds a page from sections, publishes it, and the site serves it', async 
   await show('النشر');
   await expect(page.getByRole('region', { name: 'النسخ السابقة' })).toContainText(title);
   await page.getByRole('button', { name: 'رجوع إلى القائمة' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'الصفحات' })).toBeVisible();
+  await expect(heading).toBeVisible();
 });
 
 test('gives the site its colour, and the admin wears it', async () => {

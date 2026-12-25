@@ -78,9 +78,7 @@ export function PageArticle({
   return (
     <article className={`${NARROW} py-10 sm:py-14`}>
       <header>
-        <h1 className="font-display text-3xl leading-tight font-bold text-ink sm:text-4xl">
-          {page.title}
-        </h1>
+        <h1 className="font-display text-3xl font-bold text-ink sm:text-4xl">{page.title}</h1>
         {page.summary && <p className="mt-4 text-lg text-muted">{page.summary}</p>}
       </header>
       {page.cover && <Cover image={page.cover} />}
@@ -110,7 +108,7 @@ export function PostArticle({ post }: { post: PublicPost }) {
               {post.category.name}
             </Link>
           )}
-          <h1 className="mt-4 font-display text-3xl leading-tight font-bold text-ink sm:text-4xl">
+          <h1 className="mt-4 font-display text-3xl font-bold text-ink sm:text-4xl">
             {post.title}
           </h1>
           {post.summary && <p className="mt-4 text-lg text-muted">{post.summary}</p>}

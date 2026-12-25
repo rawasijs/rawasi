@@ -20,7 +20,7 @@ export function Closed({ site, locale }: { site: Site; locale: Locale }) {
       <p className="font-display text-2xl font-bold text-ink">
         <SiteLogo site={site} />
       </p>
-      <h1 className="mt-10 max-w-2xl font-display text-3xl leading-snug font-bold text-balance text-ink sm:text-5xl sm:leading-snug">
+      <h1 className="mt-10 max-w-2xl font-display text-3xl font-bold text-balance text-ink sm:text-5xl">
         {title ?? words.closed.title}
       </h1>
       <p className="mt-4 max-w-xl text-lg whitespace-pre-line text-muted">

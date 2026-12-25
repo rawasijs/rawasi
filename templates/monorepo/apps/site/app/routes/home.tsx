@@ -71,7 +71,7 @@ function PlainHome({ loaderData, matches }: Pick<Route.ComponentProps, 'loaderDa
     <>
       <section className="border-b border-line bg-brand-wash">
         <div className={`${COLUMN} py-16 sm:py-24`}>
-          <h1 className="max-w-3xl font-display text-4xl leading-tight font-bold text-ink sm:text-5xl">
+          <h1 className="max-w-3xl font-display text-4xl font-bold text-ink sm:text-5xl">
             {title}
           </h1>
           {lead && <p className="mt-5 max-w-2xl text-xl text-ink-2">{lead}</p>}

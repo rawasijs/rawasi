@@ -37,13 +37,13 @@ export function Numbers({ data }: SectionProps) {
         {items(data).map((n, i) => (
           <li
             key={i}
-            className="border-line-strong px-5 py-9 max-lg:odd:ps-0 max-lg:even:border-s max-lg:nth-[n+3]:border-t lg:py-12 lg:ps-8 lg:not-first:border-s lg:first:ps-0"
+            className="border-line-strong px-5 pt-6 pb-9 max-lg:odd:ps-0 max-lg:even:border-s max-lg:nth-[n+3]:border-t lg:pt-7 lg:pb-12 lg:ps-8 lg:not-first:border-s lg:first:ps-0"
           >
             <Words
               as="span"
               at={`items.${i}.value`}
               hint="0"
-              className="block font-display text-6xl leading-none font-bold text-accent tabular-nums lg:text-8xl"
+              className="block font-display text-6xl font-bold text-accent tabular-nums lg:text-8xl"
             >
               {str(n, 'value')}
             </Words>
@@ -51,7 +51,7 @@ export function Numbers({ data }: SectionProps) {
               as="span"
               at={`items.${i}.label`}
               hint="…"
-              className="mt-4 block text-muted lg:text-lg"
+              className="mt-2 block text-muted lg:text-lg"
             >
               {str(n, 'label')}
             </Words>

@@ -16,7 +16,7 @@ the campaigns' pages and the ad spend.
 2. **A link for each place it is shared in:** the campaign's page gives a Snapchat link, a Google Ads
    link, an influencer's link and a QR code to print. Each carries the campaign's name and the place.
 3. **The request says where it came from:** every message from any form of the site shows its channel,
-   campaign, advert and the first page they opened, and «الرسائل» is filtered by channel.
+   campaign, advert and the first page they opened, and «رسائل الموقع» is filtered by channel.
 4. **The results:** visits, presses on WhatsApp or the phone, and requests, by channel and by
    campaign, beside the same days before.
 5. **The spend:** what you paid in each channel and campaign, so the report says what a request cost

@@ -3,7 +3,7 @@
 The public website: what the CMS publishes (pages, posts, categories, menus, the site's details),
 in Arabic at the root and English under `/en`. React Router 8 in framework mode, rendered on the
 server for every request (search engines and WhatsApp/X link previews read the HTML), Tailwind 4.
-It only reads the API's public routes (`/api/v1/site`, no sign-in) and posts the contact form.
+It only reads the API's public routes (`/api/v1/site`, no sign-in) and posts what visitors send.
 Commands run in `apps/site`.
 
 ```
@@ -26,7 +26,7 @@ app/
 | `/`                                               | `home.tsx`                          | `home`                                            |
 | `/blog`, `/blog/category/:slug`, `/blog/tag/:tag` | `blog.tsx`                          | `posts` (`page`, `category`, `tag`), `categories` |
 | `/blog/:slug`                                     | `post.tsx`                          | `posts/:slug`                                     |
-| `/:slug`                                          | `page.tsx`                          | `pages/:slug`                                     |
+| `/:slug`                                          | `page.tsx`                          | `pages/:slug`; its form: `POST messages`          |
 | `/search?q=`                                      | `search.tsx`                        | `search` (2 letters at least)                     |
 | `/contact`                                        | `contact.tsx`                       | `POST messages` (the route's `action`)            |
 | `/whatsapp?text=`, `/call`, `/email`              | `reach.ts`                          | none: a redirect to the settings' number or email |
@@ -37,7 +37,11 @@ app/
 | `POST /visit` (no page)                           | `visit.ts`                          | `POST visits` (`useVisits`, in the root)          |
 
 Every page also gets `GET /site` (name, logo, menus, contact, options) through the root's loader. A
-route that needs them asks `siteOf({ request, context })`: they are fetched once a request.
+route that needs them asks `siteOf({ url, context })`: they are fetched once a request.
+
+**A loader, an action and the middleware read the address from their `url`, never `request.url`:** a
+page followed by script has its data asked for at another address (`/en.data?_routes=root`), and one
+read from there would be answered in the wrong language.
 
 - **Addresses** come from `sitePaths` in `@starter/shared` (the API builds the same ones); never
   write `/blog/${slug}` by hand. The language is read from the address (`splitLocale`).
@@ -78,7 +82,15 @@ route that needs them asks `siteOf({ request, context })`: they are fetched once
   component in `components/sections`, listed in `SECTIONS`. One with nothing to show yet (the latest
   posts before the first) is left out on the site. Its texts go through `Words`/`Heading`
   (typed over in the studio), its pictures through `Film`/`Photo` (cropped around their point). It
-  must read without script and with less motion (`pinned:` classes apply only when both allow it).
+  must read without script and with less motion (`pinned:` classes apply only when both allow it). One
+  that opens a page with its title is in `opensWithTitle` (`sections/kinds.ts`), so the page adds no
+  second `<h1>`.
+- **A form of the site** is `MessageForm`, on the contact page and in any page's own section, and every
+  route that may hold one has `receiveMessage` (`lib/message.server.ts`) as its `action`: it answers in
+  place with script, and by `?sent=<number>` without. What it asks for is `asksOf` in `lib/contact.ts`. A
+  form or a price lies on a `ground-paper` card, readable on whatever ground the section has.
+- **Today** is `useToday()` (`lib/today.ts`), never `new Date()`: a page a CDN keeps was made on another
+  day.
 - **The studio** listens only to `APP_URL`, saves nothing, and is never indexed
   (`packages/shared/src/studio.ts` is what the two say to each other).
 - **Caching** (`lib/cache.ts`): pages `public, max-age=0, s-maxage=60, stale-while-revalidate=600`
@@ -98,14 +110,15 @@ route that needs them asks `siteOf({ request, context })`: they are fetched once
   (Riyadh, Latin digits).
 - **RTL first:** logical classes only (`ms-`, `pe-`, `start-`, `text-start`); colours from the
   tokens (`bg-surface`, `text-ink`, `text-brand`, …); `forward`/`back` icons take `directional`.
-- **Works without script:** links, the search form, the contact form (Post/Redirect/Get), the menus
+- **Works without script:** links, the search form, the message forms (Post/Redirect/Get), the menus
   (`<details>`). Script only adds client-side navigation and closing the menus on Escape.
 - **Tests** beside the code (`*.test.ts(x)`, Vitest + Testing Library, no React Router plugin).
 
 ## Restyling
 
 The look is Tailwind classes in the components and the tokens' colours (`pnpm brand '#0f766e'`
-writes them). The content's typography is `.prose` in `app/app.css`; the frame is
+writes them). The column every page stands in, the buttons and the fields are `lib/ui.ts`: change them
+there, once. The content's typography is `.prose` in `app/app.css`; the frame is
 `Header`, `Footer` and `Shell`; lists are `PostCard` and `Pagination`; the home page's hero is in
 `routes/home.tsx`.
 

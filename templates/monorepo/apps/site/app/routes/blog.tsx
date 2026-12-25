@@ -14,16 +14,16 @@ import { pageWords } from '../lib/options';
 import { metaFor } from '../lib/seo';
 import { pageNumber, POSTS_PER_PAGE, useSite } from '../lib/site';
 import { openPage } from '../lib/site.server';
+import { COLUMN } from '../lib/ui';
 
 /** The blog (`/blog`), a category's posts (`/blog/category/:slug`) or a tag's (`/blog/tag/:tag`). */
-export async function loader({ request, params, context }: Route.LoaderArgs) {
-  const url = new URL(request.url);
+export async function loader({ url, params, context }: Route.LoaderArgs) {
   const { locale } = splitLocale(url.pathname);
   const page = pageNumber(url.searchParams.get('page'));
   if (page === null) throw notFoundResponse();
   const client = siteApi(locale);
   const [, posts, categories] = await Promise.all([
-    openPage('blog', { request, context }),
+    openPage('blog', { url, context }),
     client.posts({
       locale,
       page,
@@ -36,7 +36,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   const category = params.slug ? categories.find((c) => c.slug === params.slug) : undefined;
   // An unknown category, a tag no post has, a page past the last: the admin's redirects, or 404.
   if ((params.slug && !category) || (params.tag && posts.meta.total === 0))
-    throw await notFound(client, request);
+    throw await notFound(client, url);
   if (page > 1 && posts.data.length === 0) throw notFoundResponse();
   const base = category
     ? sitePaths.category(locale, category.slug)
@@ -94,7 +94,7 @@ export default function Blog({ loaderData }: Route.ComponentProps) {
           active={tag ? undefined : (category?.slug ?? null)}
         />
       </PageTitle>
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+      <div className={`${COLUMN} py-12`}>
         {posts.data.length > 0 ? (
           <PostGrid posts={posts.data} level={2} />
         ) : (

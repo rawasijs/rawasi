@@ -15,6 +15,6 @@ export interface ICmsMessagesService {
   get(id: string): Promise<CmsMessageDto>;
   update(id: string, dto: UpdateCmsMessageDto): Promise<CmsMessageDto>;
   remove(id: string): Promise<void>;
-  /** A message from the site's form: kept, and emailed to the site's address in the background. */
+  /** A message from one of the site's forms: kept, and emailed to its address in the background. */
   receive(dto: CreateCmsMessageDto): Promise<CmsMessageReceivedDto>;
 }

@@ -4,6 +4,7 @@ import { sitePaths } from '@starter/shared';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { GROUNDS } from '../lib/look';
+import { COLUMN } from '../lib/ui';
 import { SiteLogo } from './SiteLogo';
 
 /** Whether the page has left its top: the bar over a film takes its own ground then. */
@@ -51,7 +52,7 @@ export function Bar({
       }`}
     >
       <div
-        className={`relative mx-auto flex min-h-16 max-w-6xl items-center gap-3 px-4 sm:px-6 ${centered ? 'lg:grid lg:grid-cols-[1fr_auto_1fr]' : ''}`}
+        className={`${COLUMN} relative flex min-h-16 items-center gap-3 ${centered ? 'lg:grid lg:grid-cols-[1fr_auto_1fr]' : ''}`}
       >
         <Link
           to={sitePaths.home(locale)}

@@ -497,6 +497,8 @@ model CmsPage {
   updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
   oldSlugs        CmsOldSlug[]
   homeOf          CmsSettings[] @relation("CmsSettingsHome")
+  /// What visitors sent from its own form.
+  messages        CmsMessage[]
 
   @@unique([locale, slug])
   @@unique([translationOfId, locale])
@@ -674,10 +676,14 @@ model CmsMessage {
   id        String    @id @default(uuid()) @db.Uuid
   name      String
   email     String?
-  /// A Saudi mobile, stored `+9665…`.
+  /// Stored with its country's code (`+9665…`, `+971…`).
   mobile    String?
   subject   String?
+  /// Empty from a page's form that asks for a name and a number alone.
   body      String
+  /// The page whose own form it was sent from; null from the contact page, or once that page is gone.
+  pageId    String?   @map("page_id") @db.Uuid
+  page      CmsPage?  @relation(fields: [pageId], references: [id], onDelete: SetNull)
   /// The language of the site it was sent from.
   locale    String    @default("ar")
   /// When someone in the team read it; null while it is new.
@@ -685,6 +691,7 @@ model CmsMessage {
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@index([createdAt])
+  @@index([pageId, createdAt])
   @@map("cms_messages")
 }
 

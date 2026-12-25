@@ -16,7 +16,8 @@ totalPages } }`, page 1-based, limit 20 (max 100); lookups 15 with `search` and 
   never renamed. Clients branch on `errors[].code` (`findError`, `fieldErrors`), never on messages.
 - **Permissions:** `resource:action`, lowercase, kebab-case resource; `catalogKeys`,
   `crudPermissions`, `createCan` for a screen's checks.
-- **Saudi data:** `normalizeSaudiMobile` (stored as `+966…`), national ID / Iqama and IBAN checks,
+- **Saudi data:** `normalizeSaudiMobile` (stored as `+966…`; `normalizePhone` where people of other
+  countries write too: a site's forms), national ID / Iqama and IBAN checks,
   `zatcaQr` (phase-1 QR), `formatSequence` for numbers like `INV-2027-000001`.
 - **Arabic search:** never `contains … mode: 'insensitive'` on Arabic text. Keep a `search_text`
   column the database generates, with `rawasi_search_key(…)` in Postgres (`SEARCH_KEY_SQL`, in a

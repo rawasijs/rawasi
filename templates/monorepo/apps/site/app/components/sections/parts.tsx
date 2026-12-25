@@ -1,8 +1,10 @@
 import { useEffect, useRef, type ElementType, type ReactNode } from 'react';
 import type { MediaPoint } from '@rawasi/cms';
+import { buttons, COLUMN } from '../../lib/ui';
 import { ContentLink } from '../ContentLink';
+import { Icon } from '../Icon';
 import { useEditing, useOpens } from '../useStudio';
-import { COLUMN, cropAt, str, useSection, type Data } from './data';
+import { cropAt, lines, str, useSection, type Data } from './data';
 
 /**
  * A text of the section. On the site, just the text (nothing when it is empty); in the studio it
@@ -83,19 +85,75 @@ export function Heading({
   );
 }
 
-/** The section's button, when it has words and somewhere to go. */
-export function Button({ data }: { data: Data }) {
-  const label = str(data, 'button');
-  const href = str(data, 'href');
-  const opens = useOpens(href);
-  if (!label || !href || !opens) return null;
+/** How a section opens: the small line over its title, the title, and the words under it. */
+export function Head({
+  data,
+  level,
+  size,
+  className = '',
+}: {
+  data: Data;
+  level?: 'h1' | 'h2';
+  /** The title's, when it is not every section's. */
+  size?: string;
+  className?: string;
+}) {
   return (
-    <ContentLink
-      href={href}
-      className="inline-flex min-h-12 items-center rounded-control bg-accent-fill px-7 text-lg font-semibold text-on-accent hover:opacity-90"
-    >
-      {label}
+    <div className={className}>
+      <Words as="p" at="lead" className="mb-3 font-semibold text-accent">
+        {str(data, 'lead')}
+      </Words>
+      <Heading data={data} level={level} className={size} />
+      <Words
+        as="p"
+        at="text"
+        className="mt-5 text-lg leading-relaxed whitespace-pre-line text-muted"
+      >
+        {str(data, 'text')}
+      </Words>
+    </div>
+  );
+}
+
+/** One of the section's buttons, when it has words and somewhere to go. */
+export function Button({
+  data,
+  label = 'button',
+  href = 'href',
+  look = 'primary',
+  className = '',
+}: {
+  data: Data;
+  /** The fields that hold them. */
+  label?: string;
+  href?: string;
+  look?: keyof typeof buttons;
+  className?: string;
+}) {
+  const words = str(data, label);
+  const to = str(data, href);
+  const opens = useOpens(to);
+  if (!words || !to || !opens) return null;
+  return (
+    <ContentLink href={to} className={`${buttons[look]} ${className}`}>
+      {words}
     </ContentLink>
+  );
+}
+
+/** A list written a line each, ticked. */
+export function Points({ data, className = '' }: { data: Data; className?: string }) {
+  const points = lines(data);
+  if (points.length === 0) return null;
+  return (
+    <ul className={`space-y-2.5 ${className}`}>
+      {points.map((line, i) => (
+        <li key={i} className="flex gap-2.5 text-ink">
+          <Icon name="check" className="mt-0.5 text-accent" />
+          {line}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -119,6 +177,7 @@ export function Photo({
       width={file.width ?? undefined}
       height={file.height ?? undefined}
       loading={eager ? 'eager' : 'lazy'}
+      fetchPriority={eager ? 'high' : undefined}
       decoding="async"
       style={cropAt(at)}
       className={`object-cover ${className}`}

@@ -26,14 +26,12 @@ function siteWith(to: string | null | Error) {
   return { client: { redirect } as unknown as SiteApi, redirect };
 }
 
-const request = (url: string) => new Request(url);
-
 describe('a page or a post that is not there', () => {
   it('sends a moved post to its new address with 301, the slug encoded and the query kept', async () => {
     const { client, redirect } = siteWith(null);
     const res = await missing(apiError(404, 'CMS_MOVED', { slug: 'أهلا-بكم' }), {
       client,
-      request: request('https://acme.sa/blog/old?utm_source=x'),
+      url: new URL('https://acme.sa/blog/old?utm_source=x'),
       locale: 'ar',
       kind: 'post',
     });
@@ -48,7 +46,7 @@ describe('a page or a post that is not there', () => {
     const { client } = siteWith(null);
     const res = await missing(apiError(404, 'CMS_MOVED', { slug: 'about-us' }), {
       client,
-      request: request('https://acme.sa/en/about'),
+      url: new URL('https://acme.sa/en/about'),
       locale: 'en',
       kind: 'page',
     });
@@ -60,7 +58,7 @@ describe('a page or a post that is not there', () => {
     const { client, redirect } = siteWith('/من-نحن');
     const res = await missing(apiError(404, 'NOT_FOUND'), {
       client,
-      request: request('https://acme.sa/about-us.html'),
+      url: new URL('https://acme.sa/about-us.html'),
       locale: 'ar',
       kind: 'page',
     });
@@ -71,14 +69,14 @@ describe('a page or a post that is not there', () => {
 
   it('sends a redirect to an address elsewhere as it is', async () => {
     const { client } = siteWith('https://shop.example.com/sale?x=1');
-    const res = await notFound(client, request('https://acme.sa/old/shop'));
+    const res = await notFound(client, new URL('https://acme.sa/old/shop'));
     expect(res.status).toBe(301);
     expect(res.headers.get('Location')).toBe('https://shop.example.com/sale?x=1');
   });
 
   it('asks the redirects with the path as it arrived (encoded)', async () => {
     const { client, redirect } = siteWith(null);
-    await notFound(client, request(`https://acme.sa/${encodeURIComponent('قديم')}/صفحة`));
+    await notFound(client, new URL(`https://acme.sa/${encodeURIComponent('قديم')}/صفحة`));
     expect(redirect).toHaveBeenCalledWith(
       `/${encodeURIComponent('قديم')}/${encodeURIComponent('صفحة')}`,
     );
@@ -88,7 +86,7 @@ describe('a page or a post that is not there', () => {
     const { client } = siteWith(null);
     const res = await missing(apiError(404, 'NOT_FOUND'), {
       client,
-      request: request('https://acme.sa/nothing'),
+      url: new URL('https://acme.sa/nothing'),
       locale: 'ar',
       kind: 'page',
     });
@@ -101,10 +99,10 @@ describe('a page or a post that is not there', () => {
     const { client } = siteWith(null);
     const down = apiError(503, 'SERVICE_UNAVAILABLE');
     await expect(
-      missing(down, { client, request: request('https://acme.sa/x'), locale: 'ar', kind: 'page' }),
+      missing(down, { client, url: new URL('https://acme.sa/x'), locale: 'ar', kind: 'page' }),
     ).rejects.toBe(down);
     const failing = siteWith(apiError(500, 'INTERNAL_ERROR'));
-    await expect(notFound(failing.client, request('https://acme.sa/x'))).rejects.toBeInstanceOf(
+    await expect(notFound(failing.client, new URL('https://acme.sa/x'))).rejects.toBeInstanceOf(
       HttpError,
     );
   });

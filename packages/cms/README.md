@@ -61,6 +61,9 @@ liveBlocks(blocks, now); // without the hidden ones and those outside their date
 A section may carry `phone`: the same shape as `data` with only what differs on phones (words,
 links, files). `phoneData(block)` is what a phone shows, `hasPhone(block)` whether it differs.
 
+A field's `kind` is `text`, `longText`, `lines`, `media`, `choice`, `toggle`, `link`, `date` (a day,
+`2026-12-31`), `icon` or `items` (entries with fields of their own).
+
 A `media` field holds `{ id, x, y }`: a file of the library and the point of it that stays in view
 when a screen crops it. `mediaIdsOf` finds them all.
 

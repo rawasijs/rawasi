@@ -3,7 +3,8 @@ A site's content rules, shared by the API, the admin and the public site.
 - Bodies are blocks: check them with `validateBlocks` (each problem with its path), show them with
   `blocksToHtml` (escaped), `blocksToText`, `excerptOf`, `readingMinutes`, `outlineOf`.
 - A page's full-width parts are `section` blocks: describe a type with `sectionCatalog` and pass the
-  catalogue to `validateBlocks`, `blocksToText` and `excerptOf`; show `liveBlocks(blocks, now)` only. Phones show `phoneData(block)` (`block.phone` holds only what
+  catalogue to `validateBlocks`, `blocksToText` and `excerptOf`; show `liveBlocks(blocks, now)` only. A
+  day is a `date` field (`2026-12-31`), never a text to be typed. Phones show `phoneData(block)` (`block.phone` holds only what
   differs: words, links, files).
 - Inline text is `**bold**`, `*italic*`, `[link](/x)` through `parseInline`; links go through
   `safeHref` (never `javascript:`).

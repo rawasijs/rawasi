@@ -326,7 +326,7 @@ describe('what stands around a page', () => {
           <Shell
             data={{
               site: { ...site, ...change },
-              ...{ locale: 'ar', siteUrl: 'https://acme.sa', year: '2026' },
+              ...{ locale: 'ar', siteUrl: 'https://acme.sa', today: '2026-12-16' },
             }}
           >
             <p>محتوى الصفحة</p>

@@ -8,7 +8,7 @@ import { Chip } from '@/components/Chip';
 import { Card, CardHeader } from '@/components/Layout';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 
-/** The last messages from the site's contact form. */
+/** The last messages from the site's forms. */
 export function MessagesCard() {
   const { t } = useTranslation();
   const q = useQuery({
@@ -50,7 +50,11 @@ export function MessagesCard() {
                     <span className="font-semibold">{m.name}</span>{' '}
                     <span className="text-[13px] text-faint">{ago(m.createdAt)}</span>
                   </span>
-                  <span className="truncate text-muted">{m.subject ?? m.body}</span>
+                  <span className="truncate text-muted">
+                    {m.subject ||
+                      m.body ||
+                      (m.page && t('cms.messages.fromPage', { page: m.page.title }))}
+                  </span>
                 </span>
                 {!m.readAt && <Chip tone="brand">{t('cms.messages.new')}</Chip>}
               </Link>

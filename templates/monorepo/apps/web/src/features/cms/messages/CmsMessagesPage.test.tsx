@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CmsMessage } from '@starter/api-types';
@@ -20,6 +20,7 @@ const message = (over: Partial<CmsMessage> = {}): CmsMessage => ({
   subject: 'استفسار عن الأسعار',
   body: 'أود معرفة الأسعار.',
   locale: 'ar',
+  page: null,
   readAt: null,
   createdAt: '2026-12-15T09:00:00Z',
   ...over,
@@ -49,6 +50,34 @@ describe('the contact messages', () => {
     await waitFor(() =>
       expect(api.cms.messages.list).toHaveBeenLastCalledWith({ page: 1, limit: 20, status: 'new' }),
     );
+  });
+
+  it('from a page’s own form say which, a link to it for who may open it', async () => {
+    const { api } = await import('@/api/client');
+    const request = message({
+      ...{ subject: null, body: '', page: { id: 'winter', title: 'عرض الشتاء' }, readAt: 'x' },
+      ...{ mobile: '+971501234567' },
+    });
+    vi.mocked(api.cms.messages.list).mockResolvedValue({
+      data: [request],
+      meta: { total: 1, page: 1, limit: 20, totalPages: 1 },
+    });
+    renderScreen(<CmsMessagesPage />, { permissions: ['cms-messages:view'] });
+    expect(await screen.findByText('من صفحة «عرض الشتاء»')).toBeInTheDocument();
+    // Whoever may not see the pages is not asked to choose one of them.
+    expect(screen.queryByText('كل الصفحات')).toBeNull();
+    cleanup();
+
+    vi.mocked(api.cms.messages.get).mockReset().mockResolvedValue(request);
+    renderScreen(<CmsMessagePage />, AT);
+    expect(
+      await screen.findByRole('heading', { name: 'من صفحة «عرض الشتاء»' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'عرض الشتاء' })).toHaveAttribute(
+      'href',
+      '/cms/pages/winter',
+    );
+    expect(screen.getByText('لم يكتب شيئًا مع طلبه.')).toBeInTheDocument();
   });
 
   it('are read when opened, with a way to answer on WhatsApp', async () => {

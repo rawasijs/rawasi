@@ -41,13 +41,13 @@ export const links: Route.LinksFunction = () => [
  * the site, its pages answer 503 («come back later»): search engines keep them, no cache the sign.
  */
 export const middleware: Route.MiddlewareFunction[] = [
-  async ({ request, context }, next) => {
-    const at = { request, context };
+  async ({ url, context }, next) => {
+    const at = { url, context };
     rememberSite(at);
     const response = await next();
     if (!response.headers.get('Content-Type')?.startsWith('text/html')) return response;
     const site = await siteOf(at).catch(() => null);
-    if (!isClosed(site?.options, new URL(request.url).pathname)) return response;
+    if (!isClosed(site?.options, url.pathname)) return response;
     const headers = new Headers(response.headers);
     headers.set('Cache-Control', CACHE.none);
     headers.set('Retry-After', '3600');
@@ -56,10 +56,10 @@ export const middleware: Route.MiddlewareFunction[] = [
 ];
 
 /** The site's details in the page's language (its address says which), for every page. */
-export async function loader({ request, context }: Route.LoaderArgs): Promise<RootData> {
-  const { locale } = splitLocale(new URL(request.url).pathname);
-  const site = await siteOf({ request, context });
-  return { locale, site, siteUrl: env.SITE_URL, year: businessToday(new Date()).slice(0, 4) };
+export async function loader({ url, context }: Route.LoaderArgs): Promise<RootData> {
+  const { locale } = splitLocale(url.pathname);
+  const site = await siteOf({ url, context });
+  return { locale, site, siteUrl: env.SITE_URL, today: businessToday(new Date()) };
 }
 
 /** The site's details change rarely: loaded again only when the language does. */

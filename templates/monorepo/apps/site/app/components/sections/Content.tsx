@@ -7,7 +7,7 @@ import { Icon } from '../Icon';
 import { PostGrid } from '../PostCard';
 import { Film, SHADE } from './Film';
 import { items, point, str, useSection, type Data, type SectionProps } from './data';
-import { Button, Column, Heading, Photo, Words } from './parts';
+import { Button, Column, Heading, Photo, Points, Words } from './parts';
 
 /** The card itself a link, when it has somewhere to go. */
 function Linked({
@@ -270,18 +270,8 @@ export function Plans({ data }: SectionProps) {
                 </Words>{' '}
                 <Words at={`items.${i}.per`}>{str(plan, 'per')}</Words>
               </p>
-              <ul className="flex-1 space-y-2">
-                {str(plan, 'points')
-                  .split('\n')
-                  .filter((line) => line.trim())
-                  .map((line, j) => (
-                    <li key={j} className="flex gap-2.5 text-ink">
-                      <Icon name="check" className="mt-0.5 text-accent" />
-                      {line}
-                    </li>
-                  ))}
-              </ul>
-              <Button data={plan} />
+              <Points data={plan} />
+              <Button data={plan} className="mt-auto" />
             </li>
           );
         })}

@@ -11,8 +11,8 @@ import { useStrings } from '../lib/i18n';
 export const handle = { studio: true };
 
 /** With a few posts: the page being built may come to show the latest at any moment. */
-export async function loader({ request }: Route.LoaderArgs) {
-  const { locale } = splitLocale(new URL(request.url).pathname);
+export async function loader({ url }: Route.LoaderArgs) {
+  const { locale } = splitLocale(url.pathname);
   const posts = await siteApi(locale).posts({ locale, limit: 6 });
   return { admin: env.APP_URL, posts: posts.data };
 }

@@ -1914,7 +1914,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Messages from the site’s contact form, newest first (new or read) */
+        /** Messages from the site’s forms, newest first (new or read, or one page’s) */
         get: operations["CmsMessages_list"];
         put?: never;
         post?: never;
@@ -4901,7 +4901,7 @@ export interface components {
         SectionFieldDto: {
             name: string;
             /** @enum {string} */
-            kind: "text" | "longText" | "lines" | "media" | "choice" | "toggle" | "link" | "icon" | "items";
+            kind: "text" | "longText" | "lines" | "media" | "choice" | "toggle" | "link" | "date" | "icon" | "items";
             required?: boolean;
             /** @description Characters, or entries */
             max?: number;
@@ -4963,6 +4963,11 @@ export interface components {
              */
             toPath?: string;
         };
+        CmsMessagePageDto: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+        };
         CmsMessageDto: {
             /** Format: uuid */
             id: string;
@@ -4970,9 +4975,12 @@ export interface components {
             email: string | null;
             mobile: string | null;
             subject: string | null;
+            /** @description Empty from a page’s form that asks for a name and a number alone */
             body: string;
             /** @enum {string} */
             locale: "ar" | "en";
+            /** @description The page whose own form it was sent from; null from the contact page */
+            page: components["schemas"]["CmsMessagePageDto"] | null;
             /**
              * Format: date-time
              * @description Null while it is new
@@ -5339,12 +5347,18 @@ export interface components {
             /** @description This or `mobile`: a way to answer */
             email?: string;
             /**
-             * @description A Saudi mobile, stored +9665…
+             * @description A Saudi mobile as people type it, or another country’s with its code (+971…)
              * @example 0551234567
              */
             mobile?: string;
             subject?: string;
-            body: string;
+            /** @description Five letters at least from the contact page; a page’s own form may ask for none of it */
+            body?: string;
+            /**
+             * Format: uuid
+             * @description The page whose own form it is sent from
+             */
+            pageId?: string;
             /**
              * @default ar
              * @enum {string}
@@ -10657,6 +10671,8 @@ export interface operations {
                 limit?: number;
                 search?: string;
                 status?: "new" | "read";
+                /** @description Those sent from this page’s own form */
+                pageId?: string;
             };
             header?: never;
             path?: never;

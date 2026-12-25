@@ -11,7 +11,7 @@ vi.mock('../lib/api.server', () => ({ siteApi: () => ({ details, redirect }) }))
 const { loader } = await import('./reach');
 const open = async (path: string): Promise<Response> => {
   const args = {
-    request: new Request(`https://acme.sa${path}`),
+    url: new URL(`https://acme.sa${path}`),
     context: new RouterContextProvider(),
     params: {},
   };

@@ -3,19 +3,31 @@ import type { Db } from '../../../../database/prisma.service';
 
 export const CMS_MESSAGES_REPOSITORY = Symbol('CMS_MESSAGES_REPOSITORY');
 
-/** A message, without what the database keeps beside it to search by. */
-export type CmsMessageRow = Omit<CmsMessage, 'searchText' | 'soundText'>;
+/** A message with its page by name, without what the database keeps beside it to search by. */
+export type CmsMessageRow = Omit<CmsMessage, 'searchText' | 'soundText' | 'pageId'> & {
+  page: { id: string; title: string } | null;
+};
+
+export type NewCmsMessage = Pick<
+  CmsMessage,
+  'name' | 'email' | 'mobile' | 'subject' | 'body' | 'locale' | 'pageId'
+>;
 
 export interface ICmsMessagesRepository {
   findPage(
-    q: { search?: string; status?: 'new' | 'read'; skip: number; take: number },
+    q: {
+      search?: string;
+      status?: 'new' | 'read';
+      /** Those sent from this page's own form. */
+      pageId?: string;
+      skip: number;
+      take: number;
+    },
     db?: Db,
   ): Promise<{ rows: CmsMessageRow[]; total: number }>;
   findById(id: string, db?: Db): Promise<CmsMessageRow | null>;
-  create(
-    data: Pick<CmsMessage, 'name' | 'email' | 'mobile' | 'subject' | 'body' | 'locale'>,
-    db?: Db,
-  ): Promise<CmsMessageRow>;
+  hasPage(pageId: string, db?: Db): Promise<boolean>;
+  create(data: NewCmsMessage, db?: Db): Promise<CmsMessageRow>;
   setReadAt(id: string, readAt: Date | null, db?: Db): Promise<CmsMessageRow>;
   delete(id: string, db?: Db): Promise<void>;
   /** Where the site's messages are emailed (its settings), if anywhere. */

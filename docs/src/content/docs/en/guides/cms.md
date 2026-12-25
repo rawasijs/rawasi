@@ -50,16 +50,30 @@ whole window (Esc brings them back):
 - **The home page** is marked in the list, and any published Arabic page becomes it with a button,
   its translation with it.
 
-| Group     | Sections                                                                                            |
-| --------- | --------------------------------------------------------------------------------------------------- |
-| Cinematic | films that change with the scroll, a wide film with a line over it, steps beside a changing picture |
-| Content   | numbers, cards, text and picture, before and after, questions, logos, the latest posts              |
-| Action    | plans and prices, a last call to action                                                             |
-| Text      | heading, paragraph, image, list, quote, button, YouTube or Vimeo video, questions, divider          |
+| Group     | Sections                                                                                                               |
+| --------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Cinematic | films that change with the scroll, a wide film with a line over it, steps beside a changing picture                    |
+| Content   | numbers, cards, text and picture, before and after, a gallery, customers' words, questions, logos, the latest posts    |
+| Action    | the page's opening, plans and prices, an offer with its price and the days left, a request form, a last call to action |
+| Text      | heading, paragraph, image, list, quote, button, YouTube or Vimeo video, questions, divider                             |
 
 The preview is the site itself in a frame (`/studio`): only the admin's address may open it
 (`APP_URL` in `apps/site`), and it saves nothing. When the site is not running, pages can still be
 changed and saved, without a preview.
+
+### A page for an offer or a campaign
+
+Four sections are enough for a page you advertise: **the page's opening** (the title, the buttons, a few
+figures that reassure), then **a gallery** or **customers' words**, then **the offer**, then **the
+request form**. Give it the «مختصر» (minimal) frame, so that nobody wanders off from it.
+
+- **The offer** has its price, the price before, its points and its last day. The site works out what is
+  left by itself (“6 days left”, “the last day”); after that day it says the offer has ended and takes
+  its button away, even on a page a CDN keeps.
+- **The request form** arrives in «الرسائل» (messages) with the page's name. You choose what it asks for
+  (the name and mobile only, a message with them, or every field), the button's words, and what the
+  visitor reads once it is sent. Beside it stand what you promise and a WhatsApp button for those who
+  prefer it. Any section's button leads to it: “a part of this page” in the link picker.
 
 ### Add a section of your own
 
@@ -77,7 +91,8 @@ export const SECTIONS = sectionCatalog({
 });
 ```
 
-Then its component in `SECTIONS` in `apps/site/app/components/sections/index.tsx`, and its Arabic
+A field's kind is `text`, `longText`, `lines` (a line for each point), `media`, `link`, `choice`,
+`toggle`, `date`, `icon` or `items`. Then its component in `SECTIONS` in `apps/site/app/components/sections/index.tsx`, and its Arabic
 name in `cms.sections.types` in `packages/strings` (new fields' names in `cms.sections.fields`).
 
 ## Links: picked, never typed
@@ -233,7 +248,7 @@ and Microsoft Clarity.
   policy. It is not shown while no platform is connected. Whoever changes their mind finds «privacy
   settings» at the foot of every page.
 - **What the platforms are told:** each page opened, a search on the site, a press on WhatsApp or the
-  phone, and a message that arrived from the contact form. Each platform hears it by its own name, and a
+  phone, and a message that arrived from any form on the site. Each platform hears it by its own name, and a
   message by its number, so it is counted once. In Tag Manager they are events ready for triggers:
   `search`, `contact` and `lead`.
 - **Never measured:** previews of drafts, the admin, and the site while it is closed.
@@ -272,11 +287,16 @@ site shows (in a block, as a cover or the logo) is never deleted.
 | `SITE_URL`       | the public site's address: previews and «view on the site» open there        |
 | `SITE_API_KEY`   | a key the site and the API share: the API tells visitors apart by it         |
 
-## The contact form
+## Messages: the contact form and the pages' own
 
 Visitors' messages are kept in «الرسائل» (messages) and emailed in the background to the site's
-address from the settings. An email or a mobile to answer on is required; a hidden field only
-robots fill makes a message be dropped. A visitor may send 10 messages a minute.
+address from the settings. They come from the contact page, and from any page with a request form on it:
+the message says which page it came from, and the list is filtered by page.
+
+An email or a mobile to answer on is required; the mobile is a Saudi one, or any country's with its
+code (`+971…`). The form works without script in the browser; with it, the answer comes in place and no
+other page opens. A hidden field only robots fill makes a message be dropped. A visitor may send 10
+messages a minute.
 
 The site's server speaks to the API for its visitors, and says whose each request is with a key the
 two share: `SITE_API_KEY`, the same value on both. Without it all the site's visitors share one

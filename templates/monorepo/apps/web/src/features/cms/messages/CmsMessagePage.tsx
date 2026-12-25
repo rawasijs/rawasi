@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useCan } from '@rawasi/react-hooks';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import type { CmsMessage } from '@starter/api-types';
 import { ago, instantDate, mobile } from '@starter/shared';
 import { api } from '@/api/client';
@@ -48,6 +49,7 @@ function MessageRecord({ message, back }: { message: CmsMessage; back: ListLink 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const digits = message.mobile?.replace(/\D/g, '');
+  const { page } = message;
 
   return (
     <RecordPage
@@ -55,7 +57,10 @@ function MessageRecord({ message, back }: { message: CmsMessage; back: ListLink 
       queryKey={keys.cms.messages}
       row={message}
       back={back}
-      title={message.subject ?? t('cms.messages.noSubject')}
+      title={
+        message.subject ??
+        (page ? t('cms.messages.fromPage', { page: page.title }) : t('cms.messages.noSubject'))
+      }
       mark={unread && <Chip tone="brand">{t('cms.messages.new')}</Chip>}
       subtitle={t('cms.messages.sent', { name: message.name, when: ago(message.createdAt) })}
       actions={
@@ -97,6 +102,16 @@ function MessageRecord({ message, back }: { message: CmsMessage; back: ListLink 
                   </a>
                 ),
               ],
+              [
+                t('cms.messages.page'),
+                page && can('cms-pages:view') ? (
+                  <Link to={`/cms/pages/${page.id}`} className="text-brand">
+                    {page.title}
+                  </Link>
+                ) : (
+                  page?.title
+                ),
+              ],
               [t('cms.language'), t(`cms.locales.${message.locale}`)],
               [t('cms.messages.received'), instantDate(message.createdAt)],
             ]}
@@ -126,9 +141,13 @@ function MessageRecord({ message, back }: { message: CmsMessage; back: ListLink 
       }
     >
       <Card aria-label={t('cms.messages.text')} className="p-4 sm:p-6">
-        <p className="max-w-[75ch] text-[15.5px] leading-loose break-words whitespace-pre-wrap">
-          {message.body}
-        </p>
+        {message.body ? (
+          <p className="max-w-[75ch] text-[15.5px] leading-loose break-words whitespace-pre-wrap">
+            {message.body}
+          </p>
+        ) : (
+          <p className="text-muted">{t('cms.messages.noText')}</p>
+        )}
       </Card>
       <FormError error={mark.error} />
     </RecordPage>

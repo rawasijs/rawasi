@@ -7,7 +7,13 @@ export type Data = Record<string, unknown>;
 /** A text field, or nothing. */
 export const str = (data: Data, name: string): string =>
   typeof data[name] === 'string' ? data[name] : '';
-export const items = (data: Data): Data[] => sectionItems(data);
+export const items = (data: Data, name?: string): Data[] => sectionItems(data, name);
+/** A list written a line each. */
+export const lines = (data: Data, name = 'points'): string[] =>
+  str(data, name)
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
 export const point = (data: Data, name = 'media'): MediaPoint | null => {
   const value = data[name];
   return isMediaPoint(value) ? value : null;
@@ -26,12 +32,12 @@ interface Place {
   layer?: 'data' | 'phone';
   media: ReadonlyMap<string, MediaRef>;
   posts: readonly PostCard[];
+  /** The page it is part of: what is sent from the section says so. None while it is being written. */
+  page?: { id?: string; title: string };
 }
 const Section = createContext<Place>({ index: 0, media: new Map(), posts: [] });
 export const SectionPlace = Section.Provider;
 export const useSection = () => useContext(Section);
-
-export const COLUMN = 'mx-auto w-full max-w-6xl px-5 sm:px-8';
 
 /** Crops a picture around the point that must stay in view. */
 export const cropAt = (m: MediaPoint): CSSProperties => ({ objectPosition: `${m.x}% ${m.y}%` });

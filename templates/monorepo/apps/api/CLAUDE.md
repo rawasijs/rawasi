@@ -100,7 +100,8 @@ post queued as `cms-indexnow`, its key at `GET /site/indexnow`), `tracking` (the
 visitor is asked first, read whole by `readTracking`), `sections` (the types a page is built from, described in `common/sections.ts`: what is
 saved is checked against them; a project's own section is added there), `media` (uploads checked by their bytes through `@rawasi/storage`, `STORAGE_DRIVER` local or s3,
 films up to `FILM_MAX_MB` with their still, served at `/site/media/<key>` in the ranges asked for, a file in use refused deletion: `/cms/media/:id/uses` says where), `menus`, `settings`, `redirects`,
-`messages` (the contact form; the `cms-message-received` job emails the site's address) and `site`
+`messages` (what visitors send from the contact page or a page's own request form, with that page:
+`pageId`; the `cms-message-received` job emails the site's address) and `site`
 (the public routes: `@Public`, no throttling on reads, published content only, `common/content.ts`
 `sitePath` = the site's addresses). Tables, routes (`/cms`, `/site`) and permissions (`cms-*`) are
 prefixed: a generated module never collides with them.

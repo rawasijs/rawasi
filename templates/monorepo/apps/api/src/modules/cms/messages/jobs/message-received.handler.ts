@@ -9,7 +9,7 @@ import {
 } from '../interfaces/messages.repository.interface';
 import { CMS_MESSAGE_RECEIVED, type MessageReceivedData } from './message-received.job';
 
-/** Emails a contact message to the site's address (its settings); none set, none sent. */
+/** Emails a visitor's message to the site's address (its settings); none set, none sent. */
 @Injectable()
 @HandlesJob(CMS_MESSAGE_RECEIVED)
 export class MessageReceivedHandler implements JobHandler<MessageReceivedData> {
@@ -34,9 +34,11 @@ export class MessageReceivedHandler implements JobHandler<MessageReceivedData> {
         name: message.name,
         email: message.email ?? '—',
         mobile: message.mobile ?? '—',
-        subject: message.subject ?? message.body.slice(0, 60),
-        body: message.body,
-        link: `${this.env.APP_URL.replace(/\/+$/, '')}/cms/messages`,
+        subject:
+          message.subject ?? (message.body.slice(0, 60) || (message.page?.title ?? message.name)),
+        page: message.page?.title ?? 'تواصل معنا',
+        body: message.body || '—',
+        link: `${this.env.APP_URL.replace(/\/+$/, '')}/cms/messages/${message.id}`,
       },
       channels: ['email'],
     });

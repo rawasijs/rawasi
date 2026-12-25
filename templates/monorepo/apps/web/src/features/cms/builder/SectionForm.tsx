@@ -39,11 +39,17 @@ export interface Moved {
 
 const text = (value: unknown) => (typeof value === 'string' ? value : '');
 
-/** A button with no words yet takes the name of what was picked for it. */
-function wordsFor(fields: readonly SectionField[], data: SectionData, picked?: PickedLink) {
-  const button = fields.find((f) => f.name === 'button' && f.kind === 'text');
+/** A button with no words yet takes the name of what was picked for it (`href2`'s are `button2`). */
+function wordsFor(
+  link: SectionField,
+  fields: readonly SectionField[],
+  data: SectionData,
+  picked?: PickedLink,
+) {
+  const name = link.name.replace('href', 'button');
+  const button = fields.find((f) => f.name === name && f.kind === 'text');
   const fits = picked?.title && picked.title.length <= (button?.max ?? Infinity);
-  return button && fits && !text(data.button).trim() ? { button: picked.title } : {};
+  return button && fits && !text(data[name]).trim() ? { [name]: picked.title } : {};
 }
 
 /** A section's form, drawn from its description: a new kind of section needs no form of its own. */
@@ -90,6 +96,20 @@ export function SectionForm({ fields, data, path, onChange, media, onMedia, erro
                 onMedia={onMedia}
               />
             );
+          case 'date':
+            return (
+              <Field key={f.name} label={label} hint={words.hint(f)} error={wrong}>
+                {(p) => (
+                  <Input
+                    {...p}
+                    type="date"
+                    dir="ltr"
+                    value={text(value)}
+                    onChange={(e) => set(e.target.value)}
+                  />
+                )}
+              </Field>
+            );
           case 'icon':
             return <IconPicker key={f.name} label={label} value={text(value)} onChange={set} />;
           case 'link':
@@ -101,7 +121,7 @@ export function SectionForm({ fields, data, path, onChange, media, onMedia, erro
                 error={wrong}
                 value={text(value)}
                 onChange={(href, picked) =>
-                  onChange({ ...data, ...wordsFor(fields, data, picked), [f.name]: href }, at)
+                  onChange({ ...data, ...wordsFor(f, fields, data, picked), [f.name]: href }, at)
                 }
               />
             );

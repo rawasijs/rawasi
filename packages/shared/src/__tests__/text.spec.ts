@@ -12,6 +12,7 @@ import { normalizeDigits, toArabicIndicDigits } from '../digits';
 import {
   formatSaudiMobile,
   mobileSearchDigits,
+  normalizePhone,
   normalizeSaudiMobile,
   whatsappNumber,
 } from '../phone';
@@ -150,6 +151,30 @@ describe('Saudi mobile numbers', () => {
   });
   it('formats for local reading', () => {
     expect(formatSaudiMobile('+966551234567')).toBe('055 123 4567');
+  });
+  it.each([
+    ['0551234567', '+966551234567'],
+    ['+966 11 234 5678', '+966112345678'],
+    ['+971 50 123 4567', '+971501234567'],
+    ['00965 9876 5432', '+96598765432'],
+    ['+٩٧٣ ٣٦٠٠ ١٢٣٤', '+97336001234'],
+    ['+1 (415) 555-0132', '+14155550132'],
+  ])('reads %s, whatever its country, as %s', (typed, phone) => {
+    expect(normalizePhone(typed)).toBe(phone);
+  });
+  it.each([
+    '0501234', // too short
+    '0112345678', // a landline without its country
+    '050 123 4567 89',
+    '98765432', // another country's, which one is not said
+    '+96655123456', // a digit short of a Saudi number
+    '+0112345678',
+    '+971 50 123 4567 8901',
+    'call me',
+    '',
+    null,
+  ])('refuses %s: no one could be reached on it', (typed) => {
+    expect(normalizePhone(typed)).toBeNull();
   });
   it('gives the wa.me number without the plus', () => {
     expect(whatsappNumber('0551234567')).toBe('966551234567');

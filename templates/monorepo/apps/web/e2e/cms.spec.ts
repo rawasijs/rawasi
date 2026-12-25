@@ -4,14 +4,16 @@ import { opened, openPage, said } from './menu';
 /**
  * The site's editor at work, against the real API (started beforehand on a database that
  * `pnpm db:seed` filled): a page built from sections, published and read back through the public
- * routes, an image uploaded, the page picked for a menu then taken off the site, a visitor's message
- * read. Names carry the run's time, so a run can repeat on the same database.
+ * routes, an image uploaded, the page picked for a menu, a visitor's request sent from it read, then
+ * the page taken off the site. Names carry the run's time, so a run can repeat on the same database.
  */
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? 'admin@example.com';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? 'e2e-admin-password';
 const run = Date.now().toString(36);
 const title = `خدماتنا ${run}`;
 const slug = `services-${run}`;
+/** The page's number, from its address once it is made. */
+let pageId = '';
 
 /** The first bytes of a PNG: enough for the API's type and size checks. */
 function png(width: number, height: number): Buffer {
@@ -58,6 +60,9 @@ test('builds a page from sections, publishes it, and the site serves it', async 
   await show('إضافة');
   await tools.getByRole('button', { name: 'أضف فقرة' }).click();
   await tools.getByLabel('النص').fill('استشارات **مالية** وإدارية.');
+  await show('إضافة');
+  await tools.getByRole('button', { name: 'أضف نموذج طلب' }).click();
+  await tools.getByLabel('عنوان النموذج').fill('اطلب استشارة');
   // The whole window for the page, and the tools back.
   await page.getByRole('button', { name: 'عرض كامل' }).click();
   await expect(tools).toBeHidden();
@@ -79,6 +84,7 @@ test('builds a page from sections, publishes it, and the site serves it', async 
   await page.getByRole('button', { name: 'أنشئ المسودة' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'أُنشئت المسودة.' })).toBeVisible();
   await expect(page).toHaveURL(/\/cms\/pages\/[0-9a-f-]{36}$/);
+  pageId = page.url().split('/').at(-1)!;
 
   // A draft is nobody's but the team's.
   expect((await page.request.get(`/api/v1/site/pages/${slug}`)).status()).toBe(404);
@@ -91,6 +97,7 @@ test('builds a page from sections, publishes it, and the site serves it', async 
     blocks: [
       { type: 'paragraph', text: 'استشارات **مالية** وإدارية.' },
       { type: 'section', section: 'questions', data: { items: [{ question: 'متى تفتحون؟' }] } },
+      { type: 'section', section: 'form', data: { formTitle: 'اطلب استشارة', asks: 'short' } },
     ],
   });
 
@@ -161,6 +168,23 @@ test('adds the page to the header menu, picked by its name', async () => {
   expect(await headerLinks()).toContain(`/${slug}`);
 });
 
+test('reads a request a visitor sent from the page, and says which page', async () => {
+  const sent = await page.request.post('/api/v1/site/messages', {
+    data: { name: `زائر ${run}`, mobile: '0551234567', body: 'أود حجز موعد للاستشارة.', pageId },
+  });
+  expect(sent.status()).toBe(202);
+  await openPage(page, 'رسائل الموقع');
+  const list = page.getByRole('table');
+  const row = list.getByRole('row').filter({ hasText: `زائر ${run}` });
+  await expect(row).toContainText(`من صفحة «${title} المحدّثة»`);
+  await row.getByRole('link', { name: `زائر ${run}` }).click();
+  await expect(page.getByRole('region', { name: 'نص الرسالة' })).toContainText(
+    'أود حجز موعد للاستشارة.',
+  );
+  // Opening it reads it.
+  await expect(page.getByRole('button', { name: 'علّمها جديدة' })).toBeVisible();
+});
+
 test('says what leads to a page before it is hidden, and the menu hides its link', async () => {
   await openPage(page, 'الصفحات', 'الموقع');
   await page.getByRole('main').getByRole('searchbox', { name: 'بحث' }).fill(run);
@@ -177,18 +201,4 @@ test('says what leads to a page before it is hidden, and the menu hides its link
   expect(await headerLinks()).not.toContain(`/${slug}`);
   await page.getByRole('button', { name: 'رجوع إلى القائمة' }).click();
   await expect(opened(page, 'الصفحات')).toBeVisible();
-});
-
-test('reads a message a visitor sent from the site', async () => {
-  const sent = await page.request.post('/api/v1/site/messages', {
-    data: { name: `زائر ${run}`, mobile: '0551234567', body: 'أود حجز موعد للاستشارة.' },
-  });
-  expect(sent.status()).toBe(202);
-  await openPage(page, 'رسائل الموقع');
-  await page.getByRole('link', { name: `زائر ${run}` }).click();
-  await expect(page.getByRole('region', { name: 'نص الرسالة' })).toContainText(
-    'أود حجز موعد للاستشارة.',
-  );
-  // Opening it reads it.
-  await expect(page.getByRole('button', { name: 'علّمها جديدة' })).toBeVisible();
 });

@@ -90,7 +90,7 @@ export function ConsentLink({ tracking, locale }: { tracking: Site['tracking']; 
     <button
       type="button"
       onClick={askAgain}
-      className="ms-4 inline-block cursor-pointer hover:text-brand hover:underline"
+      className="cursor-pointer hover:text-brand hover:underline"
     >
       {stringsFor(locale).consent.settings}
     </button>

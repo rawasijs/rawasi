@@ -15,10 +15,12 @@ const message = (over: object = {}) => ({
   subject: null,
   body: 'أود معرفة الأسعار لو سمحتم',
   locale: 'ar',
+  page: null,
   readAt: null,
   createdAt: NOW,
   ...over,
 });
+const PAGE = '8f2f0f3a-5f0b-4a5e-9d7e-2f4f1f0f3a5e';
 
 describe('CmsMessagesService', () => {
   let repo: Mocked<ICmsMessagesRepository>;
@@ -29,6 +31,7 @@ describe('CmsMessagesService', () => {
     repo = {
       findPage: vi.fn().mockResolvedValue({ rows: [], total: 0 }),
       findById: vi.fn().mockResolvedValue(message()),
+      hasPage: vi.fn().mockResolvedValue(true),
       create: vi.fn().mockResolvedValue(message()),
       setReadAt: vi.fn((_id: string, readAt: Date | null) => Promise.resolve(message({ readAt }))),
       delete: vi.fn(),
@@ -53,8 +56,28 @@ describe('CmsMessagesService', () => {
       subject: null,
       body: 'مرحبا بكم',
       locale: 'ar',
+      pageId: null,
     });
+    expect(repo.hasPage).not.toHaveBeenCalled();
     expect(jobs.enqueue).toHaveBeenCalledWith(CMS_MESSAGE_RECEIVED, { messageId: 'msg1' });
+  });
+
+  it('keeps the page a request came from, or the request alone once that page is gone', async () => {
+    const request = { name: 'نواف', mobile: '+966551234567', pageId: PAGE };
+    await service.receive(request);
+    expect(repo.create).toHaveBeenCalledWith(expect.objectContaining({ pageId: PAGE, body: '' }));
+    repo.hasPage.mockResolvedValue(false);
+    await service.receive(request);
+    expect(repo.create).toHaveBeenLastCalledWith(expect.objectContaining({ pageId: null }));
+    expect(jobs.enqueue).toHaveBeenCalledTimes(2);
+  });
+
+  it('lists one page’s messages when asked', async () => {
+    await service.list({ page: 2, limit: 20, pageId: PAGE, status: 'new' });
+    expect(repo.findPage).toHaveBeenCalledWith({
+      ...{ search: undefined, status: 'new', pageId: PAGE },
+      ...{ skip: 20, take: 20 },
+    });
   });
 
   it('drops what a robot sends, refuses a message with no way to answer', async () => {
@@ -99,7 +122,17 @@ describe('MessageReceivedHandler', () => {
       templateKey: 'cms.message',
       recipient: { email: 'info@acme.sa', locale: 'ar' },
       channels: ['email'],
-      vars: { name: 'سارة', mobile: '—', link: 'https://app.acme.sa/cms/messages' },
+      vars: {
+        ...{ name: 'سارة', mobile: '—', page: 'تواصل معنا', body: 'أود معرفة الأسعار لو سمحتم' },
+        link: 'https://app.acme.sa/cms/messages/msg1',
+      },
+    });
+    // From a page's form that asked for a name and a number alone.
+    const page = { id: PAGE, title: 'عرض الشتاء' };
+    repo.findById.mockResolvedValue(message({ mobile: '+966551234567', body: '', page }));
+    await handler.handle({ messageId: 'msg1' }, ctx);
+    expect(notifier.notify.mock.calls[1]![0]).toMatchObject({
+      vars: { subject: 'عرض الشتاء', page: 'عرض الشتاء', body: '—' },
     });
     repo.notifyEmail.mockResolvedValue(null);
     notifier.notify.mockClear();

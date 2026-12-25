@@ -69,8 +69,8 @@ export const TEMPLATES = {
         en: 'New message from the site: {{subject}}',
       },
       body: {
-        ar: 'وصلت رسالة من نموذج التواصل في الموقع.\n\nالاسم: {{name}}\nالبريد: {{email}}\nالجوال: {{mobile}}\n\n{{body}}\n\nكل الرسائل في لوحة التحكم:\n{{link}}',
-        en: 'A message came in from the site’s contact form.\n\nName: {{name}}\nEmail: {{email}}\nMobile: {{mobile}}\n\n{{body}}\n\nEvery message is in the admin:\n{{link}}',
+        ar: 'وصلت رسالة من الموقع.\n\nالصفحة: {{page}}\nالاسم: {{name}}\nالبريد: {{email}}\nالجوال: {{mobile}}\n\n{{body}}\n\nالرسالة في لوحة التحكم:\n{{link}}',
+        en: 'A message came in from the site.\n\nPage: {{page}}\nName: {{name}}\nEmail: {{email}}\nMobile: {{mobile}}\n\n{{body}}\n\nThe message in the admin:\n{{link}}',
       },
     },
   },

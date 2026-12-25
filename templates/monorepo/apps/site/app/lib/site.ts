@@ -9,8 +9,8 @@ export interface RootData {
   site: Site;
   /** The site's own address (SITE_URL), for absolute links in the `<head>`. */
   siteUrl: string;
-  /** This year in Riyadh, for the footer. */
-  year: string;
+  /** The day the page was made on, in Riyadh (`useToday`). */
+  today: string;
 }
 
 /** The site's details, wherever they are needed; in the studio, as they are being changed. */

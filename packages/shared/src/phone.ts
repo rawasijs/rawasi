@@ -16,6 +16,21 @@ export function normalizeSaudiMobile(input: string | null | undefined): string |
   return /^5\d{8}$/.test(digits) ? `+966${digits}` : null;
 }
 
+/**
+ * A phone number from any country, as people type it → E.164: a Saudi mobile in any of its local
+ * forms (`0551234567` → `+966551234567`), or any number that says its country (`+971 50 123 4567`,
+ * `00971501234567` → `+971501234567`). Null for the rest: a local number of another country does not
+ * say which one, and a Saudi one with a digit missing reaches no one.
+ */
+export function normalizePhone(input: string | null | undefined): string | null {
+  const saudi = normalizeSaudiMobile(input);
+  if (saudi || !input) return saudi;
+  const typed = normalizeDigits(input).replace(/[\s\-().]/g, '');
+  const digits = /^(?:\+|00)([1-9]\d{7,14})$/.exec(typed)?.[1];
+  if (!digits) return null;
+  return digits.startsWith('966') && !/^966[1-9]\d{8}$/.test(digits) ? null : `+${digits}`;
+}
+
 export function isSaudiMobile(input: string | null | undefined): boolean {
   return normalizeSaudiMobile(input) !== null;
 }

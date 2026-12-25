@@ -5,6 +5,7 @@ import { useLocation, useMatches } from 'react-router';
 import { stringsFor } from '../lib/i18n';
 import { isClosed, whatsappChat } from '../lib/options';
 import { SiteDetails, type RootData } from '../lib/site';
+import { MadeOn } from '../lib/today';
 import { Bar } from './Bar';
 import { Closed } from './Closed';
 import { ConsentBar } from './Consent';
@@ -64,7 +65,7 @@ function ChatButton({ href, label }: { href: string; label: string }) {
  * alone (`none`). While the staff have closed the site, its sign takes the place of it all.
  */
 export function Shell({ data, children }: { data: RootData; children: ReactNode }) {
-  const { site, locale, year } = data;
+  const { site, locale, today } = data;
   const { blocks, frame } = usePage();
   const studio = useStudio();
   const { pathname } = useLocation();
@@ -87,10 +88,10 @@ export function Shell({ data, children }: { data: RootData; children: ReactNode 
         {frame === 'site' && <Header site={site} locale={locale} film={film} />}
         {frame === 'minimal' && <LogoBar data={data} film={film} />}
         <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
-          {children}
+          <MadeOn value={today}>{children}</MadeOn>
         </main>
         {frame !== 'none' && (
-          <Footer site={site} locale={locale} year={year} bare={frame === 'minimal'} />
+          <Footer site={site} locale={locale} year={today.slice(0, 4)} bare={frame === 'minimal'} />
         )}
         {chat && !studio && (
           <ChatButton href={chat.href} label={chat.label ?? words.whatsappButton} />

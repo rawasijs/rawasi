@@ -11,7 +11,8 @@ The NestJS pipeline every API shares.
 message, meta? }], timestamp, path, requestId }`. Never throw Nest's exceptions with ad-hoc bodies.
 - **List DTOs** extend `PaginationQueryDto`, `SearchPaginationQueryDto` or `LookupQueryDto`;
   answers are documented with `@ApiPaginatedResponse(Dto)`.
-- **Validation:** `@IsSaudiMobile()` (normalizes to `+966…`), `@IsSaudiId()`, `@IsSaudiIban()`.
+- **Validation:** `@IsSaudiMobile()` (normalizes to `+966…`), `@IsPhone()` (any country's too: what the
+  public writes in a form), `@IsSaudiId()`, `@IsSaudiIban()`.
 - **Settings:** `createEnvValidator(Env)`: every setting declared and checked at start; features
   read the validated `Env`, never `process.env`.
 - `buildOpenApi(app)` is the apps' contract; `IdempotencyInterceptor` for a payment-like POST;

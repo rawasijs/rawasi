@@ -1,6 +1,6 @@
 # @rawasi/nest-common
 
-Error filter, validation errors, pagination DTOs, `setupApp`, OpenAPI, request ids/context, health, idempotency, rate limit storage, logging, `@IsSaudiMobile`, `@IsSaudiId`, `@IsSaudiIban`.
+Error filter, validation errors, pagination DTOs, `setupApp`, OpenAPI, request ids/context, health, idempotency, rate limit storage, logging, `@IsSaudiMobile`, `@IsPhone`, `@IsSaudiId`, `@IsSaudiIban`.
 
 ```bash
 pnpm add @rawasi/nest-common
@@ -28,7 +28,8 @@ in Arabic for an Arabic `Accept-Language`. An `AppError` keeps its own code at a
 `RedisIdempotencyStore`, `RedisThrottlerStorage`, `currentContext()`/`currentActor()`,
 `pinoHttpOptions()`, `ListQuery<FilterDto>` (what a service's `list()` takes: a job can pass a
 plain object), and `@IsSaudiMobile()` (any local form in, `+966551234567` out; anything else
-is a field error with the rule `isSaudiMobile`), `@IsSaudiId()` (a national ID or Iqama number,
+is a field error with the rule `isSaudiMobile`), `@IsPhone()` (the same, and any other country's
+number that has its code, `+971501234567`: for what the public writes; rule `isPhone`), `@IsSaudiId()` (a national ID or Iqama number,
 or `@IsSaudiId('resident')` for an Iqama only: ten Latin digits out, the check digit checked,
 rule `isSaudiId`) and `@IsSaudiIban()` (`SA0380000000608010167519` out, mod 97 checked, rule
 `isSaudiIban`).

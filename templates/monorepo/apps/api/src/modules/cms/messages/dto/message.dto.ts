@@ -6,17 +6,33 @@ import {
   IsIn,
   IsOptional,
   IsString,
+  IsUUID,
   MaxLength,
   MinLength,
+  ValidateBy,
+  ValidateIf,
+  type ValidationArguments,
 } from 'class-validator';
-import { IsSaudiMobile, SearchPaginationQueryDto } from '@rawasi/nest-common';
+import { IsPhone, SearchPaginationQueryDto } from '@rawasi/nest-common';
 import { SUPPORTED_LOCALES, type Locale } from '@rawasi/shared';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 const trimOrUndefined = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() || undefined : value;
 
-/** What a visitor sends from the site's contact form. */
+/** A page's own form takes whatever is written; the contact page asks for five letters at least. */
+const IsLongEnough = () =>
+  ValidateBy({
+    name: 'minLength',
+    validator: {
+      validate: (value: unknown, at?: ValidationArguments) =>
+        typeof value === 'string' &&
+        value.length >= ((at?.object as CreateCmsMessageDto).pageId ? 1 : 5),
+      defaultMessage: () => 'body must be longer than or equal to 5 characters',
+    },
+  });
+
+/** What a visitor sends from the site: its contact page, or a form of a page's own (`pageId`). */
 export class CreateCmsMessageDto {
   @ApiProperty({ example: 'سارة', maxLength: 100 })
   @Transform(trim)
@@ -32,10 +48,13 @@ export class CreateCmsMessageDto {
   @MaxLength(200)
   email?: string;
 
-  @ApiPropertyOptional({ example: '0551234567', description: 'A Saudi mobile, stored +9665…' })
+  @ApiPropertyOptional({
+    example: '0551234567',
+    description: 'A Saudi mobile as people type it, or another country’s with its code (+971…)',
+  })
   @IsOptional()
   @Transform(trimOrUndefined)
-  @IsSaudiMobile()
+  @IsPhone()
   mobile?: string;
 
   @ApiPropertyOptional({ maxLength: 200 })
@@ -45,12 +64,23 @@ export class CreateCmsMessageDto {
   @MaxLength(200)
   subject?: string;
 
-  @ApiProperty({ minLength: 5, maxLength: 5000 })
-  @Transform(trim)
+  @ApiPropertyOptional({
+    maxLength: 5000,
+    description:
+      'Five letters at least from the contact page; a page’s own form may ask for none of it',
+  })
+  @Transform(trimOrUndefined)
+  @ValidateIf((dto: CreateCmsMessageDto) => dto.body !== undefined || !dto.pageId)
   @IsString()
-  @MinLength(5)
+  @IsLongEnough()
   @MaxLength(5000)
-  body: string;
+  body?: string;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'The page whose own form it is sent from' })
+  @IsOptional()
+  @Transform(trimOrUndefined)
+  @IsUUID()
+  pageId?: string;
 
   @ApiPropertyOptional({ enum: [...SUPPORTED_LOCALES], default: 'ar' })
   @IsOptional()
@@ -76,6 +106,11 @@ export class CmsMessageFilterDto extends SearchPaginationQueryDto {
   @IsOptional()
   @IsIn(MESSAGE_STATUSES)
   status?: (typeof MESSAGE_STATUSES)[number];
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'Those sent from this page’s own form' })
+  @IsOptional()
+  @IsUUID()
+  pageId?: string;
 }
 
 export class UpdateCmsMessageDto {
@@ -84,14 +119,27 @@ export class UpdateCmsMessageDto {
   read: boolean;
 }
 
+/** A page by its name. */
+export class CmsMessagePageDto {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty() title: string;
+}
+
 export class CmsMessageDto {
   @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty() name: string;
   @ApiProperty({ type: String, nullable: true }) email: string | null;
   @ApiProperty({ type: String, nullable: true }) mobile: string | null;
   @ApiProperty({ type: String, nullable: true }) subject: string | null;
-  @ApiProperty() body: string;
+  @ApiProperty({ description: 'Empty from a page’s form that asks for a name and a number alone' })
+  body: string;
   @ApiProperty({ enum: [...SUPPORTED_LOCALES] }) locale: string;
+  @ApiProperty({
+    type: CmsMessagePageDto,
+    nullable: true,
+    description: 'The page whose own form it was sent from; null from the contact page',
+  })
+  page: CmsMessagePageDto | null;
   @ApiProperty({ type: Date, nullable: true, description: 'Null while it is new' })
   readAt: Date | null;
   @ApiProperty() createdAt: Date;

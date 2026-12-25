@@ -8,6 +8,7 @@ import { Icon } from '../components/Icon';
 import { siteApi } from '../lib/api.server';
 import { CACHE, privateHeaders } from '../lib/cache';
 import { stringsFor, useStrings } from '../lib/i18n';
+import { receiveMessage } from '../lib/message.server';
 import { metaFor } from '../lib/seo';
 
 const NO_STORE = { 'Cache-Control': CACHE.none };
@@ -16,8 +17,7 @@ const NO_STORE = { 'Cache-Control': CACHE.none };
  * A preview link from the admin (`/preview?token=…`): the page or the post as it is now, drafts
  * too, in its own language (an English entry moves to /en/preview). Never cached or indexed.
  */
-export async function loader({ request }: Route.LoaderArgs) {
-  const url = new URL(request.url);
+export async function loader({ url }: Route.LoaderArgs) {
   const { locale } = splitLocale(url.pathname);
   const token = url.searchParams.get('token')?.trim() ?? '';
   let preview: Preview | null = null;
@@ -39,6 +39,10 @@ export async function loader({ request }: Route.LoaderArgs) {
     });
   return data({ locale, preview }, { headers: NO_STORE });
 }
+
+/** A form tried in a preview sends what it would once published. */
+export const action = (args: Route.ActionArgs) =>
+  receiveMessage(args, siteApi(splitLocale(args.url.pathname).locale, args.request));
 
 export const headers = privateHeaders;
 

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { normalizeSaudiMobile } from '@rawasi/shared';
+import { normalizePhone } from '@rawasi/shared';
 import type { AdSignals, ShownSource } from '../attribution';
 
 /** What a platform is told of: details left, a whole request handed in, a payment made. */
@@ -63,18 +63,8 @@ export interface ConversionProvider {
 export const sha256 = (text: string): string => createHash('sha256').update(text).digest('hex');
 
 /** A phone with its country's code, digits alone (`966551234567`), or null when that is unknown. */
-export function phoneDigits(phone: string | null): string | null {
-  if (!phone) return null;
-  const saudi = normalizeSaudiMobile(phone);
-  if (saudi) return saudi.replace(/\D/g, '');
-  const typed = phone.replace(/[^\d+]/g, '');
-  const digits = typed.startsWith('+')
-    ? typed.slice(1)
-    : typed.startsWith('00')
-      ? typed.slice(2)
-      : null;
-  return digits && /^[1-9]\d{7,14}$/.test(digits) ? digits : null;
-}
+export const phoneDigits = (phone: string | null): string | null =>
+  normalizePhone(phone)?.slice(1) ?? null;
 
 export const emailKey = (email: string | null): string | null =>
   email?.trim().toLowerCase() || null;

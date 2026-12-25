@@ -10,11 +10,10 @@ import { siteOf } from '../lib/site.server';
  * `/whatsapp` (`?text=` starts the message), `/call` and `/email`: to the number or the address the
  * settings hold, so what is printed or shared keeps working when it changes; 404 while they hold none.
  */
-export async function loader({ request, context }: Route.LoaderArgs): Promise<Response> {
-  const url = new URL(request.url);
+export async function loader({ url, context }: Route.LoaderArgs): Promise<Response> {
   const { locale, path } = splitLocale(url.pathname);
-  const to = contactHref(`${path}${url.search}`, await siteOf({ request, context }));
-  if (!to) throw await notFound(siteApi(locale), request);
+  const to = contactHref(`${path}${url.search}`, await siteOf({ url, context }));
+  if (!to) throw await notFound(siteApi(locale), url);
   return new Response(null, {
     status: 302,
     headers: { Location: to, 'Cache-Control': CACHE.page },

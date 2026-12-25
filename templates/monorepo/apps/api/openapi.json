@@ -9307,6 +9307,16 @@
                 "read"
               ]
             }
+          },
+          {
+            "name": "pageId",
+            "required": false,
+            "in": "query",
+            "description": "Those sent from this page’s own form",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -9364,7 +9374,7 @@
             "api-key": []
           }
         ],
-        "summary": "Messages from the site’s contact form, newest first (new or read)",
+        "summary": "Messages from the site’s forms, newest first (new or read, or one page’s)",
         "tags": [
           "cms"
         ],
@@ -19363,6 +19373,7 @@
               "choice",
               "toggle",
               "link",
+              "date",
               "icon",
               "items"
             ]
@@ -19540,6 +19551,22 @@
           }
         }
       },
+      "CmsMessagePageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ]
+      },
       "CmsMessageDto": {
         "type": "object",
         "properties": {
@@ -19563,13 +19590,24 @@
             "nullable": true
           },
           "body": {
-            "type": "string"
+            "type": "string",
+            "description": "Empty from a page’s form that asks for a name and a number alone"
           },
           "locale": {
             "type": "string",
             "enum": [
               "ar",
               "en"
+            ]
+          },
+          "page": {
+            "nullable": true,
+            "description": "The page whose own form it was sent from; null from the contact page",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CmsMessagePageDto"
+              }
             ]
           },
           "readAt": {
@@ -19591,6 +19629,7 @@
           "subject",
           "body",
           "locale",
+          "page",
           "readAt",
           "createdAt"
         ]
@@ -20989,7 +21028,7 @@
           "mobile": {
             "type": "string",
             "example": "0551234567",
-            "description": "A Saudi mobile, stored +9665…"
+            "description": "A Saudi mobile as people type it, or another country’s with its code (+971…)"
           },
           "subject": {
             "type": "string",
@@ -20997,8 +21036,13 @@
           },
           "body": {
             "type": "string",
-            "minLength": 5,
-            "maxLength": 5000
+            "maxLength": 5000,
+            "description": "Five letters at least from the contact page; a page’s own form may ask for none of it"
+          },
+          "pageId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The page whose own form it is sent from"
           },
           "locale": {
             "type": "string",
@@ -21014,8 +21058,7 @@
           }
         },
         "required": [
-          "name",
-          "body"
+          "name"
         ]
       },
       "CmsMessageReceivedDto": {

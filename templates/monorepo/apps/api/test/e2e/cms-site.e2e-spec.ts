@@ -302,6 +302,65 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
     await http().get(`/api/v1/cms/messages/${id}`).set(bearer(admin)).expect(404);
   });
 
+  it('takes a page’s own form: a name and a number are enough, and the page is known', async () => {
+    // As someone else: the messages above are counted against whoever sent them.
+    const visitor = { 'x-site-key': process.env.SITE_API_KEY!, 'x-visitor-ip': '203.0.113.20' };
+    const send = (body: Record<string, unknown>) =>
+      http().post('/api/v1/site/messages').set(visitor).send(body);
+    const offer = await page({
+      title: 'عرض الشتاء',
+      slug: 'winter',
+      blocks: [
+        {
+          type: 'section',
+          section: 'form',
+          data: { title: 'احجز الآن', asks: 'short', thanks: 'نتصل بك اليوم' },
+        },
+        {
+          type: 'section',
+          section: 'offer',
+          data: { title: 'خصم الشتاء', price: '299 ر.س', endsOn: '2026-12-31' },
+        },
+      ],
+    });
+    const from = { name: 'هند', mobile: '+971 50 123 4567', pageId: offer.id };
+    const { id } = (await send(from).expect(202)).body as { id: string };
+    // Written, however short; a name and a number are asked for all the same.
+    await send({ ...from, name: 'ريم', body: 'نعم' }).expect(202);
+    expect(errors(await send({ name: 'هند', pageId: offer.id }).expect(400))[0]).toMatchObject({
+      code: 'CMS_MESSAGE_CONTACT_REQUIRED',
+    });
+    await send({ ...from, pageId: 'winter' }).expect(400);
+    const alone = await send({ name: 'هند', mobile: '0551234567', body: 'نعم' }).expect(400);
+    expect(errors(alone)[0]).toMatchObject({ field: 'body', meta: { rule: 'minLength' } });
+    const bare = errors(await send({ name: 'هند', mobile: '0551234567' }).expect(400));
+    expect([...new Set(bare.map((e) => e.field))]).toEqual(['body']);
+    // One taken away while it was open: who wrote is not lost.
+    await send({ ...from, name: 'عمر', pageId: offer.id.replace(/^.{8}/, '00000000') }).expect(202);
+
+    const inbox = async (query: object) =>
+      (
+        (await http().get('/api/v1/cms/messages').query(query).set(bearer(viewer)).expect(200))
+          .body as { data: { name: string; body: string; page: { title: string } | null }[] }
+      ).data;
+    expect((await inbox({ pageId: offer.id })).map((m) => m.name)).toEqual(['ريم', 'هند']);
+    await http().get('/api/v1/cms/messages?pageId=x').set(bearer(viewer)).expect(400);
+    const got = (await http().get(`/api/v1/cms/messages/${id}`).set(bearer(viewer)).expect(200))
+      .body as object;
+    expect(got).toMatchObject({
+      ...{ name: 'هند', mobile: '+971501234567', body: '' },
+      page: { id: offer.id, title: 'عرض الشتاء' },
+    });
+    expect(got).not.toHaveProperty('pageId');
+    expect((await inbox({ search: 'عمر' }))[0]!.page).toBeNull();
+
+    // The page goes, and what came from it stays.
+    await http().delete(`/api/v1/cms/pages/${offer.id}`).set(bearer(admin)).expect(204);
+    const kept = (await http().get(`/api/v1/cms/messages/${id}`).set(bearer(admin)).expect(200))
+      .body as { name: string; page: unknown };
+    expect(kept).toMatchObject({ name: 'هند', page: null });
+  });
+
   it('counts the site’s visits by day, for those who may see its pages', async () => {
     const seen = (isNew: unknown) => http().post('/api/v1/site/visits').send({ isNew });
     await seen(true).expect(204);

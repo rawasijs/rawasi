@@ -7,6 +7,8 @@ describe('what tells a part from the others', () => {
       'اطلب عرضك، أو اتصل بنا.',
     );
     expect(gistOf({ items: [{ question: 'متى تفتحون؟' }] })).toBe('متى تفتحون؟');
+    expect(gistOf({ quote: 'أنجزوا العمل في موعده', name: 'نورة' })).toBe('نورة');
+    expect(gistOf({ media: null, caption: 'مجلس في حي النرجس' })).toBe('مجلس في حي النرجس');
     expect(gistOf({ type: 'divider' })).toBe('');
   });
 });

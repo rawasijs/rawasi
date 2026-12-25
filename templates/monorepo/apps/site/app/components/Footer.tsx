@@ -8,6 +8,7 @@ import { stringsFor, t } from '../lib/i18n';
 import { isCurrent, isLegal } from '../lib/links';
 import { GROUNDS } from '../lib/look';
 import { isOpen, whatsappChat } from '../lib/options';
+import { COLUMN } from '../lib/ui';
 import { ConsentLink } from './Consent';
 import { ContentLink } from './ContentLink';
 import { Icon } from './Icon';
@@ -262,9 +263,7 @@ export function Footer({
             key={r}
             className={row.ground === 'inherit' ? '' : `border-t ${GROUNDS[row.ground]}`}
           >
-            <div
-              className={`mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 ${SPACES[row.space]} ${LAYOUTS[row.layout]}`}
-            >
+            <div className={`${COLUMN} grid gap-10 ${SPACES[row.space]} ${LAYOUTS[row.layout]}`}>
               {row.cells.map((cell, c) => (
                 <div
                   key={c}
@@ -280,16 +279,12 @@ export function Footer({
       <div className="border-t border-line-soft">
         {/* The button that opens a chat stands over this line's end: its words stop before it. */}
         <p
-          className={`mx-auto max-w-6xl px-4 py-5 text-sm text-faint sm:px-6 ${whatsappChat(site) ? 'max-sm:pe-20' : ''}`}
+          className={`${COLUMN} flex flex-wrap items-center gap-x-4 gap-y-1 py-5 text-sm text-faint ${whatsappChat(site) ? 'max-sm:pe-20' : ''}`}
         >
-          {t(words.footer.rights, { year, name: site.name })}
-          {look.note && <span className="ms-3">{look.note}</span>}
+          <span>{t(words.footer.rights, { year, name: site.name })}</span>
+          {look.note && <span>{look.note}</span>}
           {beside.map((link, i) => (
-            <ContentLink
-              key={i}
-              href={link.href}
-              className="ms-4 inline-block hover:text-brand hover:underline"
-            >
+            <ContentLink key={i} href={link.href} className="hover:text-brand hover:underline">
               {link.label}
             </ContentLink>
           ))}

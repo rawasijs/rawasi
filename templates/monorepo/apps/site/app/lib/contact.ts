@@ -8,6 +8,19 @@ export const CONTACT_FIELDS = ['name', 'email', 'mobile', 'subject', 'body'] as 
 export type ContactField = (typeof CONTACT_FIELDS)[number];
 export type ContactValues = Record<ContactField, string>;
 
+/** What a page's own form asks for (its section's `asks`): the less it does, the more people send it. */
+export const FORM_ASKS = {
+  short: ['name', 'mobile'],
+  message: ['name', 'mobile', 'body'],
+  full: ['name', 'mobile', 'email', 'body'],
+} as const satisfies Record<string, readonly ContactField[]>;
+
+/** The form a section asks for; the short one for a choice this site does not know. */
+export const asksOf = (choice: unknown): readonly ContactField[] =>
+  typeof choice === 'string' && Object.hasOwn(FORM_ASKS, choice)
+    ? FORM_ASKS[choice as keyof typeof FORM_ASKS]
+    : FORM_ASKS.short;
+
 /** The field only robots fill (hidden from people); the API drops a message that has it. */
 export const HONEYPOT = 'website';
 
@@ -16,8 +29,28 @@ const text = (form: FormData, name: string) => {
   return typeof value === 'string' ? value.trim() : '';
 };
 
-/** The form as it was posted: what people typed, and the robots' field. */
-export function readContactForm(form: FormData): { values: ContactValues; website: string } {
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+/** A message's number, as the API makes it: all that `?sent=` may bring back. */
+export const messageId = (value: string | null | undefined): string | null =>
+  value && UUID.test(value) ? value : null;
+
+/** A form as it was posted. */
+export interface PostedForm {
+  /** What people typed. */
+  values: ContactValues;
+  /** The robots' field. */
+  website: string;
+  /** The page whose own form it is; null from the contact page. */
+  pageId: string | null;
+  /** Which form of the page: the answer is for that one alone. */
+  at: string;
+  /** Sent by the page's script, which shows the answer in place. */
+  inline: boolean;
+  /** Under which field to ask for a way to answer. */
+  reply: 'email' | 'mobile';
+}
+
+export function readContactForm(form: FormData): PostedForm {
   const values: ContactValues = {
     name: text(form, 'name'),
     email: text(form, 'email'),
@@ -25,24 +58,40 @@ export function readContactForm(form: FormData): { values: ContactValues; websit
     subject: text(form, 'subject'),
     body: text(form, 'body'),
   };
-  return { values, website: text(form, HONEYPOT) };
+  const at = text(form, 'at');
+  return {
+    values,
+    website: text(form, HONEYPOT),
+    pageId: messageId(text(form, 'pageId')),
+    at: /^[\w-]{1,40}$/.test(at) ? at : 'form',
+    inline: text(form, 'inline') === '1',
+    reply: form.has('email') ? 'email' : 'mobile',
+  };
 }
 
-/** The message the API receives: empty fields left out, the page's language with it. */
+/** The message the API receives: empty fields left out, the page and its language with it. */
 export function contactMessage(
-  values: ContactValues,
-  website: string,
+  { values, website, pageId }: Pick<PostedForm, 'values' | 'website' | 'pageId'>,
   locale: Locale,
 ): CreateCmsMessage {
   return {
     name: values.name,
-    body: values.body,
     locale,
+    ...(values.body ? { body: values.body } : {}),
     ...(values.email ? { email: values.email } : {}),
     ...(values.mobile ? { mobile: values.mobile } : {}),
     ...(values.subject ? { subject: values.subject } : {}),
+    ...(pageId ? { pageId } : {}),
     ...(website ? { website } : {}),
   };
+}
+
+/** What a form is answered: the message's number, or what was typed and what to correct in it. */
+export interface MessageAnswer {
+  at: string;
+  sent?: string;
+  values?: ContactValues;
+  errors?: ContactErrors;
 }
 
 export interface ContactErrors {
@@ -76,21 +125,24 @@ function wordFor(
 
 /**
  * Why the API refused a message, in the site's words: each field's error under it (the API's own
- * texts are English), "leave an email or a mobile" under the email, "too many" above the form.
+ * texts are English), a way to answer asked for where the form has one, "too many" above the form.
  */
 export function contactErrors(
   error: unknown,
-  values: ContactValues,
+  { values, reply }: Pick<PostedForm, 'values' | 'reply'>,
   words: SiteStrings['contact'],
 ): ContactErrors {
   if (!isHttpError(error)) return { fields: {}, form: words.failed, status: 502 };
   if (error.status === 429) return { fields: {}, form: words.tooMany, status: 429 };
   const fields: ContactErrors['fields'] = {};
-  if (error.has('CMS_MESSAGE_CONTACT_REQUIRED')) fields.email = words.replyHint;
   for (const e of error.errors) {
     if (e.code !== 'VALIDATION_ERROR' || !isField(e.field) || fields[e.field]) continue;
     fields[e.field] = wordFor(e.field, e.meta?.rule, values[e.field], words);
   }
+  // Said together with the rest, not once the rest is right: the API looks for it last.
+  const unanswerable = !values.email && !values.mobile && Object.keys(fields).length > 0;
+  if (unanswerable || error.has('CMS_MESSAGE_CONTACT_REQUIRED'))
+    fields[reply] = reply === 'email' ? words.replyHint : words.required;
   if (Object.keys(fields).length > 0) return { fields, form: null, status: 400 };
   return {
     fields: {},

@@ -1,15 +1,34 @@
+import { useCan } from '@rawasi/react-hooks';
 import { useTranslation } from 'react-i18next';
 import { ago, mobile } from '@starter/shared';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { Chip } from '@/components/Chip';
 import { RecordsPage } from '@/components/records/RecordsPage';
+import type { Filter } from '@/components/records/types';
 
 const STATUSES = ['new', 'read'] as const;
 
-/** What visitors sent from the site's contact form: the newest first, opened to read and answer. */
+/** What visitors sent from the site's forms: the newest first, opened to read and answer. */
 export function CmsMessagesPage() {
   const { t } = useTranslation();
+  const { can } = useCan();
+  const filters: Filter[] = [
+    {
+      kind: 'tabs',
+      key: 'status',
+      label: t('cms.stateFilter'),
+      options: STATUSES.map((s) => ({ value: s, label: t(`cms.messages.statuses.${s}`) })),
+    },
+  ];
+  if (can('cms-pages:view'))
+    filters.push({
+      kind: 'lookup',
+      key: 'pageId',
+      label: t('cms.messages.page'),
+      all: t('cms.messages.allPages'),
+      resource: 'cms/pages',
+    });
   return (
     <RecordsPage
       resource="cms-messages"
@@ -21,14 +40,7 @@ export function CmsMessagesPage() {
       empty={t('cms.messages.empty')}
       icon="mail"
       searchPlaceholder={t('cms.messages.searchPlaceholder')}
-      filters={[
-        {
-          kind: 'tabs',
-          key: 'status',
-          label: t('cms.stateFilter'),
-          options: STATUSES.map((s) => ({ value: s, label: t(`cms.messages.statuses.${s}`) })),
-        },
-      ]}
+      filters={filters}
       lead={{
         label: t('cms.messages.from'),
         title: (m) => m.name,
@@ -40,7 +52,16 @@ export function CmsMessagesPage() {
           key: 'subject',
           label: t('cms.messages.subject'),
           className: 'text-muted',
-          cell: (m) => <span className="line-clamp-2">{m.subject ?? m.body}</span>,
+          cell: (m) => (
+            <div className="min-w-0">
+              <span className="line-clamp-2">{m.subject ?? m.body}</span>
+              {m.page && (
+                <span className="block text-[13px] text-faint">
+                  {t('cms.messages.fromPage', { page: m.page.title })}
+                </span>
+              )}
+            </div>
+          ),
         },
         {
           key: 'received',

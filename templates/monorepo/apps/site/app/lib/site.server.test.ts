@@ -11,7 +11,7 @@ vi.mock('./api.server', () => ({ siteApi: () => ({ details, redirect }) }));
 
 const { openPage, rememberSite, siteOf } = await import('./site.server');
 const at = (path = '/blog') => ({
-  request: new Request(`https://acme.sa${path}`),
+  url: new URL(`https://acme.sa${path}`),
   context: new RouterContextProvider(),
 });
 

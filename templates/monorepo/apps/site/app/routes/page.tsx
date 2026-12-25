@@ -5,6 +5,7 @@ import { PageArticle } from '../components/Article';
 import { siteApi } from '../lib/api.server';
 import { pageHeaders } from '../lib/cache';
 import { entryLanguages, otherLocale } from '../lib/languages';
+import { receiveMessage } from '../lib/message.server';
 import { missing } from '../lib/not-found.server';
 import { postsFor } from '../lib/posts.server';
 import { metaFor } from '../lib/seo';
@@ -13,8 +14,8 @@ import { metaFor } from '../lib/seo';
  * A page of the CMS at `/<slug>`; the home page's own address, and an old slug, answer 301; an
  * unknown address 404.
  */
-export async function loader({ request, params }: Route.LoaderArgs) {
-  const { locale } = splitLocale(new URL(request.url).pathname);
+export async function loader({ url, params }: Route.LoaderArgs) {
+  const { locale } = splitLocale(url.pathname);
   const client = siteApi(locale);
   try {
     const page = await client.page(params.slug, { locale });
@@ -27,9 +28,13 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       switchTo: sitePaths.home(otherLocale(locale)),
     };
   } catch (error) {
-    throw await missing(error, { client, request, locale, kind: 'page' });
+    throw await missing(error, { client, url, locale, kind: 'page' });
   }
 }
+
+/** What a form on the page sends. */
+export const action = (args: Route.ActionArgs) =>
+  receiveMessage(args, siteApi(splitLocale(args.url.pathname).locale, args.request));
 
 export const headers = pageHeaders;
 

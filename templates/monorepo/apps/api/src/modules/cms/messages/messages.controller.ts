@@ -36,7 +36,9 @@ export class CmsMessagesController {
 
   @Get()
   @RequirePermissions(P.view)
-  @ApiOperation({ summary: 'Messages from the site’s contact form, newest first (new or read)' })
+  @ApiOperation({
+    summary: 'Messages from the site’s forms, newest first (new or read, or one page’s)',
+  })
   @ApiPaginatedResponse(CmsMessageDto)
   list(@Query() q: CmsMessageFilterDto) {
     return this.messages.list(q);

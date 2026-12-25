@@ -9,6 +9,7 @@ import { fitting } from '../lib/fitting';
 import { isCurrent } from '../lib/links';
 import { isOpen } from '../lib/options';
 import { iconName } from '../lib/site';
+import { COLUMN } from '../lib/ui';
 import { Bar } from './Bar';
 import { ContentLink } from './ContentLink';
 import { Icon } from './Icon';
@@ -209,7 +210,7 @@ function MobileMenu({
         aria-label={words.label}
         className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-line bg-surface shadow-lg"
       >
-        <ul className="mx-auto max-w-6xl px-4 py-3 sm:px-6">
+        <ul className={`${COLUMN} py-3`}>
           {items.map((item, i) => (
             <li key={i}>
               <MenuLink item={item} pathname={pathname} className={`${ITEM} w-full text-base`} />

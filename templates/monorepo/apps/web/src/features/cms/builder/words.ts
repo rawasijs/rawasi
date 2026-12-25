@@ -17,6 +17,11 @@ const ICONS: Record<string, IconName> = {
   posts: 'post',
   plans: 'wallet',
   action: 'megaphone',
+  hero: 'star',
+  gallery: 'image',
+  stories: 'heart',
+  offer: 'gift',
+  form: 'mail',
   heading: 'post',
   image: 'image',
   video: 'play',
@@ -38,7 +43,10 @@ export function useSectionWords() {
   return {
     name: (type: string) => word(`cms.sections.types.${type}.name`, type),
     about: (type: string) => word(`cms.sections.types.${type}.about`, ''),
-    field: (f: Pick<SectionField, 'name'>) => word(`cms.sections.fields.${f.name}`, f.name),
+    field: (f: Pick<SectionField, 'name' | 'kind' | 'accept'>) => {
+      const picture = f.name === 'media' && f.accept === 'image';
+      return word(`cms.sections.fields.${picture ? 'picture' : f.name}`, f.name);
+    },
     hint: (f: Pick<SectionField, 'name'>) => word(`cms.sections.hints.${f.name}`, '') || undefined,
     option: (f: Pick<SectionField, 'name'>, option: string) =>
       word(`cms.sections.options.${f.name}.${option}`, option),
@@ -49,11 +57,15 @@ export function useSectionWords() {
   };
 }
 
+/** Where the words that name a part with no title are, the likeliest first. */
+const GIST = 'question name label value before quote caption text formTitle'.split(' ');
 const firstText = (value: unknown, depth = 0): string => {
   if (typeof value !== 'object' || value === null || depth > 3) return '';
   const data = value as Record<string, unknown>;
-  for (const name of ['title', 'question', 'label', 'value', 'before', 'text'])
-    if (typeof data[name] === 'string' && data[name]) return data[name];
+  // A title's end is a field of its own (the accent colour): both are its words.
+  const title = [data.title, data.accent].filter((x) => typeof x === 'string' && x).join(' ');
+  if (title) return title;
+  for (const name of GIST) if (typeof data[name] === 'string' && data[name]) return data[name];
   return Array.isArray(data.items) ? firstText(data.items[0], depth + 1) : '';
 };
 

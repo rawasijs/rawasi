@@ -20,7 +20,7 @@ import {
 import type { ICmsMessagesService } from './interfaces/messages.service.interface';
 import { CMS_MESSAGE_RECEIVED } from './jobs/message-received.job';
 
-/** The site's contact form: messages kept for the team, emailed to the site's address. */
+/** What visitors send, from the contact page or a page's own form: kept for the team, and emailed. */
 @Injectable()
 export class CmsMessagesService implements ICmsMessagesService {
   constructor(
@@ -33,6 +33,7 @@ export class CmsMessagesService implements ICmsMessagesService {
     const { rows, total } = await this.messages.findPage({
       search: q.search,
       status: q.status,
+      pageId: q.pageId,
       skip: (q.page - 1) * q.limit,
       take: q.limit,
     });
@@ -64,13 +65,16 @@ export class CmsMessagesService implements ICmsMessagesService {
         'Leave an email or a mobile number to answer you on',
         { field: 'email' },
       );
+    // A page taken away while it was open is no reason to lose who wrote from it.
+    const from = dto.pageId && (await this.messages.hasPage(dto.pageId)) ? dto.pageId : null;
     const message = await this.messages.create({
       name: dto.name,
       email: dto.email?.toLowerCase() ?? null,
       mobile: dto.mobile ?? null,
       subject: dto.subject ?? null,
-      body: dto.body,
+      body: dto.body ?? '',
       locale: dto.locale ?? 'ar',
+      pageId: from,
     });
     await this.jobs.enqueue(CMS_MESSAGE_RECEIVED, { messageId: message.id });
     return { id: message.id };

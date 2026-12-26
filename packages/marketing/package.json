@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/marketing",
-  "version": "0.34.0",
+  "version": "0.35.0",
   "description": "What adverts bring: the channel a visit came by, consent before anything is measured, the platforms' tags in one script, campaign links, and (/server) telling Meta, TikTok, Snapchat, Google Analytics or a webhook of what came of it.",
   "license": "MIT",
   "type": "module",

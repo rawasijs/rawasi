@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/arabic",
-  "version": "0.34.0",
+  "version": "0.35.0",
   "description": "Arabic names in software: search that finds «محمد العتيبي» from \"Mohammed Alotaibi\" and back, inside Postgres, MySQL or MariaDB with one generated column; name parts, initials and English spellings, lists filtered as one types, the wrong keyboard layout, and text whose encoding was broken.",
   "license": "MIT",
   "type": "module",

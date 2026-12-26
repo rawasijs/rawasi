@@ -1,5 +1,15 @@
 # @rawasi/invoicing
 
+## 0.35.0
+
+### Patch Changes
+
+- Updated dependencies [dbb53c5]
+- Updated dependencies [ea0e800]
+  - @rawasi/shared@0.35.0
+  - @rawasi/accounting@0.35.0
+  - @rawasi/pdf@0.35.0
+
 ## 0.34.0
 
 ### Patch Changes

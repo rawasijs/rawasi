@@ -1,6 +1,6 @@
 {
   "name": "@rawasi/nest-jobs",
-  "version": "0.34.0",
+  "version": "0.35.0",
   "description": "Background jobs and schedules on BullMQ as one Nest module: typed job definitions, handlers that are Nest providers, retries with backoff, cron schedules that run once across every instance (Asia/Riyadh by default), the request id carried into the job, a run log hook, and an inline driver for tests.",
   "license": "MIT",
   "type": "module",

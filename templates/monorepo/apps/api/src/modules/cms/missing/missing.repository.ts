@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ignoringCase, upserting } from '../../../database/engine';
+import { anyCase, ignoringCase, upserting } from '../../../database/engine';
 import { PrismaService, type Db } from '../../../database/prisma.service';
 import type { Prisma } from '../../../generated/prisma';
 import type { ICmsMissingRepository } from './interfaces/missing.repository.interface';
@@ -10,7 +10,7 @@ export class CmsMissingRepository implements ICmsMissingRepository {
 
   async findPage(q: { search?: string; skip: number; take: number }, db: Db = this.prisma) {
     const where: Prisma.CmsMissingPathWhereInput = q.search
-      ? { path: ignoringCase({ contains: q.search }) }
+      ? { OR: anyCase(q.search).map((contains) => ({ path: ignoringCase({ contains }) })) }
       : {};
     const [rows, total] = await Promise.all([
       db.cmsMissingPath.findMany({

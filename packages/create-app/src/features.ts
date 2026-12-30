@@ -54,6 +54,8 @@ export interface Feature {
   scripts?: Readonly<Record<string, readonly string[]>>;
   /** The API's routes it serves: the paths of openapi.json starting so. */
   routes: readonly string[];
+  /** Those of them another feature is needed for too, by its name: gone when either is left out. */
+  routesWith?: Partial<Readonly<Record<FeatureName, readonly string[]>>>;
   /** The features it cannot go without: it is kept only with them. */
   needs?: readonly FeatureName[];
   /**
@@ -215,7 +217,6 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       '/api/v1/invitations',
       '/api/v1/teams',
       '/api/v1/platform/organizations',
-      '/api/v1/platform/connections',
     ],
     needs: ['accounts'],
     document: {
@@ -554,7 +555,8 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/site/app/routes/well-known.ts',
     ],
     dependencies: { 'apps/api/package.json': ['@rawasi/mcp'] },
-    routes: ['/api/v1/connections', '/api/v1/oauth', '/api/v1/platform/connections'],
+    routes: ['/api/v1/connections', '/api/v1/oauth'],
+    routesWith: { organizations: ['/api/v1/platform/connections'] },
     needs: ['accounts'],
     document: { properties: { AuditEntryDto: ['via'] } },
   },
@@ -951,7 +953,15 @@ export function settleProject(
 
   // Routes several features serve (the AI model's) stay while any of them is kept.
   const keptRoutes = new Set(features.flatMap((f) => FEATURES[f].routes));
-  const routes = off.flatMap((f) => FEATURES[f].routes).filter((r) => !keptRoutes.has(r));
+  const both = FEATURE_NAMES.flatMap((f) =>
+    Object.entries(FEATURES[f].routesWith ?? {})
+      .filter(([other]) => off.includes(f) || off.includes(other as FeatureName))
+      .flatMap(([, routes]) => routes),
+  );
+  const routes = [
+    ...off.flatMap((f) => FEATURES[f].routes).filter((r) => !keptRoutes.has(r)),
+    ...both,
+  ];
   const openapi = join(target, 'apps/api/openapi.json');
   if (off.length === 0 || !existsSync(openapi)) return;
   const cut = cutOpenApi(

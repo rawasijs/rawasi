@@ -42,12 +42,18 @@ type Text = { equals?: string; contains?: string };
 
 /**
  * A filter on a text that ignores case: `{ title: ignoringCase({ contains: q }) }`. PostgreSQL has
- * to be told; MySQL's texts ignore it already.
+ * to be told; MySQL's texts ignore it already, but for a unique one (`anyCase`).
  */
 export const ignoringCase = (filter: Text): Text => {
   const insensitive = { ...filter, mode: 'insensitive' };
   return engine() === 'mysql' ? filter : insensitive;
 };
+
+/**
+ * How an address may be written, for a search in a column kept unique (`fromPath`): MySQL tells its
+ * capitals apart, so what is typed is looked for as it is, and in small letters.
+ */
+export const anyCase = (text: string): string[] => [...new Set([text, text.toLowerCase()])];
 
 /**
  * The order people read names in, for a model with a `searchText` that begins with them:

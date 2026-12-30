@@ -566,6 +566,25 @@ describe('the features kept', () => {
     );
   });
 
+  it('keeps a route two features make together only with both, one either serves with either', () => {
+    const routes = (features: FeatureName[]) => {
+      const target = createApp({
+        targetDir: join(tmp(), 'acme'),
+        templateDir: STARTER,
+        version: '1.0.0',
+        apps: ['api'],
+        features,
+      });
+      const text = readFileSync(join(target, 'apps/api/openapi.json'), 'utf8');
+      return Object.keys((JSON.parse(text) as { paths: object }).paths);
+    };
+    const programs = '/api/v1/platform/connections';
+    expect(routes(['accounts', 'organizations'])).not.toContain(programs);
+    expect(routes(['accounts', 'connections'])).not.toContain(programs);
+    expect(routes(['accounts', 'organizations', 'connections'])).toContain(programs);
+    expect(routes(['accounts', 'cms', 'articles'])).toContain('/api/v1/ai/settings');
+  });
+
   it('leaves out what it does not keep: its module, tables, screens, words and routes', () => {
     const target = createApp({
       targetDir: join(tmp(), 'acme'),

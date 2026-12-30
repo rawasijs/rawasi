@@ -24,7 +24,16 @@ const entry = {
   status: true,
   publishedAt: true,
 } as const;
+const page = { ...entry, folder: true } as const;
 const category = { id: true, locale: true, slug: true, name: true } as const;
+
+type TwinRow = Omit<TranslationRow, 'kind' | 'of'> & { locale: string };
+/** An entry with its other languages. */
+interface TwinsRow {
+  id: string;
+  translationOf: (TwinRow & { translations: TwinRow[] }) | null;
+  translations: TwinRow[];
+}
 
 /** `(locale, slug)` of one kind, as a filter; undefined when there are none of it. */
 function whereAt(addresses: Addresses, kind: Addresses[number]['kind']) {
@@ -73,6 +82,9 @@ const categories = (q: LinkSearch): Prisma.CmsCategoryWhereInput => ({
     : {}),
 });
 
+/** The addresses of a body's `links`, without the pages they name beside (`pageLink`). */
+const pathsOf = (links: Prisma.JsonValue) => textList(links).filter((l) => l.startsWith('/'));
+
 const leadingTo = (paths: readonly string[], exceptId?: string) => ({
   OR: paths.map((path) => ({ links: { array_contains: [path] } })),
   ...(exceptId ? { id: { not: exceptId } } : {}),
@@ -109,7 +121,7 @@ export class CmsLinksRepository implements ICmsLinksRepository {
     const atPosts = whereAt(addresses, 'post');
     const atCategories = whereAt(addresses, 'category');
     const [pageRows, postRows, categoryRows, old] = await Promise.all([
-      atPages ? db.cmsPage.findMany({ where: atPages, select: entry }) : [],
+      atPages ? db.cmsPage.findMany({ where: atPages, select: page }) : [],
       atPosts ? db.cmsPost.findMany({ where: atPosts, select: entry }) : [],
       atCategories ? db.cmsCategory.findMany({ where: atCategories, select: category }) : [],
       atPages || atPosts
@@ -124,7 +136,7 @@ export class CmsLinksRepository implements ICmsLinksRepository {
               kind: true,
               locale: true,
               slug: true,
-              page: { select: entry },
+              page: { select: page },
               post: { select: entry },
             },
           })
@@ -134,8 +146,8 @@ export class CmsLinksRepository implements ICmsLinksRepository {
       pages: pageRows,
       posts: postRows,
       categories: categoryRows,
-      old: old.flatMap(({ page, post, ...at }) => {
-        const leads: LinkEntryRow | null = page ?? post;
+      old: old.flatMap(({ page: toPage, post, ...at }) => {
+        const leads: LinkEntryRow | null = toPage ?? post;
         return leads ? [{ ...at, entry: leads }] : [];
       }),
     };
@@ -147,28 +159,31 @@ export class CmsLinksRepository implements ICmsLinksRepository {
     db: Db = this.prisma,
   ) {
     const twin = { locale: true, slug: true, status: true, publishedAt: true } as const;
-    const inIt = { where: { locale }, select: twin };
-    const query = (kind: 'page' | 'post') => ({
-      where: { id: { in: entries.filter((e) => e.kind === kind).map((e) => e.id) } },
-      select: {
-        id: true,
-        translationOf: { select: { ...twin, translations: inIt } },
-        translations: inIt,
-      },
-    });
+    const query = <T extends object>(kind: 'page' | 'post', more: T) => {
+      const own = { ...twin, ...more };
+      const inIt = { where: { locale }, select: own };
+      return {
+        where: { id: { in: entries.filter((e) => e.kind === kind).map((e) => e.id) } },
+        select: {
+          id: true,
+          translationOf: { select: { ...own, translations: inIt } },
+          translations: inIt,
+        },
+      };
+    };
     const has = (kind: 'page' | 'post') => entries.some((e) => e.kind === kind);
     const [pageRows, postRows] = await Promise.all([
-      has('page') ? db.cmsPage.findMany(query('page')) : [],
-      has('post') ? db.cmsPost.findMany(query('post')) : [],
+      has('page') ? db.cmsPage.findMany(query('page', { folder: true as const })) : [],
+      has('post') ? db.cmsPost.findMany(query('post', {})) : [],
     ]);
     const toRows =
       (kind: 'page' | 'post') =>
-      ({ id, translationOf: first, translations }: (typeof pageRows)[number]): TranslationRow[] =>
+      ({ id, translationOf: first, translations }: TwinsRow): TranslationRow[] =>
         // Translations point at the first one written; that one may be the language asked for.
         [...(first ? [first, ...first.translations] : translations)]
           .filter((t) => t.locale === locale)
           .slice(0, 1)
-          .map(({ slug, status, publishedAt }) => ({ kind, of: id, slug, status, publishedAt }));
+          .map(({ locale: _, ...t }) => ({ kind, of: id, ...t }));
     return [...pageRows.flatMap(toRows('page')), ...postRows.flatMap(toRows('post'))];
   }
 
@@ -180,18 +195,12 @@ export class CmsLinksRepository implements ICmsLinksRepository {
     });
   }
 
-  redirectsTo(paths?: readonly string[], db: Db = this.prisma) {
+  redirectsTo(parts?: readonly string[], db: Db = this.prisma) {
     return db.cmsRedirect.findMany({
-      where: paths
-        ? {
-            // Kept as `sitePathOf` writes it, its query after it.
-            OR: paths.flatMap((path) => [
-              { toPath: path },
-              { toPath: { startsWith: `${path}?` } },
-              { toPath: { startsWith: `${path}#` } },
-            ]),
-          }
-        : { toPath: { startsWith: '/' } },
+      where: {
+        toPath: { startsWith: '/' },
+        ...(parts ? { OR: parts.map((part) => ({ toPath: { contains: part } })) } : {}),
+      },
       select: { id: true, fromPath: true, toPath: true },
       orderBy: [{ fromPath: 'asc' }, { id: 'asc' }],
     });
@@ -209,7 +218,7 @@ export class CmsLinksRepository implements ICmsLinksRepository {
   pages(q: LinkSearch & Slice, db: Db = this.prisma) {
     return db.cmsPage.findMany({
       where: pages(q),
-      select: entry,
+      select: page,
       orderBy: [{ title: 'asc' }, { id: 'asc' }],
       skip: q.skip,
       take: q.take,
@@ -318,13 +327,13 @@ export class CmsLinksRepository implements ICmsLinksRepository {
       ({ links, uses: _, ...row }: (typeof pageRows)[number]) => ({
         kind,
         ...row,
-        links: textList(links),
+        links: pathsOf(links),
       });
     const used = new Set([...pageRows, ...postRows].flatMap((e) => textList(e.uses)));
     const shared = sections
       .filter((s) => used.has(useOf(SHARED_LIST, s.id)))
       .map(({ name, links, ...row }) => ({
-        ...{ kind: 'shared' as const, title: name, links: textList(links) },
+        ...{ kind: 'shared' as const, title: name, links: pathsOf(links) },
         ...row,
       }));
     return [...pageRows.map(toRow('page')), ...postRows.map(toRow('post')), ...shared].filter(

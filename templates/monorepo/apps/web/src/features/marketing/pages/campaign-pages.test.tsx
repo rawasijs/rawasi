@@ -39,6 +39,8 @@ const page = {
   id: 'p1',
   title: 'خصم الافتتاح',
   slug: 'opening',
+  folder: null,
+  path: '/opening',
   locale: 'ar',
   state: 'published',
   publishedAt: '2026-12-01T09:00:00Z',

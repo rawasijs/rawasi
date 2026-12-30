@@ -129,7 +129,7 @@ function PageRecord({ page, back }: { page: MarketingPage; back: ListLink }) {
         run: () => api.cms.pages.remove(page.id),
         title: t('cms.pages.remove.title', { name: page.title }),
         text: t('marketing.pages.removeText'),
-        note: <LeadsHere path={pathOf('page', page)} />,
+        note: <LeadsHere path={pathOf(page)} />,
       }}
       before={<Brought page={page} />}
       after={

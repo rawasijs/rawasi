@@ -109,8 +109,10 @@ from one takes it off the list),
 every page whose `shared` section names it: `withShared` puts it in its place before a visitor reads a body), `forms` (the questions the staff build, in both languages: `readAnswers` checks what is sent against
 them, each answer kept with the message), `messages` (what visitors send from the contact page or a page's own request form, with that page:
 `pageId`; the `cms-message-received` job emails whoever its form names, else the site's address) and `site`
-(the public routes: `@Public`, no throttling on reads, published content only, `common/content.ts`
-`sitePath` = the site's addresses). Tables, routes (`/cms`, `/site`) and permissions (`cms-*`) are
+(the public routes: `@Public`, no throttling on reads, published content only). An entry's address is made in
+one place, `sitePath` in `common/content.ts`, a page's with its `folder` (`/services/<slug>`), and answered as
+its `path`: an app links to that. A slug is the page's own in its language whatever the folder, so a link that
+says another folder still knows its page (`placeOf`), and the site sends it on. Tables, routes (`/cms`, `/site`) and permissions (`cms-*`) are
 prefixed: a generated module never collides with them.
 
 **The site's links** (`cms/links`): each page and post keeps the pages its body leads to

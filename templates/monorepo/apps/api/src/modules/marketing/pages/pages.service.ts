@@ -198,6 +198,8 @@ const dto = (page: CmsPageSummaryDto, mark: CampaignOfPage | null): MarketingPag
   id: page.id,
   locale: page.locale,
   slug: page.slug,
+  folder: page.folder,
+  path: page.path,
   title: page.title,
   status: page.status,
   state: page.state,

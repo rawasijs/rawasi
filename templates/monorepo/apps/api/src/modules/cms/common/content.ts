@@ -23,6 +23,7 @@ import { searchKey } from '@rawasi/shared';
 import type { Prisma } from '../../../generated/prisma';
 import { AppError, ERROR_CODES } from '../../../common/error-codes';
 import { RESERVED_PAGE_SLUGS } from './cms.constants';
+import { pathIn, placeOf } from './site-pages';
 import { SECTIONS } from './sections';
 
 /** Pages and posts: the two kinds of entry with a body, an address and a history. */
@@ -106,6 +107,29 @@ export function slugOf(given: string | undefined, title: string, kind: ContentKi
   return slug;
 }
 
+/**
+ * The address a page is under (`services`: `/services/<slug>`), a slug and never one of the site's
+ * own; empty: none.
+ */
+export function folderOf(given: string | null | undefined): string | null {
+  if (!given) return null;
+  const reason = !isSlug(given)
+    ? 'format'
+    : RESERVED_PAGE_SLUGS.includes(given)
+      ? 'reserved'
+      : null;
+  if (reason)
+    throw AppError.of(
+      HttpStatus.BAD_REQUEST,
+      ERROR_CODES.CMS_SLUG_INVALID,
+      reason === 'format'
+        ? 'Use lower-case letters, digits and hyphens'
+        : 'The site uses this address for itself',
+      { field: 'folder', meta: { reason } },
+    );
+  return given;
+}
+
 export const slugTaken = () =>
   AppError.conflict(
     ERROR_CODES.CMS_SLUG_TAKEN,
@@ -187,7 +211,7 @@ export function derivedOf(
       [title, summary ?? '', ...extra, blocksToText(blocks, SECTIONS)].filter(Boolean).join(' '),
     ),
     readingMinutes: readingMinutes(blocks, undefined, SECTIONS),
-    links: sitePathsOf(hrefsOf(blocks)),
+    links: linksIn(sitePathsOf(hrefsOf(blocks))),
     uses: [...new Set(picksOf(blocks, SECTIONS).map((p) => useOf(p.from, p.id)))],
   };
 }
@@ -206,15 +230,38 @@ export function cleanTags(tags: readonly string[] | undefined): string[] {
 
 /**
  * Where an entry is on the site (apps/site's routes): Arabic at the root, English under `/en`;
- * pages at `/<slug>`, posts at `/blog/<slug>`, categories at `/blog/category/<slug>`.
+ * pages at `/<slug>`, or `/<folder>/<slug>` for one in a folder; posts at `/blog/<slug>`, categories
+ * at `/blog/category/<slug>`. The one place an entry's address is made: the apps show the `path` the
+ * API gives with it.
  */
-export function sitePath(kind: ContentKind | 'category', locale: string, slug: string) {
+export function sitePath(
+  kind: ContentKind | 'category',
+  locale: string,
+  slug: string,
+  folder?: string | null,
+) {
   const prefix = locale === 'ar' ? '' : `/${locale}`;
   const s = encodeURIComponent(slug);
-  if (kind === 'page') return `${prefix}/${s}`;
+  if (kind === 'page') return `${prefix}/${folder ? `${encodeURIComponent(folder)}/` : ''}${s}`;
   if (kind === 'post') return `${prefix}/blog/${s}`;
   return `${prefix}/blog/category/${s}`;
 }
+
+/** The home page's address: the site's root in its language. */
+export const homePath = (locale: string) => pathIn(locale === 'en' ? 'en' : 'ar', '/');
+
+/**
+ * What is kept of the pages a body leads to: each path, and for one in a folder the page itself too
+ * (`pageLink`), since the page may leave that folder and the link still opens it.
+ */
+export const linksIn = (paths: readonly string[]): string[] =>
+  paths.flatMap((path) => {
+    const place = placeOf(path);
+    return place.kind === 'page' && place.folder
+      ? [path, pageLink(place.locale, place.slug)]
+      : [path];
+  });
+export const pageLink = (locale: string, slug: string) => `page:${locale}/${slug}`;
 
 /** Content written in JSON columns, read back. */
 export const blocksOf = (value: Prisma.JsonValue): Block[] =>

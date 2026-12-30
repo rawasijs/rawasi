@@ -13,6 +13,7 @@ import {
   checkBlocks,
   derivedOf,
   editConflict,
+  folderOf,
   sitePath,
   slugTaken,
   translationInvalid,
@@ -91,7 +92,7 @@ export class CmsPagesService implements ICmsPagesService {
         title: r.title,
         locale: r.locale,
         slug: r.slug,
-        path: sitePath('page', r.locale, r.slug),
+        path: sitePath('page', r.locale, r.slug, r.folder),
       })),
       total,
       q.page,
@@ -114,6 +115,7 @@ export class CmsPagesService implements ICmsPagesService {
     const data: PageData = {
       locale,
       slug,
+      folder: folderOf(dto.folder),
       title: dto.title,
       summary,
       blocks: asJson(blocks),
@@ -162,6 +164,7 @@ export class CmsPagesService implements ICmsPagesService {
     const data = {
       title,
       slug,
+      folder: dto.folder !== undefined ? folderOf(dto.folder) : page.folder,
       summary,
       blocks: asJson(blocks),
       mediaIds: this.entries.mediaIdsOf(blocks, coverId),
@@ -206,6 +209,7 @@ export class CmsPagesService implements ICmsPagesService {
         noindex: page.noindex,
         coverId: page.coverId,
         frame: page.frame as PageFrame,
+        folder: page.folder,
       },
       userId,
     );
@@ -328,17 +332,20 @@ export class CmsPagesService implements ICmsPagesService {
   }
 
   private summary(page: PageRow): CmsPageSummaryDto {
+    const path = sitePath('page', page.locale, page.slug, page.folder);
     return {
       id: page.id,
       locale: page.locale,
       slug: page.slug,
+      folder: page.folder,
+      path,
       title: page.title,
       status: page.status,
       state: this.entries.state(page),
       publishedAt: page.publishedAt,
       translationOfId: page.translationOfId,
       translatedTo: page.translations.map((t) => t.locale),
-      url: this.entries.url('page', page.locale, page.slug),
+      url: this.entries.url(path),
       isHome: page.homeOf.length > 0 || !!page.translationOf?.homeOf.length,
       updatedBy: page.updatedBy,
       updatedAt: page.updatedAt,

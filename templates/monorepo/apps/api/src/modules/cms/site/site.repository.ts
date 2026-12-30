@@ -20,11 +20,14 @@ const card = {
   author: { select: { name: true } },
 } as const;
 const home = { homeOf: { select: { id: true } } } as const;
+const pageAlternate = { ...alternate, folder: true } as const;
 const pageInclude = {
   cover: true,
   ...home,
-  translationOf: { select: { ...alternate, ...home, translations: { select: alternate } } },
-  translations: { select: alternate },
+  translationOf: {
+    select: { ...pageAlternate, ...home, translations: { select: pageAlternate } },
+  },
+  translations: { select: pageAlternate },
 } as const;
 const postInclude = { ...card, ...translated } as const;
 
@@ -99,13 +102,13 @@ export class CmsSiteRepository implements ICmsSiteRepository {
     const old = await db.cmsOldSlug.findUnique({
       where: { kind_locale_slug: { kind, locale, slug } },
       select: {
-        page: { select: { slug: true, status: true, publishedAt: true } },
+        page: { select: { slug: true, folder: true, status: true, publishedAt: true } },
         post: { select: { slug: true, status: true, publishedAt: true } },
       },
     });
-    const entry = kind === 'page' ? old?.page : old?.post;
+    const entry = kind === 'page' ? old?.page : old?.post && { ...old.post, folder: null };
     return entry && entry.status === 'published' && entry.publishedAt && entry.publishedAt <= now
-      ? entry.slug
+      ? { slug: entry.slug, folder: entry.folder }
       : null;
   }
 
@@ -181,14 +184,14 @@ export class CmsSiteRepository implements ICmsSiteRepository {
   ) {
     const pattern = `%${likeEscaped(q.key)}%`;
     const pages = Prisma.sql`
-      SELECT 'page' AS kind, id, locale, slug, title, excerpt, published_at
+      SELECT 'page' AS kind, id, locale, slug, folder, title, excerpt, published_at
         FROM cms_pages
        WHERE locale = ${q.locale} AND status = 'published' AND published_at <= ${q.now}
          AND search_text LIKE ${pattern}`;
     const hits = q.posts
       ? Prisma.sql`${pages}
       UNION ALL
-      SELECT 'post' AS kind, id, locale, slug, title, excerpt, published_at
+      SELECT 'post' AS kind, id, locale, slug, NULL AS folder, title, excerpt, published_at
         FROM cms_posts
        WHERE locale = ${q.locale} AND status = 'published' AND published_at <= ${q.now}
          AND search_text LIKE ${pattern}`
@@ -226,7 +229,7 @@ export class CmsSiteRepository implements ICmsSiteRepository {
           homeOf: { none: {} },
           NOT: { translationOf: { is: { homeOf: { some: {} } } } },
         },
-        select,
+        select: { ...select, folder: true },
         orderBy: order,
         take,
       }),
@@ -243,8 +246,15 @@ export class CmsSiteRepository implements ICmsSiteRepository {
         take,
       }),
     ]);
-    const toRow = (e: (typeof pages)[number]) => ({ ...e, mediaIds: textList(e.mediaIds) });
-    return { pages: pages.map(toRow), posts: posts.map(toRow), categories };
+    const toRow = <T extends { mediaIds: Prisma.JsonValue }>(e: T) => ({
+      ...e,
+      mediaIds: textList(e.mediaIds),
+    });
+    return {
+      pages: pages.map((p) => toRow(p)),
+      posts: posts.map((p) => toRow(p)),
+      categories,
+    };
   }
 
   feed(locale: string, take: number, now: Date, db: Db = this.prisma) {

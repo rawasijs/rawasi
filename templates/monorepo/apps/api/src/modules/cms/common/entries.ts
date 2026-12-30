@@ -17,7 +17,6 @@ import { isFilm, isImage, REVISIONS_KEPT, type PageFrame } from './cms.constants
 import {
   hrefsOf,
   missing,
-  sitePath,
   slugOf,
   slugTaken,
   translationInvalid,
@@ -82,9 +81,9 @@ export class CmsEntries {
     return publishState(entry, this.now());
   }
 
-  /** The entry's address on the public site. */
-  url(kind: ContentKind, locale: string, slug: string): string {
-    return `${this.env.SITE_URL.replace(/\/+$/, '')}${sitePath(kind, locale, slug)}`;
+  /** A path of the public site as a full address. */
+  url(path: string): string {
+    return `${this.env.SITE_URL.replace(/\/+$/, '')}${path}`;
   }
 
   /**

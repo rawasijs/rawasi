@@ -43,8 +43,9 @@ messages, the site's identity, its options, its own words, its search settings a
 visitors; `apps/web` edits them under «الموقع»; `apps/site` shows what is published. The rules all
 three share come from `@rawasi/cms` (sections, blocks, links, slugs, publishing, SEO, menus, sitemap,
 RSS) and `@rawasi/marketing` (the visitor's consent, the platforms' tags and what they are told). The
-site's addresses (`/<slug>`, `/blog/<slug>`, English under `/en`) are `sitePaths` in
-`packages/shared`, and the API's `sitePath` builds the same ones: change both together.
+address of a page or a post (`/<slug>`, `/<folder>/<slug>`, `/blog/<slug>`, English under `/en`) is made by
+the API's `sitePath` and answered as its `path`; the site's own pages are `sitePaths` in
+`packages/shared`: change both together.
 
 **A link is picked, never typed:** the admin's `LinkField` offers the site's pages by name, and
 buttons that reach the site's people open `/whatsapp`, `/call` and `/email`, which follow the settings.

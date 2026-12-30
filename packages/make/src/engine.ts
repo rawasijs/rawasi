@@ -48,7 +48,7 @@ const STARTER: Readonly<Record<string, string>> = {
   SubscriptionPayment: 'kind outcome',
   CmsMedia: 'name mime alt:300 sha256',
   CmsCategory: 'name description:500',
-  CmsPage: 'title summary:500 excerpt:500 seoTitle seoDescription:300 searchText:0',
+  CmsPage: 'folder:100 title summary:500 excerpt:500 seoTitle seoDescription:300 searchText:0',
   CmsPost: 'title summary:500 excerpt:500 seoTitle seoDescription:300 searchText:0',
   CmsSettings: 'email phone whatsapp',
   CmsMessage: 'name email mobile subject',

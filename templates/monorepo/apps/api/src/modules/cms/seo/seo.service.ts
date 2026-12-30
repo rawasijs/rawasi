@@ -87,7 +87,7 @@ export class CmsSeoService implements ICmsSeoService {
         kind,
         locale: e.locale,
         title: e.title,
-        path: sitePath(kind, e.locale, e.slug),
+        path: sitePath(kind, e.locale, e.slug, e.folder),
         score: seoScore(checks),
         problems: checks.filter((c) => c.level !== 'good'),
       };

@@ -1,6 +1,6 @@
 import type { Locale } from '@rawasi/shared';
 import type { Alternate } from '@starter/api-types';
-import { SITE_LOCALES, sitePaths, switchLocale } from '@starter/shared';
+import { SITE_LOCALES, switchLocale } from '@starter/shared';
 
 /** The same content in a language: its path there. */
 export interface LanguageLink {
@@ -25,16 +25,8 @@ export const everyLanguage = (path: (locale: Locale) => string): LanguageLink[] 
   SITE_LOCALES.map((locale) => ({ locale, path: path(locale) }));
 
 /** A page or a post with its translations (`alternates`), as links. */
-export function entryLanguages(
-  kind: 'page' | 'post',
-  entry: { locale: Locale; slug: string; alternates: Alternate[] },
-): LanguageLink[] {
-  const path = kind === 'post' ? sitePaths.post : sitePaths.page;
-  return [entry, ...entry.alternates].map((e) => ({
-    locale: e.locale,
-    path: path(e.locale, e.slug),
-  }));
-}
+export const entryLanguages = (entry: LanguageLink & { alternates: Alternate[] }): LanguageLink[] =>
+  [entry, ...entry.alternates].map(({ locale, path }) => ({ locale, path }));
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 

@@ -4728,6 +4728,10 @@ export interface components {
             /** @enum {string} */
             locale: "ar" | "en";
             slug: string;
+            /** @description The address it is under */
+            folder: string | null;
+            /** @description Its path on the site, `/services/<slug>` in a folder */
+            path: string;
             title: string;
             /** @enum {string} */
             status: "draft" | "published" | "archived";
@@ -4813,6 +4817,10 @@ export interface components {
             /** @enum {string} */
             locale: "ar" | "en";
             slug: string;
+            /** @description The address it is under */
+            folder: string | null;
+            /** @description Its path on the site, `/services/<slug>` in a folder */
+            path: string;
             title: string;
             /** @enum {string} */
             status: "draft" | "published" | "archived";
@@ -4886,6 +4894,8 @@ export interface components {
              * @enum {string}
              */
             frame?: "site" | "minimal" | "none";
+            /** @description The address it is under (`services`: `/services/<slug>`); empty: none */
+            folder?: string | null;
             /**
              * @default ar
              * @enum {string}
@@ -4922,6 +4932,8 @@ export interface components {
              * @enum {string}
              */
             frame?: "site" | "minimal" | "none";
+            /** @description The address it is under (`services`: `/services/<slug>`); empty: none */
+            folder?: string | null;
             /** @description The version that was opened: a newer one refuses the save */
             version: number;
         };
@@ -4982,6 +4994,8 @@ export interface components {
             translationOfId: string | null;
             /** @description The same post in other languages */
             translatedTo: ("ar" | "en")[];
+            /** @description Its path on the site */
+            path: string;
             /** @description Its address on the site */
             url: string;
             updatedBy: components["schemas"]["PersonRefDto"] | null;
@@ -5013,6 +5027,8 @@ export interface components {
             translationOfId: string | null;
             /** @description The same post in other languages */
             translatedTo: ("ar" | "en")[];
+            /** @description Its path on the site */
+            path: string;
             /** @description Its address on the site */
             url: string;
             updatedBy: components["schemas"]["PersonRefDto"] | null;
@@ -6432,6 +6448,8 @@ export interface components {
             /** @enum {string} */
             locale: "ar" | "en";
             slug: string;
+            /** @description Its path on the site, encoded */
+            path: string;
         };
         PublicPageDto: {
             /** Format: uuid */
@@ -6439,6 +6457,8 @@ export interface components {
             /** @enum {string} */
             locale: "ar" | "en";
             slug: string;
+            /** @description Its path on the site, encoded: the root of its language for the home page */
+            path: string;
             title: string;
             summary: string | null;
             /** @description Its summary, or its first words */
@@ -6503,6 +6523,8 @@ export interface components {
             /** @enum {string} */
             locale: "ar" | "en";
             slug: string;
+            /** @description Its path on the site, encoded: the root of its language for the home page */
+            path: string;
             title: string;
             summary: string | null;
             /** @description Its summary, or its first words */
@@ -6557,6 +6579,8 @@ export interface components {
             /** @enum {string} */
             locale: "ar" | "en";
             slug: string;
+            /** @description Its path on the site, encoded */
+            path: string;
             title: string;
             excerpt: string;
             /** Format: date-time */
@@ -6568,6 +6592,8 @@ export interface components {
             /** @enum {string} */
             locale: "ar" | "en";
             slug: string;
+            /** @description Its path on the site, encoded */
+            path: string;
             /** Format: date-time */
             updatedAt: string;
             alternates: components["schemas"]["AlternateDto"][];
@@ -6847,6 +6873,10 @@ export interface components {
             /** @enum {string} */
             locale: "ar" | "en";
             slug: string;
+            /** @description The address it is under */
+            folder: string | null;
+            /** @description Its path on the site, `/services/<slug>` in a folder */
+            path: string;
             title: string;
             /** @enum {string} */
             status: "draft" | "published" | "archived";
@@ -6891,6 +6921,10 @@ export interface components {
             /** @enum {string} */
             locale: "ar" | "en";
             slug: string;
+            /** @description The address it is under */
+            folder: string | null;
+            /** @description Its path on the site, `/services/<slug>` in a folder */
+            path: string;
             title: string;
             /** @enum {string} */
             status: "draft" | "published" | "archived";

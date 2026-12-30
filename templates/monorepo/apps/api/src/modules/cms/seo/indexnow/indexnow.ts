@@ -17,6 +17,8 @@ export interface Shown {
   publishedAt: Date | string | null;
   locale: string;
   slug: string;
+  /** A page's. */
+  folder?: string | null;
 }
 
 /** Search engines (Bing, Yandex, Naver, Seznam) hear of it this way; Google reads the sitemap. */
@@ -62,7 +64,7 @@ export class IndexNow {
       ...new Set(
         [before, after]
           .filter((e) => this.live(e))
-          .map((e) => `${base}${sitePath(kind, e.locale, e.slug)}`),
+          .map((e) => `${base}${sitePath(kind, e.locale, e.slug, e.folder)}`),
       ),
     ];
     if (urls.length === 0) return;

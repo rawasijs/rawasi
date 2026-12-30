@@ -109,6 +109,18 @@ export class PageInputDto extends ContentInputDto {
   @IsOmittable()
   @IsIn(PAGE_FRAMES)
   frame?: PageFrame;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    maxLength: SLUG_MAX_LENGTH,
+    description: 'The address it is under (`services`: `/services/<slug>`); empty: none',
+  })
+  @IsOptional()
+  @Transform(trimOrNull)
+  @IsString()
+  @MaxLength(SLUG_MAX_LENGTH)
+  folder?: string | null;
 }
 
 export class CreateCmsPageDto extends PageInputDto {
@@ -162,6 +174,10 @@ export class CmsPageSummaryDto {
   @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty({ enum: [...SUPPORTED_LOCALES] }) locale: string;
   @ApiProperty() slug: string;
+  @ApiProperty({ type: String, nullable: true, description: 'The address it is under' })
+  folder: string | null;
+  @ApiProperty({ description: 'Its path on the site, `/services/<slug>` in a folder' })
+  path: string;
   @ApiProperty() title: string;
   @ApiProperty(STATUS_PROPERTY) status: string;
   @ApiProperty(STATE_PROPERTY) state: string;

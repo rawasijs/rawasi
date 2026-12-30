@@ -33,7 +33,9 @@ export default [
   // rawasi:feature marketing
   route('arrival', 'routes/arrival.ts', { id: 'arrival' }),
   // rawasi:end marketing
-  // A CMS page: last, so the site's own addresses above come first.
+  // A CMS page, alone or in its folder (`/services/<slug>`): last, so the site's own addresses
+  // above come first.
+  ...bothLanguages(':folder/:slug', 'routes/page.tsx', 'folder-page'),
   ...bothLanguages(':slug', 'routes/page.tsx', 'page'),
   // Anything else: the admin's redirects, else 404.
   route('*', 'routes/not-found.tsx', { id: 'not-found' }),

@@ -54,6 +54,8 @@ const saved = (over: Partial<CmsPage> = {}): CmsPage => ({
   id: 'p1',
   locale: 'ar',
   slug: 'home',
+  folder: null,
+  path: '/home',
   title: 'الرئيسية',
   summary: null,
   blocks: [numbers, questions],

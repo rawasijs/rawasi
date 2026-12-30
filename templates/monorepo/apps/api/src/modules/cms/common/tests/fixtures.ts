@@ -41,6 +41,7 @@ export const pageRow = (over: Partial<CmsPage> = {}): CmsPage => ({
   id: 'p1',
   locale: 'ar',
   slug: 'من-نحن',
+  folder: null,
   title: 'من نحن',
   summary: null,
   blocks: [],

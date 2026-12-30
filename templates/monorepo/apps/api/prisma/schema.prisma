@@ -472,8 +472,10 @@ model CmsPage {
   id              String        @id @default(uuid()) @db.Uuid
   /// `ar` or `en`: a page is in one language; its translation is another page.
   locale          String        @default("ar")
-  /// Unique per language: the page is at `/<slug>` (`/en/<slug>` in English).
+  /// Unique per language: the page is at `/<slug>` (`/en/<slug>` in English), whatever its folder.
   slug            String
+  /// The address it is under (`services`: `/services/<slug>`); null: none.
+  folder          String?
   title           String
   /// A line under the title, and the description link previews show.
   summary         String?

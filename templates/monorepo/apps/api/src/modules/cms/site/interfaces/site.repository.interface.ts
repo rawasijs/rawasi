@@ -16,6 +16,8 @@ export const CMS_SITE_REPOSITORY = Symbol('CMS_SITE_REPOSITORY');
 export interface AlternateRow {
   locale: string;
   slug: string;
+  /** A page's. */
+  folder?: string | null;
   status: CmsPage['status'];
   publishedAt: Date | null;
 }
@@ -46,6 +48,7 @@ export interface SearchRow {
   id: string;
   locale: string;
   slug: string;
+  folder: string | null;
   title: string;
   excerpt: string;
   publishedAt: Date;
@@ -55,6 +58,8 @@ export interface SitemapRow {
   id: string;
   locale: string;
   slug: string;
+  /** A page's. */
+  folder?: string | null;
   updatedAt: Date;
   translationOfId: string | null;
   /** What it shows: its cover, then its body's files. */
@@ -79,14 +84,14 @@ export interface ICmsSiteRepository {
   pageById(id: string, db?: Db): Promise<PublicPageRow | null>;
   post(locale: string, slug: string, db?: Db): Promise<PublicPostRow | null>;
   postById(id: string, db?: Db): Promise<PublicPostRow | null>;
-  /** Where an old address of a page or post leads: the entry's current slug, if live. */
+  /** Where an old address of a page or post leads: the entry's current one, if live. */
   movedTo(
     kind: 'page' | 'post',
     locale: string,
     slug: string,
     now: Date,
     db?: Db,
-  ): Promise<string | null>;
+  ): Promise<{ slug: string; folder: string | null } | null>;
   /** Live posts, newest first. */
   posts(
     q: {

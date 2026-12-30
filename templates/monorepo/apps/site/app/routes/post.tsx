@@ -15,11 +15,11 @@ export async function loader({ request, url, params }: Route.LoaderArgs) {
     const post = await client.post(params.slug, { locale });
     return {
       post,
-      languages: entryLanguages('post', post),
+      languages: entryLanguages(post),
       switchTo: sitePaths.blog(otherLocale(locale)),
     };
   } catch (error) {
-    throw await missing(error, { client, request, url, locale, kind: 'post' });
+    throw await missing(error, { client, request, url });
   }
 }
 
@@ -32,7 +32,7 @@ export function meta({ loaderData, matches }: Route.MetaArgs) {
     site,
     siteUrl,
     locale: post.locale,
-    path: sitePaths.post(post.locale, post.slug),
+    path: post.path,
     title: post.seoTitle || post.title,
     description: post.seoDescription || post.summary || post.excerpt,
     image: post.cover,

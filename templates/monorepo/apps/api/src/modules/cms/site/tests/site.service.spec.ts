@@ -207,7 +207,7 @@ describe('CmsSiteService', () => {
     const shown = await service.page('ar', 'من-نحن');
     expect(shown.isHome).toBe(false);
     expect(shown.media.map((m) => m.id)).toEqual(['m1']);
-    expect(shown.alternates).toEqual([{ locale: 'en', slug: 'about' }]);
+    expect(shown.alternates).toEqual([{ locale: 'en', slug: 'about', path: '/en/about' }]);
     expect(repo.media).toHaveBeenCalledWith(['m1']);
   });
 
@@ -217,9 +217,14 @@ describe('CmsSiteService', () => {
       items: [expect.objectContaining({ code: 'NOT_FOUND' })],
     });
     repo.page.mockResolvedValue(null);
-    repo.movedTo.mockResolvedValue('new-slug');
+    repo.movedTo.mockResolvedValue({ slug: 'new-slug', folder: 'services' });
     await expect(service.page('ar', 'old')).rejects.toMatchObject({
-      items: [expect.objectContaining({ code: 'CMS_MOVED', meta: { slug: 'new-slug' } })],
+      items: [
+        expect.objectContaining({
+          code: 'CMS_MOVED',
+          meta: { slug: 'new-slug', path: '/services/new-slug' },
+        }),
+      ],
     });
   });
 
@@ -264,10 +269,10 @@ describe('CmsSiteService', () => {
     });
     const map = await service.sitemap();
     expect(map.find((e) => e.slug === 'about')!.alternates).toEqual([
-      { locale: 'en', slug: 'about-us' },
+      { locale: 'en', slug: 'about-us', path: '/en/about-us' },
     ]);
     expect(map.find((e) => e.slug === 'about-us')!.alternates).toEqual([
-      { locale: 'ar', slug: 'about' },
+      { locale: 'ar', slug: 'about', path: '/about' },
     ]);
     expect(map.find((e) => e.slug === 'alone')!.alternates).toEqual([]);
     expect(map.find((e) => e.slug === 'about')!.images).toEqual([

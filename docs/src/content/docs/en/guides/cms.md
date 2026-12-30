@@ -220,18 +220,24 @@ The API checks every block (`validateBlocks`), and each problem comes back as
 
 ## Addresses and languages
 
-| What              | Its address                                |
-| ----------------- | ------------------------------------------ |
-| A page            | `/<slug>`, in English `/en/<slug>`         |
-| A post            | `/blog/<slug>`                             |
-| A category, a tag | `/blog/category/<slug>`, `/blog/tag/<tag>` |
-| Search, contact   | `/search`, `/contact`                      |
-| The site's people | `/whatsapp`, `/call`, `/email`             |
+| What               | Its address                                |
+| ------------------ | ------------------------------------------ |
+| A page             | `/<slug>`, in English `/en/<slug>`         |
+| A page in a folder | `/<folder>/<slug>`                         |
+| A post             | `/blog/<slug>`                             |
+| A category, a tag  | `/blog/category/<slug>`, `/blog/tag/<tag>` |
+| Search, contact    | `/search`, `/contact`                      |
+| The site's people  | `/whatsapp`, `/call`, `/email`             |
 
 - **Slugs are made from titles**, in Arabic as typed (`من-نحن`), without tashkeel or tatweel,
   numbered when taken (`news-2`). The site's own addresses (`blog`, `contact`, `search`…) are
   reserved.
 - **Changing a published page's slug breaks no link:** its old address redirects (301) by itself.
+- **Pages in a folder:** write «المجلد» in the page's settings (`services`) and it is at
+  `/services/<slug>`; the folder's own page is an ordinary one with the slug `services`. A slug stays the
+  page's own in its language, so when a page leaves a folder or enters one, its address before
+  redirects (301) and every link to it still opens it. The API gives each page and post its `path`: link
+  to that, and never put an address together yourself.
 - **A previous site's pages** go in «التحويلات» (redirects: `/about-us.html` → `/من-نحن`); an address
   pasted whole is kept as its path.
 - **Addresses asked for in vain:** a button on the redirects page opens what visitors asked for and did

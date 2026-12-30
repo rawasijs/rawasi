@@ -9,6 +9,8 @@ import {
   checkMenu,
   cleanTags,
   derivedOf,
+  folderOf,
+  linksIn,
   searchKey,
   sitePath,
   slugOf,
@@ -93,12 +95,41 @@ describe('content rules', () => {
     expect(searchKey('الإطلاق')).toBe('الاطلاق');
   });
 
+  it('knows the page in a folder by itself too: it may leave the folder', () => {
+    expect(linksIn(['/services/web', '/en/services/web', '/about', '/blog/x'])).toEqual([
+      ...['/services/web', 'page:ar/web', '/en/services/web', 'page:en/web'],
+      ...['/about', '/blog/x'],
+    ]);
+  });
+
+  it('takes a folder that is an address, and not one of the site’s own', () => {
+    expect(folderOf('خدماتنا')).toBe('خدماتنا');
+    expect(folderOf('')).toBeNull();
+    expect(folderOf(null)).toBeNull();
+    for (const [folder, reason] of [
+      ['Our Services', 'format'],
+      ['a/b', 'format'],
+      ['blog', 'reserved'],
+      ['en', 'reserved'],
+    ] as const)
+      expect(() => folderOf(folder)).toThrow(
+        expect.objectContaining({
+          items: [
+            expect.objectContaining({
+              ...{ code: 'CMS_SLUG_INVALID', field: 'folder', meta: { reason } },
+            }),
+          ],
+        }) as Error,
+      );
+  });
+
   it('cleans tags and builds the site’s addresses', () => {
     expect(cleanTags([' Vision  2030 ', 'vision 2030', '', 'رؤية'])).toEqual([
       'vision 2030',
       'رؤية',
     ]);
     expect(sitePath('page', 'ar', 'من-نحن')).toBe(`/${encodeURIComponent('من-نحن')}`);
+    expect(sitePath('page', 'en', 'web', 'services')).toBe('/en/services/web');
     expect(sitePath('post', 'en', 'hello')).toBe('/en/blog/hello');
     expect(sitePath('category', 'ar', 'news')).toBe('/blog/category/news');
   });
@@ -330,7 +361,7 @@ describe('CmsEntries', () => {
     );
     expect(entries.publishedAt(undefined, new Date(0))).toEqual(new Date(0));
     expect(entries.publishedAt(undefined, null)).toEqual(NOW);
-    expect(entries.url('post', 'en', 'hi')).toBe('https://acme.sa/en/blog/hi');
+    expect(entries.url(sitePath('post', 'en', 'hi'))).toBe('https://acme.sa/en/blog/hi');
     expect(entries.state({ status: 'published', publishedAt: '2099-01-01T00:00:00Z' })).toBe(
       'scheduled',
     );

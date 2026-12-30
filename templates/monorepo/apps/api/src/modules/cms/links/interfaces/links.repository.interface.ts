@@ -10,6 +10,8 @@ export interface LinkEntryRow {
   id: string;
   locale: string;
   slug: string;
+  /** A page's. */
+  folder?: string | null;
   title: string;
   status: CmsPage['status'];
   publishedAt: Date | null;
@@ -49,7 +51,10 @@ export interface LinkSettingsRow {
 }
 
 /** An entry that is `of` in another language. */
-export interface TranslationRow extends Pick<LinkEntryRow, 'slug' | 'status' | 'publishedAt'> {
+export interface TranslationRow extends Pick<
+  LinkEntryRow,
+  'slug' | 'folder' | 'status' | 'publishedAt'
+> {
   kind: 'page' | 'post';
   of: string;
 }
@@ -92,9 +97,12 @@ export interface ICmsLinksRepository {
   ): Promise<TranslationRow[]>;
   /** The redirects from these paths. */
   redirectsFrom(paths: readonly string[], db?: Db): Promise<{ fromPath: string; toPath: string }[]>;
-  /** The redirects that lead to a page of the site: to one of `paths`, or all of them. */
+  /**
+   * The redirects that lead to a page of the site: those whose address holds one of `parts` (more
+   * than lead there: the reader tells), or all of them.
+   */
   redirectsTo(
-    paths?: readonly string[],
+    parts?: readonly string[],
     db?: Db,
   ): Promise<{ id: string; fromPath: string; toPath: string }[]>;
   /** How many a search finds of each: an archived one is not to be linked to, nor the home page. */

@@ -26,7 +26,7 @@ app/
 | `/`                                               | `home.tsx`                          | `home`                                            |
 | `/blog`, `/blog/category/:slug`, `/blog/tag/:tag` | `blog.tsx`                          | `posts` (`page`, `category`, `tag`), `categories` |
 | `/blog/:slug`                                     | `post.tsx`                          | `posts/:slug`                                     |
-| `/:slug`                                          | `page.tsx`                          | `pages/:slug`; its form: `POST messages`          |
+| `/:slug`, `/:folder/:slug`                        | `page.tsx`                          | `pages/:slug`; its form: `POST messages`          |
 | `/search?q=`                                      | `search.tsx`                        | `search` (2 letters at least)                     |
 | `/contact`                                        | `contact.tsx`                       | `POST messages`, `POST forms/:id` (its `action`)  |
 | `/whatsapp?text=`, `/call`, `/email`              | `reach.ts`                          | none: a redirect to the settings' number or email |
@@ -43,8 +43,9 @@ route that needs them asks `siteOf({ url, context })`: they are fetched once a r
 page followed by script has its data asked for at another address (`/en.data?_routes=root`), and one
 read from there would be answered in the wrong language.
 
-- **Addresses** come from `sitePaths` in `@starter/shared` (the API builds the same ones); never
-  write `/blog/${slug}` by hand. The language is read from the address (`splitLocale`).
+- **Addresses:** a page, a post, a translation, a search result and a sitemap entry come with their `path`;
+  the site's own (the blog, a category, a tag) come from `sitePaths` in `@starter/shared`. Never write
+  `/blog/${slug}` by hand. A page asked for in a folder it is not in answers 301 to its `path`. The language is read from the address (`splitLocale`).
 - **Missing content:** a page's or a post's 404 with `CMS_MOVED` answers 301 to its new slug; any
   other 404, and every unknown address, asks `site/redirect` (the admin's redirects) before the 404
   page (`lib/not-found.server.ts`), and tells the admin of it (`POST missing`): pass the loader's `request`

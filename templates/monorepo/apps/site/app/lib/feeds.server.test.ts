@@ -20,22 +20,25 @@ const entries: SitemapEntry[] = [
     kind: 'page',
     locale: 'ar',
     slug: 'من-نحن',
+    path: `/${enc('من-نحن')}`,
     updatedAt: '2026-12-10T09:00:00.000Z',
-    alternates: [{ locale: 'en', slug: 'about' }],
+    alternates: [{ locale: 'en', slug: 'about', path: '/en/company/about' }],
     images: ['https://media.acme.sa/office.jpg'],
   },
   {
     kind: 'page',
     locale: 'en',
     slug: 'about',
+    path: '/en/company/about',
     updatedAt: '2026-12-11T09:00:00.000Z',
-    alternates: [{ locale: 'ar', slug: 'من-نحن' }],
+    alternates: [{ locale: 'ar', slug: 'من-نحن', path: `/${enc('من-نحن')}` }],
     images: [],
   },
   {
     kind: 'post',
     locale: 'ar',
     slug: 'أهلا-بكم',
+    path: `/blog/${enc('أهلا-بكم')}`,
     updatedAt: '2026-12-12T09:00:00.000Z',
     alternates: [],
     images: [],
@@ -44,6 +47,7 @@ const entries: SitemapEntry[] = [
     kind: 'category',
     locale: 'ar',
     slug: 'الأخبار',
+    path: `/blog/category/${enc('الأخبار')}`,
     updatedAt: '2026-12-09T09:00:00.000Z',
     alternates: [],
     images: [],
@@ -81,7 +85,7 @@ describe('the sitemap', () => {
       'https://acme.sa/contact',
       'https://acme.sa/en/contact',
       `https://acme.sa/${enc('من-نحن')}`,
-      'https://acme.sa/en/about',
+      'https://acme.sa/en/company/about',
       `https://acme.sa/blog/${enc('أهلا-بكم')}`,
       `https://acme.sa/blog/category/${enc('الأخبار')}`,
     ]);
@@ -95,7 +99,7 @@ describe('the sitemap', () => {
     // Its form does not change with the posts.
     expect(urls[4]?.lastmod).toBeNull();
     expect(urls[7]?.alternates).toEqual([
-      { hreflang: 'en', href: 'https://acme.sa/en/about' },
+      { hreflang: 'en', href: 'https://acme.sa/en/company/about' },
       { hreflang: 'ar', href: `https://acme.sa/${enc('من-نحن')}` },
       { hreflang: 'x-default', href: `https://acme.sa/${enc('من-نحن')}` },
     ]);
@@ -129,7 +133,7 @@ describe('the sitemap', () => {
     const xml = await res.text();
     expect(xml).toContain('<image:loc>https://media.acme.sa/office.jpg</image:loc>');
     expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"');
-    expect(xml).toContain('<loc>https://acme.sa/en/about</loc>');
+    expect(xml).toContain('<loc>https://acme.sa/en/company/about</loc>');
     expect(xml).toContain('<xhtml:link rel="alternate" hreflang="x-default"');
   });
 });

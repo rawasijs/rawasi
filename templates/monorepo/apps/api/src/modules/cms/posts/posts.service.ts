@@ -305,6 +305,7 @@ export class CmsPostsService implements ICmsPostsService {
   }
 
   private summary(post: PostRow): CmsPostSummaryDto {
+    const path = sitePath('post', post.locale, post.slug);
     return {
       id: post.id,
       locale: post.locale,
@@ -320,7 +321,8 @@ export class CmsPostsService implements ICmsPostsService {
       author: post.author,
       translationOfId: post.translationOfId,
       translatedTo: post.translations.map((t) => t.locale),
-      url: this.entries.url('post', post.locale, post.slug),
+      path,
+      url: this.entries.url(path),
       updatedBy: post.updatedBy,
       updatedAt: post.updatedAt,
     };

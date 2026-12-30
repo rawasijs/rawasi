@@ -87,6 +87,20 @@ export function EntryFields({
       </Field>
       {kind === 'page' && (
         <>
+          <Field
+            label={`${t('cms.pages.folder')} ${t('common.optional')}`}
+            hint={t('cms.pages.folderHint')}
+            error={fieldError(save.error, 'folder')}
+          >
+            {(p) => (
+              <Input
+                {...p}
+                dir="auto"
+                value={draft.folder}
+                onChange={(e) => set({ folder: e.target.value })}
+              />
+            )}
+          </Field>
           <Field label={t('cms.pages.frame')} hint={t(`cms.pages.frames.${draft.frame}.about`)}>
             {(p) => (
               <Select

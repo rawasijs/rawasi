@@ -7,8 +7,6 @@ import { CACHE } from './cache';
 import { isOpen } from './options';
 import { absoluteUrl } from './seo';
 
-const PATHS = { page: sitePaths.page, post: sitePaths.post, category: sitePaths.category };
-
 /** A text file's answer: its type, cached five minutes. */
 function file(body: string, type: string): Response {
   return new Response(body, {
@@ -56,13 +54,12 @@ export function sitemapUrls(
     ...(isOpen(options, 'blog') ? fixed((locale) => sitePaths.blog(locale)) : []),
     ...(isOpen(options, 'contact') ? fixed(sitePaths.contact, false) : []),
     ...entries.map((e) => {
-      const path = PATHS[e.kind];
       const links = [e, ...e.alternates].map((a) => ({
         locale: a.locale,
-        href: url(path(a.locale, a.slug)),
+        href: url(a.path),
       }));
       return {
-        loc: url(path(e.locale, e.slug)),
+        loc: url(e.path),
         lastmod: e.updatedAt,
         alternates: hreflang(links),
         images: e.images,

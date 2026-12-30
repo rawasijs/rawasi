@@ -34,7 +34,8 @@ description: there is nothing to write in `apps/web`.
 
 - A loader reads its `url` argument, never `request.url`. What a visitor sends goes through
   `siteApi(locale, request)`, so that each visitor has a limit of their own.
-- Links are `ContentLink` or `<Link to={sitePaths.…}>`. WhatsApp, a call and an email are `/whatsapp`,
+- Links are `ContentLink`, `<Link to={page.path}>` for a page or a post (the API gives each its `path`, with
+  its folder) or `<Link to={sitePaths.…}>` for the site's own. WhatsApp, a call and an email are `/whatsapp`,
   `/call` and `/email`, which follow the settings.
 - Words are in `packages/strings` in both languages; colours are tokens on a `ground-*`; the column,
   the buttons and the fields come from `lib/ui.ts`.

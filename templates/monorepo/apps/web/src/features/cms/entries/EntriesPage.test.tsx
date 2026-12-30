@@ -22,6 +22,8 @@ const summary = (over: Partial<CmsPageSummary> = {}): CmsPageSummary => ({
   id: 'p1',
   locale: 'ar',
   slug: 'من-نحن',
+  folder: null,
+  path: '/%D9%85%D9%86-%D9%86%D8%AD%D9%86',
   title: 'من نحن',
   status: 'published',
   state: 'published',

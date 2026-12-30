@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { entryLanguages, everyLanguage, hasLanguages, switchPath } from './languages';
 
 describe('the language switch', () => {
-  const post = entryLanguages('post', {
+  const post = entryLanguages({
     locale: 'ar',
-    slug: 'أهلا-بكم',
-    alternates: [{ locale: 'en', slug: 'welcome' }],
+    path: `/blog/${encodeURIComponent('أهلا-بكم')}`,
+    alternates: [{ locale: 'en', slug: 'welcome', path: '/en/blog/welcome' }],
   });
 
   it('lists an entry in each language it has', () => {

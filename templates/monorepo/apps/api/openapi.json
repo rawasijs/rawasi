@@ -20239,6 +20239,15 @@
           "slug": {
             "type": "string"
           },
+          "folder": {
+            "type": "string",
+            "nullable": true,
+            "description": "The address it is under"
+          },
+          "path": {
+            "type": "string",
+            "description": "Its path on the site, `/services/<slug>` in a folder"
+          },
           "title": {
             "type": "string"
           },
@@ -20307,6 +20316,8 @@
           "id",
           "locale",
           "slug",
+          "folder",
+          "path",
           "title",
           "status",
           "state",
@@ -20512,6 +20523,15 @@
           "slug": {
             "type": "string"
           },
+          "folder": {
+            "type": "string",
+            "nullable": true,
+            "description": "The address it is under"
+          },
+          "path": {
+            "type": "string",
+            "description": "Its path on the site, `/services/<slug>` in a folder"
+          },
           "title": {
             "type": "string"
           },
@@ -20687,6 +20707,8 @@
           "id",
           "locale",
           "slug",
+          "folder",
+          "path",
           "title",
           "status",
           "state",
@@ -20804,6 +20826,12 @@
             "description": "What of the site stands around it: all of it, a bar and the rights line, or nothing (a page a campaign opens)",
             "default": "site"
           },
+          "folder": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "description": "The address it is under (`services`: `/services/<slug>`); empty: none"
+          },
           "locale": {
             "type": "string",
             "enum": [
@@ -20908,6 +20936,12 @@
             ],
             "description": "What of the site stands around it: all of it, a bar and the rights line, or nothing (a page a campaign opens)",
             "default": "site"
+          },
+          "folder": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "description": "The address it is under (`services`: `/services/<slug>`); empty: none"
           },
           "version": {
             "type": "number",
@@ -21107,6 +21141,10 @@
               ]
             }
           },
+          "path": {
+            "type": "string",
+            "description": "Its path on the site"
+          },
           "url": {
             "type": "string",
             "description": "Its address on the site"
@@ -21140,6 +21178,7 @@
           "author",
           "translationOfId",
           "translatedTo",
+          "path",
           "url",
           "updatedBy",
           "updatedAt"
@@ -21239,6 +21278,10 @@
                 "en"
               ]
             }
+          },
+          "path": {
+            "type": "string",
+            "description": "Its path on the site"
           },
           "url": {
             "type": "string",
@@ -21365,6 +21408,7 @@
           "author",
           "translationOfId",
           "translatedTo",
+          "path",
           "url",
           "updatedBy",
           "updatedAt",
@@ -25952,11 +25996,16 @@
           },
           "slug": {
             "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "description": "Its path on the site, encoded"
           }
         },
         "required": [
           "locale",
-          "slug"
+          "slug",
+          "path"
         ]
       },
       "PublicPageDto": {
@@ -25975,6 +26024,10 @@
           },
           "slug": {
             "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "description": "Its path on the site, encoded: the root of its language for the home page"
           },
           "title": {
             "type": "string"
@@ -26094,6 +26147,7 @@
           "id",
           "locale",
           "slug",
+          "path",
           "title",
           "summary",
           "excerpt",
@@ -26254,6 +26308,10 @@
           "slug": {
             "type": "string"
           },
+          "path": {
+            "type": "string",
+            "description": "Its path on the site, encoded: the root of its language for the home page"
+          },
           "title": {
             "type": "string"
           },
@@ -26406,6 +26464,7 @@
           "id",
           "locale",
           "slug",
+          "path",
           "title",
           "summary",
           "excerpt",
@@ -26482,6 +26541,10 @@
           "slug": {
             "type": "string"
           },
+          "path": {
+            "type": "string",
+            "description": "Its path on the site, encoded"
+          },
           "title": {
             "type": "string"
           },
@@ -26498,6 +26561,7 @@
           "id",
           "locale",
           "slug",
+          "path",
           "title",
           "excerpt",
           "publishedAt"
@@ -26524,6 +26588,10 @@
           "slug": {
             "type": "string"
           },
+          "path": {
+            "type": "string",
+            "description": "Its path on the site, encoded"
+          },
           "updatedAt": {
             "format": "date-time",
             "type": "string"
@@ -26546,6 +26614,7 @@
           "kind",
           "locale",
           "slug",
+          "path",
           "updatedAt",
           "alternates",
           "images"
@@ -27303,6 +27372,15 @@
           "slug": {
             "type": "string"
           },
+          "folder": {
+            "type": "string",
+            "nullable": true,
+            "description": "The address it is under"
+          },
+          "path": {
+            "type": "string",
+            "description": "Its path on the site, `/services/<slug>` in a folder"
+          },
           "title": {
             "type": "string"
           },
@@ -27383,6 +27461,8 @@
           "id",
           "locale",
           "slug",
+          "folder",
+          "path",
           "title",
           "status",
           "state",
@@ -27449,6 +27529,15 @@
           },
           "slug": {
             "type": "string"
+          },
+          "folder": {
+            "type": "string",
+            "nullable": true,
+            "description": "The address it is under"
+          },
+          "path": {
+            "type": "string",
+            "description": "Its path on the site, `/services/<slug>` in a folder"
           },
           "title": {
             "type": "string"
@@ -27527,6 +27616,8 @@
           "id",
           "locale",
           "slug",
+          "folder",
+          "path",
           "title",
           "status",
           "state",

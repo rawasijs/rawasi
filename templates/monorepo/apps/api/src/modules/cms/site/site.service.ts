@@ -18,7 +18,7 @@ import { AppError, ERROR_CODES } from '../../../common/error-codes';
 import { textList } from '../../../database/engine';
 import type { Prisma } from '../../../generated/prisma';
 import { FEED_POSTS, HOME_POSTS, RELATED_POSTS, SITEMAP_MAX } from '../common/cms.constants';
-import { blocksOf, searchKey } from '../common/content';
+import { blocksOf, homePath, searchKey, sitePath } from '../common/content';
 import { localized } from '../common/localized';
 import { SECTIONS } from '../common/sections';
 import { sharedIdOf, withShared } from '../common/shared-blocks';
@@ -309,7 +309,15 @@ export class CmsSiteService implements ICmsSiteService {
       take: q.limit,
       now: this.now(),
     });
-    return paginated<SearchHitDto>(rows, total, q.page, q.limit);
+    return paginated<SearchHitDto>(
+      rows.map(({ folder, ...hit }) => ({
+        ...hit,
+        path: sitePath(hit.kind, hit.locale, hit.slug, folder),
+      })),
+      total,
+      q.page,
+      q.limit,
+    );
   }
 
   /** Every live address, with its other languages (pages and posts), for the sitemap. */
@@ -344,10 +352,15 @@ export class CmsSiteService implements ICmsSiteService {
         kind,
         locale: r.locale,
         slug: r.slug,
+        path: sitePath(kind, r.locale, r.slug, r.folder),
         updatedAt: r.updatedAt,
         alternates: rows
           .filter((o) => o !== r && group(o) === group(r))
-          .map((o) => ({ locale: o.locale, slug: o.slug })),
+          .map((o) => ({
+            locale: o.locale,
+            slug: o.slug,
+            path: sitePath(kind, o.locale, o.slug, o.folder),
+          })),
         images: imagesOf(r),
       }));
     };
@@ -357,6 +370,7 @@ export class CmsSiteService implements ICmsSiteService {
       ...categories.map((c) => ({
         kind: 'category' as const,
         ...c,
+        path: sitePath('category', c.locale, c.slug),
         alternates: [],
         images: [],
       })),
@@ -426,20 +440,28 @@ export class CmsSiteService implements ICmsSiteService {
     const moved = await this.site.movedTo(kind, locale, slug, this.now());
     return moved
       ? AppError.of(HttpStatus.NOT_FOUND, ERROR_CODES.CMS_MOVED, 'This address moved', {
-          meta: { slug: moved },
+          meta: { slug: moved.slug, path: sitePath(kind, locale, moved.slug, moved.folder) },
         })
       : AppError.notFound(ERROR_CODES.NOT_FOUND, 'Not found');
   }
 
   /** The entry's other languages that are live (its original and that one's translations). */
-  private alternates(entry: Translated & { locale: string }): AlternateDto[] {
+  private alternates(
+    kind: 'page' | 'post',
+    entry: Translated & { locale: string },
+    isHome: boolean,
+  ): AlternateDto[] {
     const now = this.now();
     const all: AlternateRow[] = entry.translationOf
       ? [entry.translationOf, ...entry.translationOf.translations]
       : entry.translations;
     return all
       .filter((a) => a.locale !== entry.locale && isLive(a, now))
-      .map((a) => ({ locale: a.locale, slug: a.slug }));
+      .map((a) => ({
+        locale: a.locale,
+        slug: a.slug,
+        path: isHome ? homePath(a.locale) : sitePath(kind, a.locale, a.slug, a.folder),
+      }));
   }
 
   /**
@@ -453,7 +475,11 @@ export class CmsSiteService implements ICmsSiteService {
     return live.map((blocks) => withShared(blocks, kept));
   }
 
-  private async publicPage(page: PublicPageRow): Promise<PublicPageDto> {
+  private async publicPage(
+    page: PublicPageRow,
+    kind: 'page' | 'post' = 'page',
+  ): Promise<PublicPageDto> {
+    const isHome = !!(page.homeOf?.length || page.translationOf?.homeOf?.length);
     const [blocks = []] = await this.shown([blocksOf(page.blocks)]);
     const formIds = picksOf(blocks, SECTIONS).flatMap((p) => (p.from === 'forms' ? [p.id] : []));
     const [media, forms] = await Promise.all([
@@ -464,6 +490,7 @@ export class CmsSiteService implements ICmsSiteService {
       id: page.id,
       locale: page.locale,
       slug: page.slug,
+      path: isHome ? homePath(page.locale) : sitePath(kind, page.locale, page.slug, page.folder),
       title: page.title,
       summary: page.summary,
       excerpt: page.excerpt,
@@ -477,14 +504,14 @@ export class CmsSiteService implements ICmsSiteService {
       noindex: page.noindex,
       publishedAt: page.status === 'published' ? page.publishedAt : null,
       updatedAt: page.updatedAt,
-      alternates: this.alternates(page),
-      isHome: !!(page.homeOf?.length || page.translationOf?.homeOf?.length),
+      alternates: this.alternates(kind, page, isHome),
+      isHome,
     };
   }
 
   private async publicPost(post: PublicPostRow): Promise<PublicPostDto> {
     const [page, related] = await Promise.all([
-      this.publicPage({ ...post, cover: post.cover, frame: 'site' }),
+      this.publicPage({ ...post, folder: null, frame: 'site' }, 'post'),
       this.site.related({ ...post, tags: textList(post.tags) }, RELATED_POSTS, this.now()),
     ]);
     return {

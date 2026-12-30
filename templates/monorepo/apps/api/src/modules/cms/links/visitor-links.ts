@@ -17,6 +17,8 @@ export interface Twin {
   /** The entry linked to. */
   of: string;
   slug: string;
+  /** A page's. */
+  folder?: string | null;
 }
 
 /**
@@ -42,7 +44,7 @@ export function visitorLinks(
   locale: Locale,
 ): VisitorLinks {
   const entries = new Map(
-    twins.map((t) => [`${t.kind}:${t.of}`, plainPath(t.kind, locale, t.slug)]),
+    twins.map((t) => [`${t.kind}:${t.of}`, plainPath(t.kind, locale, t.slug, t.folder)]),
   );
   const shown = new Map(targets.map((t) => [t.path, isHidden(t) ? null : t.path]));
   const translated = new Map(

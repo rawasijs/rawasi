@@ -84,7 +84,7 @@ export function CampaignPagesPage() {
       columns={columns}
       siteLink={(p) => (p.state === 'published' ? p.url : null)}
       removeText={t('marketing.pages.removeText')}
-      removeNote={(p) => <LeadsHere path={pathOf('page', p)} />}
+      removeNote={(p) => <LeadsHere path={pathOf(p)} />}
     />
   );
 }

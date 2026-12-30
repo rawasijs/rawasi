@@ -86,6 +86,7 @@ export class SitePreviewQueryDto {
 export class AlternateDto {
   @ApiProperty({ enum: [...SUPPORTED_LOCALES] }) locale: string;
   @ApiProperty() slug: string;
+  @ApiProperty({ description: 'Its path on the site, encoded' }) path: string;
 }
 
 export class PublicAuthorDto {
@@ -241,6 +242,10 @@ export class PublicPageDto {
   @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty({ enum: [...SUPPORTED_LOCALES] }) locale: string;
   @ApiProperty() slug: string;
+  @ApiProperty({
+    description: 'Its path on the site, encoded: the root of its language for the home page',
+  })
+  path: string;
   @ApiProperty() title: string;
   @ApiProperty({ type: String, nullable: true }) summary: string | null;
   @ApiProperty({ description: 'Its summary, or its first words' }) excerpt: string;
@@ -296,6 +301,7 @@ export class SearchHitDto {
   @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty({ enum: [...SUPPORTED_LOCALES] }) locale: string;
   @ApiProperty() slug: string;
+  @ApiProperty({ description: 'Its path on the site, encoded' }) path: string;
   @ApiProperty() title: string;
   @ApiProperty() excerpt: string;
   @ApiProperty() publishedAt: Date;
@@ -305,6 +311,7 @@ export class SitemapEntryDto {
   @ApiProperty({ enum: ['page', 'post', 'category'] }) kind: 'page' | 'post' | 'category';
   @ApiProperty({ enum: [...SUPPORTED_LOCALES] }) locale: string;
   @ApiProperty() slug: string;
+  @ApiProperty({ description: 'Its path on the site, encoded' }) path: string;
   @ApiProperty() updatedAt: Date;
   @ApiProperty({ type: [AlternateDto] }) alternates: AlternateDto[];
   @ApiProperty({

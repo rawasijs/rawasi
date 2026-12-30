@@ -46,7 +46,7 @@ export interface ICmsPagesRepository {
   lookup(
     q: { search?: string; locale?: string; skip: number; take: number; ids: string[] },
     db?: Db,
-  ): Promise<{ rows: EntryRef[]; total: number }>;
+  ): Promise<{ rows: (EntryRef & { folder: string | null })[]; total: number }>;
   findById(id: string, db?: Db): Promise<PageRow | null>;
   /** Slugs in a language equal to `base` or `base-…`, the entry `exceptId` left out. */
   takenSlugs(locale: string, base: string, exceptId?: string, db?: Db): Promise<string[]>;

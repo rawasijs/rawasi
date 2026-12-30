@@ -123,6 +123,7 @@ export class CmsPostSummaryDto {
     isArray: true,
   })
   translatedTo: string[];
+  @ApiProperty({ description: 'Its path on the site' }) path: string;
   @ApiProperty({ description: 'Its address on the site' }) url: string;
   @ApiProperty({ type: PersonRefDto, nullable: true }) updatedBy: PersonRefDto | null;
   @ApiProperty() updatedAt: Date;

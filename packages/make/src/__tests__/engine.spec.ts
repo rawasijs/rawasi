@@ -41,6 +41,12 @@ describe('schemaEngine', () => {
 });
 
 describe('mysqlSchema', () => {
+  it('leaves the line a model opens with as it is, a field called `model` or not', () => {
+    expect(mysqlSchema(schemaOf('  id    Int    @id\n  model String'))).toContain(
+      'model Thing {\n',
+    );
+  });
+
   it('gives each field the type MySQL has for it', () => {
     expect(schemaEngine(mysqlSchema(schemaOf('  id Int @id')))).toBe('mysql');
     expect(

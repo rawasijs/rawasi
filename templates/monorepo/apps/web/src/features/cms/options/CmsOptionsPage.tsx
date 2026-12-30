@@ -68,7 +68,7 @@ function OptionsForm({ initial }: { initial: CmsOptions }) {
       toast(t('cms.options.saved'));
     },
   });
-  const editable = can('cms-settings:update');
+  const editable = can('cms-options:update');
   const part: PartProps = {
     values,
     set: (patch) => setValues((v) => ({ ...v, ...patch })),
@@ -306,5 +306,11 @@ function ClosedSign({ values, set, error }: PartProps) {
 }
 
 /** Where the site is, and the number its button opens; undefined while it is asked. */
-const useSiteDetails = () =>
-  useQuery({ queryKey: keys.cms.settings, queryFn: api.cms.settings.get }).data;
+function useSiteDetails() {
+  const { can } = useCan();
+  return useQuery({
+    queryKey: keys.cms.settings,
+    queryFn: api.cms.settings.get,
+    enabled: can('cms-settings:view'),
+  }).data;
+}

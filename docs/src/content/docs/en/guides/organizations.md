@@ -35,6 +35,9 @@ the **member** (viewing only, the default). The rules come from the package:
 - Nobody changes their own role, or gives keys they do not hold.
 - The plan's member limit (`limits.members`) counts the invitations waiting.
 
+One member may be given permissions besides their role, or have some taken: see
+[Permissions](/rawasi/en/guides/permissions/).
+
 People join by invitation: an emailed link where someone new writes their name and a password, and
 someone with an account joins in one tap. Teams are groups of members, each with its leads.
 

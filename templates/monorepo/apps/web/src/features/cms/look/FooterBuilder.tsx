@@ -68,9 +68,11 @@ type Hours = CmsSeoSettings['business']['hours'];
 /** What the footer's items read from elsewhere, to edit in place and to tell an empty one. */
 export interface FooterData {
   contact: Contact;
-  onContact: (contact: Contact) => void;
+  /** Left out for someone who may not change the site's details. */
+  onContact?: (contact: Contact) => void;
   hours: Hours;
-  onHours: (hours: Hours) => void;
+  /** Left out for someone who may not change the search settings. */
+  onHours?: (hours: Hours) => void;
   site: Pick<Site, 'menus' | 'social'> | undefined;
   rss: boolean;
   contactError: unknown;
@@ -213,8 +215,10 @@ export function FooterBuilder({
       case 'contact': {
         const { contact, onContact, contactError } = data;
         return (
-          <>
-            <p className="text-[13px] text-muted">{t('cms.look.rows.shared')}</p>
+          <fieldset disabled={!onContact} className="flex min-w-0 flex-col gap-3">
+            <p className="text-[13px] text-muted">
+              {t(onContact ? 'cms.look.rows.shared' : 'cms.look.rows.notYours')}
+            </p>
             {(['email', 'phone', 'whatsapp'] as const).map((name) => (
               <Field
                 key={name}
@@ -228,7 +232,7 @@ export function FooterBuilder({
                     dir="ltr"
                     className="text-end"
                     value={contact[name]}
-                    onChange={(e) => onContact({ ...contact, [name]: e.target.value })}
+                    onChange={(e) => onContact?.({ ...contact, [name]: e.target.value })}
                   />
                 )}
               </Field>
@@ -236,23 +240,25 @@ export function FooterBuilder({
             <WordsFields
               label={t('cms.settings.address')}
               value={contact.address}
-              onChange={(address) => onContact({ ...contact, address })}
+              onChange={(address) => onContact?.({ ...contact, address })}
               error={(l) => fieldError(contactError, `address.${l}`)}
             />
-          </>
+          </fieldset>
         );
       }
       case 'hours':
         return (
-          <>
-            <p className="text-[13px] text-muted">{t('cms.look.rows.sharedHours')}</p>
+          <fieldset disabled={!data.onHours} className="flex min-w-0 flex-col gap-3">
+            <p className="text-[13px] text-muted">
+              {t(data.onHours ? 'cms.look.rows.sharedHours' : 'cms.look.rows.notYours')}
+            </p>
             <HoursEditor
               hours={data.hours}
-              onChange={data.onHours}
+              onChange={(hours) => data.onHours?.(hours)}
               error={data.hoursError}
               path="business.hours"
             />
-          </>
+          </fieldset>
         );
       case 'links':
         return from('/cms/menus', t('cms.look.rows.fromMenus'));

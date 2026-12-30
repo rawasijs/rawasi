@@ -320,7 +320,8 @@ consent, since it knows nobody, and does not replace
 ## Permissions
 
 `cms-pages` and `cms-posts` (view, create, update, delete, publish); `cms-categories`,
-`cms-media` and `cms-redirects` (view, create, update, delete); `cms-menus` and `cms-settings`
+`cms-media` and `cms-redirects` (view, create, update, delete); `cms-menus`, `cms-look`, `cms-options`, `cms-seo`,
+`cms-tracking` and `cms-settings`
 (view, update); `cms-messages` (view, update, delete). Given in roles like any other. The public
 site's routes (`/api/v1/site`) need no sign-in and show only what is published.
 

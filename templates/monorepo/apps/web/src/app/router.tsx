@@ -38,6 +38,10 @@ const pages: RouteObject[] = [
     lazy: page(() => import('@/features/members/InvitePage'), 'InvitePage'),
   },
   { path: 'members/:id', lazy: page(() => import('@/features/members/MemberPage'), 'MemberPage') },
+  {
+    path: 'members/:id/permissions',
+    lazy: page(() => import('@/features/members/MemberAccessPage'), 'MemberAccessPage'),
+  },
   ...records(
     'teams',
     page(() => import('@/features/teams/TeamsPage'), 'TeamsPage'),
@@ -132,6 +136,10 @@ const pages: RouteObject[] = [
     page(() => import('@/features/platform/UsersPage'), 'UsersPage'),
     page(() => import('@/features/platform/UserPage'), 'UserPage'),
   ),
+  {
+    path: 'platform/users/:id/permissions',
+    lazy: page(() => import('@/features/platform/UserAccessPage'), 'UserAccessPage'),
+  },
   ...records(
     'platform/roles',
     page(() => import('@/features/platform/StaffRolesPage'), 'StaffRolesPage'),

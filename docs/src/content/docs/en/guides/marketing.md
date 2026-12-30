@@ -137,12 +137,13 @@ works without script too.
 
 ## Permissions
 
-| Key                                  | Opens                                                                |
-| ------------------------------------ | -------------------------------------------------------------------- |
-| `marketing:view`                     | the results, the connections and how they stand, the deliveries' log |
-| `marketing:update`                   | connecting, trying and sending again (people only)                   |
-| `marketing-spends:view` / `create` … | the ad spend                                                         |
-| `cms-pages:*`                        | the campaigns' pages: pages of the site, by the site's permissions   |
+| Key                                  | Opens                                                              |
+| ------------------------------------ | ------------------------------------------------------------------ |
+| `marketing:view`                     | the results                                                        |
+| `marketing-connections:view`         | the connections and how they stand, the deliveries' log            |
+| `marketing-connections:update`       | connecting, trying and sending again (people only)                 |
+| `marketing-spends:view` / `create` … | the ad spend                                                       |
+| `cms-pages:*`                        | the campaigns' pages: pages of the site, by the site's permissions |
 
 ## Routes
 

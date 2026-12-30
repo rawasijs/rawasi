@@ -2085,6 +2085,118 @@
         }
       }
     },
+    "/api/v1/members/{id}/access": {
+      "get": {
+        "operationId": "Members_access",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberAccessDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "What a member may do and why: their role, what was given to them and taken from them",
+        "tags": [
+          "members"
+        ],
+        "x-permissions": {
+          "all": [
+            "members:view"
+          ]
+        }
+      },
+      "put": {
+        "operationId": "Members_setAccess",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMemberAccessDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberAccessDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ORGANIZATION_OWNER_ONLY, ORGANIZATION_KEYS_NOT_HELD, USER_ABOVE_YOU"
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "ORGANIZATION_SELF_CHANGE, ORGANIZATION_LAST_OWNER"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Set what a member may do: their role, and permissions given to or taken from them",
+        "tags": [
+          "members"
+        ],
+        "x-permissions": {
+          "all": [
+            "members:update"
+          ]
+        }
+      }
+    },
     "/api/v1/roles": {
       "get": {
         "operationId": "Roles_list",
@@ -2388,8 +2500,9 @@
           "roles"
         ],
         "x-permissions": {
-          "all": [
-            "roles:view"
+          "any": [
+            "roles:view",
+            "members:view"
           ]
         }
       }
@@ -4622,6 +4735,9 @@
               }
             }
           },
+          "403": {
+            "description": "PERMISSION_NOT_YOURS"
+          },
           "409": {
             "description": "USER_EMAIL_TAKEN"
           }
@@ -4834,6 +4950,9 @@
               }
             }
           },
+          "403": {
+            "description": "USER_ABOVE_YOU, PERMISSION_NOT_YOURS"
+          },
           "404": {
             "description": ""
           },
@@ -4897,6 +5016,114 @@
         "x-permissions": {
           "all": [
             "users:delete"
+          ]
+        }
+      }
+    },
+    "/api/v1/platform/users/{id}/access": {
+      "get": {
+        "operationId": "Users_access",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserAccessDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "What a person may do and why: their role, what was given to them and taken from them",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "users:view"
+          ]
+        }
+      },
+      "put": {
+        "operationId": "Users_setAccess",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetUserAccessDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserAccessDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "USER_ABOVE_YOU, PERMISSION_NOT_YOURS"
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "USER_SELF_CHANGE, LAST_ADMIN"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Set what a person may do: their role, and permissions given to or taken from them",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "users:update"
           ]
         }
       }
@@ -5024,6 +5251,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "PERMISSION_NOT_YOURS"
           },
           "409": {
             "description": "ROLE_NAME_TAKEN"
@@ -5185,13 +5415,14 @@
             "api-key": []
           }
         ],
-        "summary": "Every permission, grouped by resource, for the staff role editor",
+        "summary": "Every permission, grouped by resource, for the role and person editors",
         "tags": [
           "platform"
         ],
         "x-permissions": {
-          "all": [
-            "staff-roles:view"
+          "any": [
+            "staff-roles:view",
+            "users:view"
           ]
         }
       }
@@ -5275,11 +5506,14 @@
               }
             }
           },
+          "403": {
+            "description": "PERMISSION_NOT_YOURS"
+          },
           "404": {
             "description": ""
           },
           "409": {
-            "description": "ROLE_NAME_TAKEN"
+            "description": "ROLE_NAME_TAKEN, USER_SELF_CHANGE"
           }
         },
         "security": [
@@ -8175,7 +8409,7 @@
         ],
         "x-permissions": {
           "all": [
-            "cms-settings:view"
+            "cms-look:view"
           ]
         }
       },
@@ -8221,7 +8455,7 @@
         ],
         "x-permissions": {
           "all": [
-            "cms-settings:update"
+            "cms-look:update"
           ]
         }
       }
@@ -8256,7 +8490,7 @@
         ],
         "x-permissions": {
           "all": [
-            "cms-settings:view"
+            "cms-options:view"
           ]
         }
       },
@@ -8299,7 +8533,7 @@
         ],
         "x-permissions": {
           "all": [
-            "cms-settings:update"
+            "cms-options:update"
           ]
         }
       }
@@ -8334,7 +8568,7 @@
         ],
         "x-permissions": {
           "all": [
-            "cms-settings:view"
+            "cms-tracking:view"
           ]
         }
       },
@@ -8380,7 +8614,7 @@
         ],
         "x-permissions": {
           "all": [
-            "cms-settings:update"
+            "cms-tracking:update"
           ]
         }
       }
@@ -8498,6 +8732,9 @@
             "cms-posts:view",
             "cms-menus:view",
             "cms-redirects:view",
+            "cms-look:view",
+            "cms-options:view",
+            "cms-seo:view",
             "cms-settings:view"
           ]
         }
@@ -8551,6 +8788,9 @@
             "cms-posts:view",
             "cms-menus:view",
             "cms-redirects:view",
+            "cms-look:view",
+            "cms-options:view",
+            "cms-seo:view",
             "cms-settings:view"
           ]
         }
@@ -8660,6 +8900,9 @@
             "cms-posts:view",
             "cms-menus:view",
             "cms-redirects:view",
+            "cms-look:view",
+            "cms-options:view",
+            "cms-seo:view",
             "cms-settings:view"
           ]
         }
@@ -8756,6 +8999,9 @@
             "cms-posts:view",
             "cms-menus:view",
             "cms-redirects:view",
+            "cms-look:view",
+            "cms-options:view",
+            "cms-seo:view",
             "cms-settings:view"
           ]
         }
@@ -8860,7 +9106,7 @@
         ],
         "x-permissions": {
           "all": [
-            "cms-pages:view"
+            "cms-seo:view"
           ]
         }
       }
@@ -8895,7 +9141,7 @@
         ],
         "x-permissions": {
           "all": [
-            "cms-settings:view"
+            "cms-seo:view"
           ]
         }
       },
@@ -8941,7 +9187,7 @@
         ],
         "x-permissions": {
           "all": [
-            "cms-settings:update"
+            "cms-seo:update"
           ]
         }
       }
@@ -11404,7 +11650,7 @@
         ],
         "x-permissions": {
           "all": [
-            "marketing:view"
+            "marketing-connections:view"
           ]
         }
       }
@@ -11471,7 +11717,7 @@
         ],
         "x-permissions": {
           "all": [
-            "marketing:update"
+            "marketing-connections:update"
           ]
         }
       }
@@ -11528,7 +11774,7 @@
         ],
         "x-permissions": {
           "all": [
-            "marketing:update"
+            "marketing-connections:update"
           ]
         }
       }
@@ -11582,7 +11828,7 @@
         ],
         "x-permissions": {
           "all": [
-            "marketing:update"
+            "marketing-connections:update"
           ]
         }
       }
@@ -11702,7 +11948,7 @@
         ],
         "x-permissions": {
           "all": [
-            "marketing:view"
+            "marketing-connections:view"
           ]
         }
       }
@@ -16430,6 +16676,10 @@
           "role": {
             "$ref": "#/components/schemas/MemberRoleDto"
           },
+          "ownPermissions": {
+            "type": "number",
+            "description": "How many permissions were given to them or taken from them, besides their role"
+          },
           "teams": {
             "type": "array",
             "items": {
@@ -16448,6 +16698,7 @@
           "email",
           "isActive",
           "role",
+          "ownPermissions",
           "teams",
           "joinedAt"
         ]
@@ -16484,6 +16735,127 @@
         },
         "required": [
           "roleId"
+        ]
+      },
+      "MemberAccessRoleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isOwner": {
+            "type": "boolean"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "isOwner",
+          "permissions"
+        ]
+      },
+      "MemberAccessDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The membership"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/MemberAccessRoleDto"
+          },
+          "granted": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "denied": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "permissions": {
+            "description": "What they end up with: the role’s keys and `granted`, less `denied`",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "grantable": {
+            "description": "The keys the reader may give or take: the ones they hold",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "locked": {
+            "type": "string",
+            "enum": [
+              "self",
+              "owner",
+              "above"
+            ],
+            "nullable": true,
+            "description": "Why the reader cannot change it: it is their own (`self`), an owner is changed only by an owner (`owner`), or the member holds more than they do (`above`)"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "role",
+          "granted",
+          "denied",
+          "permissions",
+          "grantable"
+        ]
+      },
+      "SetMemberAccessDto": {
+        "type": "object",
+        "properties": {
+          "roleId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Their role there, the base"
+          },
+          "granted": {
+            "description": "Keys given to them besides their role’s",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "denied": {
+            "description": "Keys taken from them whatever their role gives; none of them also in `granted`",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "roleId",
+          "granted",
+          "denied"
         ]
       },
       "RoleResponseDto": {
@@ -16575,6 +16947,22 @@
           "en"
         ]
       },
+      "RolePermissionSectionDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "team"
+          },
+          "label": {
+            "$ref": "#/components/schemas/RoleLabelDto"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ]
+      },
       "RolePermissionGroupDto": {
         "type": "object",
         "properties": {
@@ -16584,6 +16972,9 @@
           },
           "label": {
             "$ref": "#/components/schemas/RoleLabelDto"
+          },
+          "section": {
+            "$ref": "#/components/schemas/RolePermissionSectionDto"
           },
           "keys": {
             "example": [
@@ -16599,6 +16990,7 @@
         "required": [
           "resource",
           "label",
+          "section",
           "keys"
         ]
       },
@@ -17807,6 +18199,10 @@
               }
             ]
           },
+          "ownPermissions": {
+            "type": "number",
+            "description": "How many permissions were given to them or taken from them, besides their role"
+          },
           "organizations": {
             "type": "array",
             "items": {
@@ -17835,6 +18231,7 @@
           "isAdmin",
           "locale",
           "twoFactor",
+          "ownPermissions",
           "organizations",
           "createdAt",
           "updatedAt"
@@ -17946,6 +18343,136 @@
           }
         }
       },
+      "AccessRoleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "permissions"
+        ]
+      },
+      "UserAccessDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "isAdmin": {
+            "type": "boolean"
+          },
+          "staffRole": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccessRoleDto"
+              }
+            ]
+          },
+          "granted": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "denied": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "permissions": {
+            "description": "What they end up with: the role’s keys and `granted`, less `denied`",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "grantable": {
+            "description": "The keys the reader may give or take: the ones they hold",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "locked": {
+            "type": "string",
+            "enum": [
+              "self",
+              "above"
+            ],
+            "nullable": true,
+            "description": "Why the reader cannot change it: it is their own (`self`), or the person holds more than they do (`above`)"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "isAdmin",
+          "granted",
+          "denied",
+          "permissions",
+          "grantable"
+        ]
+      },
+      "SetUserAccessDto": {
+        "type": "object",
+        "properties": {
+          "isAdmin": {
+            "type": "boolean",
+            "description": "Everything, whatever the rest says: only an administrator gives it"
+          },
+          "staffRoleId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Their staff role, the base; null for none"
+          },
+          "granted": {
+            "description": "Keys given to them besides their role’s",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "denied": {
+            "description": "Keys taken from them whatever their role gives; none of them also in `granted`",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "isAdmin",
+          "staffRoleId",
+          "granted",
+          "denied"
+        ]
+      },
       "StaffRoleResponseDto": {
         "type": "object",
         "properties": {
@@ -18021,6 +18548,22 @@
           "en"
         ]
       },
+      "PermissionSectionDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "team"
+          },
+          "label": {
+            "$ref": "#/components/schemas/LocalizedLabelDto"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ]
+      },
       "PermissionResourceDto": {
         "type": "object",
         "properties": {
@@ -18030,6 +18573,9 @@
           },
           "label": {
             "$ref": "#/components/schemas/LocalizedLabelDto"
+          },
+          "section": {
+            "$ref": "#/components/schemas/PermissionSectionDto"
           },
           "keys": {
             "example": [
@@ -18049,6 +18595,7 @@
         "required": [
           "resource",
           "label",
+          "section",
           "keys",
           "platform"
         ]

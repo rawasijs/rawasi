@@ -72,7 +72,7 @@ export const GROUPS: NavGroup[] = [
       },
       { to: '/cms/media', key: 'cmsMedia', icon: 'image', permission: 'cms-media:view' },
       { to: '/cms/menus', key: 'cmsMenus', icon: 'menu', permission: 'cms-menus:view' },
-      { to: '/cms/look', key: 'cmsLook', icon: 'palette', permission: 'cms-settings:view' },
+      { to: '/cms/look', key: 'cmsLook', icon: 'palette', permission: 'cms-look:view' },
     ],
   },
   // rawasi:end cms
@@ -135,6 +135,12 @@ export function useMenu(): { links: NavItem[]; groups: NavGroup[] } {
     ),
   };
 }
+
+/** The pages of the menu someone with these permissions sees, the home page aside. */
+export const pagesFor = (may: (key: string) => boolean): NavItem[] =>
+  [...LINKS, ...GROUPS.flatMap((g) => g.links)].filter(
+    (l) => l.permission && [l.permission].flat().some(may),
+  );
 
 /** Whether a link's page, or one inside it (`/cms/pages/…`), is the one on screen. */
 export const isAt = (path: string, to: string) =>

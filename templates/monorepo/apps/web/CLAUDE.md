@@ -90,8 +90,9 @@ row does** can be taken back: `toast(message, undo)` offers «تراجع» for a
 before each. **Ways to reach someone** (WhatsApp, a call, an email) are `ContactLinks`.
 
 **Permissions:** `useCan()` hides what the API would refuse; the API still decides. What the
-person may do is their staff role's keys (`permissionsIn`, in `RequireAuth`, the route in front of
-the shell). The menu (`layout/links.ts`) is for what is used every day: what comes in and is answered
+person may do is their staff role's keys and their own (`permissionsIn`, in `RequireAuth`, the route
+in front of the shell). A person's own are set at `<their page>/permissions` (`AccessRecord`, in
+`features/roles`), and every choice of permissions is `PermissionPicker`. The menu (`layout/links.ts`) is for what is used every day: what comes in and is answered
 at the top (with what `make:page` writes; `permission` is one key, or any of several), then the
 groups. Whatever is set once in a while is a card on «الإعدادات» (`/settings`, listed in
 `layout/settings.ts`): the accounts, the staff's roles, the log; such a page leads back there

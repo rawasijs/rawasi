@@ -201,4 +201,40 @@ describe('members', () => {
       'ORGANIZATION_NOT_MEMBER',
     );
   });
+
+  it('gives one member a key and takes another, in this organization only', async () => {
+    const { id: userId } = await addPerson(prisma, 'clerk@example.com', {
+      roleId: seed.roles.member.id,
+    });
+    const member = await find('clerk@example.com');
+    const token = await tokenFor(app, prisma, 'clerk@example.com');
+    const keysOf = async () =>
+      (
+        (await http().get('/api/v1/auth/me').set(bearer(token)).expect(200)).body as {
+          organizations: { permissions: string[] }[];
+        }
+      ).organizations[0]!.permissions;
+    expect(await keysOf()).not.toContain('teams:create');
+    const set = (body: object, by = owner) =>
+      http().put(`${URL}/${member.id}/access`).set(bearer(by)).send(body);
+    const res = await set({
+      roleId: seed.roles.member.id,
+      granted: ['teams:create'],
+      denied: ['members:view'],
+    }).expect(200);
+    expect(res.body).toMatchObject({ granted: ['teams:create'], denied: ['members:view'] });
+    expect(await keysOf()).toContain('teams:create');
+    await http().get(URL).set(bearer(token)).expect(403);
+    await http().post('/api/v1/teams').set(bearer(token)).send({ name: 'Desk' }).expect(201);
+    expect(await find('clerk@example.com')).toMatchObject({ ownPermissions: 2 });
+    // The platform's keys are never an organization's to give.
+    const platform = await set({
+      roleId: seed.roles.member.id,
+      granted: ['users:view'],
+      denied: [],
+    }).expect(400);
+    expect(code(platform)).toBe('UNKNOWN_PERMISSION');
+    await http().get(`${URL}/${member.id}/access`).set(bearer(other, seed.other.id)).expect(404);
+    await prisma.user.delete({ where: { id: userId } });
+  });
 });

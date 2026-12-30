@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { isSaudiMobile } from '@rawasi/shared';
-// rawasi:feature organizations
 import { useCan } from '@rawasi/react-hooks';
+// rawasi:feature organizations
 import { Link } from 'react-router';
 // rawasi:end organizations
 import type { User } from '@starter/api-types';
@@ -23,6 +23,7 @@ import {
   type ListLink,
 } from '@/components/records/RecordPage';
 import { useRecord } from '@/components/records/useRecord';
+import { AccessCard } from '@/features/roles/AccessCard';
 import { useSession } from '@/features/auth/useSession';
 
 /** The API's own rule for a password (`CreateUserDto`): 8 characters at least. */
@@ -82,6 +83,7 @@ export function UserPage() {
 
 function UserRecord({ user, back }: { user: User | undefined; back: ListLink }) {
   const { t } = useTranslation();
+  const { can } = useCan();
   const { user: me } = useSession();
   // Nobody changes their own role or stops themselves (the API refuses it too).
   const self = !!user && user.id === me?.id;
@@ -150,6 +152,12 @@ function UserRecord({ user, back }: { user: User | undefined; back: ListLink }) 
             {/* rawasi:feature organizations */}
             <Organizations user={user} />
             {/* rawasi:end organizations */}
+            <AccessCard
+              to={`/platform/users/${user.id}/permissions`}
+              own={user.ownPermissions}
+              everything={user.isAdmin}
+              editable={!self && can('users:update')}
+            />
             <AboutCard
               row={user}
               facts={[

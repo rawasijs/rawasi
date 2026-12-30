@@ -128,7 +128,7 @@ describe('HomePage', () => {
       // Turned off: nobody waits for it.
       platform('snapchat', 2, false),
     ] as MarketingConnection[]);
-    renderScreen(<HomePage />, { permissions: ['marketing:view'] });
+    renderScreen(<HomePage />, { permissions: ['marketing-connections:view'] });
     const waiting = within(await screen.findByRole('region', { name: 'ينتظرك' }));
     expect(await waiting.findByRole('link', { name: /^راجع الربط/ })).toHaveAttribute(
       'href',

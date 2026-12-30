@@ -76,7 +76,7 @@ describe('roles (an organization’s)', () => {
     expect(res.data).toEqual([expect.objectContaining({ name: 'Member', isOwner: false })]);
     const catalog = (await http().get(`${URL}/permissions`).set(bearer(viewer)).expect(200))
       .body as { resource: string; keys: string[] }[];
-    expect(catalog.flatMap((g) => g.keys)).toEqual([...ORGANIZATION_KEYS]);
+    expect(catalog.flatMap((g) => g.keys).sort()).toEqual([...ORGANIZATION_KEYS].sort());
     // rawasi:feature billing
     expect(catalog.find((g) => g.resource === 'subscriptions')!.keys).toEqual([
       'subscriptions:view',

@@ -53,7 +53,9 @@ staff roles. A staff role's organization keys count in every organization (suppo
 rules (one owner at least, only owners touch owners, nobody changes their own role, nobody gives
 keys they do not hold, the plan's `members` limit) come from the package. `SIGN_UP=open` lets
 anyone sign up (`/auth/sign-up`: their account and their organization) and make more; closed, the
-staff take organizations on (`/platform/organizations`) and people join by invitation. A
+staff take organizations on (`/platform/organizations`) and people join by invitation. A member may
+be given keys, or have some taken, on top of their role there (`memberships`, `/members/:id/access`);
+an owner holds every one, and what the staff took from an account counts for its staff role only. A
 one-company app keeps the seed's organization (named `APP_NAME`) and needs nothing else.
 
 `invitations` emails a one-time link (`APP_URL/invite#<token>`, only its hash kept); accepting it
@@ -507,7 +509,15 @@ A name's other column (`sound_text`: how it sounds, in either language) is the s
   second connection while the transaction holds the first: with enough people at once, each waits
   for the others and all fail.
 - **Every route names a permission** (with accounts): `@RequirePermissions('<resource>:<action>')`,
-  the key listed in `common/permissions.ts` first. The guard refuses a route without one.
+  the key listed in `common/permissions.ts` first. The guard refuses a route without one. A page
+  of the admin has a key of its own, under the part of `PERMISSION_SECTIONS` its menu shows it in
+  (none named: «العمل»). Splitting or renaming a key needs a migration that maps it in `roles`
+  (`*_cms_page_keys`), on both sides, so nobody loses a page.
+- **What a person may do** is their role's keys and those given to them, less those taken from them
+  (`users.granted_permissions`, `denied_permissions`): `heldKeys` in `common/authority.ts` is the one
+  place that adds them up, `holding(keys)` the same in a query. Nobody gives or takes a key they do
+  not hold (`assertHolds`), changes someone who holds more, or changes themselves; the last
+  administrator stays (`/platform/users/:id/access`).
   `@Public()` and `@SkipPermissionCheck()` only with a reason.
 - **Errors:** `AppError` from `common/error-codes.ts` with a code from `ERROR_CODES`
   (SCREAMING_SNAKE_CASE, added, never renamed). Clients branch on `errors[].code`.

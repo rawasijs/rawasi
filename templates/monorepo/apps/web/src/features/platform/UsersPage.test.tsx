@@ -28,6 +28,7 @@ const person = (over: Partial<User> = {}): User => ({
   mobile: null,
   twoFactor: false,
   staffRole: { id: 'r1', name: 'المبيعات' },
+  ownPermissions: 0,
   // rawasi:feature organizations
   organizations: [
     { id: 'o1', name: 'Sara Co', role: 'المالك', isOwner: true },

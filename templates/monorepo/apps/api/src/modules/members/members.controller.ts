@@ -9,6 +9,7 @@ import {
   Param,
   ParseUUIDPipe,
   Patch,
+  Put,
   Query,
 } from '@nestjs/common';
 import {
@@ -31,8 +32,10 @@ import { PERMISSIONS } from '../../common/permissions';
 import {
   ChangeMemberRoleDto,
   FilterMemberDto,
+  MemberAccessDto,
   MemberLookupDto,
   MemberResponseDto,
+  SetMemberAccessDto,
 } from './dto/member.dto';
 import { MEMBERS_SERVICE, type IMembersService } from './interfaces/members.service.interface';
 
@@ -83,6 +86,41 @@ export class MembersController {
     @Body() dto: ChangeMemberRoleDto,
   ) {
     return this.members.changeRole(organization, me, id, dto);
+  }
+
+  @Get(':id/access')
+  @RequirePermissions(PERMISSIONS.members.view)
+  @ApiOperation({
+    summary: 'What a member may do and why: their role, what was given to them and taken from them',
+  })
+  @ApiOkResponse({ type: MemberAccessDto })
+  @ApiNotFoundResponse()
+  access(
+    @ActiveOrganization() organization: OrganizationContext,
+    @CurrentPrincipal() me: Principal,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.members.access(organization, me, id);
+  }
+
+  @Put(':id/access')
+  @RequirePermissions(PERMISSIONS.members.update)
+  @ApiOperation({
+    summary: 'Set what a member may do: their role, and permissions given to or taken from them',
+  })
+  @ApiOkResponse({ type: MemberAccessDto })
+  @ApiNotFoundResponse()
+  @ApiForbiddenResponse({
+    description: 'ORGANIZATION_OWNER_ONLY, ORGANIZATION_KEYS_NOT_HELD, USER_ABOVE_YOU',
+  })
+  @ApiConflictResponse({ description: 'ORGANIZATION_SELF_CHANGE, ORGANIZATION_LAST_OWNER' })
+  setAccess(
+    @ActiveOrganization() organization: OrganizationContext,
+    @CurrentPrincipal() me: Principal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetMemberAccessDto,
+  ) {
+    return this.members.setAccess(organization, me, id, dto);
   }
 
   @Delete(':id')

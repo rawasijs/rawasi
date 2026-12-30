@@ -557,6 +557,24 @@ export interface paths {
         patch: operations["Members_changeRole"];
         trace?: never;
     };
+    "/api/v1/members/{id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a member may do and why: their role, what was given to them and taken from them */
+        get: operations["Members_access"];
+        /** Set what a member may do: their role, and permissions given to or taken from them */
+        put: operations["Members_setAccess"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/roles": {
         parameters: {
             query?: never;
@@ -1102,6 +1120,24 @@ export interface paths {
         patch: operations["Users_update"];
         trace?: never;
     };
+    "/api/v1/platform/users/{id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a person may do and why: their role, what was given to them and taken from them */
+        get: operations["Users_access"];
+        /** Set what a person may do: their role, and permissions given to or taken from them */
+        put: operations["Users_setAccess"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/roles": {
         parameters: {
             query?: never;
@@ -1144,7 +1180,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Every permission, grouped by resource, for the staff role editor */
+        /** Every permission, grouped by resource, for the role and person editors */
         get: operations["StaffRoles_permissions"];
         put?: never;
         post?: never;
@@ -3659,6 +3695,8 @@ export interface components {
             /** @description Their account can sign in */
             isActive: boolean;
             role: components["schemas"]["MemberRoleDto"];
+            /** @description How many permissions were given to them or taken from them, besides their role */
+            ownPermissions: number;
             teams: components["schemas"]["MemberTeamDto"][];
             /** Format: date-time */
             joinedAt: string;
@@ -3678,6 +3716,45 @@ export interface components {
              * @description One of this organization’s roles
              */
             roleId: string;
+        };
+        MemberAccessRoleDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            isOwner: boolean;
+            permissions: string[];
+        };
+        MemberAccessDto: {
+            /**
+             * Format: uuid
+             * @description The membership
+             */
+            id: string;
+            name: string;
+            email: string;
+            role: components["schemas"]["MemberAccessRoleDto"];
+            granted: string[];
+            denied: string[];
+            /** @description What they end up with: the role’s keys and `granted`, less `denied` */
+            permissions: string[];
+            /** @description The keys the reader may give or take: the ones they hold */
+            grantable: string[];
+            /**
+             * @description Why the reader cannot change it: it is their own (`self`), an owner is changed only by an owner (`owner`), or the member holds more than they do (`above`)
+             * @enum {string|null}
+             */
+            locked?: "self" | "owner" | "above" | null;
+        };
+        SetMemberAccessDto: {
+            /**
+             * Format: uuid
+             * @description Their role there, the base
+             */
+            roleId: string;
+            /** @description Keys given to them besides their role’s */
+            granted: string[];
+            /** @description Keys taken from them whatever their role gives; none of them also in `granted` */
+            denied: string[];
         };
         RoleResponseDto: {
             /** Format: uuid */
@@ -3708,10 +3785,16 @@ export interface components {
             /** @example Members and invitations */
             en: string;
         };
+        RolePermissionSectionDto: {
+            /** @example team */
+            key: string;
+            label: components["schemas"]["RoleLabelDto"];
+        };
         RolePermissionGroupDto: {
             /** @example members */
             resource: string;
             label: components["schemas"]["RoleLabelDto"];
+            section: components["schemas"]["RolePermissionSectionDto"];
             /**
              * @example [
              *       "members:view",
@@ -4148,6 +4231,8 @@ export interface components {
             twoFactor: boolean;
             /** @description Their role among the app’s staff; null for everyone else */
             staffRole?: components["schemas"]["UserRoleDto"] | null;
+            /** @description How many permissions were given to them or taken from them, besides their role */
+            ownPermissions: number;
             organizations: components["schemas"]["UserOrganizationDto"][];
             /** Format: date-time */
             lastLoginAt?: string | null;
@@ -4213,6 +4298,44 @@ export interface components {
              */
             twoFactor?: false;
         };
+        AccessRoleDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            permissions: string[];
+        };
+        UserAccessDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email: string;
+            isAdmin: boolean;
+            staffRole?: components["schemas"]["AccessRoleDto"] | null;
+            granted: string[];
+            denied: string[];
+            /** @description What they end up with: the role’s keys and `granted`, less `denied` */
+            permissions: string[];
+            /** @description The keys the reader may give or take: the ones they hold */
+            grantable: string[];
+            /**
+             * @description Why the reader cannot change it: it is their own (`self`), or the person holds more than they do (`above`)
+             * @enum {string|null}
+             */
+            locked?: "self" | "above" | null;
+        };
+        SetUserAccessDto: {
+            /** @description Everything, whatever the rest says: only an administrator gives it */
+            isAdmin: boolean;
+            /**
+             * Format: uuid
+             * @description Their staff role, the base; null for none
+             */
+            staffRoleId: string | null;
+            /** @description Keys given to them besides their role’s */
+            granted: string[];
+            /** @description Keys taken from them whatever their role gives; none of them also in `granted` */
+            denied: string[];
+        };
         StaffRoleResponseDto: {
             /** Format: uuid */
             id: string;
@@ -4237,10 +4360,16 @@ export interface components {
             /** @example All accounts */
             en: string;
         };
+        PermissionSectionDto: {
+            /** @example team */
+            key: string;
+            label: components["schemas"]["LocalizedLabelDto"];
+        };
         PermissionResourceDto: {
             /** @example users */
             resource: string;
             label: components["schemas"]["LocalizedLabelDto"];
+            section: components["schemas"]["PermissionSectionDto"];
             /**
              * @example [
              *       "users:view",
@@ -8329,6 +8458,78 @@ export interface operations {
             };
         };
     };
+    Members_access: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberAccessDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Members_setAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetMemberAccessDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberAccessDto"];
+                };
+            };
+            /** @description ORGANIZATION_OWNER_ONLY, ORGANIZATION_KEYS_NOT_HELD, USER_ABOVE_YOU */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ORGANIZATION_SELF_CHANGE, ORGANIZATION_LAST_OWNER */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     Roles_list: {
         parameters: {
             query?: {
@@ -9548,6 +9749,13 @@ export interface operations {
                     "application/json": components["schemas"]["UserResponseDto"];
                 };
             };
+            /** @description PERMISSION_NOT_YOURS */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description USER_EMAIL_TAKEN */
             409: {
                 headers: {
@@ -9672,6 +9880,13 @@ export interface operations {
                     "application/json": components["schemas"]["UserResponseDto"];
                 };
             };
+            /** @description USER_ABOVE_YOU, PERMISSION_NOT_YOURS */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -9679,6 +9894,78 @@ export interface operations {
                 content?: never;
             };
             /** @description USER_SELF_CHANGE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Users_access: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserAccessDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Users_setAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetUserAccessDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserAccessDto"];
+                };
+            };
+            /** @description USER_ABOVE_YOU, PERMISSION_NOT_YOURS */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description USER_SELF_CHANGE, LAST_ADMIN */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9738,6 +10025,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["StaffRoleResponseDto"];
                 };
+            };
+            /** @description PERMISSION_NOT_YOURS */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description ROLE_NAME_TAKEN */
             409: {
@@ -9882,13 +10176,20 @@ export interface operations {
                     "application/json": components["schemas"]["StaffRoleResponseDto"];
                 };
             };
+            /** @description PERMISSION_NOT_YOURS */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description ROLE_NAME_TAKEN */
+            /** @description ROLE_NAME_TAKEN, USER_SELF_CHANGE */
             409: {
                 headers: {
                     [name: string]: unknown;

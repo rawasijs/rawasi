@@ -121,7 +121,7 @@ describe('the site’s options', () => {
     expect(await screen.findByLabelText('العنوان')).toBeInvalid();
     unmount();
 
-    renderScreen(<CmsOptionsPage />, { permissions: ['cms-settings:view'] });
+    renderScreen(<CmsOptionsPage />, { permissions: ['cms-options:view'] });
     for (const toggle of await screen.findAllByRole('switch')) expect(toggle).toBeDisabled();
   });
 });

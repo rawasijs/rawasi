@@ -61,17 +61,17 @@ export const SETTINGS: SettingsGroup[] = [
     key: 'site',
     items: [
       { to: '/cms/settings', key: 'site', icon: 'globe', permission: 'cms-settings:view' },
-      { to: '/cms/look', key: 'look', icon: 'palette', permission: 'cms-settings:view' },
+      { to: '/cms/look', key: 'look', icon: 'palette', permission: 'cms-look:view' },
       { to: '/cms/menus', key: 'menus', icon: 'menu', permission: 'cms-menus:view' },
-      { to: '/cms/options', key: 'options', icon: 'settings', permission: 'cms-settings:view' },
-      { to: '/cms/seo', key: 'seo', icon: 'search', permission: 'cms-pages:view' },
-      { to: '/cms/tracking', key: 'tracking', icon: 'chart', permission: 'cms-settings:view' },
+      { to: '/cms/options', key: 'options', icon: 'settings', permission: 'cms-options:view' },
+      { to: '/cms/seo', key: 'seo', icon: 'search', permission: 'cms-seo:view' },
+      { to: '/cms/tracking', key: 'tracking', icon: 'chart', permission: 'cms-tracking:view' },
       // rawasi:feature marketing
       {
         to: '/marketing/connections',
         key: 'connections',
         icon: 'megaphone',
-        permission: 'marketing:view',
+        permission: 'marketing-connections:view',
       },
       // rawasi:end marketing
       {

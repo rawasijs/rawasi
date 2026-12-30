@@ -19,6 +19,7 @@ const nawaf: Member = {
   mobile: '+966551234567',
   isActive: true,
   role: { id: 'r-member', name: 'العضو', isOwner: false },
+  ownPermissions: 0,
   teams: [{ id: 't1', name: 'المبيعات', isLead: false }],
   joinedAt: '2026-12-01T09:00:00Z',
 };

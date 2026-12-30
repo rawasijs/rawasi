@@ -25,6 +25,12 @@ export const ERROR_CODES = {
   USER_EMAIL_TAKEN: 'USER_EMAIL_TAKEN',
   USER_MOBILE_TAKEN: 'USER_MOBILE_TAKEN',
   USER_SELF_CHANGE: 'USER_SELF_CHANGE',
+  /** Changing someone who may do more than the one changing them. */
+  USER_ABOVE_YOU: 'USER_ABOVE_YOU',
+  /** Nobody who may do everything would be left. */
+  LAST_ADMIN: 'LAST_ADMIN',
+  /** Giving or taking a permission one does not hold (`meta.keys`). */
+  PERMISSION_NOT_YOURS: 'PERMISSION_NOT_YOURS',
   /** Changing my password: the current one I typed is wrong. */
   CURRENT_PASSWORD_WRONG: 'CURRENT_PASSWORD_WRONG',
   MFA_ALREADY_ENABLED: 'MFA_ALREADY_ENABLED',

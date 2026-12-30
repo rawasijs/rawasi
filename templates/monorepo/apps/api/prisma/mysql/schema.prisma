@@ -95,15 +95,19 @@ model OrganizationRole {
 
 /// A person in an organization, with one role there.
 model Membership {
-  id             String           @id @default(uuid()) @db.Char(36)
-  organizationId String           @map("organization_id") @db.Char(36)
-  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  userId         String           @map("user_id") @db.Char(36)
-  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  roleId         String           @map("role_id") @db.Char(36)
-  role           OrganizationRole @relation(fields: [roleId], references: [id], onDelete: Restrict)
-  createdAt      DateTime         @default(now()) @map("created_at") @db.DateTime(3)
-  teams          TeamMember[]
+  id                 String           @id @default(uuid()) @db.Char(36)
+  organizationId     String           @map("organization_id") @db.Char(36)
+  organization       Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId             String           @map("user_id") @db.Char(36)
+  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roleId             String           @map("role_id") @db.Char(36)
+  role               OrganizationRole @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  /// Permissions given to this member besides their role's there (an owner needs none).
+  grantedPermissions Json             @default("[]") @map("granted_permissions")
+  /// Permissions taken from them, whatever their role there gives.
+  deniedPermissions  Json             @default("[]") @map("denied_permissions")
+  createdAt          DateTime         @default(now()) @map("created_at") @db.DateTime(3)
+  teams              TeamMember[]
 
   @@unique([organizationId, userId])
   @@index([userId])
@@ -149,32 +153,36 @@ model TeamMember {
 
 model User {
   /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
-  searchText    String?   @map("search_text") @db.LongText
+  searchText         String?   @map("search_text") @db.LongText
   /// The name as it sounds, kept by the database too: found in either language (`nameSearch`).
-  soundText     String?   @map("sound_text") @db.LongText
-  id            String    @id @default(uuid()) @db.Char(36)
+  soundText          String?   @map("sound_text") @db.LongText
+  id                 String    @id @default(uuid()) @db.Char(36)
   /// Stored lowercase; unique.
-  email         String    @unique @db.VarChar(255)
-  name          String    @db.VarChar(255)
-  passwordHash  String    @map("password_hash") @db.VarChar(255)
-  isActive      Boolean   @default(true) @map("is_active")
+  email              String    @unique @db.VarChar(255)
+  name               String    @db.VarChar(255)
+  passwordHash       String    @map("password_hash") @db.VarChar(255)
+  isActive           Boolean   @default(true) @map("is_active")
   /// Every permission: the app's own. Give it to as few people as possible.
-  isAdmin       Boolean   @default(false) @map("is_admin")
+  isAdmin            Boolean   @default(false) @map("is_admin")
   /// The app's staff only: their staff role. Everyone else has none.
-  roleId        String?   @map("role_id") @db.Char(36)
-  role          Role?     @relation(fields: [roleId], references: [id], onDelete: Restrict)
-  locale        String    @default("ar") @db.VarChar(255)
+  roleId             String?   @map("role_id") @db.Char(36)
+  role               Role?     @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  /// Permissions given to this person besides their staff role's.
+  grantedPermissions Json      @default("[]") @map("granted_permissions")
+  /// Permissions taken from them, whatever their staff role gives.
+  deniedPermissions  Json      @default("[]") @map("denied_permissions")
+  locale             String    @default("ar") @db.VarChar(255)
   /// A Saudi mobile (`+9665…`), unique: where a password reset code can go by SMS.
-  mobile        String?   @unique @db.VarChar(255)
-  lastLoginAt   DateTime? @map("last_login_at") @db.DateTime(3)
+  mobile             String?   @unique @db.VarChar(255)
+  lastLoginAt        DateTime? @map("last_login_at") @db.DateTime(3)
   /// Two-step sign-in: the authenticator app's secret, sealed (`ENCRYPTION_KEYS`). Kept while it is being set up.
-  totpSecret    String?   @map("totp_secret") @db.LongText
+  totpSecret         String?   @map("totp_secret") @db.LongText
   /// When two-step sign-in was turned on; null while it is off.
-  totpEnabledAt DateTime? @map("totp_enabled_at") @db.DateTime(3)
+  totpEnabledAt      DateTime? @map("totp_enabled_at") @db.DateTime(3)
   /// The 30-second step of the last code accepted: a code never works twice.
-  totpLastStep  Int?      @map("totp_last_step")
-  createdAt     DateTime  @default(now()) @map("created_at") @db.DateTime(3)
-  updatedAt     DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+  totpLastStep       Int?      @map("totp_last_step")
+  createdAt          DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
 
   refreshTokens          RefreshToken[]
   sessions               Session[]

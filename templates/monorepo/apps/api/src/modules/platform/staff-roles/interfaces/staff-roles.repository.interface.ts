@@ -29,4 +29,6 @@ export interface IStaffRolesRepository {
   create(data: StaffRoleData, db?: Db): Promise<{ id: string }>;
   update(id: string, data: Partial<StaffRoleData>, db?: Db): Promise<void>;
   delete(id: string, db?: Db): Promise<void>;
+  /** Whether this person holds the role. */
+  isHeldBy(id: string, userId: string, db?: Db): Promise<boolean>;
 }

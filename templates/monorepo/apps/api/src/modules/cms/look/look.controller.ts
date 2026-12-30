@@ -11,7 +11,7 @@ export class CmsLookController {
   constructor(@Inject(CMS_LOOK_SERVICE) private readonly look: ICmsLookService) {}
 
   @Get()
-  @RequirePermissions(PERMISSIONS.cmsSettings.view)
+  @RequirePermissions(PERMISSIONS.cmsLook.view)
   @ApiOperation({ summary: 'The identity: logos, icon, colours, fonts, corners, header, footer' })
   @ApiOkResponse({ type: CmsLookDto })
   get() {
@@ -19,7 +19,7 @@ export class CmsLookController {
   }
 
   @Put()
-  @RequirePermissions(PERMISSIONS.cmsSettings.update)
+  @RequirePermissions(PERMISSIONS.cmsLook.update)
   @ApiOperation({
     summary: 'Save the identity (all of it); the site and the admin wear it at once',
   })

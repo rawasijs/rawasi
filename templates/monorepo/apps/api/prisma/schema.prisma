@@ -102,6 +102,10 @@ model Membership {
   user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   roleId         String           @map("role_id") @db.Uuid
   role           OrganizationRole @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  /// Permissions given to this member besides their role's there (an owner needs none).
+  grantedPermissions Json @default("[]") @map("granted_permissions")
+  /// Permissions taken from them, whatever their role there gives.
+  deniedPermissions  Json @default("[]") @map("denied_permissions")
   createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   teams          TeamMember[]
 
@@ -163,6 +167,10 @@ model User {
   /// The app's staff only: their staff role. Everyone else has none.
   roleId        String?   @map("role_id") @db.Uuid
   role          Role?     @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  /// Permissions given to this person besides their staff role's.
+  grantedPermissions Json @default("[]") @map("granted_permissions")
+  /// Permissions taken from them, whatever their staff role gives.
+  deniedPermissions  Json @default("[]") @map("denied_permissions")
   locale        String    @default("ar")
   /// A Saudi mobile (`+9665…`), unique: where a password reset code can go by SMS.
   mobile        String?   @unique

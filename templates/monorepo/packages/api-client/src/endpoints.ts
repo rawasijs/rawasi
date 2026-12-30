@@ -23,8 +23,10 @@ import type {
   StaffRoleOption,
   TwoFactorSetup,
   UpdateStaffRole,
+  SetUserAccess,
   UpdateUser,
   User,
+  UserAccess,
   UserOption,
   UserQuery,
   // rawasi:feature organizations
@@ -32,6 +34,7 @@ import type {
   AcceptInvitation,
   AddTeamMember,
   ChangeMemberRole,
+  SetMemberAccess,
   CreateInvitation,
   CreateOrganization,
   CreatePlatformOrganization,
@@ -41,6 +44,7 @@ import type {
   InvitationPreview,
   InvitationQuery,
   Member,
+  MemberAccess,
   MemberOption,
   MemberQuery,
   MyOrganization,
@@ -310,6 +314,10 @@ export function createApi(http: HttpClient) {
         http.get<Page<MemberOption>>('members/lookup', { query }),
       get: (id: string) => http.get<Member>(`members/${id}`),
       changeRole: (id: string, body: ChangeMemberRole) => http.patch<Member>(`members/${id}`, body),
+      /** What a member may do, and why: their role, what was given to them and taken from them. */
+      access: (id: string) => http.get<MemberAccess>(`members/${id}/access`),
+      setAccess: (id: string, body: SetMemberAccess) =>
+        http.put<MemberAccess>(`members/${id}/access`, body),
       remove: (id: string) => http.delete<void>(`members/${id}`),
     },
     teams: {
@@ -371,6 +379,10 @@ export function createApi(http: HttpClient) {
         get: (id: string) => http.get<User>(`platform/users/${id}`),
         create: (body: CreateUser) => http.post<User>('platform/users', body),
         update: (id: string, body: UpdateUser) => http.patch<User>(`platform/users/${id}`, body),
+        /** What a person may do, and why: their role, what was given to them and taken from them. */
+        access: (id: string) => http.get<UserAccess>(`platform/users/${id}/access`),
+        setAccess: (id: string, body: SetUserAccess) =>
+          http.put<UserAccess>(`platform/users/${id}/access`, body),
         remove: (id: string) => http.delete<void>(`platform/users/${id}`),
       },
       roles: {

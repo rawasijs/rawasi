@@ -49,6 +49,7 @@ const nawaf: Member = {
   mobile: null,
   isActive: true,
   role: { id: 'r', name: 'العضو', isOwner: false },
+  ownPermissions: 0,
   teams: [],
   joinedAt: '2026-12-01T09:00:00Z',
 };

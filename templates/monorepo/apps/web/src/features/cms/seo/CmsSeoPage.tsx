@@ -32,10 +32,8 @@ const PAGE_SIZE = 20;
 /** The site in search: how ready each page is, and what search engines are told. */
 export function CmsSeoPage() {
   const { t } = useTranslation();
-  const { can } = useCan();
   const [params, setParams] = useSearchParams();
-  const tabs = TABS.filter((x) => x !== 'settings' || can('cms-settings:view'));
-  const tab = tabs.find((x) => x === params.get('tab')) ?? 'page';
+  const tab = TABS.find((x) => x === params.get('tab')) ?? 'page';
   return (
     <>
       <PageHeader
@@ -46,7 +44,7 @@ export function CmsSeoPage() {
       <TabsLine
         label={t('cms.seo.part')}
         value={tab}
-        options={tabs.map((value) => ({ value, label: t(`cms.seo.tabs.${value}`) }))}
+        options={TABS.map((value) => ({ value, label: t(`cms.seo.tabs.${value}`) }))}
         onChange={(value) => setParams(value === 'page' ? {} : { tab: value }, { replace: true })}
       />
       {tab === 'page' ? (
@@ -167,7 +165,7 @@ function SettingsForm({ initial }: { initial: CmsSeoSettings }) {
         save.mutate();
       }}
     >
-      <fieldset disabled={!can('cms-settings:update')} className="flex min-w-0 flex-col gap-4">
+      <fieldset disabled={!can('cms-seo:update')} className="flex min-w-0 flex-col gap-4">
         <legend className="sr-only">{t('cms.seo.tabs.settings')}</legend>
         <Card className="flex flex-col gap-4 pb-4">
           <CardHeader title={t('cms.seo.engines')} />

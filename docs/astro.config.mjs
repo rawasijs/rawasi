@@ -39,6 +39,7 @@ export default defineConfig({
           translations: { en: 'Build' },
           items: [
             { slug: 'guides/organizations' },
+            { slug: 'guides/permissions' },
             { slug: 'guides/generators' },
             { slug: 'guides/seed' },
             { slug: 'guides/databases' },

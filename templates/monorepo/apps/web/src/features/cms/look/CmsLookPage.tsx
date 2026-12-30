@@ -103,7 +103,7 @@ function LookEditor({ initial }: { initial: CmsLook }) {
     queryKey: [...keys.cms.site, 'home', locale],
     queryFn: () => api.site.home({ locale }),
   });
-  const editable = can('cms-settings:update');
+  const editable = can('cms-look:update');
   const footer = useFooterData();
   const site = useSite(locale).data;
   const lookDirty = useMemo(

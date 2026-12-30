@@ -15,18 +15,25 @@ import {
 import {
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import { RequirePermissions } from '@rawasi/nest-auth';
+import {
+  CurrentPrincipal,
+  RequireAnyPermission,
+  RequirePermissions,
+  type Principal,
+} from '@rawasi/nest-auth';
 import {
   ApiPaginatedResponse,
-  SearchPaginationQueryDto,
   UuidLookupQueryDto,
+  SearchPaginationQueryDto,
 } from '@rawasi/nest-common';
+import { actorOf } from '../../../common/authority';
 import { PERMISSIONS } from '../../../common/permissions';
 import { CreateStaffRoleDto } from './dto/create-staff-role.dto';
 import {
@@ -63,8 +70,10 @@ export class StaffRolesController {
   }
 
   @Get('permissions')
-  @RequirePermissions(PERMISSIONS.staffRoles.view)
-  @ApiOperation({ summary: 'Every permission, grouped by resource, for the staff role editor' })
+  @RequireAnyPermission(PERMISSIONS.staffRoles.view, PERMISSIONS.users.view)
+  @ApiOperation({
+    summary: 'Every permission, grouped by resource, for the role and person editors',
+  })
   @ApiOkResponse({ type: [PermissionResourceDto] })
   permissions() {
     return this.roles.permissionCatalog();
@@ -84,8 +93,9 @@ export class StaffRolesController {
   @ApiOperation({ summary: 'Create a staff role' })
   @ApiCreatedResponse({ type: StaffRoleResponseDto })
   @ApiConflictResponse({ description: 'ROLE_NAME_TAKEN' })
-  create(@Body() dto: CreateStaffRoleDto) {
-    return this.roles.create(dto);
+  @ApiForbiddenResponse({ description: 'PERMISSION_NOT_YOURS' })
+  create(@Body() dto: CreateStaffRoleDto, @CurrentPrincipal() me: Principal) {
+    return this.roles.create(dto, actorOf(me));
   }
 
   @Patch(':id')
@@ -93,9 +103,14 @@ export class StaffRolesController {
   @ApiOperation({ summary: 'Change a staff role' })
   @ApiOkResponse({ type: StaffRoleResponseDto })
   @ApiNotFoundResponse()
-  @ApiConflictResponse({ description: 'ROLE_NAME_TAKEN' })
-  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateStaffRoleDto) {
-    return this.roles.update(id, dto);
+  @ApiConflictResponse({ description: 'ROLE_NAME_TAKEN, USER_SELF_CHANGE' })
+  @ApiForbiddenResponse({ description: 'PERMISSION_NOT_YOURS' })
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateStaffRoleDto,
+    @CurrentPrincipal() me: Principal,
+  ) {
+    return this.roles.update(id, dto, actorOf(me));
   }
 
   @Delete(':id')

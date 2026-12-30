@@ -9,7 +9,7 @@ import {
 import { paginated, permissionKey } from '@rawasi/shared';
 import type { ListQuery, LookupQueryDto, SearchPaginationQueryDto } from '@rawasi/nest-common';
 import { AppError, ERROR_CODES } from '../../common/error-codes';
-import { ORGANIZATION_KEYS, PERMISSION_CATALOG } from '../../common/permissions';
+import { CATALOG_BY_SECTION, ORGANIZATION_KEYS, sectionOf } from '../../common/permissions';
 import { isUniqueViolation } from '../../database/prisma-errors';
 import { PrismaService } from '../../database/prisma.service';
 // rawasi:feature audit
@@ -179,9 +179,10 @@ export class RolesService implements IRolesService {
 
   permissionCatalog(): RolePermissionGroupDto[] {
     const allowed = new Set(ORGANIZATION_KEYS);
-    return PERMISSION_CATALOG.map((r) => ({
+    return CATALOG_BY_SECTION.map((r) => ({
       resource: r.resource,
       label: r.label,
+      section: { key: sectionOf(r.resource).key, label: sectionOf(r.resource).label },
       keys: r.actions.map((a) => permissionKey(r.resource, a)).filter((k) => allowed.has(k)),
     })).filter((g) => g.keys.length > 0);
   }

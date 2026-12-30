@@ -192,9 +192,39 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     peopleOnly: ['update'],
     platform: ['view', 'update'],
   },
+  // Every page of the site's settings has a key of its own: whoever sees to search results need
+  // not touch the site's identity, nor whoever keeps its contact details.
+  {
+    resource: 'cms-look',
+    label: { ar: 'هوية الموقع والهيدر والفوتر', en: 'Identity, header and footer' },
+    actions: ['view', 'update'],
+    peopleOnly: ['update'],
+    platform: ['view', 'update'],
+  },
+  {
+    resource: 'cms-options',
+    label: { ar: 'خيارات الموقع', en: 'Site options' },
+    actions: ['view', 'update'],
+    peopleOnly: ['update'],
+    platform: ['view', 'update'],
+  },
+  {
+    resource: 'cms-seo',
+    label: { ar: 'الظهور في البحث', en: 'Search results' },
+    actions: ['view', 'update'],
+    peopleOnly: ['update'],
+    platform: ['view', 'update'],
+  },
+  {
+    resource: 'cms-tracking',
+    label: { ar: 'البكسل والتحليلات', en: 'Pixels and analytics' },
+    actions: ['view', 'update'],
+    peopleOnly: ['update'],
+    platform: ['view', 'update'],
+  },
   {
     resource: 'cms-settings',
-    label: { ar: 'إعدادات الموقع', en: 'Site settings' },
+    label: { ar: 'بيانات الموقع والتواصل', en: 'Site details and contact' },
     actions: ['view', 'update'],
     peopleOnly: ['update'],
     platform: ['view', 'update'],
@@ -219,7 +249,13 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
   // campaign's page is a page of the site: `cms-pages`.
   {
     resource: 'marketing',
-    label: { ar: 'تقارير التسويق وربط المنصات', en: 'Marketing reports and ad platforms' },
+    label: { ar: 'نتائج التسويق', en: 'Marketing report' },
+    actions: ['view'],
+    platform: ['view'],
+  },
+  {
+    resource: 'marketing-connections',
+    label: { ar: 'ربط منصات الإعلانات', en: 'Ad platforms' },
     actions: ['view', 'update'],
     peopleOnly: ['update'],
     platform: ['view', 'update'],
@@ -243,6 +279,85 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
   },
   // rawasi:end follow-ups
 ];
+
+/** A part of the app the resources belong to, as its menu groups them. */
+export interface PermissionSection {
+  key: string;
+  label: { ar: string; en: string };
+  resources: readonly string[];
+}
+
+/** The app's own features, those the generator adds among them: whatever no section below names. */
+const APP_SECTION: PermissionSection = {
+  key: 'app',
+  label: { ar: 'العمل', en: 'Work' },
+  resources: [],
+};
+
+/** How the role and person editors group the permissions. */
+export const PERMISSION_SECTIONS: readonly PermissionSection[] = [
+  APP_SECTION,
+  // rawasi:feature cms
+  {
+    key: 'content',
+    label: { ar: 'محتوى الموقع', en: 'The site’s content' },
+    resources: ['cms-pages', 'cms-posts', 'cms-categories', 'cms-media', 'cms-messages'],
+  },
+  {
+    key: 'site',
+    label: { ar: 'إعدادات الموقع', en: 'The site’s settings' },
+    resources: [
+      'cms-look',
+      'cms-menus',
+      'cms-options',
+      'cms-settings',
+      'cms-seo',
+      'cms-tracking',
+      'cms-redirects',
+    ],
+  },
+  // rawasi:end cms
+  // rawasi:feature marketing
+  {
+    key: 'marketing',
+    label: { ar: 'التسويق', en: 'Marketing' },
+    resources: ['marketing', 'marketing-spends', 'marketing-connections'],
+  },
+  // rawasi:end marketing
+  {
+    key: 'team',
+    label: { ar: 'الفريق والإدارة', en: 'People and administration' },
+    resources: [
+      // rawasi:feature organizations
+      'organization',
+      'members',
+      'roles',
+      'teams',
+      'organizations',
+      // rawasi:end organizations
+      // rawasi:feature billing
+      'subscriptions',
+      // rawasi:end billing
+      'users',
+      'staff-roles',
+      // rawasi:feature notifications
+      'notification-log',
+      // rawasi:end notifications
+      // rawasi:feature audit
+      'audit',
+      // rawasi:end audit
+    ],
+  },
+];
+
+/** The part of the app a resource belongs to. */
+export const sectionOf = (resource: string): PermissionSection =>
+  PERMISSION_SECTIONS.find((s) => s.resources.includes(resource)) ?? APP_SECTION;
+
+/** The catalogue in its sections' order: what the editors list. */
+export const CATALOG_BY_SECTION: readonly PermissionResource[] = PERMISSION_SECTIONS.flatMap((s) =>
+  PERMISSION_CATALOG.filter((r) => sectionOf(r.resource) === s),
+);
 
 export const PERMISSION_KEYS: readonly string[] = catalogKeys(PERMISSION_CATALOG);
 export const PEOPLE_ONLY: readonly string[] = peopleOnlyKeys(PERMISSION_CATALOG);
@@ -362,6 +477,10 @@ export const PERMISSIONS = {
     delete: 'cms-media:delete',
   },
   cmsMenus: { view: 'cms-menus:view', update: 'cms-menus:update' },
+  cmsLook: { view: 'cms-look:view', update: 'cms-look:update' },
+  cmsOptions: { view: 'cms-options:view', update: 'cms-options:update' },
+  cmsSeo: { view: 'cms-seo:view', update: 'cms-seo:update' },
+  cmsTracking: { view: 'cms-tracking:view', update: 'cms-tracking:update' },
   cmsSettings: { view: 'cms-settings:view', update: 'cms-settings:update' },
   cmsRedirects: {
     view: 'cms-redirects:view',
@@ -376,7 +495,11 @@ export const PERMISSIONS = {
   },
   // rawasi:end cms
   // rawasi:feature marketing
-  marketing: { view: 'marketing:view', update: 'marketing:update' },
+  marketing: { view: 'marketing:view' },
+  marketingConnections: {
+    view: 'marketing-connections:view',
+    update: 'marketing-connections:update',
+  },
   marketingSpends: {
     view: 'marketing-spends:view',
     create: 'marketing-spends:create',

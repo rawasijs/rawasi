@@ -293,7 +293,8 @@ useTell(booking ? 'lead' : null, { id: booking?.id, method: 'booking' });
 ## الصلاحيات
 
 `cms-pages` و`cms-posts` (عرض، إضافة، تعديل، حذف، نشر)، و`cms-categories` و`cms-media` و`cms-redirects`
-(عرض، إضافة، تعديل، حذف)، و`cms-menus` و`cms-settings` (عرض، تعديل)، و`cms-messages` (عرض، تعديل،
+(عرض، إضافة، تعديل، حذف)، و`cms-menus` و`cms-look` و`cms-options` و`cms-seo` و`cms-tracking` و`cms-settings` (عرض، تعديل: لكل
+صفحة من صفحات الإعدادات مفتاحها)، و`cms-messages` (عرض، تعديل،
 حذف). تُعطى من «الأدوار والصلاحيات» كأي صلاحية أخرى. مسارات الموقع العام (`/api/v1/site`) بلا دخول،
 ولا تعرض إلا المنشور.
 

@@ -22,6 +22,8 @@ export type UpdateOrganization = Schemas['UpdateOrganizationDto'];
 export type Member = Schemas['MemberResponseDto'];
 export type MemberOption = Schemas['MemberLookupDto'];
 export type ChangeMemberRole = Schemas['ChangeMemberRoleDto'];
+export type MemberAccess = Schemas['MemberAccessDto'];
+export type SetMemberAccess = Schemas['SetMemberAccessDto'];
 export type Role = Schemas['RoleResponseDto'];
 export type RoleOption = Schemas['RoleLookupDto'];
 export type CreateRole = Schemas['CreateRoleDto'];
@@ -44,13 +46,15 @@ export type User = Schemas['UserResponseDto'];
 export type UserOption = Schemas['UserLookupDto'];
 export type CreateUser = Schemas['CreateUserDto'];
 export type UpdateUser = Schemas['UpdateUserDto'];
+export type UserAccess = Schemas['UserAccessDto'];
+export type SetUserAccess = Schemas['SetUserAccessDto'];
 export type StaffRole = Schemas['StaffRoleResponseDto'];
 export type StaffRoleOption = Schemas['StaffRoleLookupDto'];
 export type CreateStaffRole = Schemas['CreateStaffRoleDto'];
 export type UpdateStaffRole = Schemas['UpdateStaffRoleDto'];
 export type StaffPermissionGroup = Schemas['PermissionResourceDto'];
 /** A resource of the permission catalog, as a role editor shows it (any kind of role). */
-export type PermissionGroup = Pick<StaffPermissionGroup, 'resource' | 'label' | 'keys'>;
+export type PermissionGroup = Pick<StaffPermissionGroup, 'resource' | 'label' | 'section' | 'keys'>;
 
 export type ForgotPassword = Schemas['ForgotPasswordDto'];
 export type ResetPassword = Schemas['ResetPasswordDto'];

@@ -74,7 +74,7 @@ function TrackingForm({ initial }: { initial: CmsTracking }) {
       toast(t('cms.tracking.saved'));
     },
   });
-  const editable = can('cms-settings:update');
+  const editable = can('cms-tracking:update');
   const part: PartProps = {
     values,
     set: (patch) => setValues((v) => ({ ...v, ...patch })),

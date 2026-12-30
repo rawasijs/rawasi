@@ -83,6 +83,10 @@ export class StaffRolesRepository implements IStaffRolesRepository {
     await db.role.update({ where: { id }, data });
   }
 
+  async isHeldBy(id: string, userId: string, db: Db = this.prisma) {
+    return (await db.user.count({ where: { id: userId, roleId: id } })) > 0;
+  }
+
   async delete(id: string, db: Db = this.prisma): Promise<void> {
     await db.role.delete({ where: { id } });
   }

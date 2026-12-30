@@ -73,7 +73,12 @@ export function MembersPage() {
           {
             key: 'role',
             label: t('members.role'),
-            cell: (m) => <Chip tone={m.role.isOwner ? 'brand' : 'plain'}>{m.role.name}</Chip>,
+            cell: (m) => (
+              <span className="flex flex-wrap gap-1.5">
+                <Chip tone={m.role.isOwner ? 'brand' : 'plain'}>{m.role.name}</Chip>
+                {m.ownPermissions > 0 && <Chip>{t('access.own')}</Chip>}
+              </span>
+            ),
           },
           {
             key: 'teams',

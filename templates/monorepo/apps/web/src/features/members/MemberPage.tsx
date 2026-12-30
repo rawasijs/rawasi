@@ -8,6 +8,7 @@ import { keys } from '@/api/keys';
 import { Chip } from '@/components/Chip';
 import { Facts } from '@/components/Facts';
 import { LookupField } from '@/components/records/fields';
+import { AccessCard } from '@/features/roles/AccessCard';
 import {
   AsideCard,
   FormSection,
@@ -80,43 +81,51 @@ function MemberRecord({ member, back }: { member: Member; back: ListLink }) {
         }
       }
       aside={
-        <AsideCard title={t('records.about')}>
-          <Facts
-            facts={[
-              [
-                t('members.email'),
-                <a key="email" href={`mailto:${member.email}`} className="text-brand">
-                  <bdi dir="ltr">{member.email}</bdi>
-                </a>,
-              ],
-              [
-                t('members.mobile'),
-                member.mobile && (
-                  <a href={`tel:${member.mobile}`} className="text-brand">
-                    <bdi dir="ltr">{mobile(member.mobile)}</bdi>
-                  </a>
-                ),
-              ],
-              [t('members.joined'), instantDate(member.joinedAt)],
-              [
-                t('members.teams'),
-                member.teams.length > 0 && (
-                  <span className="flex flex-wrap gap-x-3 gap-y-1">
-                    {member.teams.map((team) =>
-                      can('teams:view') ? (
-                        <Link key={team.id} to={`/teams/${team.id}`} className="text-brand">
-                          {team.name}
-                        </Link>
-                      ) : (
-                        <span key={team.id}>{team.name}</span>
-                      ),
-                    )}
-                  </span>
-                ),
-              ],
-            ]}
+        <>
+          <AccessCard
+            to={`/members/${member.id}/permissions`}
+            own={member.ownPermissions}
+            everything={member.role.isOwner}
+            editable={!self && can('members:update')}
           />
-        </AsideCard>
+          <AsideCard title={t('records.about')}>
+            <Facts
+              facts={[
+                [
+                  t('members.email'),
+                  <a key="email" href={`mailto:${member.email}`} className="text-brand">
+                    <bdi dir="ltr">{member.email}</bdi>
+                  </a>,
+                ],
+                [
+                  t('members.mobile'),
+                  member.mobile && (
+                    <a href={`tel:${member.mobile}`} className="text-brand">
+                      <bdi dir="ltr">{mobile(member.mobile)}</bdi>
+                    </a>
+                  ),
+                ],
+                [t('members.joined'), instantDate(member.joinedAt)],
+                [
+                  t('members.teams'),
+                  member.teams.length > 0 && (
+                    <span className="flex flex-wrap gap-x-3 gap-y-1">
+                      {member.teams.map((team) =>
+                        can('teams:view') ? (
+                          <Link key={team.id} to={`/teams/${team.id}`} className="text-brand">
+                            {team.name}
+                          </Link>
+                        ) : (
+                          <span key={team.id}>{team.name}</span>
+                        ),
+                      )}
+                    </span>
+                  ),
+                ],
+              ]}
+            />
+          </AsideCard>
+        </>
       }
     >
       <FormSection

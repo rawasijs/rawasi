@@ -84,6 +84,7 @@ export function UsersPage() {
             )}
             {u.twoFactor && <Chip>{t('users.twoFactor')}</Chip>}
             {u.isAdmin && <Chip tone="brand">{t('users.admin')}</Chip>}
+            {!u.isAdmin && u.ownPermissions > 0 && <Chip>{t('access.own')}</Chip>}
           </>
         ),
         note: (u) => <bdi dir="ltr">{u.email}</bdi>,

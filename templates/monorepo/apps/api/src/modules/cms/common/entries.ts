@@ -26,6 +26,7 @@ import {
 } from './content';
 import type { MediaRefDto, PreviewLinkDto, RevisionDto } from './content.dto';
 import { SECTIONS } from './sections';
+import { SHARED_LIST, sharedIdOf } from './shared-blocks';
 import type { LinkTargetDto } from '../links/dto/link.dto';
 import {
   CMS_LINKS_SERVICE,
@@ -287,6 +288,7 @@ export class CmsEntries {
       ...s,
       blocks: blocks
         .filter((b) => b.type !== 'image' || there.has(b.mediaId))
+        .filter((b) => !isGone(SHARED_LIST, sharedIdOf(b)))
         .map((b) =>
           b.type === 'section'
             ? { ...b, data: withoutPicks(b.data, SECTIONS[b.section]?.fields ?? [], isGone) }

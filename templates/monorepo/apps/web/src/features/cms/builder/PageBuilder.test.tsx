@@ -3,7 +3,12 @@ import { HttpError } from '@rawasi/http';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CmsPage, SectionBlock, SectionDefinition } from '@starter/api-types';
+import type {
+  CmsPage,
+  CmsSharedSection,
+  SectionBlock,
+  SectionDefinition,
+} from '@starter/api-types';
 import type * as Client from '@/api/client';
 import { renderScreen } from '@/test/render';
 import { CmsPageEditorPage } from '../CmsEntriesPages';
@@ -22,6 +27,7 @@ vi.mock('@/api/client', async (original) => ({
         makeHome: vi.fn(),
       },
       media: { list: vi.fn(), upload: vi.fn() },
+      sharedSections: { get: vi.fn(), create: vi.fn(), lookup: vi.fn() },
       sections: vi.fn(),
     },
     site: { details: vi.fn() },
@@ -322,5 +328,44 @@ describe('the page builder', () => {
     await open({ blocks: [] });
     await userEvent.click(screen.getByRole('button', { name: 'صفحة «من نحن» جاهزة' }));
     expect(names()).toEqual(['نص وصورة', 'أرقام', 'شعارات', 'دعوة ختامية']);
+  });
+
+  it('keeps a section once for other pages, and shows it in its place, changed elsewhere', async () => {
+    const api = await open();
+    const { heard, say } = site();
+    say({ kind: 'ready' });
+    const kept: CmsSharedSection = {
+      ...{ id: 's1', name: 'أرقام الشركة', locale: 'ar', section: 'numbers', version: 1 },
+      block: { ...numbers, data: { ...numbers.data, title: 'أرقامنا كما هي في كل صفحة' } },
+      ...{ media: [], links: [], uses: [], updatedBy: null },
+      ...{ createdAt: '2026-12-01T09:00:00Z', updatedAt: '2026-12-01T09:00:00Z' },
+    };
+    vi.mocked(api.cms.sharedSections.create).mockResolvedValue(kept);
+    vi.mocked(api.cms.sharedSections.get).mockResolvedValue(kept);
+    await pick(/^أرقام/);
+    await userEvent.click(within(tools()).getByRole('button', { name: 'اجعله مشتركًا' }));
+    const dialog = screen.getByRole('dialog');
+    const name = within(dialog).getByLabelText('اسم القسم');
+    expect(name).toHaveValue('أرقامنا');
+    await userEvent.type(name, ' نحن');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'اجعله مشتركًا' }));
+    await waitFor(() =>
+      expect(within(tools()).getByRole('link', { name: 'افتحه' })).toHaveAttribute(
+        'href',
+        '/cms/shared-sections/s1',
+      ),
+    );
+    expect(api.cms.sharedSections.create).toHaveBeenCalledWith({
+      ...{ name: 'أرقامنا نحن', locale: 'ar', block: numbers },
+    });
+    // The frame draws the section itself, and is told not to have it typed over.
+    const told = heard.mock.calls.map(
+      ([m]) => (m as { studio: { kind: string; draft: object } }).studio,
+    );
+    expect(told.filter((m) => m.kind === 'draft').at(-1)!.draft).toMatchObject({
+      ...{ blocks: [kept.block, questions], fixed: [0] },
+    });
+    await toParts();
+    expect(names()).toEqual(['قسم مشتركأرقام الشركة', 'أسئلة شائعةأسئلتكم']);
   });
 });

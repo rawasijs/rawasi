@@ -132,7 +132,17 @@ export function Sections({
                 className={`relative ${own ? 'ground-dark' : `${GROUNDS[style.ground]} ${SPACES[style.space]}`} ${screens} ${mark}`}
               >
                 <StudioTools index={run.at} />
-                <SectionPlace value={{ index: run.at, layer, media: files, posts, forms, page }}>
+                <SectionPlace
+                  value={{
+                    index: run.at,
+                    layer,
+                    media: files,
+                    posts,
+                    forms,
+                    page,
+                    fixed: studio?.draft?.fixed?.includes(run.at),
+                  }}
+                >
                   <Body data={shown} style={style} first={order === 0} />
                 </SectionPlace>
               </section>

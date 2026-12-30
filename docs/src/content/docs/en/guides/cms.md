@@ -61,6 +61,17 @@ The preview is the site itself in a frame (`/studio`): only the admin's address 
 (`APP_URL` in `apps/site`), and it saves nothing. When the site is not running, pages can still be
 changed and saved, without a preview.
 
+### One section on many pages
+
+A call to action, the partners' logos, your figures: a section every page repeats is tiresome to change in
+each. Open it in the page builder, press **«اجعله مشتركاً»** (share it) and name it: it is kept once in
+«الأقسام المشتركة» (shared sections), and goes on any page from the library («قسم مشترك»). A change on its own
+page shows at once on every page that has it, so it is for those who may publish.
+
+Each page says when it shows there and on which devices; its words and its look are in one place. Its page
+says where it shows, and it is not deleted while a page shows it. Its links and pictures are counted as a
+page's are: “links that open nothing” names it, and a picture in it is not deleted.
+
 ### A page for an offer or a campaign
 
 Four sections are enough for a page you advertise: **the page's opening** (the title, the buttons, a few
@@ -341,7 +352,7 @@ consent, since it knows nobody, and does not replace
 ## Permissions
 
 `cms-pages` and `cms-posts` (view, create, update, delete, publish); `cms-categories`,
-`cms-media`, `cms-forms` and `cms-redirects` (view, create, update, delete); `cms-menus`, `cms-look`, `cms-options`, `cms-seo`,
+`cms-media`, `cms-shared-sections`, `cms-forms` and `cms-redirects` (view, create, update, delete); `cms-menus`, `cms-look`, `cms-options`, `cms-seo`,
 `cms-tracking` and `cms-settings`
 (view, update); `cms-messages` (view, update, delete). Given in roles like any other. The public
 site's routes (`/api/v1/site`) need no sign-in and show only what is published.

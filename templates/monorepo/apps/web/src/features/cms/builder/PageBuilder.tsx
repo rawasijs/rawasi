@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { isHttpError } from '@rawasi/http';
 import type { SectionCatalog } from '@rawasi/cms';
+import { useCan } from '@rawasi/react-hooks';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
@@ -17,8 +18,8 @@ import { refreshEntries } from '../entries/kinds';
 import { OpenAgain } from '../entries/OpenAgain';
 import { seoOf } from '../entries/seo';
 import { useEntry } from '../entries/useEntry';
-import { useFormsIn } from '../forms/useFormsIn';
 import { LinksOf } from '../links/LinksOf';
+import { useShown } from '../shared-sections/useShown';
 import { useSections, useSite } from '../useSite';
 import { changePart, duplicatePart, insertPart, orderParts, removePart, setText } from './body';
 import { BuilderBar } from './BuilderBar';
@@ -26,6 +27,7 @@ import { Library } from './Library';
 import { PAGE_TABS, PANES, STARTS, type PageTab, type Pane, type Start } from './panes';
 import { PageSettings } from './PageSettings';
 import { partOf, type LibraryItem } from './parts';
+import { ShareDialog } from './ShareDialog';
 import { PartPanel } from './PartPanel';
 import { PartsList } from './PartsList';
 import { StudioFrame, type Device, type StudioHandle } from './StudioFrame';
@@ -57,6 +59,7 @@ export function PageBuilder({ kind, initial, reread, back }: EntryEditorProps) {
   const { t } = useTranslation();
   const words = useSectionWords();
   const toast = useToast();
+  const { can } = useCan();
   const [params] = useSearchParams();
   const client = useQueryClient();
   const state = useEntry(kind, initial, reread);
@@ -83,7 +86,11 @@ export function PageBuilder({ kind, initial, reread, back }: EntryEditorProps) {
     () => sections.data && Object.fromEntries(sections.data.sections.map((s) => [s.type, s])),
     [sections.data],
   );
-  const forms = useFormsIn(draft.blocks, catalog, draft.locale);
+  const shown = useShown(draft.blocks, catalog, draft.locale);
+  /** The part being made a shared one. */
+  const [sharing, setSharing] = useState<string | null>(null);
+  const sharingAt = sharing === null ? -1 : body.keys.indexOf(sharing);
+  const toShare = body.blocks[sharingAt];
   /** The tools in sight, on what is asked for. */
   const show = (next: Pane) => {
     setPane(next);
@@ -209,9 +216,10 @@ export function PageBuilder({ kind, initial, reread, back }: EntryEditorProps) {
         draft: {
           title: draft.title,
           summary: draft.summary || null,
-          blocks: draft.blocks,
-          media: Object.values(media),
-          forms,
+          blocks: shown.blocks,
+          media: [...Object.values(media), ...shown.media],
+          forms: shown.forms,
+          fixed: shown.fixed,
           frame: draft.frame,
         },
       },
@@ -221,10 +229,9 @@ export function PageBuilder({ kind, initial, reread, back }: EntryEditorProps) {
     [
       draft.title,
       draft.summary,
-      draft.blocks,
+      shown,
       draft.frame,
       media,
-      forms,
       at,
       chosen?.scroll,
       bench.alone,
@@ -318,6 +325,11 @@ export function PageBuilder({ kind, initial, reread, back }: EntryEditorProps) {
                   onChange={(b, about) => setBody((x) => changePart(x, at, b), about)}
                   onDuplicate={() => act(at, 'duplicate')}
                   onRemove={() => act(at, 'remove')}
+                  onShare={
+                    editable && can('cms-shared-sections:create')
+                      ? () => setSharing(chosen!.key)
+                      : undefined
+                  }
                   onClose={() => setChosen(null)}
                   media={media}
                   onMedia={state.addMedia}
@@ -327,6 +339,7 @@ export function PageBuilder({ kind, initial, reread, back }: EntryEditorProps) {
                 <nav aria-label={t('cms.builder.parts')}>
                   <PartsList
                     body={body}
+                    sharedNames={shown.names}
                     editable={editable}
                     onChoose={choose}
                     onHide={(i) => act(i, 'hide')}
@@ -359,6 +372,15 @@ export function PageBuilder({ kind, initial, reread, back }: EntryEditorProps) {
           </span>
         )}
       </DragOverlay>
+      <ShareDialog
+        block={toShare?.type === 'section' ? toShare : undefined}
+        locale={draft.locale}
+        onShared={(b) => {
+          setBody((x) => changePart(x, sharingAt, b));
+          setSharing(null);
+        }}
+        onClose={() => setSharing(null)}
+      />
       <LeaveGuard dirty={dirty} busy={save.isPending} />
     </DndContext>
   );

@@ -75,6 +75,11 @@ import { CMS_SETTINGS_SERVICE } from './settings/interfaces/settings.service.int
 import { CmsSettingsController } from './settings/settings.controller';
 import { CmsSettingsRepository } from './settings/settings.repository';
 import { CmsSettingsService } from './settings/settings.service';
+import { CMS_SHARED_SECTIONS_REPOSITORY } from './shared-sections/interfaces/shared-sections.repository.interface';
+import { CMS_SHARED_SECTIONS_SERVICE } from './shared-sections/interfaces/shared-sections.service.interface';
+import { CmsSharedSectionsController } from './shared-sections/shared-sections.controller';
+import { CmsSharedSectionsRepository } from './shared-sections/shared-sections.repository';
+import { CmsSharedSectionsService } from './shared-sections/shared-sections.service';
 import { CMS_SITE_REPOSITORY } from './site/interfaces/site.repository.interface';
 import { CMS_SITE_SERVICE } from './site/interfaces/site.service.interface';
 import { CmsSiteController } from './site/site.controller';
@@ -123,6 +128,7 @@ import { CmsVisitsService } from './visits/visits.service';
     CmsChecklistController,
     CmsSeoController,
     CmsSectionsController,
+    CmsSharedSectionsController,
     CmsRedirectsController,
     CmsFormsController,
     CmsMessagesController,
@@ -160,6 +166,8 @@ import { CmsVisitsService } from './visits/visits.service';
     IndexNowHandler,
     { provide: CMS_REDIRECTS_REPOSITORY, useClass: CmsRedirectsRepository },
     { provide: CMS_REDIRECTS_SERVICE, useClass: CmsRedirectsService },
+    { provide: CMS_SHARED_SECTIONS_REPOSITORY, useClass: CmsSharedSectionsRepository },
+    { provide: CMS_SHARED_SECTIONS_SERVICE, useClass: CmsSharedSectionsService },
     { provide: CMS_FORMS_REPOSITORY, useClass: CmsFormsRepository },
     { provide: CMS_FORMS_SERVICE, useClass: CmsFormsService },
     { provide: CMS_MESSAGES_REPOSITORY, useClass: CmsMessagesRepository },

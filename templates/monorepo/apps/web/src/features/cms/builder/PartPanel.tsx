@@ -4,7 +4,9 @@ import { Link } from 'react-router';
 import type { SectionData } from '@rawasi/cms';
 import { useCan } from '@rawasi/react-hooks';
 import type { Block, MediaRef, SectionBlock, SectionDefinition } from '@starter/api-types';
-import { IconButton } from '@/components/Button';
+import { Button, IconButton } from '@/components/Button';
+import { useFromPage } from '@/components/records/address';
+import { SHARED, sharedIdOf } from '../shared-sections/kinds';
 import { BlockFields } from '../components/BlocksEditor';
 import { Icon, type IconName } from '@/components/Icon';
 import { TabsLine } from '../components/Choice';
@@ -48,6 +50,23 @@ function FromTheBlog() {
   );
 }
 
+/** A section kept once: what it says is changed at its own page, for every page that shows it. */
+function KeptElsewhere({ id }: { id: string | null }) {
+  const { t } = useTranslation();
+  const { can } = useCan();
+  const from = useFromPage(t('cms.pages.page'));
+  return (
+    <Note icon="copy">
+      {t('cms.shared.keptNote')}{' '}
+      {id && can('cms-shared-sections:view') && (
+        <Link to={`/cms/shared-sections/${id}`} state={from} className="font-semibold text-brand">
+          {t('cms.shared.open')}
+        </Link>
+      )}
+    </Note>
+  );
+}
+
 /** The chosen part: what it says, how it looks, when it shows, and what can be done with it. */
 export function PartPanel({
   block,
@@ -57,6 +76,7 @@ export function PartPanel({
   onChange,
   onDuplicate,
   onRemove,
+  onShare,
   onClose,
   media,
   onMedia,
@@ -69,9 +89,12 @@ export function PartPanel({
   /** The phone's version is the one changed (the preview shows a phone). */
   phone?: boolean;
   onChange: (block: Block, about?: string) => void;
-  onDuplicate: () => void;
-  onRemove: () => void;
-  onClose: () => void;
+  /** What a part among others is asked: left out where it stands alone (a shared section's page). */
+  onDuplicate?: () => void;
+  onRemove?: () => void;
+  onClose?: () => void;
+  /** Keeps it once, for other pages too. */
+  onShare?: () => void;
   media: Record<string, MediaRef>;
   onMedia: (media: MediaRef) => void;
   error: unknown;
@@ -81,18 +104,23 @@ export function PartPanel({
   const [tab, setTab] = useState<(typeof TABS)[number]>('content');
   const path = `blocks.${index}`;
   const name = words.part(block);
+  const isShared = block.type === 'section' && block.section === SHARED;
+  // A shared section's look is its own; and when one shows is each page's to say.
+  const tabs = TABS.filter((x) => (isShared ? x !== 'look' : x !== 'show' || onRemove));
   return (
     <>
       <div className="-mt-1 flex items-center gap-1">
-        <IconButton
-          icon="back"
-          label={t('cms.builder.toParts')}
-          className="-ms-2 border-0"
-          onClick={onClose}
-        />
+        {onClose && (
+          <IconButton
+            icon="back"
+            label={t('cms.builder.toParts')}
+            className="-ms-2 border-0"
+            onClick={onClose}
+          />
+        )}
         <Icon name={partIcon(block)} size={20} className="shrink-0 text-brand" />
         <h2 className="min-w-0 flex-1 truncate font-display text-[17px] font-semibold">{name}</h2>
-        {block.type === 'section' && (
+        {block.type === 'section' && onRemove && (
           <IconButton
             icon={block.style.hidden ? 'hidden' : 'eye'}
             label={t(block.style.hidden ? 'cms.builder.show' : 'cms.builder.hide')}
@@ -102,19 +130,23 @@ export function PartPanel({
             }
           />
         )}
-        <IconButton
-          icon="copy"
-          label={t('cms.builder.duplicate')}
-          className="border-0"
-          onClick={onDuplicate}
-        />
-        <IconButton
-          icon="trash"
-          tone="danger"
-          label={t('cms.builder.remove')}
-          className="border-0"
-          onClick={onRemove}
-        />
+        {onDuplicate && (
+          <IconButton
+            icon="copy"
+            label={t('cms.builder.duplicate')}
+            className="border-0"
+            onClick={onDuplicate}
+          />
+        )}
+        {onRemove && (
+          <IconButton
+            icon="trash"
+            tone="danger"
+            label={t('cms.builder.remove')}
+            className="border-0"
+            onClick={onRemove}
+          />
+        )}
       </div>
       {block.type !== 'section' ? (
         <BlockFields
@@ -130,10 +162,10 @@ export function PartPanel({
           <TabsLine
             label={name}
             value={tab}
-            options={TABS.map((value) => ({ value, label: t(`cms.builder.tabs.${value}`) }))}
+            options={tabs.map((value) => ({ value, label: t(`cms.builder.tabs.${value}`) }))}
             onChange={setTab}
           />
-          {tab === 'content' && phone ? (
+          {tab === 'content' && phone && !isShared ? (
             <>
               <Note icon="mobile">{t('cms.builder.phone.note')}</Note>
               <PhoneForm
@@ -153,6 +185,7 @@ export function PartPanel({
           ) : tab === 'content' ? (
             <>
               {block.section === 'posts' && <FromTheBlog />}
+              {isShared && <KeptElsewhere id={sharedIdOf(block)} />}
               <SectionForm
                 fields={definition?.fields ?? []}
                 data={block.data}
@@ -164,6 +197,17 @@ export function PartPanel({
                 onMedia={onMedia}
                 error={error}
               />
+              {onShare && !isShared && (
+                <Button
+                  variant="ghost"
+                  icon="copy"
+                  className="self-start"
+                  title={t('cms.shared.makeText')}
+                  onClick={onShare}
+                >
+                  {t('cms.shared.make')}
+                </Button>
+              )}
             </>
           ) : tab === 'look' ? (
             <LookForm

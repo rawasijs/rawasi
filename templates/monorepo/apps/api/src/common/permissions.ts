@@ -236,6 +236,14 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     peopleOnly: ['create', 'update', 'delete'],
     platform: CRUD_ACTIONS,
   },
+  // On the site at once wherever it is shown: whoever changes one publishes.
+  {
+    resource: 'cms-shared-sections',
+    label: { ar: 'الأقسام المشتركة', en: 'Shared sections' },
+    actions: CRUD_ACTIONS,
+    peopleOnly: ['create', 'update', 'delete'],
+    platform: CRUD_ACTIONS,
+  },
   {
     resource: 'cms-forms',
     label: { ar: 'نماذج الموقع', en: 'Site forms' },
@@ -310,6 +318,7 @@ export const PERMISSION_SECTIONS: readonly PermissionSection[] = [
     label: { ar: 'محتوى الموقع', en: 'The site’s content' },
     resources: [
       'cms-pages',
+      'cms-shared-sections',
       'cms-posts',
       'cms-categories',
       'cms-media',
@@ -501,6 +510,12 @@ export const PERMISSIONS = {
     create: 'cms-redirects:create',
     update: 'cms-redirects:update',
     delete: 'cms-redirects:delete',
+  },
+  cmsSharedSections: {
+    view: 'cms-shared-sections:view',
+    create: 'cms-shared-sections:create',
+    update: 'cms-shared-sections:update',
+    delete: 'cms-shared-sections:delete',
   },
   cmsForms: {
     view: 'cms-forms:view',

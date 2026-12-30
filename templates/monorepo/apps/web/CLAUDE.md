@@ -126,7 +126,8 @@ the site in a frame, a form for the chosen part), the post editor, what both kee
 (`entries/useEntry`: the draft, its steps back, its save), the identity (`look/`), search (`seo/`),
 measuring and the visitor's consent (`tracking/`),
 categories, media (library and picker, films with their still), menus, settings, options (the site's
-ready pages, its buttons, the closed sign), forms (`forms/`: `Question` is one while it is changed), messages, redirects, and what the site still lacks
+ready pages, its buttons, the closed sign), shared sections (`shared-sections/`: `useShown` is a body as
+the frame draws it, what it only names put in), forms (`forms/`: `Question` is one while it is changed), messages, redirects, and what the site still lacks
 (`home/ChecklistCard`, on the home page).
 **A section's form is drawn from its description** (`GET /cms/sections`): a new section type needs
 only its words in `cms.sections` (types, fields, options), never a form; a record it names is picked

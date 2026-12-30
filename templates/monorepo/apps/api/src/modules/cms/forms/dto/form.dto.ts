@@ -24,6 +24,7 @@ import { SUPPORTED_LOCALES, type Locale } from '@rawasi/shared';
 // rawasi:feature marketing
 import { SentSourceDto } from '../../../marketing/conversions/dto/source.dto';
 // rawasi:end marketing
+import { CmsUseDto } from '../../common/use.dto';
 import { LocalizedTextDto } from '../../settings/dto/settings.dto';
 import {
   FIELD_KINDS,
@@ -156,19 +157,6 @@ export class CmsFormSummaryDto {
   @ApiProperty({ description: 'The contact page shows it' }) isContact: boolean;
   @ApiProperty() createdAt: Date;
   @ApiProperty() updatedAt: Date;
-}
-
-export const USE_KINDS = ['contact', 'page', 'post'] as const;
-export type UseKind = (typeof USE_KINDS)[number];
-
-/** What shows a record of the site's (a form): why it cannot be deleted. */
-export class CmsUseDto {
-  @ApiProperty({ enum: [...USE_KINDS], description: '`contact`: the site’s contact page' })
-  kind: UseKind;
-  @ApiProperty({ type: String, format: 'uuid', nullable: true }) id: string | null;
-  @ApiProperty({ type: String, nullable: true }) title: string | null;
-  @ApiProperty({ enum: [...SUPPORTED_LOCALES], nullable: true, type: String })
-  locale: string | null;
 }
 
 export class CmsFormDto extends CmsFormSummaryDto {

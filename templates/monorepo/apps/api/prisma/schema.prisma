@@ -194,6 +194,7 @@ model User {
   // rawasi:end organizations
   // rawasi:feature cms
   cmsPagesEdited      CmsPage[]      @relation("CmsPageEditor")
+  cmsSharedEdited     CmsSharedSection[] @relation("CmsSharedSectionEditor")
   cmsPostsWritten     CmsPost[]      @relation("CmsPostAuthor")
   cmsPostsEdited      CmsPost[]      @relation("CmsPostEditor")
   cmsRevisions        CmsRevision[]  @relation("CmsRevisionAuthor")
@@ -611,6 +612,33 @@ model CmsOldSlug {
   @@index([pageId])
   @@index([postId])
   @@map("cms_old_slugs")
+}
+
+/// A section kept once and shown on many pages (a call to action, the partners' logos): a page names
+/// it in a section of type `shared`, and shows it as it is here.
+model CmsSharedSection {
+  /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
+  searchText  String?  @default(dbgenerated("rawasi_search_key(name)")) @map("search_text")
+  id          String   @id @default(uuid()) @db.Uuid
+  /// What the team calls it.
+  name        String
+  /// `ar` or `en`: the language of the pages it is for.
+  locale      String   @default("ar")
+  /// The section: a `SectionBlock` of any type but `shared`.
+  block       Json
+  /// The files it shows, the pages it leads to and the records it names, as a page keeps its own.
+  mediaIds    Json     @default("[]") @map("media_ids")
+  links       Json     @default("[]")
+  uses        Json     @default("[]")
+  /// Goes up on every save: a save made from an older copy is refused (CMS_EDIT_CONFLICT).
+  version     Int      @default(1)
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  updatedBy   User?    @relation("CmsSharedSectionEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([updatedById])
+  @@map("cms_shared_sections")
 }
 
 /// A page or a post as it was before a save: its history, to look back at or restore. The last

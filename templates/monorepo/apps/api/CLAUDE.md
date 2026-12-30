@@ -102,7 +102,8 @@ post queued as `cms-indexnow`, its key at `GET /site/indexnow`), `tracking` (the
 visitor is asked first, read whole by `readTracking`), `sections` (the types a page is built from, described in `common/sections.ts`: what is
 saved is checked against them; a project's own section is added there), `media` (uploads checked by their bytes, an SVG kept as `cleanSvg` writes it, through `@rawasi/storage`, `STORAGE_DRIVER` local or s3,
 films up to `FILM_MAX_MB` with their still, served at `/site/media/<key>` in the ranges asked for, a file in use refused deletion: `/cms/media/:id/uses` says where), `menus`, `settings`, `redirects`,
-`forms` (the questions the staff build, in both languages: `readAnswers` checks what is sent against
+`shared-sections` (a section kept once, on
+every page whose `shared` section names it: `withShared` puts it in its place before a visitor reads a body), `forms` (the questions the staff build, in both languages: `readAnswers` checks what is sent against
 them, each answer kept with the message), `messages` (what visitors send from the contact page or a page's own request form, with that page:
 `pageId`; the `cms-message-received` job emails whoever its form names, else the site's address) and `site`
 (the public routes: `@Public`, no throttling on reads, published content only, `common/content.ts`
@@ -119,7 +120,7 @@ buttons and the notice what leads to a page not open yet, and gives the identity
 language. A new place that holds links goes into `links.repository.ts` too, or a page would say that
 nothing leads to it.
 
-**What a section names besides pages and files** (a form) is a `pick` field: its `from` is a list in `LISTS`
+**What a section names besides pages and files** (a form, a shared section) is a `pick` field: its `from` is a list in `LISTS`
 (`common/content.repository.ts`), checked at every save and kept beside the body (`uses`), so `usedIn`
 says what shows a record and `CMS_IN_USE` keeps it from being deleted. A list of the project's own is a
 line there and one in the web app's `PICKS`.

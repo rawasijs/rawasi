@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, IconButton } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { SortableList } from '@/components/Sortable';
+import { sharedIdOf } from '../shared-sections/kinds';
 import type { Body } from './body';
 import { STARTS, type Start } from './panes';
 import { gistOf, partIcon, useSectionWords } from './words';
@@ -9,6 +10,7 @@ import { gistOf, partIcon, useSectionWords } from './words';
 /** The page's parts in their order: dragged up and down, hidden, each opened by a press on it. */
 export function PartsList({
   body,
+  sharedNames,
   editable,
   onChoose,
   onHide,
@@ -17,6 +19,8 @@ export function PartsList({
   onStart,
 }: {
   body: Body;
+  /** What each shared section is called, by its id. */
+  sharedNames: ReadonlyMap<string, string>;
   editable: boolean;
   onChoose: (index: number) => void;
   onHide: (index: number) => void;
@@ -67,7 +71,9 @@ export function PartsList({
                     {words.part(r.block)}
                   </span>
                   <span className="truncate text-[12.5px] text-muted">
-                    {hidden ? t('cms.builder.isHidden') : gistOf(r.block)}
+                    {hidden
+                      ? t('cms.builder.isHidden')
+                      : (sharedNames.get(sharedIdOf(r.block) ?? '') ?? gistOf(r.block))}
                   </span>
                 </span>
               </button>

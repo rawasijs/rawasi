@@ -38,7 +38,7 @@ A pnpm monorepo: the API, the web app, the public site and the phone app, and th
 
 ## The site's content (the CMS)
 
-`apps/api/src/modules/cms` keeps pages, posts, categories, media, menus, forms, settings, redirects and
+`apps/api/src/modules/cms` keeps pages and the sections they share, posts, categories, media, menus, forms, settings, redirects and
 messages, the site's identity, its options, its search settings and what measures its
 visitors; `apps/web` edits them under «الموقع»; `apps/site` shows what is published. The rules all
 three share come from `@rawasi/cms` (sections, blocks, links, slugs, publishing, SEO, menus, sitemap,

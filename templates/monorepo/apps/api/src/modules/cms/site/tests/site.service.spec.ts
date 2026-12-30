@@ -45,6 +45,7 @@ describe('CmsSiteService', () => {
       search: vi.fn().mockResolvedValue({ rows: [], total: 0 }),
       sitemap: vi.fn(),
       feed: vi.fn().mockResolvedValue([]),
+      sharedBlocks: vi.fn().mockResolvedValue(new Map()),
       media: vi.fn().mockResolvedValue([mediaRow()]),
       mediaByKey: vi.fn().mockResolvedValue(null),
     };

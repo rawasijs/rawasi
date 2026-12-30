@@ -94,7 +94,8 @@ read from there would be answered in the wrong language.
   form or a price lies on a `ground-paper` card, readable on whatever ground the section has.
 - **Today** is `useToday()` (`lib/today.ts`), never `new Date()`: a page a CDN keeps was made on another
   day.
-- **The studio** listens only to `APP_URL`, saves nothing, and is never indexed
+- **The studio** draws what the admin sends (a part in `fixed` is kept elsewhere: chosen, never typed over),
+  listens only to `APP_URL`, saves nothing, and is never indexed
   (`packages/shared/src/studio.ts` is what the two say to each other).
 - **Caching** (`lib/cache.ts`): pages `public, max-age=0, s-maxage=60, stale-while-revalidate=600`
   (put a CDN in front); search, contact and previews `no-store`; the XML and text files five

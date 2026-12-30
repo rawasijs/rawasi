@@ -155,12 +155,13 @@ export class CmsLinksService implements ICmsLinksService {
       ...(entry?.isHome ? [pathIn(entry.locale as Locale, '/')] : []),
     ]);
     const leads = (href: string) => paths.has(sitePathOf(href) ?? '');
-    const [settings, menus, redirects, pages, posts] = await Promise.all([
+    const [settings, menus, redirects, pages, posts, shared] = await Promise.all([
       this.links.settings(),
       this.links.menus(),
       this.links.redirectsTo([...paths]),
       this.links.linkingCount('page', [...paths], entry?.id),
       this.links.linkingCount('post', [...paths], entry?.id),
+      this.links.linkingCount('shared', [...paths]),
     ]);
     const first = [
       ...(entry?.isHome ? [source({ kind: 'home', locale: entry.locale })] : []),
@@ -172,23 +173,25 @@ export class CmsLinksService implements ICmsLinksService {
       ...settingsLinks(settings).flatMap((b) => (leads(b.href) ? [b.source] : [])),
       ...redirects.map((r) => source({ kind: 'redirect', title: r.fromPath, id: r.id })),
     ];
-    const [a, b, c] = slicesOf(
-      [first.length, pages, posts],
+    const [a, b, c, d] = slicesOf(
+      [first.length, pages, posts, shared],
       (q.page - 1) * q.limit,
       q.limit,
-    ) as Thirds;
+    ) as Quarters;
     const to = { paths: [...paths], exceptId: entry?.id };
-    const [fromPages, fromPosts] = await Promise.all([
+    const [fromPages, fromPosts, fromShared] = await Promise.all([
       b.take ? this.links.linkingTo({ kind: 'page', ...to, ...b }) : [],
       c.take ? this.links.linkingTo({ kind: 'post', ...to, ...c }) : [],
+      d.take ? this.links.linkingTo({ kind: 'shared', paths: to.paths, ...d }) : [],
     ]);
     return paginated<LinkSourceDto>(
       [
         ...first.slice(a.skip, a.skip + a.take),
         ...fromPages.map((e) => source({ kind: 'page', ...e })),
         ...fromPosts.map((e) => source({ kind: 'post', ...e })),
+        ...fromShared.map((e) => source({ kind: 'shared', ...e })),
       ],
-      first.length + pages + posts,
+      first.length + pages + posts + shared,
       q.page,
       q.limit,
     );
@@ -325,7 +328,6 @@ export class CmsLinksService implements ICmsLinksService {
   }
 }
 
-type Thirds = [Slice, Slice, Slice];
 type Quarters = [Slice, Slice, Slice, Slice];
 
 const menuSource = (menu: { key: string; locale: string }, item: MenuItem) =>

@@ -108,6 +108,11 @@ import type {
   CmsRedirect,
   CmsRedirectQuery,
   CmsSettings,
+  CmsSharedSection,
+  CmsSharedSectionLookupQuery,
+  CmsSharedSectionOption,
+  CmsSharedSectionQuery,
+  CmsSharedSectionSummary,
   CreateCmsCategory,
   CmsLook,
   CmsSeoHealth,
@@ -126,6 +131,7 @@ import type {
   CreateCmsPage,
   CreateCmsPost,
   CreateCmsRedirect,
+  CreateCmsSharedSection,
   FeedItem,
   Home,
   MenuItem,
@@ -153,6 +159,7 @@ import type {
   UpdateCmsPost,
   UpdateCmsRedirect,
   UpdateCmsSettings,
+  UpdateCmsSharedSection,
   UpdateCmsTracking,
   // rawasi:end cms
   // rawasi:feature marketing
@@ -729,6 +736,20 @@ export function createCmsApi(http: HttpClient) {
       update: (redirectId: string, body: UpdateCmsRedirect) =>
         http.patch<CmsRedirect>(`cms/redirects/${id(redirectId)}`, body),
       remove: (redirectId: string) => http.delete<void>(`cms/redirects/${id(redirectId)}`),
+    },
+    /** Sections kept once, shown on every page that names them. */
+    sharedSections: {
+      list: (query: CmsSharedSectionQuery = {}) =>
+        http.get<Page<CmsSharedSectionSummary>>('cms/shared-sections', { query }),
+      lookup: (query: CmsSharedSectionLookupQuery = {}) =>
+        http.get<Page<CmsSharedSectionOption>>('cms/shared-sections/lookup', { query }),
+      get: (sectionId: string) =>
+        http.get<CmsSharedSection>(`cms/shared-sections/${id(sectionId)}`),
+      create: (body: CreateCmsSharedSection) =>
+        http.post<CmsSharedSection>('cms/shared-sections', body),
+      update: (sectionId: string, body: UpdateCmsSharedSection) =>
+        http.patch<CmsSharedSection>(`cms/shared-sections/${id(sectionId)}`, body),
+      remove: (sectionId: string) => http.delete<void>(`cms/shared-sections/${id(sectionId)}`),
     },
     /** The forms the staff build, for a page or the contact page to show. */
     forms: {

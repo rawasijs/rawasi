@@ -9227,6 +9227,440 @@
         }
       }
     },
+    "/api/v1/cms/shared-sections": {
+      "get": {
+        "operationId": "CmsSharedSections_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CmsSharedSectionSummaryDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The sections kept once for many pages, by name (search, language)",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-shared-sections:view"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "CmsSharedSections_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCmsSharedSectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsSharedSectionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CMS_BLOCK_INVALID on blocks.0"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Keep a section once, for pages to show by its name",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-shared-sections:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/shared-sections/lookup": {
+      "get": {
+        "operationId": "CmsSharedSections_lookup",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 15,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeIds",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated ids to include first",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CmsSharedSectionLookupDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Pick a shared section: 15 per page, search, includeIds, a language",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "any": [
+            "cms-shared-sections:view",
+            "cms-pages:view",
+            "cms-posts:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/shared-sections/{id}": {
+      "get": {
+        "operationId": "CmsSharedSections_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsSharedSectionDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "A shared section, with its files and what shows it",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "any": [
+            "cms-shared-sections:view",
+            "cms-pages:view",
+            "cms-posts:view"
+          ]
+        }
+      },
+      "patch": {
+        "operationId": "CmsSharedSections_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCmsSharedSectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsSharedSectionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CMS_BLOCK_INVALID on blocks.0"
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "CMS_EDIT_CONFLICT"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Change a shared section, on every page that shows it, at once",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-shared-sections:update"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "CmsSharedSections_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "CMS_IN_USE, what shows it in meta.uses"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Delete a shared section nothing shows",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-shared-sections:delete"
+          ]
+        }
+      }
+    },
     "/api/v1/cms/redirects": {
       "get": {
         "operationId": "CmsRedirects_list",
@@ -21120,7 +21554,8 @@
               "look",
               "film",
               "page",
-              "post"
+              "post",
+              "shared"
             ],
             "description": "`look`: a logo or the icon of the site"
           },
@@ -21141,7 +21576,7 @@
             "type": "string",
             "format": "uuid",
             "nullable": true,
-            "description": "The film, the page or the post"
+            "description": "The film, the page, the post or the shared section"
           }
         },
         "required": [
@@ -22752,9 +23187,10 @@
               "consent",
               "redirect",
               "page",
-              "post"
+              "post",
+              "shared"
             ],
-            "description": "`home`: the home page shows it; `look`: a button of the header or the footer; `consent`: what the site asks its visitors"
+            "description": "`home`: the home page shows it; `look`: a button of the header or the footer; `consent`: what the site asks its visitors; `shared`: a shared section"
           },
           "title": {
             "type": "string",
@@ -22781,7 +23217,7 @@
             "type": "string",
             "format": "uuid",
             "nullable": true,
-            "description": "The page, the post or the redirect"
+            "description": "The page, the post, the shared section or the redirect"
           }
         },
         "required": [
@@ -23251,6 +23687,251 @@
           "sections"
         ]
       },
+      "CmsSharedSectionSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "section": {
+            "type": "string",
+            "example": "action",
+            "description": "The section’s type"
+          },
+          "updatedBy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonRefDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "locale",
+          "section",
+          "updatedBy",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CmsSharedSectionLookupDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "locale"
+        ]
+      },
+      "CmsUseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "contact",
+              "page",
+              "post",
+              "shared"
+            ],
+            "description": "`contact`: the site’s contact page; `shared`: a shared section"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "locale"
+        ]
+      },
+      "CmsSharedSectionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "section": {
+            "type": "string",
+            "example": "action",
+            "description": "The section’s type"
+          },
+          "updatedBy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonRefDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "block": {
+            "$ref": "#/components/schemas/SectionBlockDto"
+          },
+          "media": {
+            "description": "The files it shows",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaRefDto"
+            }
+          },
+          "links": {
+            "description": "The pages of the site it leads to",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkTargetDto"
+            }
+          },
+          "uses": {
+            "description": "What shows it: the first 20",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmsUseDto"
+            }
+          },
+          "version": {
+            "type": "number",
+            "description": "Send it back with a change"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "locale",
+          "section",
+          "updatedBy",
+          "createdAt",
+          "updatedAt",
+          "block",
+          "media",
+          "links",
+          "uses",
+          "version"
+        ]
+      },
+      "CreateCmsSharedSectionDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "example": "دعوة للتواصل",
+            "description": "What the team calls it"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "default": "ar"
+          },
+          "block": {
+            "description": "A section of any type but `shared`; when it shows is each page’s to say",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SectionBlockDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "block"
+        ]
+      },
+      "UpdateCmsSharedSectionDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "block": {
+            "$ref": "#/components/schemas/SectionBlockDto"
+          },
+          "version": {
+            "type": "number",
+            "description": "The version that was opened: a newer one refuses the save"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
       "CmsRedirectDto": {
         "type": "object",
         "properties": {
@@ -23488,43 +24169,6 @@
           "kind",
           "label",
           "required"
-        ]
-      },
-      "CmsUseDto": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "contact",
-              "page",
-              "post"
-            ],
-            "description": "`contact`: the site’s contact page"
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "title": {
-            "type": "string",
-            "nullable": true
-          },
-          "locale": {
-            "type": "string",
-            "enum": [
-              "ar",
-              "en"
-            ],
-            "nullable": true
-          }
-        },
-        "required": [
-          "kind",
-          "id",
-          "title",
-          "locale"
         ]
       },
       "CmsFormDto": {

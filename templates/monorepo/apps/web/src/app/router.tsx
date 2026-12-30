@@ -209,7 +209,30 @@ const pages: RouteObject[] = [
     page(() => import('@/features/cms/redirects/CmsRedirectsPage'), 'CmsRedirectsPage'),
     page(() => import('@/features/cms/redirects/CmsRedirectPage'), 'CmsRedirectPage'),
   ),
-  // The builder and the identity take the whole screen (the menu as icons).
+  {
+    path: 'cms/shared-sections',
+    lazy: page(
+      () => import('@/features/cms/shared-sections/CmsSharedSectionsPage'),
+      'CmsSharedSectionsPage',
+    ),
+  },
+  // The builders and the identity take the whole screen (the menu as icons).
+  {
+    path: 'cms/shared-sections/new',
+    lazy: page(
+      () => import('@/features/cms/shared-sections/CmsSharedSectionPage'),
+      'CmsSharedSectionPage',
+    ),
+    handle: { focus: true },
+  },
+  {
+    path: 'cms/shared-sections/:id',
+    lazy: page(
+      () => import('@/features/cms/shared-sections/CmsSharedSectionPage'),
+      'CmsSharedSectionPage',
+    ),
+    handle: { focus: true },
+  },
   {
     path: 'cms/pages/new',
     handle: { focus: true },

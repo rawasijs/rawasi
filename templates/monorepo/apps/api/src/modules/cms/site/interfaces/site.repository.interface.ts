@@ -1,3 +1,4 @@
+import type { SectionBlock } from '@rawasi/cms';
 import type {
   CmsCategory,
   CmsMedia,
@@ -129,6 +130,8 @@ export interface ICmsSiteRepository {
     now: Date,
     db?: Db,
   ): Promise<(CmsPost & { category: { name: string } | null })[]>;
+  /** The shared sections among these ids, by id. */
+  sharedBlocks(ids: readonly string[], db?: Db): Promise<Map<string, SectionBlock>>;
   media(ids: readonly string[], db?: Db): Promise<CmsMedia[]>;
   mediaByKey(key: string, db?: Db): Promise<CmsMedia | null>;
 }

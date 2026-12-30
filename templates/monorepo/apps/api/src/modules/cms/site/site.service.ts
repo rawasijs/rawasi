@@ -7,6 +7,7 @@ import {
   mapIn,
   mediaIdsOf,
   picksOf,
+  type Block,
   type MenuItem,
 } from '@rawasi/cms';
 import { paginated, pickLocalized, type Locale } from '@rawasi/shared';
@@ -20,6 +21,7 @@ import { FEED_POSTS, HOME_POSTS, RELATED_POSTS, SITEMAP_MAX } from '../common/cm
 import { blocksOf, searchKey } from '../common/content';
 import { localized } from '../common/localized';
 import { SECTIONS } from '../common/sections';
+import { sharedIdOf, withShared } from '../common/shared-blocks';
 import type { PublicFormDto } from '../forms/dto/form.dto';
 import {
   CMS_FORMS_SERVICE,
@@ -361,9 +363,11 @@ export class CmsSiteService implements ICmsSiteService {
 
   async feed(locale: Locale): Promise<FeedItemDto[]> {
     if (!(await this.blogIsOpen())) return [];
-    const posts = await this.site.feed(locale, FEED_POSTS, this.now());
+    const rows = await this.site.feed(locale, FEED_POSTS, this.now());
+    const bodies = await this.shown(rows.map((p) => blocksOf(p.blocks)));
+    const posts = rows.map((p, i) => ({ ...p, blocks: bodies[i] ?? [] }));
     const media = new Map(
-      (await this.site.media(posts.flatMap((p) => mediaIdsOf(blocksOf(p.blocks))))).map((m) => [
+      (await this.site.media(posts.flatMap((p) => mediaIdsOf(p.blocks)))).map((m) => [
         m.id,
         this.urls.ref(m),
       ]),
@@ -375,7 +379,7 @@ export class CmsSiteService implements ICmsSiteService {
       excerpt: p.excerpt,
       publishedAt: p.publishedAt!,
       category: p.category?.name ?? null,
-      contentHtml: blocksToHtml(liveBlocks(blocksOf(p.blocks), this.now()), {
+      contentHtml: blocksToHtml(p.blocks, {
         media: (id) => media.get(id),
         sections: SECTIONS,
       }),
@@ -436,9 +440,19 @@ export class CmsSiteService implements ICmsSiteService {
       .map((a) => ({ locale: a.locale, slug: a.slug }));
   }
 
+  /**
+   * Bodies as visitors see them now: each shared section in its place, and nothing hidden or out of
+   * its dates (a draft's preview shows it as it will be).
+   */
+  private async shown(bodies: readonly Block[][]): Promise<Block[][]> {
+    const live = bodies.map((blocks) => liveBlocks(blocks, this.now()));
+    const ids = new Set(live.flat().flatMap((b) => sharedIdOf(b) ?? []));
+    const kept = await this.site.sharedBlocks([...ids]);
+    return live.map((blocks) => withShared(blocks, kept));
+  }
+
   private async publicPage(page: PublicPageRow): Promise<PublicPageDto> {
-    // A draft's preview shows it as it will be: a hidden section, or one out of its dates, is not.
-    const blocks = liveBlocks(blocksOf(page.blocks), this.now());
+    const [blocks = []] = await this.shown([blocksOf(page.blocks)]);
     const formIds = picksOf(blocks, SECTIONS).flatMap((p) => (p.from === 'forms' ? [p.id] : []));
     const [media, forms] = await Promise.all([
       this.site.media(mediaIdsOf(blocks)),

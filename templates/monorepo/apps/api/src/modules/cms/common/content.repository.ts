@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../../generated/prisma';
-import { upserting } from '../../../database/engine';
+import { byName, upserting } from '../../../database/engine';
 import { PrismaService, type Db } from '../../../database/prisma.service';
 import { useOf, type ContentKind } from './content';
 import type { MediaRow } from './media-urls';
+import { SHARED_LIST } from './shared-blocks';
 
 export const CMS_CONTENT_REPOSITORY = Symbol('CMS_CONTENT_REPOSITORY');
 
@@ -58,13 +59,16 @@ export interface ICmsContentRepository {
   deleteRevisions(kind: ContentKind, entryId: string, db?: Db): Promise<void>;
   /** Those of a list's records that are there, of these ids (`LISTS`). */
   listed(from: string, ids: readonly string[], db?: Db): Promise<string[]>;
-  /** The pages and posts whose body names a record of a list: the first 20. */
+  /** What names a record of a list: pages, posts, shared sections. The first 20. */
   usedIn(from: string, id: string, db?: Db): Promise<UsedInRow[]>;
 }
 
+/** How many places that show a record are named. */
+const USES_SHOWN = 20;
+
 /** An entry that shows a record, as people are told of it. */
 export interface UsedInRow {
-  kind: ContentKind;
+  kind: ContentKind | 'shared';
   id: string;
   title: string;
   locale: string;
@@ -75,6 +79,8 @@ export interface UsedInRow {
  * record is there. A list of the project's own is a line here, and one in the web app's `PICKS`.
  */
 const LISTS: Record<string, (db: Db, ids: string[]) => Promise<{ id: string }[]>> = {
+  [SHARED_LIST]: (db, ids) =>
+    db.cmsSharedSection.findMany({ where: { id: { in: ids } }, select: { id: true } }),
   forms: (db, ids) => db.cmsForm.findMany({ where: { id: { in: ids } }, select: { id: true } }),
 };
 
@@ -174,19 +180,25 @@ export class CmsContentRepository implements ICmsContentRepository {
   }
 
   async usedIn(from: string, id: string, db: Db = this.prisma) {
+    const naming = { where: { uses: { array_contains: [useOf(from, id)] } }, take: USES_SHOWN };
     const query = {
-      where: { uses: { array_contains: [useOf(from, id)] } },
+      ...naming,
       select: { id: true, title: true, locale: true },
       orderBy: [{ updatedAt: 'desc' as const }, { id: 'desc' as const }],
-      take: 20,
     };
-    const [pages, posts] = await Promise.all([
+    const [pages, posts, shared] = await Promise.all([
       db.cmsPage.findMany(query),
       db.cmsPost.findMany(query),
+      db.cmsSharedSection.findMany({
+        ...naming,
+        select: { id: true, name: true, locale: true },
+        orderBy: [...byName(), { id: 'asc' }],
+      }),
     ]);
     return [
       ...pages.map((p) => ({ kind: 'page' as const, ...p })),
       ...posts.map((p) => ({ kind: 'post' as const, ...p })),
-    ].slice(0, 20);
+      ...shared.map(({ name, ...s }) => ({ kind: 'shared' as const, title: name, ...s })),
+    ].slice(0, USES_SHOWN);
   }
 }

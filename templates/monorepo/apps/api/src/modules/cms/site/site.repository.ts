@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { SectionBlock } from '@rawasi/cms';
 import { Prisma } from '../../../generated/prisma';
 import { byName, textList } from '../../../database/engine';
 import { PrismaService, type Db } from '../../../database/prisma.service';
@@ -253,6 +254,17 @@ export class CmsSiteRepository implements ICmsSiteRepository {
       orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
       take,
     });
+  }
+
+  async sharedBlocks(ids: readonly string[], db: Db = this.prisma) {
+    const rows =
+      ids.length > 0
+        ? await db.cmsSharedSection.findMany({
+            where: { id: { in: [...ids] } },
+            select: { id: true, block: true },
+          })
+        : [];
+    return new Map(rows.map((r) => [r.id, r.block as unknown as SectionBlock]));
   }
 
   media(ids: readonly string[], db: Db = this.prisma) {

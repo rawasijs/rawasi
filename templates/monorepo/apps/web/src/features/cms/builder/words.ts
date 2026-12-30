@@ -22,6 +22,7 @@ const ICONS: Record<string, IconName> = {
   stories: 'heart',
   offer: 'gift',
   form: 'mail',
+  shared: 'copy',
   heading: 'post',
   image: 'image',
   video: 'play',

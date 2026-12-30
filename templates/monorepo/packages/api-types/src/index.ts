@@ -139,6 +139,12 @@ export type CmsFormOption = Schemas['CmsFormLookupDto'];
 export type CreateCmsForm = Schemas['CreateCmsFormDto'];
 export type UpdateCmsForm = Schemas['UpdateCmsFormDto'];
 export type FormField = Schemas['FormFieldDto'];
+/** A section kept once and shown on many pages. */
+export type CmsSharedSection = Schemas['CmsSharedSectionDto'];
+export type CmsSharedSectionSummary = Schemas['CmsSharedSectionSummaryDto'];
+export type CmsSharedSectionOption = Schemas['CmsSharedSectionLookupDto'];
+export type CreateCmsSharedSection = Schemas['CreateCmsSharedSectionDto'];
+export type UpdateCmsSharedSection = Schemas['UpdateCmsSharedSectionDto'];
 /** Something the site shows a record in: a page, a post, the contact page. */
 export type CmsUse = Schemas['CmsUseDto'];
 export type CmsVisits = Schemas['CmsVisitsDto'];
@@ -242,6 +248,8 @@ export type CmsMediaQuery = QueryOf<'/api/v1/cms/media'>;
 export type CmsLinkQuery = QueryOf<'/api/v1/cms/links'>;
 export type CmsLinkSourcesQuery = QueryOf<'/api/v1/cms/links/sources'>;
 export type CmsMessageQuery = QueryOf<'/api/v1/cms/messages'>;
+export type CmsSharedSectionQuery = QueryOf<'/api/v1/cms/shared-sections'>;
+export type CmsSharedSectionLookupQuery = QueryOf<'/api/v1/cms/shared-sections/lookup'>;
 export type CmsFormQuery = QueryOf<'/api/v1/cms/forms'>;
 export type CmsFormLookupQuery = QueryOf<'/api/v1/cms/forms/lookup'>;
 export type CmsRedirectQuery = QueryOf<'/api/v1/cms/redirects'>;

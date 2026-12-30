@@ -1906,6 +1906,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cms/shared-sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The sections kept once for many pages, by name (search, language) */
+        get: operations["CmsSharedSections_list"];
+        put?: never;
+        /** Keep a section once, for pages to show by its name */
+        post: operations["CmsSharedSections_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/shared-sections/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pick a shared section: 15 per page, search, includeIds, a language */
+        get: operations["CmsSharedSections_lookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/shared-sections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A shared section, with its files and what shows it */
+        get: operations["CmsSharedSections_get"];
+        put?: never;
+        post?: never;
+        /** Delete a shared section nothing shows */
+        delete: operations["CmsSharedSections_remove"];
+        options?: never;
+        head?: never;
+        /** Change a shared section, on every page that shows it, at once */
+        patch: operations["CmsSharedSections_update"];
+        trace?: never;
+    };
     "/api/v1/cms/redirects": {
         parameters: {
             query?: never;
@@ -5057,14 +5111,14 @@ export interface components {
              * @description `look`: a logo or the icon of the site
              * @enum {string}
              */
-            kind: "look" | "film" | "page" | "post";
+            kind: "look" | "film" | "page" | "post" | "shared";
             /** @description The entry’s title, the film’s name */
             title: string | null;
             /** @enum {string|null} */
             locale: "ar" | "en" | null;
             /**
              * Format: uuid
-             * @description The film, the page or the post
+             * @description The film, the page, the post or the shared section
              */
             id: string | null;
         };
@@ -5552,10 +5606,10 @@ export interface components {
         };
         LinkSourceDto: {
             /**
-             * @description `home`: the home page shows it; `look`: a button of the header or the footer; `consent`: what the site asks its visitors
+             * @description `home`: the home page shows it; `look`: a button of the header or the footer; `consent`: what the site asks its visitors; `shared`: a shared section
              * @enum {string}
              */
-            kind: "home" | "menu" | "look" | "consent" | "redirect" | "page" | "post";
+            kind: "home" | "menu" | "look" | "consent" | "redirect" | "page" | "post" | "shared";
             /** @description The entry’s title, the link’s words, a redirect’s old address */
             title: string | null;
             /** @enum {string|null} */
@@ -5564,7 +5618,7 @@ export interface components {
             place: "header" | "footer" | null;
             /**
              * Format: uuid
-             * @description The page, the post or the redirect
+             * @description The page, the post, the shared section or the redirect
              */
             id: string | null;
         };
@@ -5715,6 +5769,88 @@ export interface components {
             siteUrl: string;
             sections: components["schemas"]["SectionDefinitionDto"][];
         };
+        CmsSharedSectionSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            /**
+             * @description The section’s type
+             * @example action
+             */
+            section: string;
+            updatedBy: components["schemas"]["PersonRefDto"] | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CmsSharedSectionLookupDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+        };
+        CmsUseDto: {
+            /**
+             * @description `contact`: the site’s contact page; `shared`: a shared section
+             * @enum {string}
+             */
+            kind: "contact" | "page" | "post" | "shared";
+            /** Format: uuid */
+            id: string | null;
+            title: string | null;
+            /** @enum {string|null} */
+            locale: "ar" | "en" | null;
+        };
+        CmsSharedSectionDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            /**
+             * @description The section’s type
+             * @example action
+             */
+            section: string;
+            updatedBy: components["schemas"]["PersonRefDto"] | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            block: components["schemas"]["SectionBlockDto"];
+            /** @description The files it shows */
+            media: components["schemas"]["MediaRefDto"][];
+            /** @description The pages of the site it leads to */
+            links: components["schemas"]["LinkTargetDto"][];
+            /** @description What shows it: the first 20 */
+            uses: components["schemas"]["CmsUseDto"][];
+            /** @description Send it back with a change */
+            version: number;
+        };
+        CreateCmsSharedSectionDto: {
+            /**
+             * @description What the team calls it
+             * @example دعوة للتواصل
+             */
+            name: string;
+            /**
+             * @default ar
+             * @enum {string}
+             */
+            locale?: "ar" | "en";
+            /** @description A section of any type but `shared`; when it shows is each page’s to say */
+            block: components["schemas"]["SectionBlockDto"];
+        };
+        UpdateCmsSharedSectionDto: {
+            name?: string;
+            block?: components["schemas"]["SectionBlockDto"];
+            /** @description The version that was opened: a newer one refuses the save */
+            version: number;
+        };
         CmsRedirectDto: {
             /** Format: uuid */
             id: string;
@@ -5806,18 +5942,6 @@ export interface components {
              * @enum {string|null}
              */
             role?: "name" | "subject" | null;
-        };
-        CmsUseDto: {
-            /**
-             * @description `contact`: the site’s contact page
-             * @enum {string}
-             */
-            kind: "contact" | "page" | "post";
-            /** Format: uuid */
-            id: string | null;
-            title: string | null;
-            /** @enum {string|null} */
-            locale: "ar" | "en" | null;
         };
         CmsFormDto: {
             /** Format: uuid */
@@ -12367,6 +12491,206 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CmsSectionsDto"];
                 };
+            };
+        };
+    };
+    CmsSharedSections_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CmsSharedSectionSummaryDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    CmsSharedSections_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCmsSharedSectionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsSharedSectionDto"];
+                };
+            };
+            /** @description CMS_BLOCK_INVALID on blocks.0 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsSharedSections_lookup: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Comma-separated ids to include first */
+                includeIds?: string;
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CmsSharedSectionLookupDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    CmsSharedSections_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsSharedSectionDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsSharedSections_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CMS_IN_USE, what shows it in meta.uses */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsSharedSections_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCmsSharedSectionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsSharedSectionDto"];
+                };
+            };
+            /** @description CMS_BLOCK_INVALID on blocks.0 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CMS_EDIT_CONFLICT */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

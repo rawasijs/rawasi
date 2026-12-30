@@ -65,7 +65,7 @@ export class CmsMediaDto extends MediaRefDto {
 }
 
 /** What shows a file: the site's identity, a film it is the first frame of, a page, a post. */
-export const MEDIA_USES = ['look', 'film', 'page', 'post'] as const;
+export const MEDIA_USES = ['look', 'film', 'page', 'post', 'shared'] as const;
 
 export class CmsMediaUseDto {
   @ApiProperty({ enum: [...MEDIA_USES], description: '`look`: a logo or the icon of the site' })
@@ -76,7 +76,7 @@ export class CmsMediaUseDto {
   locale: string | null;
   @ApiProperty({
     ...{ type: String, format: 'uuid', nullable: true },
-    description: 'The film, the page or the post',
+    description: 'The film, the page, the post or the shared section',
   })
   id: string | null;
 }

@@ -17,6 +17,7 @@ const ICONS: Record<Source['kind'], IconName> = {
   page: 'page',
   post: 'post',
   contact: 'mail',
+  shared: 'copy',
 };
 
 /** The part of the identity it is in: a button of the header or the footer, or a logo. */
@@ -41,6 +42,8 @@ function placeOf(s: Source): string {
       return `/cms/pages/${s.id}`;
     case 'post':
       return `/cms/posts/${s.id}`;
+    case 'shared':
+      return `/cms/shared-sections/${s.id}`;
     case 'contact':
       return '/cms/options';
   }

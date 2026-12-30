@@ -171,4 +171,22 @@ describe('the studio', () => {
     send({ kind: 'select', index: 0 });
     expect(title.closest('[data-block]')).toHaveClass('studio-selected');
   });
+
+  it('has a part kept elsewhere chosen, never typed over', () => {
+    vi.spyOn(window.parent, 'postMessage').mockImplementation(() => undefined);
+    render(
+      <MemoryRouter>
+        <StudioProvider admin={ADMIN}>
+          <Page />
+        </StudioProvider>
+      </MemoryRouter>,
+    );
+    const { draft: page } = draft('قصتنا');
+    send({ kind: 'draft', draft: { ...page, fixed: [0] } });
+    const title = screen.getAllByText('قصتنا')[0]!;
+    expect(title).not.toHaveAttribute('contenteditable');
+    expect(title.closest('[data-block]')).toHaveAttribute('data-block', '0');
+    send(draft('قصتنا'));
+    expect(screen.getAllByText('قصتنا')[0]).toHaveAttribute('contenteditable');
+  });
 });

@@ -32,6 +32,7 @@ export const keys = {
     media: ['cms', 'media'] as const,
     menus: ['cms', 'menus'] as const,
     settings: ['cms', 'settings'] as const,
+    sharedSections: ['cms', 'shared-sections'] as const,
     forms: ['cms', 'forms'] as const,
     messages: ['cms', 'messages'] as const,
     redirects: ['cms', 'redirects'] as const,

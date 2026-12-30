@@ -9,6 +9,7 @@ import { AppError, ERROR_CODES } from '../../../common/error-codes';
 import { textList } from '../../../database/engine';
 import { inUse } from '../common/content';
 import { CMS_CONTENT_REPOSITORY, type ICmsContentRepository } from '../common/content.repository';
+import type { CmsUseDto } from '../common/use.dto';
 import { localized, textIn } from '../common/localized';
 import type { CmsMessageReceivedDto } from '../messages/dto/message.dto';
 import {
@@ -19,7 +20,6 @@ import { messageOf, readAnswers } from './answers';
 import type {
   CmsFormDto,
   CmsFormSummaryDto,
-  CmsUseDto,
   CreateCmsFormDto,
   PublicFormDto,
   SendCmsFormDto,

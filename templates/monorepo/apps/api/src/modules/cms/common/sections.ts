@@ -1,4 +1,5 @@
 import { sectionCatalog, type SectionCatalog, type SectionField } from '@rawasi/cms';
+import { SHARED_LIST, SHARED_SECTION } from './shared-blocks';
 
 const lead: SectionField = { name: 'lead', kind: 'text', max: 120 };
 const title: SectionField = { name: 'title', kind: 'text', max: 160 };
@@ -84,6 +85,13 @@ export const SECTIONS: SectionCatalog = sectionCatalog(
         ],
       },
     ],
+  },
+  // One kept once for many pages (`/cms/shared-sections`): the site gets that one in its place.
+  {
+    type: SHARED_SECTION,
+    group: 'content',
+    ownGround: true,
+    fields: [{ name: 'section', kind: 'pick', from: SHARED_LIST, required: true }],
   },
   // An offer: what it holds, its price beside the old one, and the day it ends, counted down.
   {

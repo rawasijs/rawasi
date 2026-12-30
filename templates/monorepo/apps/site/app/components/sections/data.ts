@@ -34,6 +34,8 @@ interface Place {
   posts: readonly PostCard[];
   /** The staff's forms the body names. */
   forms?: readonly PublicForm[];
+  /** Kept elsewhere (a shared section): not typed over on this page. */
+  fixed?: boolean;
   /** The page it is part of: what is sent from the section says so. None while it is being written. */
   page?: { id?: string; title: string };
 }

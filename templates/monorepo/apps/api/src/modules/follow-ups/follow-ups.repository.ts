@@ -3,6 +3,7 @@ import type { Prisma } from '../../generated/prisma';
 import { byName, upserting } from '../../database/engine';
 import { nameSearch } from '../../database/name-search';
 import { PrismaService, type Db } from '../../database/prisma.service';
+import { holding } from '../../common/authority';
 import { PERMISSIONS } from '../../common/permissions';
 import type { FollowUpChanges, StoryLine } from './decide';
 import type { FollowUpEntryDto, FollowUpEntryKind, FollowUpStatus } from './dto/follow-up.dto';
@@ -74,10 +75,7 @@ const inScope = ({ kinds, assigneeId }: FollowUpScope): Prisma.FollowUpWhereInpu
 const mayFollow = (entityType?: string) => {
   const { view, update } = PERMISSIONS.followUps;
   const keys = [view, update, ...(entityType ? [`${entityType}:view`] : [])];
-  return {
-    isActive: true,
-    OR: [{ isAdmin: true }, { role: { permissions: { array_contains: keys } } }],
-  } satisfies Prisma.UserWhereInput;
+  return { isActive: true, ...holding(keys) } satisfies Prisma.UserWhereInput;
 };
 const worker = { id: true, name: true, email: true, locale: true } as const;
 

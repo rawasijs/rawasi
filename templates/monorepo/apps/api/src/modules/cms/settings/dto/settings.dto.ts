@@ -1,7 +1,12 @@
+import { mapAddressIn } from '@rawasi/cms';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
+  IsDefined,
   IsEmail,
+  IsObject,
   IsOptional,
   IsString,
   IsUrl,
@@ -12,6 +17,8 @@ import {
 } from 'class-validator';
 import { IsSaudiMobile } from '@rawasi/nest-common';
 import { MediaRefDto } from '../../common/content.dto';
+import { IsMapAddress } from '../../look/is-map-address';
+import { OFFICES_MAX } from '../offices';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 const trimOrNull = ({ value }: { value: unknown }) =>
@@ -55,7 +62,41 @@ export class SocialLinksDto {
   @ApiPropertyOptional() @IsOptional() @Transform(blankIsNone) @IsUrl(URL_RULE) facebook?: string;
 }
 
-/** The whole of the site's details: what is left out is cleared, but for the logo. */
+/** One of the offices, or branches, opened on Google Maps. */
+export class CmsOfficeDto {
+  @ApiProperty({ type: LocalizedTextDto, description: 'As people call it: «فرع الرياض»' })
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => LocalizedTextDto)
+  name: LocalizedTextDto;
+
+  @ApiPropertyOptional({ type: LocalizedTextDto, nullable: true })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LocalizedTextDto)
+  address?: LocalizedTextDto | null;
+
+  @ApiProperty({
+    description:
+      'Its place on Google Maps: a link shared from it, or the code it gives under «Embed a map»',
+    example: 'https://maps.app.goo.gl/…',
+  })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? mapAddressIn(value) : value,
+  )
+  @IsMapAddress()
+  @MaxLength(2000)
+  mapUrl: string;
+
+  @ApiPropertyOptional({ type: String, nullable: true, example: '0112345678' })
+  @IsOptional()
+  @Transform(trimOrNull)
+  @IsString()
+  @MaxLength(30)
+  phone?: string | null;
+}
+
+/** The whole of the site's details: what is left out is cleared, but for the logo and the offices. */
 export class UpdateCmsSettingsDto {
   @ApiProperty({ type: LocalizedTextDto, description: 'The site’s name' })
   @ValidateNested()
@@ -136,6 +177,19 @@ export class UpdateCmsSettingsDto {
   @ValidateNested()
   @Type(() => SocialLinksDto)
   social?: SocialLinksDto;
+
+  @ApiPropertyOptional({
+    type: [CmsOfficeDto],
+    maxItems: OFFICES_MAX,
+    description: 'The offices, in the order shown; left out, they stay as they are',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(OFFICES_MAX)
+  @IsObject({ each: true })
+  @ValidateNested({ each: true })
+  @Type(() => CmsOfficeDto)
+  offices?: CmsOfficeDto[];
 }
 
 export class HomePageRefDto {
@@ -155,6 +209,7 @@ export class CmsSettingsDto {
   @ApiProperty({ type: String, nullable: true }) phone: string | null;
   @ApiProperty({ type: String, nullable: true }) whatsapp: string | null;
   @ApiProperty({ type: SocialLinksDto }) social: SocialLinksDto;
+  @ApiProperty({ type: [CmsOfficeDto] }) offices: CmsOfficeDto[];
   @ApiProperty({ description: 'The public site’s address (SITE_URL)' }) siteUrl: string;
   @ApiProperty({ type: Date, nullable: true, description: 'Null while never saved' })
   updatedAt: Date | null;

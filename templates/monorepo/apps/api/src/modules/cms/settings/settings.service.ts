@@ -12,6 +12,7 @@ import {
   type ICmsSettingsRepository,
 } from './interfaces/settings.repository.interface';
 import type { ICmsSettingsService } from './interfaces/settings.service.interface';
+import { readOffices } from './offices';
 
 const localized = (value: Prisma.JsonValue | null | undefined): Localized | null =>
   value && typeof value === 'object' && !Array.isArray(value) && typeof value.ar === 'string'
@@ -20,7 +21,7 @@ const localized = (value: Prisma.JsonValue | null | undefined): Localized | null
 
 /**
  * The site's own details (one row): its name and lines in both languages, logo, home page, how to
- * reach it, its accounts. Before the first save, the name is APP_NAME.
+ * reach it, its offices, its accounts. Before the first save, the name is APP_NAME.
  */
 @Injectable()
 export class CmsSettingsService implements ICmsSettingsService {
@@ -43,6 +44,7 @@ export class CmsSettingsService implements ICmsSettingsService {
       phone: row?.phone ?? null,
       whatsapp: row?.whatsapp ?? null,
       social: (row?.social ?? {}) as SocialLinksDto,
+      offices: readOffices(row?.offices),
       siteUrl: this.env.SITE_URL,
       updatedAt: row?.updatedAt ?? null,
     };
@@ -79,6 +81,13 @@ export class CmsSettingsService implements ICmsSettingsService {
       phone: dto.phone ?? null,
       whatsapp: dto.whatsapp ?? null,
       social,
+      // Left as they are unless they are sent.
+      offices: dto.offices?.map((o) => ({
+        name: o.name,
+        address: o.address ?? null,
+        mapUrl: o.mapUrl,
+        phone: o.phone ?? null,
+      })),
     });
     return this.get();
   }

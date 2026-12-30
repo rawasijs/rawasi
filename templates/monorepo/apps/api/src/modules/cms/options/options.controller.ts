@@ -14,7 +14,7 @@ export class CmsOptionsController {
   constructor(@Inject(CMS_OPTIONS_SERVICE) private readonly options: ICmsOptionsService) {}
 
   @Get()
-  @RequirePermissions(PERMISSIONS.cmsSettings.view)
+  @RequirePermissions(PERMISSIONS.cmsOptions.view)
   @ApiOperation({ summary: 'The site’s options: its own pages, its buttons, the closed sign' })
   @ApiOkResponse({ type: CmsOptionsDto })
   get() {
@@ -22,7 +22,7 @@ export class CmsOptionsController {
   }
 
   @Put()
-  @RequirePermissions(PERMISSIONS.cmsSettings.update)
+  @RequirePermissions(PERMISSIONS.cmsOptions.update)
   @ApiOperation({ summary: 'Save the site’s options (all of them); the site follows at once' })
   @ApiOkResponse({ type: CmsOptionsDto })
   update(@Body() dto: CmsOptionsDto) {

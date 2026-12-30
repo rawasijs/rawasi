@@ -3,10 +3,10 @@ import { api } from '@/api/client';
 
 /** What the library takes, as a file input says it. */
 export const ACCEPT = {
-  image: 'image/jpeg,image/png,image/webp,image/gif',
+  image: 'image/jpeg,image/png,image/webp,image/gif,image/svg+xml',
   film: 'video/mp4,video/webm',
-  any: 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm',
-  all: 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,application/pdf',
+  any: 'image/jpeg,image/png,image/webp,image/gif,image/svg+xml,video/mp4,video/webm',
+  all: 'image/jpeg,image/png,image/webp,image/gif,image/svg+xml,video/mp4,video/webm,application/pdf',
 } as const;
 
 const isFilm = (file: File) => file.type.startsWith('video/');

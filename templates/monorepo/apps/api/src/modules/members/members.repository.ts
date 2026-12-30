@@ -29,6 +29,7 @@ const toView = (m: MemberRow): MemberView => ({
   mobile: m.user.mobile,
   isActive: m.user.isActive,
   role: m.role,
+  ownPermissions: textList(m.grantedPermissions).length + textList(m.deniedPermissions).length,
   teams: m.teams.map((t) => ({ id: t.team.id, name: t.team.name, isLead: t.isLead })),
   joinedAt: m.createdAt,
 });
@@ -118,6 +119,42 @@ export class MembersRepository implements IMembersRepository {
       select: { id: true, name: true, isOwner: true, permissions: true },
     });
     return role ? { ...role, permissions: textList(role.permissions) } : null;
+  }
+
+  async findAccess(organizationId: string, id: string, db: Db = this.prisma) {
+    const m = await db.membership.findFirst({
+      where: { id, organizationId },
+      select: {
+        userId: true,
+        role: { select: { id: true, name: true, isOwner: true, permissions: true } },
+        grantedPermissions: true,
+        deniedPermissions: true,
+      },
+    });
+    return (
+      m && {
+        userId: m.userId,
+        role: { ...m.role, permissions: textList(m.role.permissions) },
+        granted: textList(m.grantedPermissions),
+        denied: textList(m.deniedPermissions),
+      }
+    );
+  }
+
+  async setAccess(
+    organizationId: string,
+    id: string,
+    data: { roleId: string; granted: string[]; denied: string[] },
+    db: Db,
+  ) {
+    await db.membership.updateMany({
+      where: { id, organizationId },
+      data: {
+        roleId: data.roleId,
+        grantedPermissions: data.granted,
+        deniedPermissions: data.denied,
+      },
+    });
   }
 
   countOwners(organizationId: string, db: Db = this.prisma) {

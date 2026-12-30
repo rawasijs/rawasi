@@ -8,16 +8,20 @@ import { CONSENT_MODES, type ConsentMode } from '@rawasi/marketing';
 import { PaginationQueryDto } from '@rawasi/nest-common';
 import { SUPPORTED_LOCALES, type Locale } from '@rawasi/shared';
 import { ApiBlocks, MediaRefDto, type BlockDto } from '../../common/content.dto';
+import { PublicFormDto } from '../../forms/dto/form.dto';
 import { MenuItemDto } from '../../menus/dto/menu.dto';
 import { CategoryRefDto } from '../../posts/dto/post.dto';
 import {
   FOOTER_ITEMS,
+  FOOTER_PICTURE_SIZES,
   type FooterItemKind,
+  type FooterPictureSize,
   FooterRowDto,
   LookChoicesDto,
   LookFooterDto,
   LookHeaderDto,
 } from '../../look/dto/look.dto';
+import { ContactOptionDto } from '../../options/dto/options.dto';
 import { CmsSeoSettingsDto } from '../../seo/dto/seo.dto';
 import { SocialLinksDto } from '../../settings/dto/settings.dto';
 import { TrackingCodesDto } from '../../tracking/dto/tracking.dto';
@@ -82,6 +86,7 @@ export class SitePreviewQueryDto {
 export class AlternateDto {
   @ApiProperty({ enum: [...SUPPORTED_LOCALES] }) locale: string;
   @ApiProperty() slug: string;
+  @ApiProperty({ description: 'Its path on the site, encoded' }) path: string;
 }
 
 export class PublicAuthorDto {
@@ -106,12 +111,34 @@ export class SiteHeaderDto extends OmitType(LookHeaderDto, ['button', 'notice'] 
   @ApiProperty({ type: SiteLinkDto, nullable: true }) button: SiteLinkDto | null;
   @ApiProperty({ type: SiteNoticeDto, nullable: true }) notice: SiteNoticeDto | null;
 }
+/** A place: its link, its address in words, and the map to draw in the page when it is shown. */
+export class SiteFooterMapDto {
+  @ApiProperty() url: string;
+  @ApiProperty({ type: String, nullable: true }) address: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'The map, for a frame' })
+  embed: string | null;
+}
+export class SiteFooterPictureDto {
+  @ApiProperty({ type: MediaRefDto }) media: MediaRefDto;
+  @ApiProperty({ description: 'What it shows' }) alt: string;
+  @ApiProperty({ type: String, nullable: true }) href: string | null;
+}
+export class SiteFooterLicenceDto {
+  @ApiProperty() name: string;
+  @ApiProperty({ type: String, nullable: true }) number: string | null;
+  @ApiProperty({ type: MediaRefDto, nullable: true }) media: MediaRefDto | null;
+  @ApiProperty({ type: String, nullable: true }) href: string | null;
+}
 export class SiteFooterItemDto {
   @ApiProperty({ enum: [...FOOTER_ITEMS] }) kind: FooterItemKind;
   @ApiProperty({ type: String, nullable: true, description: 'Null: its usual name' })
   title: string | null;
   @ApiProperty({ type: String, nullable: true }) text: string | null;
   @ApiProperty({ type: SiteLinkDto, nullable: true }) button: SiteLinkDto | null;
+  @ApiProperty({ type: SiteFooterMapDto, nullable: true }) map: SiteFooterMapDto | null;
+  @ApiProperty({ type: [SiteFooterPictureDto] }) images: SiteFooterPictureDto[];
+  @ApiProperty({ enum: [...FOOTER_PICTURE_SIZES] }) size: FooterPictureSize;
+  @ApiProperty({ type: [SiteFooterLicenceDto] }) licences: SiteFooterLicenceDto[];
 }
 export class SiteFooterCellDto {
   @ApiProperty({ type: [SiteFooterItemDto] }) items: SiteFooterItemDto[];
@@ -155,6 +182,7 @@ export class SiteOptionsDto {
   @ApiProperty({ type: [SitePageDto] }) pages: SitePageDto[];
   @ApiProperty({ type: SiteWhatsappDto }) whatsapp: SiteWhatsappDto;
   @ApiProperty({ type: SiteClosedSignDto }) closed: SiteClosedSignDto;
+  @ApiProperty({ type: ContactOptionDto }) contact: ContactOptionDto;
 }
 
 /** How visitors are asked before anything measures them, in one language. */
@@ -171,6 +199,14 @@ export class SiteTrackingDto {
 }
 
 /** What every page of the site shows: the site's name, logo, contact, accounts and menus. */
+/** One of the offices, in the language asked. */
+export class SiteOfficeDto {
+  @ApiProperty() name: string;
+  @ApiProperty({ type: String, nullable: true }) address: string | null;
+  @ApiProperty({ description: 'Opens its place on Google Maps' }) mapUrl: string;
+  @ApiProperty({ type: String, nullable: true }) phone: string | null;
+}
+
 export class SiteDto {
   @ApiProperty({ enum: [...SUPPORTED_LOCALES] }) locale: string;
   @ApiProperty() name: string;
@@ -182,11 +218,18 @@ export class SiteDto {
   @ApiProperty({ type: String, nullable: true }) phone: string | null;
   @ApiProperty({ type: String, nullable: true }) whatsapp: string | null;
   @ApiProperty({ type: SocialLinksDto }) social: SocialLinksDto;
+  @ApiProperty({ type: [SiteOfficeDto] }) offices: SiteOfficeDto[];
   @ApiProperty({ type: SiteMenusDto }) menus: SiteMenusDto;
   @ApiProperty({ type: SiteLookDto }) look: SiteLookDto;
   @ApiProperty({ type: SiteOptionsDto }) options: SiteOptionsDto;
   @ApiProperty({ type: CmsSeoSettingsDto }) seo: CmsSeoSettingsDto;
   @ApiProperty({ type: SiteTrackingDto }) tracking: SiteTrackingDto;
+  @ApiProperty({
+    ...{ type: 'object', additionalProperties: { type: 'string' } },
+    example: { 'blog.readMore': 'اقرأها كاملة' },
+    description: 'The staff’s words in place of the site’s own, by key',
+  })
+  words: Record<string, string>;
 }
 
 export class PostCardDto {
@@ -208,12 +251,18 @@ export class PublicPageDto {
   @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty({ enum: [...SUPPORTED_LOCALES] }) locale: string;
   @ApiProperty() slug: string;
+  @ApiProperty({
+    description: 'Its path on the site, encoded: the root of its language for the home page',
+  })
+  path: string;
   @ApiProperty() title: string;
   @ApiProperty({ type: String, nullable: true }) summary: string | null;
   @ApiProperty({ description: 'Its summary, or its first words' }) excerpt: string;
   @ApiBlocks() blocks: BlockDto[];
   @ApiProperty({ type: [MediaRefDto], description: 'The images its blocks show' })
   media: MediaRefDto[];
+  @ApiProperty({ type: [PublicFormDto], description: 'The forms its blocks name' })
+  forms: PublicFormDto[];
   @ApiProperty({ type: MediaRefDto, nullable: true }) cover: MediaRefDto | null;
   @ApiProperty({ enum: [...PAGE_FRAMES], description: 'What of the site stands around it' })
   frame: PageFrame;
@@ -230,6 +279,17 @@ export class PublicPageDto {
       'The page the home page shows (or its translation): its own address leads to the home',
   })
   isHome: boolean;
+}
+
+/** A page as a list names it. */
+export class PageCardDto {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty() slug: string;
+  @ApiProperty({ type: String, nullable: true, description: 'The address it is under' })
+  folder: string | null;
+  @ApiProperty({ description: 'Its path on the site, encoded' }) path: string;
+  @ApiProperty() title: string;
+  @ApiProperty({ description: 'Its summary, or its first words' }) excerpt: string;
 }
 
 export class PublicPostDto extends PublicPageDto {
@@ -261,6 +321,7 @@ export class SearchHitDto {
   @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty({ enum: [...SUPPORTED_LOCALES] }) locale: string;
   @ApiProperty() slug: string;
+  @ApiProperty({ description: 'Its path on the site, encoded' }) path: string;
   @ApiProperty() title: string;
   @ApiProperty() excerpt: string;
   @ApiProperty() publishedAt: Date;
@@ -270,6 +331,7 @@ export class SitemapEntryDto {
   @ApiProperty({ enum: ['page', 'post', 'category'] }) kind: 'page' | 'post' | 'category';
   @ApiProperty({ enum: [...SUPPORTED_LOCALES] }) locale: string;
   @ApiProperty() slug: string;
+  @ApiProperty({ description: 'Its path on the site, encoded' }) path: string;
   @ApiProperty() updatedAt: Date;
   @ApiProperty({ type: [AlternateDto] }) alternates: AlternateDto[];
   @ApiProperty({

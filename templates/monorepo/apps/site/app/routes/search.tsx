@@ -36,7 +36,7 @@ export const headers = privateHeaders;
 
 export function meta({ loaderData, matches }: Route.MetaArgs) {
   const { site, siteUrl } = matches[0].loaderData;
-  const words = stringsFor(loaderData.locale);
+  const words = stringsFor(loaderData.locale, site);
   return metaFor({
     site,
     siteUrl,
@@ -51,10 +51,6 @@ export function meta({ loaderData, matches }: Route.MetaArgs) {
 
 function Hit({ hit }: { hit: SearchHit }) {
   const words = useStrings();
-  const href =
-    hit.kind === 'post'
-      ? sitePaths.post(hit.locale, hit.slug)
-      : sitePaths.page(hit.locale, hit.slug);
   return (
     <li className="rounded-card border border-line bg-surface p-5">
       <p className="flex items-center gap-1.5 text-sm text-faint">
@@ -62,7 +58,7 @@ function Hit({ hit }: { hit: SearchHit }) {
         {words.search.kinds[hit.kind]}
       </p>
       <h3 className="mt-1.5 font-display text-lg font-semibold text-ink">
-        <Link to={href} className="hover:text-brand hover:underline">
+        <Link to={hit.path} className="hover:text-brand hover:underline">
           {hit.title}
         </Link>
       </h3>

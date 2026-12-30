@@ -1,6 +1,14 @@
+import { createHash, randomUUID } from 'node:crypto';
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import type { ListQuery, PaginationQueryDto } from '@rawasi/nest-common';
-import { imageSize, sniffFileType } from '@rawasi/server';
+import {
+  cleanSvg,
+  imageSize,
+  isSvg,
+  sniffFileType,
+  SVG_TYPE,
+  SvgUnreadableError,
+} from '@rawasi/server';
 import { cutText, paginated } from '@rawasi/shared';
 import { storeUpload, UploadRejectedError, type StorageDriver } from '@rawasi/storage';
 import { CLOCK, type Clock } from '../../../common/clock';
@@ -29,9 +37,9 @@ import { uploadedName } from '../../../common/uploaded-name';
 export { uploadedName };
 
 /**
- * The media library: images (JPEG, PNG, WebP, GIF; never SVG), films and PDFs, checked by their bytes,
- * stored under a key the API makes, sized when they are images. A file the site still shows is
- * not deleted.
+ * The media library: images (JPEG, PNG, WebP, GIF, and SVG written again as a drawing alone), films
+ * and PDFs, checked by their bytes, stored under a key the API makes, sized when they are images. A
+ * file the site still shows is not deleted.
  */
 @Injectable()
 export class CmsMediaService implements ICmsMediaService {
@@ -67,9 +75,9 @@ export class CmsMediaService implements ICmsMediaService {
   /** Everything that shows a file, the identity first: what stops its deletion, by name. */
   async uses(id: string, q: ListQuery<PaginationQueryDto>) {
     await this.row(id);
-    const { logo, films, pages, posts } = await this.media.usage(id);
-    const kinds = ['film', 'page', 'post'] as const;
-    const sizes = [logo ? 1 : 0, films, pages, posts];
+    const { logo, films, pages, posts, shared } = await this.media.usage(id);
+    const kinds = ['film', 'page', 'post', 'shared'] as const;
+    const sizes = [logo ? 1 : 0, films, pages, posts, shared];
     const [look, ...slices] = slicesOf(sizes, (q.page - 1) * q.limit, q.limit);
     const shown = await Promise.all(
       kinds.map(async (kind, i) => {
@@ -99,16 +107,28 @@ export class CmsMediaService implements ICmsMediaService {
     const maxBytes = (film ? this.env.FILM_MAX_MB : this.env.MEDIA_MAX_MB) * 1024 * 1024;
     if (dto.posterId && !isImage((await this.media.findById(dto.posterId))?.mime ?? ''))
       throw missing('posterId', 'Image');
-    let stored: Awaited<ReturnType<typeof storeUpload>>;
+    let stored: Awaited<ReturnType<typeof storeUpload>> & {
+      width?: number | null;
+      height?: number | null;
+    };
     try {
-      stored = await storeUpload(this.storage, {
-        body,
-        allowedTypes: MEDIA_TYPES,
-        maxBytes,
-        keyPrefix: 'cms',
-        now: this.now(),
-      });
+      stored = isSvg(body)
+        ? await this.storeSvg(body, maxBytes)
+        : await storeUpload(this.storage, {
+            body,
+            allowedTypes: MEDIA_TYPES,
+            maxBytes,
+            keyPrefix: 'cms',
+            now: this.now(),
+          });
     } catch (e) {
+      if (e instanceof SvgUnreadableError)
+        throw AppError.of(
+          HttpStatus.BAD_REQUEST,
+          ERROR_CODES.SVG_UNREADABLE,
+          'This SVG cannot be read: save it again as a plain SVG',
+          { field: 'file', meta: { reason: e.why } },
+        );
       if (e instanceof UploadRejectedError)
         throw e.code === 'FILE_TOO_LARGE'
           ? AppError.of(
@@ -123,12 +143,12 @@ export class CmsMediaService implements ICmsMediaService {
           : AppError.of(
               HttpStatus.BAD_REQUEST,
               ERROR_CODES.FILE_TYPE_NOT_ALLOWED,
-              'Upload an image (JPEG, PNG, WebP, GIF), a film (MP4, WebM) or a PDF',
+              'Upload an image (JPEG, PNG, WebP, GIF, SVG), a film (MP4, WebM) or a PDF',
               { field: 'file', meta: e.meta },
             );
       throw e;
     }
-    const size = isImage(stored.mime) ? imageSize(body) : null;
+    const size = stored.mime === SVG_TYPE ? stored : isImage(stored.mime) ? imageSize(body) : null;
     const name = cutText(
       dto.name || uploadedName(file.originalname).trim() || `file.${stored.ext}`,
       200,
@@ -153,6 +173,18 @@ export class CmsMediaService implements ICmsMediaService {
     }
   }
 
+  /** An SVG has no bytes that name it (`storeUpload` takes none): what is kept is what was read. */
+  private async storeSvg(file: Uint8Array, maxBytes: number) {
+    if (file.byteLength > maxBytes) throw new UploadRejectedError('FILE_TOO_LARGE', { maxBytes });
+    const { body, width, height } = cleanSvg(file);
+    const now = this.now();
+    const month = String(now.getUTCMonth() + 1).padStart(2, '0');
+    const key = `cms/${now.getUTCFullYear()}/${month}/${randomUUID()}.svg`;
+    await this.storage.put(key, body, { contentType: SVG_TYPE });
+    const sha256 = createHash('sha256').update(body).digest('hex');
+    return { key, mime: SVG_TYPE, ext: 'svg', size: body.byteLength, sha256, width, height };
+  }
+
   async update(id: string, dto: UpdateCmsMediaDto): Promise<CmsMediaDto> {
     await this.row(id);
     const row = await this.media.update(id, {
@@ -165,7 +197,7 @@ export class CmsMediaService implements ICmsMediaService {
   async remove(id: string): Promise<void> {
     const media = await this.row(id);
     const usage = await this.media.usage(id);
-    if (usage.pages > 0 || usage.posts > 0 || usage.logo || usage.films > 0)
+    if (usage.pages > 0 || usage.posts > 0 || usage.shared > 0 || usage.logo || usage.films > 0)
       throw AppError.of(
         HttpStatus.CONFLICT,
         ERROR_CODES.CMS_MEDIA_IN_USE,

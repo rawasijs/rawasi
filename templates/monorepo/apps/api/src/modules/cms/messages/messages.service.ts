@@ -18,6 +18,8 @@ import {
 import { FOLLOW_UPS, type IFollowUps } from '../../follow-ups/interfaces/follow-ups.interface';
 import { followUpState } from '../../follow-ups/state';
 // rawasi:end follow-ups
+import { asJson } from '../common/content';
+import type { Answer } from '../forms/answers';
 import type {
   CmsMessageDto,
   CmsMessageFilterDto,
@@ -30,7 +32,13 @@ import {
   type CmsMessageRow,
   type ICmsMessagesRepository,
 } from './interfaces/messages.repository.interface';
-import type { ICmsMessagesService } from './interfaces/messages.service.interface';
+import type {
+  ICmsMessagesService,
+  KeptMessage,
+  // rawasi:feature marketing
+  MessageVisitor,
+  // rawasi:end marketing
+} from './interfaces/messages.service.interface';
 import { CMS_MESSAGE_RECEIVED } from './jobs/message-received.job';
 
 /** What visitors send, from the contact page or a page's own form: kept for the team, and emailed. */
@@ -53,6 +61,7 @@ export class CmsMessagesService implements ICmsMessagesService {
       search: q.search,
       status: q.status,
       pageId: q.pageId,
+      formId: q.formId,
       // rawasi:feature marketing
       channel: q.channel,
       // rawasi:end marketing
@@ -97,23 +106,40 @@ export class CmsMessagesService implements ICmsMessagesService {
         'Leave an email or a mobile number to answer you on',
         { field: 'email' },
       );
+    const { name, email, mobile, subject, body, locale, pageId } = dto;
+    return this.keep(
+      { name, email: email?.toLowerCase(), mobile, subject, body, locale, pageId },
+      // rawasi:feature marketing
+      { source: dto.source, visitor },
+      // rawasi:end marketing
+    );
+  }
+
+  async keep(
+    { email, mobile, subject, body, locale, pageId, formId, answers, name }: KeptMessage,
+    // rawasi:feature marketing
+    { source, visitor = null }: MessageVisitor = {},
+    // rawasi:end marketing
+  ): Promise<CmsMessageReceivedDto> {
     // A page taken away while it was open is no reason to lose who wrote from it.
-    const from = dto.pageId && (await this.messages.hasPage(dto.pageId)) ? dto.pageId : null;
+    const from = pageId && (await this.messages.hasPage(pageId)) ? pageId : null;
     const message = await this.messages.create({
-      name: dto.name,
-      email: dto.email?.toLowerCase() ?? null,
-      mobile: dto.mobile ?? null,
-      subject: dto.subject ?? null,
-      body: dto.body ?? '',
-      locale: dto.locale ?? 'ar',
+      name,
+      email: email ?? null,
+      mobile: mobile ?? null,
+      subject: subject ?? null,
+      body: body ?? '',
+      locale: locale ?? 'ar',
       pageId: from,
+      formId: formId ?? null,
+      answers: asJson(answers ?? []),
     });
     // rawasi:feature marketing
     await this.marketing.happened({
       event: 'lead',
       entityType: 'cms-messages',
       entityId: message.id,
-      source: dto.source,
+      source,
       visitor,
       pageId: from,
     });
@@ -129,6 +155,7 @@ export class CmsMessagesService implements ICmsMessagesService {
   private shown(message: CmsMessageRow): CmsMessageDto {
     return {
       ...message,
+      answers: (Array.isArray(message.answers) ? message.answers : []) as unknown as Answer[],
       // rawasi:feature follow-ups
       followUp: message.followUp && followUpState(message.followUp, this.now()),
       // rawasi:end follow-ups

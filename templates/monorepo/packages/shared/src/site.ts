@@ -2,7 +2,8 @@ import { isLocale, type Locale } from '@rawasi/shared';
 
 /**
  * The public site's addresses (apps/site), the same scheme the API gives its `url`s in: Arabic at
- * the root, English under `/en`; pages at `/<slug>`, posts at `/blog/<slug>`.
+ * the root, English under `/en`; pages at `/<slug>`, or in a folder at `/<folder>/<slug>`, posts at
+ * `/blog/<slug>`. What the API gives has its own `path`: link to that, never to one made here.
  */
 export const SITE_LOCALES = ['ar', 'en'] as const satisfies readonly Locale[];
 
@@ -17,7 +18,8 @@ export function localePath(locale: Locale, path: string): string {
 
 export const sitePaths = {
   home: (locale: Locale) => localePath(locale, '/'),
-  page: (locale: Locale, slug: string) => localePath(locale, `/${enc(slug)}`),
+  page: (locale: Locale, slug: string, folder?: string | null) =>
+    localePath(locale, `/${folder ? `${enc(folder)}/` : ''}${enc(slug)}`),
   blog: (locale: Locale, page = 1) => localePath(locale, page > 1 ? `/blog?page=${page}` : '/blog'),
   post: (locale: Locale, slug: string) => localePath(locale, `/blog/${enc(slug)}`),
   category: (locale: Locale, slug: string) => localePath(locale, `/blog/category/${enc(slug)}`),

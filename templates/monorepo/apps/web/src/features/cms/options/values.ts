@@ -11,9 +11,18 @@ type Typed<T> = {
       ? T[K]
       : Typed<T[K]>;
 };
-export type OptionValues = Typed<Omit<CmsOptions, 'pages'>> & { pages: Typed<SitePageOption>[] };
+export type OptionValues = Typed<Omit<CmsOptions, 'pages' | 'contact'>> & {
+  pages: Typed<SitePageOption>[];
+  /** The form the contact page shows; `''`: the site's own. */
+  contactForm: string;
+};
 
-export const valuesOf = ({ pages, buttons: { whatsapp }, closed }: CmsOptions): OptionValues => ({
+export const valuesOf = ({
+  pages,
+  buttons: { whatsapp },
+  closed,
+  contact,
+}: CmsOptions): OptionValues => ({
   pages: pages.map((p) => ({ ...p, title: wordsOf(p.title), intro: wordsOf(p.intro) })),
   buttons: {
     whatsapp: {
@@ -23,9 +32,15 @@ export const valuesOf = ({ pages, buttons: { whatsapp }, closed }: CmsOptions): 
     },
   },
   closed: { ...closed, title: wordsOf(closed.title), text: wordsOf(closed.text) },
+  contactForm: contact.formId ?? '',
 });
 
-export const bodyOf = ({ pages, buttons: { whatsapp }, closed }: OptionValues): CmsOptions => ({
+export const bodyOf = ({
+  pages,
+  buttons: { whatsapp },
+  closed,
+  contactForm,
+}: OptionValues): CmsOptions => ({
   pages: pages.map((p) => ({ ...p, title: localized(p.title), intro: localized(p.intro) })),
   buttons: {
     whatsapp: {
@@ -35,9 +50,10 @@ export const bodyOf = ({ pages, buttons: { whatsapp }, closed }: OptionValues): 
     },
   },
   closed: { ...closed, title: localized(closed.title), text: localized(closed.text) },
+  contact: { formId: contactForm || null },
 });
 
-const PARTS = ['pages', 'buttons', 'closed'] as const;
+const PARTS = ['pages', 'buttons', 'closed', 'contact'] as const;
 
 /** What was changed here, over what is saved now: someone else may have changed another part. */
 export function mergeOptions(now: CmsOptions, first: OptionValues, typed: OptionValues) {

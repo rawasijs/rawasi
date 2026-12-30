@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
+import { ButtonLink } from '@/components/Button';
 import { RecordsPage } from '@/components/records/RecordsPage';
 import { useBackToSettings } from '@/layout/settings';
 
@@ -20,6 +21,11 @@ export function CmsRedirectsPage() {
         </>
       }
       back={useBackToSettings()}
+      actions={
+        <ButtonLink to="/cms/missing-paths" variant="outline">
+          {t('cms.missing.title')}
+        </ButtonLink>
+      }
       add={t('cms.redirects.add')}
       empty={t('cms.redirects.empty')}
       icon="redirect"

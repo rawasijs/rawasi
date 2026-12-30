@@ -23,6 +23,7 @@ export const LINK_SOURCES = [
   'redirect',
   'page',
   'post',
+  'shared',
 ] as const;
 export type LinkSourceKind = (typeof LINK_SOURCES)[number];
 
@@ -74,7 +75,7 @@ export class LinkSourceDto {
   @ApiProperty({
     enum: [...LINK_SOURCES],
     description:
-      '`home`: the home page shows it; `look`: a button of the header or the footer; `consent`: what the site asks its visitors',
+      '`home`: the home page shows it; `look`: a button of the header or the footer; `consent`: what the site asks its visitors; `shared`: a shared section',
   })
   kind: LinkSourceKind;
   @ApiProperty({
@@ -88,7 +89,7 @@ export class LinkSourceDto {
   place: string | null;
   @ApiProperty({
     ...{ type: String, format: 'uuid', nullable: true },
-    description: 'The page, the post or the redirect',
+    description: 'The page, the post, the shared section or the redirect',
   })
   id: string | null;
 }

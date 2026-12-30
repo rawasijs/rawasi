@@ -1,4 +1,5 @@
-import { screen, waitFor } from '@testing-library/react';
+import { HttpError } from '@rawasi/http';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CmsSettings } from '@starter/api-types';
@@ -28,6 +29,7 @@ const settings: CmsSettings = {
   phone: null,
   whatsapp: null,
   social: { x: 'https://x.com/acme' },
+  offices: [],
   siteUrl: 'https://acme.sa',
   updatedAt: '2026-12-01T09:00:00Z',
 };
@@ -72,9 +74,43 @@ describe('the site’s settings', () => {
           youtube: '',
           facebook: '',
         },
+        offices: [],
       }),
     );
     expect(await screen.findByText('حُفظت الإعدادات.')).toBeInTheDocument();
+  });
+
+  it('adds an office with the link the Maps app shares, and says what is wrong under its field', async () => {
+    const { api } = await import('@/api/client');
+    vi.mocked(api.cms.settings.save).mockRejectedValue(
+      new HttpError({
+        status: 400,
+        code: 'VALIDATION_ERROR',
+        message: 'wrong',
+        errors: [{ code: 'VALIDATION_ERROR', field: 'offices.0.mapUrl', message: 'wrong' }],
+      }),
+    );
+    renderScreen(<CmsSettingsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'أضف فرعًا' }));
+    const office = within(screen.getByRole('group', { name: 'فرع جديد' }));
+    await userEvent.type(office.getByLabelText('اسم الفرع'), 'جدة');
+    await userEvent.click(office.getByLabelText('مكانه في خرائط جوجل'));
+    await userEvent.paste('أكمي جدة\nhttps://maps.app.goo.gl/a1');
+    await userEvent.click(screen.getByRole('button', { name: 'احفظ' }));
+    await waitFor(() =>
+      expect(vi.mocked(api.cms.settings.save).mock.calls[0]![0].offices).toEqual([
+        {
+          name: { ar: 'جدة', en: null },
+          address: null,
+          mapUrl: 'https://maps.app.goo.gl/a1',
+          phone: null,
+        },
+      ]),
+    );
+    expect(await screen.findByText('الصق رابطًا من خرائط جوجل.')).toBeInTheDocument();
+    expect(screen.getByText('راجع بيانات الفروع: تحت كل حقل ما ينقصه.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'احذف جدة' }));
+    expect(screen.queryByRole('group', { name: 'جدة' })).not.toBeInTheDocument();
   });
 
   it('shows the details only, to someone who may not change them', async () => {

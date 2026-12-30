@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Prisma } from '../../generated/prisma';
 import {
+  anyCase,
   byName,
   engine,
   ignoringCase,
@@ -104,5 +105,12 @@ describe('upserting', () => {
     const taken = vi.fn().mockRejectedValue(error('P2002'));
     await expect(upserting(taken)).rejects.toMatchObject({ code: 'P2002' });
     expect(taken).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('anyCase', () => {
+  it('looks for what is typed, and for it in small letters', () => {
+    expect(anyCase('/Offers')).toEqual(['/Offers', '/offers']);
+    expect(anyCase('/عروض')).toEqual(['/عروض']);
   });
 });

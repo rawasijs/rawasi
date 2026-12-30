@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { OrganizationAccessRecord } from '@rawasi/nest-organizations';
 import type { Prisma } from '../../generated/prisma';
+import { heldKeys } from '../../common/authority';
 import { textList } from '../../database/engine';
 import { lockOrganization } from '../../database/organization-lock';
 import { PrismaService, type Db } from '../../database/prisma.service';
@@ -38,7 +39,12 @@ export class OrganizationsRepository implements IOrganizationsRepository {
         isActive: true,
         members: {
           where: { userId },
-          select: { roleId: true, role: { select: { isOwner: true, permissions: true } } },
+          select: {
+            roleId: true,
+            grantedPermissions: true,
+            deniedPermissions: true,
+            role: { select: { isOwner: true, permissions: true } },
+          },
         },
       },
     });
@@ -50,7 +56,11 @@ export class OrganizationsRepository implements IOrganizationsRepository {
         ? {
             roleId: member.roleId,
             isOwner: member.role.isOwner,
-            permissions: textList(member.role.permissions),
+            permissions: heldKeys({
+              role: textList(member.role.permissions),
+              granted: textList(member.grantedPermissions),
+              denied: textList(member.deniedPermissions),
+            }),
           }
         : null,
     };

@@ -122,10 +122,11 @@ export class Env {
 
   /**
    * `smtp` or `resend` wherever people get emails; `console` prints each one in the API's terminal
-   * (development without a mail catcher); `log` keeps them in memory (tests).
+   * (development without a mail catcher); `log` keeps them in memory (tests); `none` until it is set
+   * in the admin.
    */
-  @IsIn(['smtp', 'resend', 'console', 'log'])
-  EMAIL_DRIVER: 'smtp' | 'resend' | 'console' | 'log' = 'log';
+  @IsIn(['smtp', 'resend', 'none', 'console', 'log'])
+  EMAIL_DRIVER: 'smtp' | 'resend' | 'none' | 'console' | 'log' = 'log';
 
   /** The sender: `App <no-reply@example.com>`. */
   @ValidateIf((e: Env) => e.EMAIL_DRIVER === 'smtp' || e.EMAIL_DRIVER === 'resend')
@@ -159,19 +160,19 @@ export class Env {
 
   /**
    * Where text messages go out (a reset code by SMS); `console` prints each one in the API's
-   * terminal (development); `log` keeps them in memory (tests).
+   * terminal (development); `log` keeps them in memory (tests); `none` until it is set in the admin.
    */
-  @IsIn(['unifonic', '4jawaly', 'taqnyat', 'msegat', 'console', 'log'])
-  SMS_DRIVER: 'unifonic' | '4jawaly' | 'taqnyat' | 'msegat' | 'console' | 'log' = 'log';
+  @IsIn(['unifonic', '4jawaly', 'taqnyat', 'msegat', 'none', 'console', 'log'])
+  SMS_DRIVER: 'unifonic' | '4jawaly' | 'taqnyat' | 'msegat' | 'none' | 'console' | 'log' = 'log';
 
   /** The approved sender name. */
-  @ValidateIf((e: Env) => e.SMS_DRIVER !== 'log' && e.SMS_DRIVER !== 'console')
+  @ValidateIf((e: Env) => !['none', 'log', 'console'].includes(e.SMS_DRIVER))
   @IsString()
   @MinLength(1)
   SMS_SENDER?: string;
 
   /** Unifonic's AppSid, Taqnyat's token, Msegat's or 4Jawaly's API key. */
-  @ValidateIf((e: Env) => e.SMS_DRIVER !== 'log' && e.SMS_DRIVER !== 'console')
+  @ValidateIf((e: Env) => !['none', 'log', 'console'].includes(e.SMS_DRIVER))
   @IsString()
   @MinLength(1)
   SMS_API_KEY?: string;
@@ -224,12 +225,23 @@ export class Env {
   @IsString()
   @MinLength(1)
   PAYMENT_PROFILE_ID?: string;
+  // rawasi:end billing
+  // rawasi:feature billing|connections
 
-  /** This API's public address: Tap and PayTabs send their webhooks to `/api/v1/subscriptions/webhook` there. */
+  /**
+   * This API's public address.
+   * rawasi:feature billing
+   * Tap and PayTabs send their webhooks to `/api/v1/subscriptions/webhook` there.
+   * rawasi:end billing
+   * rawasi:feature connections
+   * Outside programs (Claude, ChatGPT…) connect to it; unset, to the web app's domain, which sends
+   * `/api` here.
+   * rawasi:end connections
+   */
   @IsOptional()
   @IsUrl({ require_tld: false, protocols: ['http', 'https'] })
   API_URL?: string;
-  // rawasi:end billing
+  // rawasi:end billing|connections
   // rawasi:feature cms
 
   /** The public site's address (apps/site): previews and "view on the site" links open there. */
@@ -350,12 +362,12 @@ export class Env {
   @IsString()
   PDF_CHROMIUM_PATH?: string;
   // rawasi:end invoicing
-  // rawasi:feature assistant
+  // rawasi:feature assistant|visitor-chat|articles
 
   /**
-   * The assistant's model: `anthropic` (Claude), `openai` (any OpenAI-compatible API: OpenAI,
-   * Gemini, DeepSeek, OpenRouter, a local Ollama with AI_BASE_URL), or `none` (the assistant is
-   * off).
+   * The AI model until one is chosen in the admin («نموذج الذكاء الاصطناعي»): `anthropic` (Claude),
+   * `openai` (any OpenAI-compatible API: OpenAI, Gemini, DeepSeek, OpenRouter, a local Ollama with
+   * AI_BASE_URL), or `none`.
    */
   @IsIn(['none', 'anthropic', 'openai'])
   AI_PROVIDER: 'none' | 'anthropic' | 'openai' = 'none';
@@ -374,8 +386,10 @@ export class Env {
   @ValidateIf((e: Env) => e.AI_PROVIDER === 'openai')
   @IsUrl({ require_tld: false, protocols: ['http', 'https'] })
   AI_BASE_URL?: string;
+  // rawasi:end assistant|visitor-chat|articles
+  // rawasi:feature assistant
 
-  /** The most tokens (in and out) one organization spends a month; 0 for no limit. */
+  /** The most tokens (in and out) one organization's assistant spends a month; 0 for no limit. */
   @Type(() => Number)
   @IsInt()
   @Min(0)
@@ -429,11 +443,11 @@ export function loadEnv(raw: Record<string, unknown> = process.env): Env {
   const problems = [
     // rawasi:feature accounts
     env.EMAIL_DRIVER === 'log' &&
-      '  EMAIL_DRIVER: log sends nothing; set smtp or resend (invitations, password resets)',
+      '  EMAIL_DRIVER: log sends nothing; set smtp or resend, or none and set it in the admin (invitations, password resets)',
     env.EMAIL_DRIVER === 'console' &&
-      '  EMAIL_DRIVER: console prints emails in the log and sends nothing; set smtp or resend',
+      '  EMAIL_DRIVER: console prints emails in the log and sends nothing; set smtp or resend, or none',
     env.SMS_DRIVER === 'console' &&
-      '  SMS_DRIVER: console prints reset codes in the log; set an SMS provider, or log for none',
+      '  SMS_DRIVER: console prints reset codes in the log; set an SMS provider, or none',
     /\/\/(localhost|127\.0\.0\.1)\b/.test(env.APP_URL) &&
       '  APP_URL: links in emails would open localhost; set the web app’s address',
     // rawasi:end accounts

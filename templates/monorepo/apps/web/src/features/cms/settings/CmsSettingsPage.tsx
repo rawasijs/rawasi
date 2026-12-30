@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { HttpError, isHttpError } from '@rawasi/http';
 import { useCan } from '@rawasi/react-hooks';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +18,8 @@ import { fieldError } from '@/lib/errors';
 import { sameData } from '@/lib/same';
 import { WordsFields } from '../components/WordsFields';
 import { localized, wordsOf, type Words } from '../words';
+import { OfficesCard } from './OfficesCard';
+import { officesBody, officeValues, type OfficeValues } from './offices';
 
 const NETWORKS = [
   'x',
@@ -37,6 +40,7 @@ interface Values {
   phone: string;
   whatsapp: string;
   social: Record<(typeof NETWORKS)[number], string>;
+  offices: OfficeValues[];
 }
 
 const valuesOf = (s: CmsSettings): Values => ({
@@ -46,9 +50,10 @@ const valuesOf = (s: CmsSettings): Values => ({
   phone: s.phone ?? '',
   whatsapp: s.whatsapp ?? '',
   social: Object.fromEntries(NETWORKS.map((n) => [n, s.social[n] ?? ''])) as Values['social'],
+  offices: officeValues(s.offices),
 });
 
-/** The site's own details: name and lines in both languages, logo, home page, contact, accounts. */
+/** The site's own details: name and lines in both languages, logo, home page, contact, offices, accounts. */
 export function CmsSettingsPage() {
   const q = useQuery({ queryKey: keys.cms.settings, queryFn: api.cms.settings.get });
   if (q.isPending) return <Skeleton rows={6} />;
@@ -75,6 +80,7 @@ function SettingsForm({ settings }: { settings: CmsSettings }) {
         phone: v.phone.trim() || null,
         whatsapp: v.whatsapp.trim() || null,
         social: Object.fromEntries(NETWORKS.map((n) => [n, v.social[n].trim()])),
+        offices: officesBody(v.offices),
       }),
     onSuccess: (saved) => {
       client.setQueryData(keys.cms.settings, saved);
@@ -86,6 +92,17 @@ function SettingsForm({ settings }: { settings: CmsSettings }) {
   });
   const editable = can('cms-settings:update');
   const back = useBackToSettings();
+
+  // What is wrong with an office is said under its field: the bar only points there.
+  const barError =
+    isHttpError(save.error) &&
+    Object.keys(save.error.fieldErrors).some((field) => field.startsWith('offices.'))
+      ? new HttpError({
+          status: save.error.status,
+          code: save.error.code,
+          message: t('cms.settings.offices.check'),
+        })
+      : save.error;
 
   const set = (patch: Partial<Values>) => setValues({ ...values, ...patch });
   const textField = (k: Text, long = false) => (
@@ -211,6 +228,12 @@ function SettingsForm({ settings }: { settings: CmsSettings }) {
             {textField('address')}
           </div>
         </Card>
+        <OfficesCard
+          offices={values.offices}
+          onChange={(offices) => set({ offices })}
+          error={save.error}
+          editable={editable}
+        />
         <Card className="flex flex-col gap-3.5 pb-4">
           <CardHeader title={t('cms.settings.social')} />
           <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3 px-4">
@@ -239,7 +262,7 @@ function SettingsForm({ settings }: { settings: CmsSettings }) {
       <SaveBar
         dirty={!sameData(values, valuesOf(settings))}
         busy={save.isPending}
-        error={save.error}
+        error={barError}
         onUndo={() => {
           setValues(valuesOf(settings));
           save.reset();

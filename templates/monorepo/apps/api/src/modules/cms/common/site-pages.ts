@@ -23,7 +23,9 @@ export type OptionPageKey = (typeof OPTION_PAGES)[number];
 export type Place =
   | { kind: 'own'; key: SitePageKey; locale: Locale }
   | { kind: 'contact'; contact: SiteContact }
-  | { kind: 'page' | 'post' | 'category'; locale: Locale; slug: string }
+  /** A page's slug is its own in its language, so one asked for in another folder is still known. */
+  | { kind: 'page'; locale: Locale; slug: string; folder: string | null }
+  | { kind: 'post' | 'category'; locale: Locale; slug: string }
   /** Always there: the feeds, a file. */
   | { kind: 'site' }
   /** Nothing of the site's is at such an address (a redirect may be). */
@@ -53,11 +55,20 @@ export function placeOf(path: string): Place {
     return parts.length === 2 ? { kind: 'post', locale, slug: second } : { kind: 'none' };
   }
   if (RESERVED_PAGE_SLUGS.includes(head) || /\.[a-z0-9]{2,5}$/i.test(path)) return { kind: 'site' };
-  return parts.length === 1 ? { kind: 'page', locale, slug: head } : { kind: 'none' };
+  if (parts.length === 1) return { kind: 'page', locale, slug: head, folder: null };
+  return parts.length === 2 && second
+    ? { kind: 'page', locale, slug: second, folder: head }
+    : { kind: 'none' };
 }
 
 /** Where an entry is, as links are compared: its address in letters (`/من-نحن`), not encoded. */
-export function plainPath(kind: 'page' | 'post' | 'category', locale: string, slug: string) {
-  const inside = { page: `/${slug}`, post: `/blog/${slug}`, category: `/blog/category/${slug}` };
+export function plainPath(
+  kind: 'page' | 'post' | 'category',
+  locale: string,
+  slug: string,
+  folder?: string | null,
+) {
+  const page = folder ? `/${folder}/${slug}` : `/${slug}`;
+  const inside = { page, post: `/blog/${slug}`, category: `/blog/category/${slug}` };
   return pathIn(locale === 'en' ? 'en' : 'ar', inside[kind]);
 }

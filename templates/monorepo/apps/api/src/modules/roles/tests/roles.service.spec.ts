@@ -185,7 +185,11 @@ describe('RolesService (an organization’s roles)', () => {
   // rawasi:end audit
   it('offers the editor the organization keys only', () => {
     const keys = service.permissionCatalog().flatMap((g) => g.keys);
-    expect(keys).toEqual([...ORGANIZATION_KEYS]);
+    expect([...keys].sort()).toEqual([...ORGANIZATION_KEYS].sort());
+    // Each under a part of the app, as the menu groups them.
+    const sectionOf = (r: string) =>
+      service.permissionCatalog().find((g) => g.resource === r)?.section.key;
+    expect(sectionOf('members')).toBe('team');
     expect(service.permissionCatalog().some((g) => g.resource === 'organizations')).toBe(false);
     // rawasi:feature billing
     expect(keys).not.toContain('subscriptions:manage');

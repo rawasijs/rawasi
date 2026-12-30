@@ -71,6 +71,8 @@ export class SubscriptionPaymentEntity {
   @ManyToOne(() => SubscriptionInvoiceEntity, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'invoice_id', foreignKeyConstraintName: 'subscription_payments_invoice_fk' })
   invoice: SubscriptionInvoiceEntity;
+  /** The gateway it was made at. */
+  @Column({ type: 'text', nullable: true }) provider: string | null;
   @Column({ type: 'text' }) kind: string;
   @Column({ type: 'text' }) outcome: string;
   @Column({ type: 'jsonb', nullable: true }) reference: JsonValue | null;

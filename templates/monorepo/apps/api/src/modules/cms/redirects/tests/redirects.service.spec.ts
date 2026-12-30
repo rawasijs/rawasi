@@ -2,6 +2,7 @@ import { Prisma } from '../../../../generated/prisma';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { linksService, NOW, type Mocked } from '../../common/tests/fixtures';
 import type { ICmsLinksService } from '../../links/interfaces/links.service.interface';
+import type { ICmsMissingRepository } from '../../missing/interfaces/missing.repository.interface';
 import type { ICmsRedirectsRepository } from '../interfaces/redirects.repository.interface';
 import { CmsRedirectsService } from '../redirects.service';
 
@@ -15,6 +16,7 @@ const redirect = (fromPath: string, toPath: string) => ({
 
 describe('CmsRedirectsService', () => {
   let repo: Mocked<ICmsRedirectsRepository>;
+  let missing: Mocked<Pick<ICmsMissingRepository, 'deletePath'>>;
   let links: Mocked<ICmsLinksService>;
   let service: CmsRedirectsService;
 
@@ -31,9 +33,11 @@ describe('CmsRedirectsService', () => {
       ),
       delete: vi.fn(),
     };
+    missing = { deletePath: vi.fn().mockResolvedValue(undefined) };
     links = linksService();
     service = new CmsRedirectsService(
       repo as unknown as ICmsRedirectsRepository,
+      missing as unknown as ICmsMissingRepository,
       links as unknown as ICmsLinksService,
     );
   });
@@ -41,6 +45,8 @@ describe('CmsRedirectsService', () => {
   it('stores paths as they are matched', async () => {
     await service.create({ fromPath: '/Old-Page/?utm=x', toPath: '/%D8%AC%D8%AF%D9%8A%D8%AF/' });
     expect(repo.create).toHaveBeenCalledWith({ fromPath: '/Old-Page', toPath: '/جديد' });
+    // It is off the list of what is asked for in vain.
+    expect(missing.deletePath).toHaveBeenCalledWith('/Old-Page');
   });
 
   it('refuses what is not a path, a target that is not a link, and a loop', async () => {

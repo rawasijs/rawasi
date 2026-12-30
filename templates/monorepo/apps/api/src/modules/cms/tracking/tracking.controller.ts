@@ -14,7 +14,7 @@ export class CmsTrackingController {
   constructor(@Inject(CMS_TRACKING_SERVICE) private readonly tracking: ICmsTrackingService) {}
 
   @Get()
-  @RequirePermissions(PERMISSIONS.cmsSettings.view)
+  @RequirePermissions(PERMISSIONS.cmsTracking.view)
   @ApiOperation({
     summary: 'What measures the site’s visitors: the platforms’ codes, and how visitors are asked',
   })
@@ -24,7 +24,7 @@ export class CmsTrackingController {
   }
 
   @Put()
-  @RequirePermissions(PERMISSIONS.cmsSettings.update)
+  @RequirePermissions(PERMISSIONS.cmsTracking.update)
   @ApiOperation({ summary: 'Save what measures the site’s visitors (all of it)' })
   @ApiOkResponse({ type: CmsTrackingDto })
   @ApiBadRequestResponse({

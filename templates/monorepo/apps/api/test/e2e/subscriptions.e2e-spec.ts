@@ -14,7 +14,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FEATURES } from '../../src/modules/billing/plans';
-import { PAYMENT_GATEWAY } from '../../src/payments/payments.module';
+import { PAYMENT_GATEWAYS, type PaymentGateways } from '../../src/payments/payments.module';
 import {
   addOrganization,
   addPerson,
@@ -139,7 +139,11 @@ describe('subscriptions', () => {
     await addPerson(prisma, 'sara@example.com', { roleId: saras.roles.owner.id });
     await addPerson(prisma, 'omar@example.com', { roleId: omars.roles.owner.id });
     app = await createTestApp(
-      (b) => b.overrideProvider(PAYMENT_GATEWAY).useValue(gateway),
+      (b) =>
+        b.overrideProvider(PAYMENT_GATEWAYS).useValue({
+          current: () => Promise.resolve(gateway),
+          earlier: () => Promise.resolve([]),
+        } satisfies PaymentGateways),
       [ExportsProbeModule],
     );
     admin = await tokenFor(app, prisma, 'admin@example.com');

@@ -8,8 +8,8 @@ import { MEMBERS, testProject, type TestProject } from './project';
 /**
  * Projects made without the features the starter can leave out: with accounts only
  * (organizations, subscriptions, the site's content and so the public site left out), with a site
- * that nothing is advertised for, with follow-ups and no site to follow the messages of, and with
- * the structure only (accounts left out too). Laid out by Prettier as the CLI does, each must still
+ * that nothing is advertised for, with follow-ups and no site to follow the messages of, with outside
+ * programs and no organizations, and with the structure only (accounts left out too). Laid out by Prettier as the CLI does, each must still
  * compile, pass its linters and its tests, and its types must be the API's document's. With
  * CREATE_TEST_DATABASE_URL (an empty database), the API's e2e tests run too, one of them checking
  * its cut openapi.json against its code.
@@ -42,7 +42,10 @@ const VARIANTS: Variant[] = [
       '/api/v1/invoicing',
       '/api/v1/notifications',
       '/api/v1/assistant',
+      '/api/v1/ai',
+      '/api/v1/visitor-chat',
       '/api/v1/whatsapp',
+      '/api/v1/connections',
       'x-organization-id',
     ],
     kept: ['/api/v1/auth/login', '/api/v1/platform/users'],
@@ -55,11 +58,38 @@ const VARIANTS: Variant[] = [
     kept: ['/api/v1/cms/messages', '/api/v1/site/messages', 'tracking'],
   },
   {
+    name: 'accounts and a site whose visitors ask the AI model (no assistant, no log, no marketing)',
+    apps: ['api', 'web', 'site'],
+    features: ['accounts', 'cms', 'visitor-chat'],
+    gone: [
+      '/api/v1/assistant',
+      '/api/v1/marketing',
+      '/api/v1/cms/articles',
+      'utmCampaign',
+      'followUp',
+    ],
+    kept: ['/api/v1/ai/settings', '/api/v1/site/chat', '/api/v1/visitor-chat/chats'],
+  },
+  {
+    name: 'accounts and a site whose articles the AI model writes (no chat, no notifications)',
+    apps: ['api', 'web'],
+    features: ['accounts', 'cms', 'articles'],
+    gone: ['/api/v1/assistant', '/api/v1/site/chat', '/api/v1/visitor-chat', '/api/v1/audit'],
+    kept: ['/api/v1/ai/settings', '/api/v1/cms/articles/plan', '/api/v1/cms/posts'],
+  },
+  {
     name: 'accounts and follow-ups, for its own records (no site)',
     apps: ['api', 'web'],
     features: ['accounts', 'follow-ups'],
     gone: ['/api/v1/cms', 'cms-messages', 'CmsMessage'],
     kept: ['/api/v1/follow-ups/{entityType}/{entityId}'],
+  },
+  {
+    name: 'accounts and connected programs (no organizations: the staff’s, by their role)',
+    apps: ['api', 'web'],
+    features: ['accounts', 'connections'],
+    gone: ['/api/v1/platform/connections', '/api/v1/assistant', 'x-organization-id'],
+    kept: ['/api/v1/connections/authorize', '/api/v1/oauth/request'],
   },
   {
     name: 'the structure only (no accounts either)',

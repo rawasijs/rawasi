@@ -21,7 +21,10 @@ export type FeatureName =
   | 'invoicing'
   | 'notifications'
   | 'assistant'
-  | 'whatsapp';
+  | 'visitor-chat'
+  | 'articles'
+  | 'whatsapp'
+  | 'connections';
 export const FEATURE_NAMES: readonly FeatureName[] = [
   'accounts',
   'organizations',
@@ -36,7 +39,10 @@ export const FEATURE_NAMES: readonly FeatureName[] = [
   'invoicing',
   'notifications',
   'assistant',
+  'visitor-chat',
+  'articles',
   'whatsapp',
+  'connections',
 ];
 
 export interface Feature {
@@ -48,6 +54,8 @@ export interface Feature {
   scripts?: Readonly<Record<string, readonly string[]>>;
   /** The API's routes it serves: the paths of openapi.json starting so. */
   routes: readonly string[];
+  /** Those of them another feature is needed for too, by its name: gone when either is left out. */
+  routesWith?: Partial<Readonly<Record<FeatureName, readonly string[]>>>;
   /** The features it cannot go without: it is kept only with them. */
   needs?: readonly FeatureName[];
   /**
@@ -71,10 +79,12 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
     paths: [
       'apps/api/src/modules/auth',
       'apps/api/src/modules/platform',
+      'apps/api/src/modules/integrations',
       'apps/api/src/common/permissions.ts',
       'apps/api/src/common/permissions.spec.ts',
       'apps/api/src/common/passwords.ts',
       'apps/api/src/common/access.ts',
+      'apps/api/src/common/authority.ts',
       'apps/api/prisma/demo',
       'apps/api/test/e2e/demo.e2e-spec.ts',
       'apps/api/src/database/name-search.ts',
@@ -85,6 +95,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/api/test/e2e/two-factor.e2e-spec.ts',
       'apps/api/test/e2e/users.e2e-spec.ts',
       'apps/api/test/e2e/staff-roles.e2e-spec.ts',
+      'apps/api/test/e2e/integrations.e2e-spec.ts',
       'apps/api/prisma/migrations/20261214000001_roles',
       'apps/api/prisma/migrations/20261214000002_users',
       'apps/api/prisma/migrations/20261214000003_refresh_tokens',
@@ -100,6 +111,8 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/api/prisma/migrations/20261219000015_users_order',
       'apps/api/prisma/migrations/20261223000001_sound_key',
       'apps/api/prisma/migrations/20261223000002_users_sound',
+      'apps/api/prisma/migrations/20261230000001_users_own_permissions',
+      'apps/api/prisma/migrations/20261230000005_integrations',
       'apps/api/test/e2e/search-key.e2e-spec.ts',
       'apps/api/test/e2e/sound-key.e2e-spec.ts',
       'apps/api/test/e2e/arabic-input.e2e-spec.ts',
@@ -110,6 +123,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/web/src/features/account',
       'apps/web/src/features/platform',
       'apps/web/src/features/roles',
+      'apps/web/src/features/integrations',
       'apps/web/src/features/settings',
       'apps/web/src/layout/settings.ts',
       'apps/web/e2e',
@@ -144,7 +158,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       ],
     },
     scripts: { '_package.json': ['db:demo'], 'apps/api/package.json': ['db:demo'] },
-    routes: ['/api/v1/auth', '/api/v1/platform'],
+    routes: ['/api/v1/auth', '/api/v1/platform', '/api/v1/integrations'],
   },
   // Customers as organizations: their members, roles, invitations and teams, each request acting
   // in one (x-organization-id). Without them, a person's keys are their staff role's.
@@ -156,6 +170,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/api/src/modules/invitations',
       'apps/api/src/modules/teams',
       'apps/api/src/modules/platform/organizations',
+      'apps/api/src/modules/connections/platform-connections.controller.ts',
       'apps/api/src/common/organization.ts',
       'apps/api/src/common/plan-limits.ts',
       'apps/api/src/database/organization-lock.ts',
@@ -165,6 +180,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/api/test/e2e/roles.e2e-spec.ts',
       'apps/api/test/e2e/invitations.e2e-spec.ts',
       'apps/api/test/e2e/teams.e2e-spec.ts',
+      'apps/api/test/e2e/connections-organizations.e2e-spec.ts',
       'apps/api/prisma/migrations/*_organization*',
       'apps/api/prisma/migrations/*_memberships',
       'apps/api/prisma/migrations/*_teams',
@@ -242,6 +258,9 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
     paths: [
       'apps/api/src/modules/cms',
       'apps/api/prisma/demo/site*',
+      // Corrections to the words of a site already running (`pnpm db:texts`).
+      'apps/api/prisma/content',
+      'apps/api/prisma/update-texts.ts',
       'apps/api/test/e2e/cms-*',
       'apps/api/prisma/migrations/*_cms_',
       'apps/web/src/features/cms',
@@ -249,10 +268,15 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       // Shared with attachments: kept while either is.
       'apps/api/src/storage',
       'apps/api/src/common/uploaded-name.ts',
+      'apps/api/src/common/outside.ts',
+      'apps/api/src/common/outside.spec.ts',
+      'apps/api/src/common/outside.module.ts',
       'packages/shared/src/cms.ts',
       'packages/shared/src/site.ts',
       'packages/shared/src/site.test.ts',
       'packages/shared/src/studio.ts',
+      'packages/shared/src/words.ts',
+      'packages/shared/src/words.test.ts',
       'packages/strings/src/site.ts',
     ],
     dependencies: {
@@ -265,6 +289,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       ],
       'apps/web/package.json': ['@rawasi/cms', '@rawasi/marketing'],
     },
+    scripts: { '_package.json': ['db:texts'], 'apps/api/package.json': ['db:texts'] },
     routes: ['/api/v1/cms', '/api/v1/site'],
     needs: ['accounts'],
   },
@@ -291,7 +316,12 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
     routes: ['/api/v1/marketing', '/api/v1/site/marketing'],
     needs: ['cms'],
     document: {
-      properties: { CreateCmsMessageDto: ['source'], CmsMessageDto: ['source'] },
+      properties: {
+        CreateCmsMessageDto: ['source'],
+        SendCmsFormDto: ['source'],
+        CmsMessageDto: ['source'],
+        ChatRequestDto: ['source'],
+      },
       parameters: { CmsMessages_list: ['channel'], CmsPages_list: ['campaign'] },
     },
   },
@@ -432,19 +462,69 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
     needs: ['accounts'],
   },
   // The assistant: it reads through the API's routes as the person (@rawasi/mcp's tools), answers
-  // with the model in AI_PROVIDER (@rawasi/ai), and proposes changes the person confirms.
+  // with the app's AI model (@rawasi/ai), and proposes changes the person confirms.
   assistant: {
     paths: [
       'apps/api/src/modules/assistant',
+      // Shared with the connections: kept while either is.
+      'apps/api/src/common/api-tools.ts',
       'apps/api/test/e2e/assistant.e2e-spec.ts',
       'apps/api/prisma/migrations/*_assistant',
       'apps/web/src/features/assistant',
       'apps/mobile/src/app/assistant.tsx',
       'apps/mobile/src/hooks/useAssistantData*',
+      // The AI model, its cost and its limits: shared by what calls it, kept while any does.
+      'apps/api/src/modules/ai',
+      'apps/api/test/e2e/ai.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_ai_',
+      'apps/web/src/features/ai',
     ],
     dependencies: { 'apps/api/package.json': ['@rawasi/ai', '@rawasi/mcp'] },
-    routes: ['/api/v1/assistant'],
+    routes: ['/api/v1/assistant', '/api/v1/ai'],
     needs: ['accounts'],
+  },
+  // The site's chat with its visitors: answered by the app's AI model from what the site publishes, a
+  // name and a mobile left in it a message like a form's; what was asked, for the team, 90 days.
+  'visitor-chat': {
+    paths: [
+      'apps/api/src/modules/visitor-chat',
+      // What the site publishes, as the model reads it: shared with the articles.
+      'apps/api/src/modules/site-knowledge',
+      'apps/api/test/e2e/visitor-chat.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_visitor_chat',
+      'apps/web/src/features/visitor-chat',
+      'apps/site/app/components/chat',
+      'apps/site/app/lib/chat*',
+      'apps/site/app/lib/overlay.ts',
+      'apps/site/app/routes/chat*',
+      // The AI model, its cost and its limits: shared by what calls it, kept while any does.
+      'apps/api/src/modules/ai',
+      'apps/api/test/e2e/ai.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_ai_',
+      'apps/web/src/features/ai',
+    ],
+    dependencies: { 'apps/api/package.json': ['@rawasi/ai'] },
+    routes: ['/api/v1/visitor-chat', '/api/v1/site/chat', '/api/v1/ai'],
+    needs: ['cms'],
+  },
+  // The articles that write themselves: a plan, the pages, links and topics they come from, each a
+  // post the app's AI model wrote and the API checked, for a person to publish (or by itself).
+  articles: {
+    paths: [
+      'apps/api/src/modules/articles',
+      'apps/api/src/modules/site-knowledge',
+      'apps/api/test/e2e/articles.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_articles',
+      'apps/web/src/features/articles',
+      // The AI model, its cost and its limits: shared by what calls it, kept while any does.
+      'apps/api/src/modules/ai',
+      'apps/api/test/e2e/ai.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_ai_',
+      'apps/web/src/features/ai',
+    ],
+    dependencies: { 'apps/api/package.json': ['@rawasi/ai'] },
+    routes: ['/api/v1/cms/articles', '/api/v1/ai'],
+    needs: ['cms'],
   },
   // WhatsApp: each organization's own Business number (its token sealed), the conversations with
   // its customers and the replies (@rawasi/nest-whatsapp), and Meta's signed webhook.
@@ -458,6 +538,27 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
     dependencies: { 'apps/api/package.json': ['@rawasi/nest-whatsapp', '@rawasi/whatsapp'] },
     routes: ['/api/v1/whatsapp'],
     needs: ['organizations'],
+  },
+  // Outside programs (Claude, ChatGPT, Gemini, the company's other systems) working for a person:
+  // the MCP server over the API's own routes (@rawasi/mcp), signing in by OAuth, keys, the API
+  // documented for whoever writes to it, and the log of what each program asked for.
+  connections: {
+    paths: [
+      'apps/api/src/modules/connections',
+      'apps/api/src/common/api-tools.ts',
+      'apps/api/test/e2e/connections*',
+      'apps/api/test/e2e/programs.ts',
+      'apps/api/prisma/migrations/*_connections',
+      'apps/web/src/features/connections',
+      'apps/web/src/components/CopyField.tsx',
+      'apps/site/app/lib/well-known*',
+      'apps/site/app/routes/well-known.ts',
+    ],
+    dependencies: { 'apps/api/package.json': ['@rawasi/mcp'] },
+    routes: ['/api/v1/connections', '/api/v1/oauth'],
+    routesWith: { organizations: ['/api/v1/platform/connections'] },
+    needs: ['accounts'],
+    document: { properties: { AuditEntryDto: ['via'] } },
   },
 };
 
@@ -850,7 +951,17 @@ export function settleProject(
     if (settled !== undefined) writeFileSync(file, settled);
   }
 
-  const routes = off.flatMap((f) => FEATURES[f].routes);
+  // Routes several features serve (the AI model's) stay while any of them is kept.
+  const keptRoutes = new Set(features.flatMap((f) => FEATURES[f].routes));
+  const both = FEATURE_NAMES.flatMap((f) =>
+    Object.entries(FEATURES[f].routesWith ?? {})
+      .filter(([other]) => off.includes(f) || off.includes(other as FeatureName))
+      .flatMap(([, routes]) => routes),
+  );
+  const routes = [
+    ...off.flatMap((f) => FEATURES[f].routes).filter((r) => !keptRoutes.has(r)),
+    ...both,
+  ];
   const openapi = join(target, 'apps/api/openapi.json');
   if (off.length === 0 || !existsSync(openapi)) return;
   const cut = cutOpenApi(

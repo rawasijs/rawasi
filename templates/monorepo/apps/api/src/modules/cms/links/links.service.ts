@@ -5,12 +5,14 @@ import { paginated, searchKey, type Locale } from '@rawasi/shared';
 import { CLOCK, type Clock } from '../../../common/clock';
 import { AppError, ERROR_CODES } from '../../../common/error-codes';
 import type { Prisma } from '../../../generated/prisma';
+import { pageLink } from '../common/content';
 import {
   pathIn,
   placeOf,
   plainPath,
   SITE_PAGE_KEYS,
   SITE_PAGES,
+  type Place,
   type SitePageKey,
 } from '../common/site-pages';
 import { slicesOf, type Slice } from '../common/slices';
@@ -65,6 +67,14 @@ function settingsLinks(settings: LinkSettingsRow | null) {
 }
 /** Around every page of the site, which leaves out what leads to a page that is closed. */
 const AROUND: readonly LinkSourceKind[] = ['menu', 'look', 'consent'];
+
+/** What two links to one place share, whatever folder their address says. */
+const keyOf = (place: Place): string =>
+  place.kind === 'page' || place.kind === 'post' || place.kind === 'category'
+    ? `${place.kind}:${place.locale}/${place.slug}`
+    : place.kind === 'own'
+      ? `own:${place.locale}/${place.key}`
+      : '';
 
 const notOnTheSite = () =>
   AppError.of(
@@ -146,21 +156,34 @@ export class CmsLinksService implements ICmsLinksService {
       place.kind === 'page' || place.kind === 'post'
         ? await this.links.entry(place.kind, place.locale, place.slug)
         : null;
-    // A link to an address it had still leads to it, and one to the home page when it is that.
+    // A link to an address it had still leads to it, in whatever folder it says, and one to the home
+    // page when it is that.
+    const slugs = entry ? [entry.slug, ...entry.oldSlugs] : [];
+    const keys = new Set([
+      ...slugs.map((slug) => `${place.kind}:${entry!.locale}/${slug}`),
+      ...(entry?.isHome ? [`own:${entry.locale}/home`] : []),
+    ]);
+    const leads = (href: string) => {
+      const to = sitePathOf(href);
+      return to !== null && (to === path || keys.has(keyOf(placeOf(to))));
+    };
     const paths = new Set([
       path,
-      ...(entry && (place.kind === 'page' || place.kind === 'post')
-        ? [entry.slug, ...entry.oldSlugs].map((slug) => plainPath(place.kind, entry.locale, slug))
+      ...(place.kind === 'page' || place.kind === 'post'
+        ? slugs.map((slug) => plainPath(place.kind, entry!.locale, slug))
         : []),
+      ...(place.kind === 'page' ? slugs.map((slug) => pageLink(entry!.locale, slug)) : []),
       ...(entry?.isHome ? [pathIn(entry.locale as Locale, '/')] : []),
     ]);
-    const leads = (href: string) => paths.has(sitePathOf(href) ?? '');
-    const [settings, menus, redirects, pages, posts] = await Promise.all([
+    // A redirect's address has no list of its own: those that name it are read, then told apart.
+    const named = [path, ...slugs.map((slug) => `/${slug}`), ...(entry?.isHome ? ['/'] : [])];
+    const [settings, menus, redirects, pages, posts, shared] = await Promise.all([
       this.links.settings(),
       this.links.menus(),
-      this.links.redirectsTo([...paths]),
+      this.links.redirectsTo(named),
       this.links.linkingCount('page', [...paths], entry?.id),
       this.links.linkingCount('post', [...paths], entry?.id),
+      this.links.linkingCount('shared', [...paths]),
     ]);
     const first = [
       ...(entry?.isHome ? [source({ kind: 'home', locale: entry.locale })] : []),
@@ -170,25 +193,29 @@ export class CmsLinksService implements ICmsLinksService {
           .map((i) => menuSource(menu, i)),
       ),
       ...settingsLinks(settings).flatMap((b) => (leads(b.href) ? [b.source] : [])),
-      ...redirects.map((r) => source({ kind: 'redirect', title: r.fromPath, id: r.id })),
+      ...redirects
+        .filter((r) => leads(r.toPath))
+        .map((r) => source({ kind: 'redirect', title: r.fromPath, id: r.id })),
     ];
-    const [a, b, c] = slicesOf(
-      [first.length, pages, posts],
+    const [a, b, c, d] = slicesOf(
+      [first.length, pages, posts, shared],
       (q.page - 1) * q.limit,
       q.limit,
-    ) as Thirds;
+    ) as Quarters;
     const to = { paths: [...paths], exceptId: entry?.id };
-    const [fromPages, fromPosts] = await Promise.all([
+    const [fromPages, fromPosts, fromShared] = await Promise.all([
       b.take ? this.links.linkingTo({ kind: 'page', ...to, ...b }) : [],
       c.take ? this.links.linkingTo({ kind: 'post', ...to, ...c }) : [],
+      d.take ? this.links.linkingTo({ kind: 'shared', paths: to.paths, ...d }) : [],
     ]);
     return paginated<LinkSourceDto>(
       [
         ...first.slice(a.skip, a.skip + a.take),
         ...fromPages.map((e) => source({ kind: 'page', ...e })),
         ...fromPosts.map((e) => source({ kind: 'post', ...e })),
+        ...fromShared.map((e) => source({ kind: 'shared', ...e })),
       ],
-      first.length + pages + posts,
+      first.length + pages + posts + shared,
       q.page,
       q.limit,
     );
@@ -299,7 +326,7 @@ export class CmsLinksService implements ICmsLinksService {
   private entry(kind: 'page' | 'post', e: LinkEntryRow, options: CmsOptionsDto): LinkTargetDto {
     const state = publishState(e, this.now());
     return {
-      path: plainPath(kind, e.locale, e.slug),
+      path: plainPath(kind, e.locale, e.slug, e.folder),
       kind,
       title: e.title,
       state:
@@ -325,7 +352,6 @@ export class CmsLinksService implements ICmsLinksService {
   }
 }
 
-type Thirds = [Slice, Slice, Slice];
 type Quarters = [Slice, Slice, Slice, Slice];
 
 const menuSource = (menu: { key: string; locale: string }, item: MenuItem) =>

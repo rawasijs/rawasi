@@ -28,6 +28,9 @@ const renamed: AuditEntry = {
   actorType: 'user',
   actorId: 'u1',
   actorName: 'سارة',
+  // rawasi:feature connections
+  via: null,
+  // rawasi:end connections
   at: '2026-12-18T09:00:00Z',
 };
 
@@ -51,6 +54,16 @@ describe('AuditPage', () => {
     expect(within(row).getByText('المبيعات')).toBeInTheDocument();
     expect(within(row).getByText(/فريق المبيعات/)).toBeInTheDocument();
   });
+
+  // rawasi:feature connections
+
+  it('names the program that did it for the person', async () => {
+    const { api } = await import('@/api/client');
+    vi.mocked(api.audit.list).mockResolvedValue(page([{ ...renamed, via: 'Claude' }]));
+    renderScreen(<AuditPage />);
+    expect(await screen.findByText('عبر Claude')).toBeInTheDocument();
+  });
+  // rawasi:end connections
 
   it('asks the API for one action and one kind of record', async () => {
     const { api } = await import('@/api/client');

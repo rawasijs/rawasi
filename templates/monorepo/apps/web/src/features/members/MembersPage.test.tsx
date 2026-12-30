@@ -23,6 +23,7 @@ const sara: Member = {
   mobile: null,
   isActive: true,
   role: { id: 'r-owner', name: 'المالك', isOwner: true },
+  ownPermissions: 0,
   teams: [{ id: 't1', name: 'المبيعات', isLead: true }],
   joinedAt: '2026-12-01T09:00:00Z',
 };

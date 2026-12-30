@@ -31,6 +31,10 @@ export class UserResponseDto {
     description: 'Their role among the app’s staff; null for everyone else',
   })
   staffRole: UserRoleDto | null;
+  @ApiProperty({
+    description: 'How many permissions were given to them or taken from them, besides their role',
+  })
+  ownPermissions: number;
   // rawasi:feature organizations
   @ApiProperty({ type: [UserOrganizationDto] }) organizations: UserOrganizationDto[];
   // rawasi:end organizations

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { RefreshTokenRecord } from '@rawasi/nest-auth';
+import { heldKeys } from '../../common/authority';
 import { textList } from '../../database/engine';
 import { PrismaService, type Db } from '../../database/prisma.service';
 import type {
@@ -51,7 +52,11 @@ export class AuthRepository implements IAuthRepository {
       isAdmin: u.isAdmin,
       twoFactor: !!u.totpEnabledAt,
       staffRole: u.role ? { id: u.role.id, name: u.role.name } : null,
-      permissions: textList(u.role?.permissions),
+      permissions: heldKeys({
+        role: textList(u.role?.permissions),
+        granted: textList(u.grantedPermissions),
+        denied: textList(u.deniedPermissions),
+      }),
     };
   }
 
@@ -60,15 +65,24 @@ export class AuthRepository implements IAuthRepository {
     const rows = await this.prisma.membership.findMany({
       where: { userId },
       select: {
+        grantedPermissions: true,
+        deniedPermissions: true,
         organization: { select: { id: true, name: true, isActive: true } },
         role: { select: { id: true, name: true, isOwner: true, permissions: true } },
       },
       // The one joined first leads: where someone acts until they choose another.
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
-    return rows.map(({ organization, role }) => ({
+    return rows.map(({ organization, role, ...own }) => ({
       organization,
-      role: { ...role, permissions: textList(role.permissions) },
+      role: {
+        ...role,
+        permissions: heldKeys({
+          role: textList(role.permissions),
+          granted: textList(own.grantedPermissions),
+          denied: textList(own.deniedPermissions),
+        }),
+      },
     }));
   }
   // rawasi:end organizations

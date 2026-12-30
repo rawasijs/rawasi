@@ -22,10 +22,17 @@ export class LocalizedLabelDto {
   @ApiProperty({ example: 'All accounts' }) en: string;
 }
 
+/** A part of the app the resources belong to, as its menu groups them. */
+export class PermissionSectionDto {
+  @ApiProperty({ example: 'team' }) key: string;
+  @ApiProperty({ type: LocalizedLabelDto }) label: Localized;
+}
+
 /** One resource of the catalog, for a role editor's permission picker. */
 export class PermissionResourceDto {
   @ApiProperty({ example: 'users' }) resource: string;
   @ApiProperty({ type: LocalizedLabelDto }) label: Localized;
+  @ApiProperty({ type: PermissionSectionDto }) section: PermissionSectionDto;
   @ApiProperty({ type: [String], example: ['users:view', 'users:create'] }) keys: string[];
   @ApiProperty({ description: 'Held only by the app’s staff (never through a role elsewhere)' })
   platform: boolean;

@@ -504,6 +504,390 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/connections/info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a program is given to connect, and what I may allow one */
+        get: operations["ProgramConnections_info"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The programs connected, the newest first */
+        get: operations["ProgramConnections_list"];
+        put?: never;
+        /** Connect a program with a key (shown this once) */
+        post: operations["ProgramConnections_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pick a connected program: 15 per page, search, includeIds */
+        get: operations["ProgramConnections_lookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the connected programs asked for in the last 90 days */
+        get: operations["ProgramConnections_calls"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/api": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The API as documented for the company’s own systems */
+        get: operations["ProgramConnections_reference"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/openapi.json": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The same as an OpenAPI file, for Postman and code generators */
+        get: operations["ProgramConnections_openApi"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A connected program */
+        get: operations["ProgramConnections_get"];
+        put?: never;
+        post?: never;
+        /** End a connection: its program is refused at once */
+        delete: operations["ProgramConnections_end"];
+        options?: never;
+        head?: never;
+        /** Change what a program is called, or may do */
+        patch: operations["ProgramConnections_update"];
+        trace?: never;
+    };
+    "/api/v1/connections/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A client id and secret for a service that asks for them */
+        post: operations["ProgramConnections_createClient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Yes: let the app that asks act for me, with these permissions */
+        post: operations["ProgramConnections_allow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/connections/info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a program is given to connect, and what I may allow one, as staff */
+        get: operations["PlatformConnections_info"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The staff’s programs, the newest first */
+        get: operations["PlatformConnections_list"];
+        put?: never;
+        /** Connect a program for the staff with a key (shown this once) */
+        post: operations["PlatformConnections_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/connections/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pick one of the staff’s programs: 15 per page, search, includeIds */
+        get: operations["PlatformConnections_lookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/connections/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the staff’s programs asked for in the last 90 days */
+        get: operations["PlatformConnections_calls"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/connections/api": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The API as documented for the staff’s own systems */
+        get: operations["PlatformConnections_reference"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/connections/openapi.json": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The same as an OpenAPI file, for Postman and code generators */
+        get: operations["PlatformConnections_openApi"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/connections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of the staff’s programs */
+        get: operations["PlatformConnections_get"];
+        put?: never;
+        post?: never;
+        /** End one of the staff’s programs: it is refused at once */
+        delete: operations["PlatformConnections_end"];
+        options?: never;
+        head?: never;
+        /** Change what one of the staff’s programs is called, or may do */
+        patch: operations["PlatformConnections_update"];
+        trace?: never;
+    };
+    "/api/v1/platform/connections/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A client id and secret for a service that asks for them */
+        post: operations["PlatformConnections_createClient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/connections/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Yes: let the app that asks act for me as staff, with these permissions */
+        post: operations["PlatformConnections_allow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/oauth/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Which app asks to connect, and where it sends me back */
+        get: operations["Oauth_request"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Email, SMS and payments: the provider in use, its settings, the last try */
+        get: operations["Integrations_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/{service}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try a service: what is in use, or what is typed and not saved yet
+         * @description Email and SMS: a real message goes to whoever tries it. Payments: the gateway is asked about a payment nobody made, to see that it takes the keys.
+         */
+        post: operations["Integrations_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/{service}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set who sends email or SMS, or takes payments, in place of the server’s own settings */
+        put: operations["Integrations_save"];
+        post?: never;
+        /** Back to the server’s own settings (what was typed is kept, not used) */
+        delete: operations["Integrations_release"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/members": {
         parameters: {
             query?: never;
@@ -555,6 +939,24 @@ export interface paths {
         head?: never;
         /** Give a member another role */
         patch: operations["Members_changeRole"];
+        trace?: never;
+    };
+    "/api/v1/members/{id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a member may do and why: their role, what was given to them and taken from them */
+        get: operations["Members_access"];
+        /** Set what a member may do: their role, and permissions given to or taken from them */
+        put: operations["Members_setAccess"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/roles": {
@@ -1102,6 +1504,24 @@ export interface paths {
         patch: operations["Users_update"];
         trace?: never;
     };
+    "/api/v1/platform/users/{id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a person may do and why: their role, what was given to them and taken from them */
+        get: operations["Users_access"];
+        /** Set what a person may do: their role, and permissions given to or taken from them */
+        put: operations["Users_setAccess"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/roles": {
         parameters: {
             query?: never;
@@ -1144,7 +1564,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Every permission, grouped by resource, for the staff role editor */
+        /** Every permission, grouped by resource, for the role and person editors */
         get: operations["StaffRoles_permissions"];
         put?: never;
         post?: never;
@@ -1668,9 +2088,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The site’s details: name, lines, logo, home page, contact, accounts */
+        /** The site’s details: name, lines, logo, home page, contact, offices, accounts */
         get: operations["CmsSettings_get"];
-        /** Save the site’s details (all of them: what is left out is cleared) */
+        /** Save the site’s details (all of them: what is left out is cleared, but for the logo and the offices) */
         put: operations["CmsSettings_update"];
         post?: never;
         delete?: never;
@@ -1731,6 +2151,24 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/words": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The words of the site’s own that were changed, in both languages */
+        get: operations["CmsWords_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change some of the site’s own words, or put them back */
+        patch: operations["CmsWords_update"];
         trace?: never;
     };
     "/api/v1/cms/links": {
@@ -1870,6 +2308,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cms/shared-sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The sections kept once for many pages, by name (search, language) */
+        get: operations["CmsSharedSections_list"];
+        put?: never;
+        /** Keep a section once, for pages to show by its name */
+        post: operations["CmsSharedSections_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/shared-sections/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pick a shared section: 15 per page, search, includeIds, a language */
+        get: operations["CmsSharedSections_lookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/shared-sections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A shared section, with its files and what shows it */
+        get: operations["CmsSharedSections_get"];
+        put?: never;
+        post?: never;
+        /** Delete a shared section nothing shows */
+        delete: operations["CmsSharedSections_remove"];
+        options?: never;
+        head?: never;
+        /** Change a shared section, on every page that shows it, at once */
+        patch: operations["CmsSharedSections_update"];
+        trace?: never;
+    };
+    "/api/v1/cms/missing-paths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Addresses visitors asked for and did not find, the most asked first */
+        get: operations["CmsMissing_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/missing-paths/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take an address off the list (it comes back if asked for again) */
+        delete: operations["CmsMissing_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cms/redirects": {
         parameters: {
             query?: never;
@@ -1905,6 +2431,77 @@ export interface paths {
         head?: never;
         /** Change a redirect */
         patch: operations["CmsRedirects_update"];
+        trace?: never;
+    };
+    "/api/v1/cms/forms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The site’s forms by name, with how many messages each brought */
+        get: operations["CmsForms_list"];
+        put?: never;
+        /** Make a form; one question at least requires an email or a mobile */
+        post: operations["CmsForms_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/forms/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pick a form: 15 per page, search, includeIds */
+        get: operations["CmsForms_lookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/forms/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A form with its questions, and what shows it */
+        get: operations["CmsForms_get"];
+        put?: never;
+        post?: never;
+        /** Delete a form nothing shows; the messages it brought stay */
+        delete: operations["CmsForms_remove"];
+        options?: never;
+        head?: never;
+        /** Change a form, wherever the site shows it, at once */
+        patch: operations["CmsForms_update"];
+        trace?: never;
+    };
+    "/api/v1/cms/forms/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy a form */
+        post: operations["CmsForms_duplicate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/cms/messages": {
@@ -2079,6 +2676,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/site/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The published pages of a language, but the home page and those out of search */
+        get: operations["CmsSite_pages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/site/sitemap": {
         parameters: {
             query?: never;
@@ -2147,6 +2761,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/site/missing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** An address the site does not have was asked for: counted, nothing about who asked */
+        post: operations["CmsSite_notFound"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/site/preview": {
         parameters: {
             query?: never;
@@ -2181,6 +2812,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/site/forms/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A form the staff built, in a language: for the contact page */
+        get: operations["CmsSite_form"];
+        put?: never;
+        /** Send the answers of a form the staff built */
+        post: operations["CmsSite_answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/site/visits": {
         parameters: {
             query?: never;
@@ -2192,6 +2841,353 @@ export interface paths {
         put?: never;
         /** A page of the site was seen: counted for the day, nothing about who */
         post: operations["CmsSite_visited"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The chat as the team set it; none while it is off */
+        get: operations["SiteChat_status"];
+        put?: never;
+        /** Ask the site’s assistant, in a new chat or one gone on with */
+        post: operations["SiteChat_ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/chat/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Leave a name and a mobile in the chat: a message, and its number */
+        post: operations["SiteChat_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visitor-chat/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How the site’s chat with visitors is set */
+        get: operations["VisitorChat_settings"];
+        /** Turn the site’s chat on or off, its words, instructions and limits */
+        put: operations["VisitorChat_saveSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visitor-chat/chats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Visitors’ chats, the latest first (search in what was said) */
+        get: operations["VisitorChat_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visitor-chat/chats/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A visitor’s chat, all of it */
+        get: operations["VisitorChat_get"];
+        put?: never;
+        post?: never;
+        /** Delete a visitor’s chat for good */
+        delete: operations["VisitorChat_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The AI model the app uses (its key is never shown) */
+        get: operations["Ai_get"];
+        /** Choose the AI model, its key and its price */
+        put: operations["Ai_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/settings/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The models a provider offers this key, to choose one */
+        post: operations["Ai_models"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/settings/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask the model for one word, to know that it answers */
+        post: operations["Ai_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the AI cost this month: by feature, by day, against the limits */
+        get: operations["Ai_spent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/usage/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** The most the AI may cost a month: all of it, and each feature */
+        put: operations["Ai_limits"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/articles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The articles the model wrote, by state, the newest first */
+        get: operations["Articles_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/articles/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** When and how they are written, and what stops them */
+        get: operations["Articles_plan"];
+        /** Set the days, the instructions, and whether each waits for approval */
+        put: operations["Articles_savePlan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/articles/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where ideas come from besides the site’s own data */
+        get: operations["Articles_sources"];
+        put?: never;
+        /** Add a link or a list of topics; it is read in the background */
+        post: operations["Articles_addSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/articles/sources/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a source; what was written from it stays */
+        delete: operations["Articles_removeSource"];
+        options?: never;
+        head?: never;
+        /** Change a source, or switch it on or off */
+        patch: operations["Articles_updateSource"];
+        trace?: never;
+    };
+    "/api/v1/cms/articles/sources/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read a source again now, in the background */
+        post: operations["Articles_readSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/articles/write": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write one now, on a topic or on the next idea */
+        post: operations["Articles_write"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/articles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An article whole, with its translation */
+        get: operations["Articles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/articles/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve an article: it and its translation are published */
+        post: operations["Articles_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/articles/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject an article: its post is archived, never published */
+        post: operations["Articles_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/articles/{id}/rewrite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write it again, with a note on what to change */
+        post: operations["Articles_rewrite"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3395,8 +4391,10 @@ export interface components {
             /** @enum {string} */
             actorType: "user" | "api-key" | "system";
             actorId: string;
-            /** @description The person’s name */
+            /** @description The person’s name: who did it, or whom a program did it for */
             actorName: string | null;
+            /** @description The connected program that did it for them, when one did */
+            via: string | null;
             /** Format: date-time */
             at: string;
         };
@@ -3629,6 +4627,326 @@ export interface components {
              */
             vatNumber?: string | null;
         };
+        LocalizedLabelDto: {
+            /** @example كل الحسابات */
+            ar: string;
+            /** @example All accounts */
+            en: string;
+        };
+        PermissionSectionDto: {
+            /** @example team */
+            key: string;
+            label: components["schemas"]["LocalizedLabelDto"];
+        };
+        GrantableDto: {
+            /** @example teams */
+            resource: string;
+            label: components["schemas"]["LocalizedLabelDto"];
+            section: components["schemas"]["PermissionSectionDto"];
+            /**
+             * @example [
+             *       "teams:view",
+             *       "teams:create"
+             *     ]
+             */
+            keys: string[];
+        };
+        ConnectInfoDto: {
+            /**
+             * @description What a program is given to connect: the MCP server
+             * @example https://admin.example.com/api/v1/mcp
+             */
+            url: string;
+            /**
+             * @description What a program calls this server
+             * @example admin-example-com
+             */
+            name: string;
+            /** @description What this person may allow a program */
+            grantable: components["schemas"]["GrantableDto"][];
+        };
+        ConnectionPersonDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        ConnectionDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /**
+             * @description `key`: a token made here; `oauth`: an app that signed in
+             * @enum {string}
+             */
+            kind: "key" | "oauth";
+            /** @description Whom it acts for */
+            person: components["schemas"]["ConnectionPersonDto"];
+            /** @description It acts for me: only I may let it do more */
+            isMine: boolean;
+            /** @description It is refused: its person may no longer act here (their account, or they left) */
+            isStopped: boolean;
+            permissions: string[];
+            /** @description The end of its token */
+            hint: string | null;
+            /** Format: date-time */
+            expiresAt: string | null;
+            /** Format: date-time */
+            lastUsedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ConnectionLookupDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        ConnectionCallProgramDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        ApiResourceDto: {
+            /** @example teams */
+            key: string;
+            label: components["schemas"]["LocalizedLabelDto"];
+        };
+        ConnectionCallDto: {
+            /** Format: uuid */
+            id: string;
+            connection: components["schemas"]["ConnectionCallProgramDto"];
+            /** @example PATCH */
+            method: string;
+            /** @example /api/v1/teams/{id} */
+            path: string;
+            /** @description What it was about */
+            resource: components["schemas"]["ApiResourceDto"] | null;
+            recordId: string | null;
+            /** @description It asked for a change, not to read */
+            changes: boolean;
+            /** @example 200 */
+            status: number;
+            /** @description It was answered, not refused */
+            ok: boolean;
+            /** @description How long it took, in milliseconds */
+            ms: number;
+            /** Format: date-time */
+            at: string;
+        };
+        ApiFieldDto: {
+            /** @example search */
+            name: string;
+            /**
+             * @description `path`, `query`, `header` or `body`
+             * @example query
+             */
+            in: string;
+            /** @example string */
+            type: string;
+            required: boolean;
+            description: string | null;
+        };
+        ApiRouteDto: {
+            /** @example GET */
+            method: string;
+            /** @example /api/v1/teams */
+            path: string;
+            /** @example List the teams */
+            title: string;
+            /**
+             * @example [
+             *       "teams:view"
+             *     ]
+             */
+            permissions: string[];
+            resource: components["schemas"]["ApiResourceDto"];
+            fields: components["schemas"]["ApiFieldDto"][];
+        };
+        ApiReferenceDto: {
+            /** @example https://admin.example.com/api/v1 */
+            url: string;
+            routes: components["schemas"]["ApiRouteDto"][];
+        };
+        CreateConnectionDto: {
+            /**
+             * @description What the team calls it
+             * @example Gemini CLI
+             */
+            name: string;
+            /**
+             * @description Of what GET /connections/info offers
+             * @example [
+             *       "teams:view",
+             *       "teams:update"
+             *     ]
+             */
+            permissions: string[];
+            /**
+             * @description The days it works; left out, until it is ended
+             * @enum {number}
+             */
+            days?: 30 | 90 | 365;
+        };
+        ConnectionMadeDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /**
+             * @description `key`: a token made here; `oauth`: an app that signed in
+             * @enum {string}
+             */
+            kind: "key" | "oauth";
+            /** @description Whom it acts for */
+            person: components["schemas"]["ConnectionPersonDto"];
+            /** @description It acts for me: only I may let it do more */
+            isMine: boolean;
+            /** @description It is refused: its person may no longer act here (their account, or they left) */
+            isStopped: boolean;
+            permissions: string[];
+            /** @description The end of its token */
+            hint: string | null;
+            /** Format: date-time */
+            expiresAt: string | null;
+            /** Format: date-time */
+            lastUsedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Shown this once: only its hash is kept */
+            token: string;
+        };
+        CreateOauthClientDto: {
+            /** @example Gemini Enterprise */
+            name: string;
+            /** @example https://vertexaisearch.cloud.google.com/oauth-redirect */
+            redirectUri: string;
+        };
+        OauthClientMadeDto: {
+            clientId: string;
+            /** @description Shown this once */
+            clientSecret: string;
+            authorizationUrl: string;
+            tokenUrl: string;
+            scope: string;
+        };
+        OauthAllowDto: {
+            /** Format: uuid */
+            clientId: string;
+            /** @example https://claude.ai/api/mcp/auth_callback */
+            redirectUri: string;
+            /** @description The app’s own, sent back as it came */
+            state?: string;
+            /** @description PKCE: the hash of the app’s secret. Only an app with a client secret may omit it */
+            codeChallenge?: string;
+            /** @enum {string} */
+            codeChallengeMethod?: "S256";
+            /** @description The server the app wants a token for: this one */
+            resource?: string;
+            /**
+             * @example [
+             *       "teams:view"
+             *     ]
+             */
+            permissions: string[];
+        };
+        OauthAllowedDto: {
+            /** @description Send the person there: back to the app, with its code */
+            redirectTo: string;
+        };
+        UpdateConnectionDto: {
+            /**
+             * @description What the team calls it
+             * @example Gemini CLI
+             */
+            name?: string;
+            /**
+             * @description Of what GET /connections/info offers
+             * @example [
+             *       "teams:view",
+             *       "teams:update"
+             *     ]
+             */
+            permissions?: string[];
+        };
+        OauthRequestInfoDto: {
+            /** @description What the app calls itself: anyone can write a name */
+            name: string;
+            /**
+             * @description Where the person is sent back to
+             * @example claude.ai
+             */
+            returnsTo: string;
+            /** @description Back to the app with a no */
+            refuseUrl: string;
+        };
+        /** @enum {string} */
+        IntegrationServiceName: "email" | "sms" | "payments";
+        /**
+         * @description `admin`: set here; `server`: in the server’s own settings; `none`: nowhere yet
+         * @enum {string}
+         */
+        IntegrationSource: "admin" | "server" | "none";
+        /** @enum {string} */
+        IntegrationFieldKind: "text" | "secret";
+        IntegrationFieldDto: {
+            /** @example host */
+            key: string;
+            kind: components["schemas"]["IntegrationFieldKind"];
+            required: boolean;
+            /** @description A secret only as its last letters */
+            value: string | null;
+        };
+        IntegrationProviderDto: {
+            /** @example smtp */
+            name: string;
+            fields: components["schemas"]["IntegrationFieldDto"][];
+        };
+        /** @enum {string} */
+        IntegrationTestResult: "ok" | "warn" | "fail";
+        /** @enum {string} */
+        IntegrationCheckCode: "OFF" | "EMAIL_SENT" | "SMS_SENT" | "SEND_FAILED" | "PRETEND" | "MOBILE_MISSING" | "GATEWAY_OK" | "GATEWAY_TEST_KEYS" | "WEBHOOK_SECRET_MISSING" | "GATEWAY_KEYS_REFUSED" | "GATEWAY_UNREACHABLE";
+        IntegrationTestDto: {
+            result: components["schemas"]["IntegrationTestResult"];
+            code: components["schemas"]["IntegrationCheckCode"];
+            /** @description What its words say: a masked address (`to`), what the provider answered (`said`) */
+            meta: {
+                [key: string]: string;
+            };
+            /** Format: date-time */
+            testedAt: string;
+        };
+        IntegrationServiceDto: {
+            service: components["schemas"]["IntegrationServiceName"];
+            /** @description `admin`: set here; `server`: in the server’s own settings; `none`: nowhere yet */
+            source: components["schemas"]["IntegrationSource"];
+            /** @description In use; `none` when turned off here */
+            provider: string | null;
+            /** @description What the server falls back to */
+            serverProvider: string | null;
+            /** @description Email never may: invitations and lost passwords need it */
+            mayBeOff: boolean;
+            /** @description Where the payment gateway tells of a payment; null for the others, or without API_URL */
+            webhookUrl: string | null;
+            providers: components["schemas"]["IntegrationProviderDto"][];
+            /** @description Of what is in use now */
+            lastTest: components["schemas"]["IntegrationTestDto"] | null;
+        };
+        TestIntegrationDto: {
+            /** @example smtp */
+            provider?: string;
+            values?: {
+                [key: string]: string;
+            };
+        };
+        SaveIntegrationDto: {
+            /**
+             * @description One of the service’s providers; `none`: off
+             * @example smtp
+             */
+            provider: string;
+            /** @description By the provider’s `fields`; a secret left out keeps the one kept */
+            values?: {
+                [key: string]: string;
+            };
+        };
         MemberRoleDto: {
             /** Format: uuid */
             id: string;
@@ -3659,6 +4977,8 @@ export interface components {
             /** @description Their account can sign in */
             isActive: boolean;
             role: components["schemas"]["MemberRoleDto"];
+            /** @description How many permissions were given to them or taken from them, besides their role */
+            ownPermissions: number;
             teams: components["schemas"]["MemberTeamDto"][];
             /** Format: date-time */
             joinedAt: string;
@@ -3678,6 +4998,45 @@ export interface components {
              * @description One of this organization’s roles
              */
             roleId: string;
+        };
+        MemberAccessRoleDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            isOwner: boolean;
+            permissions: string[];
+        };
+        MemberAccessDto: {
+            /**
+             * Format: uuid
+             * @description The membership
+             */
+            id: string;
+            name: string;
+            email: string;
+            role: components["schemas"]["MemberAccessRoleDto"];
+            granted: string[];
+            denied: string[];
+            /** @description What they end up with: the role’s keys and `granted`, less `denied` */
+            permissions: string[];
+            /** @description The keys the reader may give or take: the ones they hold */
+            grantable: string[];
+            /**
+             * @description Why the reader cannot change it: it is their own (`self`), an owner is changed only by an owner (`owner`), or the member holds more than they do (`above`)
+             * @enum {string|null}
+             */
+            locked?: "self" | "owner" | "above" | null;
+        };
+        SetMemberAccessDto: {
+            /**
+             * Format: uuid
+             * @description Their role there, the base
+             */
+            roleId: string;
+            /** @description Keys given to them besides their role’s */
+            granted: string[];
+            /** @description Keys taken from them whatever their role gives; none of them also in `granted` */
+            denied: string[];
         };
         RoleResponseDto: {
             /** Format: uuid */
@@ -3708,10 +5067,16 @@ export interface components {
             /** @example Members and invitations */
             en: string;
         };
+        RolePermissionSectionDto: {
+            /** @example team */
+            key: string;
+            label: components["schemas"]["RoleLabelDto"];
+        };
         RolePermissionGroupDto: {
             /** @example members */
             resource: string;
             label: components["schemas"]["RoleLabelDto"];
+            section: components["schemas"]["RolePermissionSectionDto"];
             /**
              * @example [
              *       "members:view",
@@ -4148,6 +5513,8 @@ export interface components {
             twoFactor: boolean;
             /** @description Their role among the app’s staff; null for everyone else */
             staffRole?: components["schemas"]["UserRoleDto"] | null;
+            /** @description How many permissions were given to them or taken from them, besides their role */
+            ownPermissions: number;
             organizations: components["schemas"]["UserOrganizationDto"][];
             /** Format: date-time */
             lastLoginAt?: string | null;
@@ -4213,6 +5580,44 @@ export interface components {
              */
             twoFactor?: false;
         };
+        AccessRoleDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            permissions: string[];
+        };
+        UserAccessDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email: string;
+            isAdmin: boolean;
+            staffRole?: components["schemas"]["AccessRoleDto"] | null;
+            granted: string[];
+            denied: string[];
+            /** @description What they end up with: the role’s keys and `granted`, less `denied` */
+            permissions: string[];
+            /** @description The keys the reader may give or take: the ones they hold */
+            grantable: string[];
+            /**
+             * @description Why the reader cannot change it: it is their own (`self`), or the person holds more than they do (`above`)
+             * @enum {string|null}
+             */
+            locked?: "self" | "above" | null;
+        };
+        SetUserAccessDto: {
+            /** @description Everything, whatever the rest says: only an administrator gives it */
+            isAdmin: boolean;
+            /**
+             * Format: uuid
+             * @description Their staff role, the base; null for none
+             */
+            staffRoleId: string | null;
+            /** @description Keys given to them besides their role’s */
+            granted: string[];
+            /** @description Keys taken from them whatever their role gives; none of them also in `granted` */
+            denied: string[];
+        };
         StaffRoleResponseDto: {
             /** Format: uuid */
             id: string;
@@ -4231,16 +5636,11 @@ export interface components {
             id: string;
             name: string;
         };
-        LocalizedLabelDto: {
-            /** @example كل الحسابات */
-            ar: string;
-            /** @example All accounts */
-            en: string;
-        };
         PermissionResourceDto: {
             /** @example users */
             resource: string;
             label: components["schemas"]["LocalizedLabelDto"];
+            section: components["schemas"]["PermissionSectionDto"];
             /**
              * @example [
              *       "users:view",
@@ -4387,6 +5787,10 @@ export interface components {
             /** @enum {string} */
             locale: "ar" | "en";
             slug: string;
+            /** @description The address it is under */
+            folder: string | null;
+            /** @description Its path on the site, `/services/<slug>` in a folder */
+            path: string;
             title: string;
             /** @enum {string} */
             status: "draft" | "published" | "archived";
@@ -4472,6 +5876,10 @@ export interface components {
             /** @enum {string} */
             locale: "ar" | "en";
             slug: string;
+            /** @description The address it is under */
+            folder: string | null;
+            /** @description Its path on the site, `/services/<slug>` in a folder */
+            path: string;
             title: string;
             /** @enum {string} */
             status: "draft" | "published" | "archived";
@@ -4545,6 +5953,8 @@ export interface components {
              * @enum {string}
              */
             frame?: "site" | "minimal" | "none";
+            /** @description The address it is under (`services`: `/services/<slug>`); empty: none */
+            folder?: string | null;
             /**
              * @default ar
              * @enum {string}
@@ -4581,6 +5991,8 @@ export interface components {
              * @enum {string}
              */
             frame?: "site" | "minimal" | "none";
+            /** @description The address it is under (`services`: `/services/<slug>`); empty: none */
+            folder?: string | null;
             /** @description The version that was opened: a newer one refuses the save */
             version: number;
         };
@@ -4641,6 +6053,8 @@ export interface components {
             translationOfId: string | null;
             /** @description The same post in other languages */
             translatedTo: ("ar" | "en")[];
+            /** @description Its path on the site */
+            path: string;
             /** @description Its address on the site */
             url: string;
             updatedBy: components["schemas"]["PersonRefDto"] | null;
@@ -4672,6 +6086,8 @@ export interface components {
             translationOfId: string | null;
             /** @description The same post in other languages */
             translatedTo: ("ar" | "en")[];
+            /** @description Its path on the site */
+            path: string;
             /** @description Its address on the site */
             url: string;
             updatedBy: components["schemas"]["PersonRefDto"] | null;
@@ -4839,14 +6255,14 @@ export interface components {
              * @description `look`: a logo or the icon of the site
              * @enum {string}
              */
-            kind: "look" | "film" | "page" | "post";
+            kind: "look" | "film" | "page" | "post" | "shared";
             /** @description The entry’s title, the film’s name */
             title: string | null;
             /** @enum {string|null} */
             locale: "ar" | "en" | null;
             /**
              * Format: uuid
-             * @description The film, the page or the post
+             * @description The film, the page, the post or the shared section
              */
             id: string | null;
         };
@@ -4907,6 +6323,18 @@ export interface components {
             youtube?: string;
             facebook?: string;
         };
+        CmsOfficeDto: {
+            /** @description As people call it: «فرع الرياض» */
+            name: components["schemas"]["LocalizedTextDto"];
+            address?: components["schemas"]["LocalizedTextDto"] | null;
+            /**
+             * @description Its place on Google Maps: a link shared from it, or the code it gives under «Embed a map»
+             * @example https://maps.app.goo.gl/…
+             */
+            mapUrl: string;
+            /** @example 0112345678 */
+            phone?: string | null;
+        };
         CmsSettingsDto: {
             name: components["schemas"]["LocalizedTextDto"];
             tagline: components["schemas"]["LocalizedTextDto"] | null;
@@ -4918,6 +6346,7 @@ export interface components {
             phone: string | null;
             whatsapp: string | null;
             social: components["schemas"]["SocialLinksDto"];
+            offices: components["schemas"]["CmsOfficeDto"][];
             /** @description The public site’s address (SITE_URL) */
             siteUrl: string;
             /**
@@ -4954,6 +6383,8 @@ export interface components {
              */
             whatsapp?: string | null;
             social?: components["schemas"]["SocialLinksDto"];
+            /** @description The offices, in the order shown; left out, they stay as they are */
+            offices?: components["schemas"]["CmsOfficeDto"][];
         };
         LookLinkDto: {
             label: components["schemas"]["LocalizedTextDto"];
@@ -5001,18 +6432,186 @@ export interface components {
             /** @description A line above it */
             notice?: components["schemas"]["LookNoticeDto"] | null;
         };
-        FooterItemDto: {
+        SavedFooterMapDto: {
             /**
-             * @description about: the logo and the line; links: the footer menu; contact: the site’s email, phones and address; social: the accounts and RSS; hours: the business hours; text; button
+             * @description A place on Google Maps: a link shared from it, or the code it gives under «Embed a map»
+             * @example https://maps.app.goo.gl/…
+             */
+            url: string;
+            /** @description The address in words, under it */
+            address?: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description Shows the map itself; otherwise only a link that opens it */
+            show: boolean;
+            /** @description The map drawn in the page; null: the link does not say where it is */
+            embed: string | null;
+        };
+        SavedFooterPictureDto: {
+            /**
+             * Format: uuid
+             * @description An image in the media library (SVG too)
+             */
+            mediaId: string;
+            /** @description What it shows, for who cannot see it; null: the library’s own words */
+            alt?: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description Where it leads when pressed */
+            href?: string | null;
+            media: components["schemas"]["MediaRefDto"] | null;
+        };
+        SavedFooterLicenceDto: {
+            /**
+             * @example {
+             *       "ar": "السجل التجاري"
+             *     }
+             */
+            name: components["schemas"]["LocalizedTextDto"];
+            /** @example 73104820 */
+            number?: string | null;
+            /**
+             * Format: uuid
+             * @description Its mark: an image in the media library (SVG too)
+             */
+            mediaId?: string | null;
+            /** @description Where a visitor checks it (the ministry’s page, the certificate) */
+            href?: string | null;
+            media: components["schemas"]["MediaRefDto"] | null;
+        };
+        SavedFooterItemDto: {
+            /**
+             * @description about: the logo and the line; links: the footer menu; contact: the site’s email, phones and address; social: the accounts and RSS; hours: the business hours; text; button; map: a place on Google Maps; images: pictures side by side; licences: each its mark, name and number
              * @enum {string}
              */
-            kind: "about" | "links" | "contact" | "social" | "hours" | "text" | "button";
+            kind: "about" | "links" | "contact" | "social" | "hours" | "text" | "button" | "map" | "images" | "licences";
             /** @description Null: its usual name */
             title?: components["schemas"]["LocalizedTextDto"] | null;
             /** @description A text item’s words */
             text?: components["schemas"]["LocalizedTextDto"] | null;
             /** @description A button item’s */
             button?: components["schemas"]["LookLinkDto"] | null;
+            map: components["schemas"]["SavedFooterMapDto"] | null;
+            images: components["schemas"]["SavedFooterPictureDto"][];
+            /** @enum {string} */
+            size: "small" | "medium" | "large";
+            licences: components["schemas"]["SavedFooterLicenceDto"][];
+        };
+        SavedFooterCellDto: {
+            /** @description Not shown on phones */
+            phoneHidden: boolean;
+            items: components["schemas"]["SavedFooterItemDto"][];
+        };
+        SavedFooterRowDto: {
+            /**
+             * @description How it is split; its cells follow it
+             * @enum {string}
+             */
+            layout: "1" | "1-1" | "1-1-1" | "1-1-1-1" | "1-1-1-1-1" | "2-1" | "1-2" | "2-1-1" | "1-1-2";
+            /**
+             * @description inherit: the footer’s own
+             * @enum {string}
+             */
+            ground: "inherit" | "light" | "dark" | "brand";
+            /** @enum {string} */
+            space: "tight" | "normal" | "wide";
+            cells: components["schemas"]["SavedFooterCellDto"][];
+        };
+        SavedFooterDto: {
+            /** @enum {string} */
+            ground: "light" | "dark" | "brand";
+            /** @description Shows the RSS link */
+            rss: boolean;
+            /** @description The footer menu’s links beside the rights line too */
+            legalLinks: boolean;
+            /** @description A last line */
+            note?: components["schemas"]["LocalizedTextDto"] | null;
+            rows: components["schemas"]["SavedFooterRowDto"][];
+        };
+        CmsLookDto: {
+            /** @description Null: the project’s own colour */
+            brand: string | null;
+            /** @description For what stands out on the site */
+            accent: string | null;
+            /** @description The admin’s own colour; null: the same as the site’s */
+            adminBrand: string | null;
+            /**
+             * @description Titles
+             * @enum {string}
+             */
+            displayFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Baloo Bhaijaan 2" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
+            /** @enum {string} */
+            textFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Baloo Bhaijaan 2" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
+            /** @enum {string} */
+            corners: "sharp" | "soft" | "round";
+            header: components["schemas"]["LookHeaderDto"];
+            footer: components["schemas"]["SavedFooterDto"];
+            /** @description The pages of the site its buttons open */
+            links: components["schemas"]["LinkTargetDto"][];
+            logo: components["schemas"]["MediaRefDto"] | null;
+            /** @description For dark grounds */
+            darkLogo: components["schemas"]["MediaRefDto"] | null;
+            /** @description The browser tab’s */
+            icon: components["schemas"]["MediaRefDto"] | null;
+        };
+        FooterMapDto: {
+            /**
+             * @description A place on Google Maps: a link shared from it, or the code it gives under «Embed a map»
+             * @example https://maps.app.goo.gl/…
+             */
+            url: string;
+            /** @description The address in words, under it */
+            address?: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description Shows the map itself; otherwise only a link that opens it */
+            show: boolean;
+        };
+        FooterPictureDto: {
+            /**
+             * Format: uuid
+             * @description An image in the media library (SVG too)
+             */
+            mediaId: string;
+            /** @description What it shows, for who cannot see it; null: the library’s own words */
+            alt?: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description Where it leads when pressed */
+            href?: string | null;
+        };
+        FooterLicenceDto: {
+            /**
+             * @example {
+             *       "ar": "السجل التجاري"
+             *     }
+             */
+            name: components["schemas"]["LocalizedTextDto"];
+            /** @example 73104820 */
+            number?: string | null;
+            /**
+             * Format: uuid
+             * @description Its mark: an image in the media library (SVG too)
+             */
+            mediaId?: string | null;
+            /** @description Where a visitor checks it (the ministry’s page, the certificate) */
+            href?: string | null;
+        };
+        FooterItemDto: {
+            /**
+             * @description about: the logo and the line; links: the footer menu; contact: the site’s email, phones and address; social: the accounts and RSS; hours: the business hours; text; button; map: a place on Google Maps; images: pictures side by side; licences: each its mark, name and number
+             * @enum {string}
+             */
+            kind: "about" | "links" | "contact" | "social" | "hours" | "text" | "button" | "map" | "images" | "licences";
+            /** @description Null: its usual name */
+            title?: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description A text item’s words */
+            text?: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description A button item’s */
+            button?: components["schemas"]["LookLinkDto"] | null;
+            /** @description A map item’s */
+            map?: components["schemas"]["FooterMapDto"] | null;
+            /** @description An images item’s */
+            images?: components["schemas"]["FooterPictureDto"][];
+            /**
+             * @description How tall an item’s pictures, or its licences’ marks, are; left out: medium
+             * @enum {string}
+             */
+            size?: "small" | "medium" | "large";
+            /** @description A licences item’s */
+            licences?: components["schemas"]["FooterLicenceDto"][];
         };
         FooterCellDto: {
             /** @description Six at most, one under the other */
@@ -5047,32 +6646,6 @@ export interface components {
             legalLinks: boolean;
             /** @description A last line */
             note?: components["schemas"]["LocalizedTextDto"] | null;
-        };
-        CmsLookDto: {
-            /** @description Null: the project’s own colour */
-            brand: string | null;
-            /** @description For what stands out on the site */
-            accent: string | null;
-            /** @description The admin’s own colour; null: the same as the site’s */
-            adminBrand: string | null;
-            /**
-             * @description Titles
-             * @enum {string}
-             */
-            displayFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Baloo Bhaijaan 2" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
-            /** @enum {string} */
-            textFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Baloo Bhaijaan 2" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
-            /** @enum {string} */
-            corners: "sharp" | "soft" | "round";
-            header: components["schemas"]["LookHeaderDto"];
-            footer: components["schemas"]["LookFooterDto"];
-            /** @description The pages of the site its buttons open */
-            links: components["schemas"]["LinkTargetDto"][];
-            logo: components["schemas"]["MediaRefDto"] | null;
-            /** @description For dark grounds */
-            darkLogo: components["schemas"]["MediaRefDto"] | null;
-            /** @description The browser tab’s */
-            icon: components["schemas"]["MediaRefDto"] | null;
         };
         UpdateCmsLookDto: {
             /** @description Null: the project’s own colour */
@@ -5128,10 +6701,18 @@ export interface components {
             /** @description What it says under it */
             text: components["schemas"]["LocalizedTextDto"] | null;
         };
+        ContactOptionDto: {
+            /**
+             * Format: uuid
+             * @description The form of the staff’s the contact page shows; null: the site’s own
+             */
+            formId: string | null;
+        };
         CmsOptionsDto: {
             pages: components["schemas"]["SitePageOptionDto"][];
             buttons: components["schemas"]["SiteButtonsDto"];
             closed: components["schemas"]["SiteClosedDto"];
+            contact: components["schemas"]["ContactOptionDto"];
         };
         TrackingCodesDto: {
             /** @example G-AB12CD34EF */
@@ -5182,12 +6763,34 @@ export interface components {
             codes: components["schemas"]["TrackingCodesDto"];
             consent: components["schemas"]["TrackingConsentDto"];
         };
+        CmsWordDto: {
+            /**
+             * @description Its place in the site’s words (`packages/strings/src/site.ts`)
+             * @example blog.readMore
+             */
+            key: string;
+            /** @description Null: the site’s own */
+            ar: string | null;
+            /** @description Null: the site’s own */
+            en: string | null;
+        };
+        ChangeCmsWordDto: {
+            /** @example blog.readMore */
+            key: string;
+            /** @description Null: the site’s own again. What the site puts in, `{{name}}`, stays in it: one without is not used */
+            ar?: string | null;
+            en?: string | null;
+        };
+        UpdateCmsWordsDto: {
+            /** @description Only the words to change */
+            words: components["schemas"]["ChangeCmsWordDto"][];
+        };
         LinkSourceDto: {
             /**
-             * @description `home`: the home page shows it; `look`: a button of the header or the footer; `consent`: what the site asks its visitors
+             * @description `home`: the home page shows it; `look`: a button of the header or the footer; `consent`: what the site asks its visitors; `shared`: a shared section
              * @enum {string}
              */
-            kind: "home" | "menu" | "look" | "consent" | "redirect" | "page" | "post";
+            kind: "home" | "menu" | "look" | "consent" | "redirect" | "page" | "post" | "shared";
             /** @description The entry’s title, the link’s words, a redirect’s old address */
             title: string | null;
             /** @enum {string|null} */
@@ -5196,7 +6799,7 @@ export interface components {
             place: "header" | "footer" | null;
             /**
              * Format: uuid
-             * @description The page, the post or the redirect
+             * @description The page, the post, the shared section or the redirect
              */
             id: string | null;
         };
@@ -5316,7 +6919,7 @@ export interface components {
         SectionFieldDto: {
             name: string;
             /** @enum {string} */
-            kind: "text" | "longText" | "lines" | "media" | "choice" | "toggle" | "link" | "date" | "icon" | "items";
+            kind: "text" | "longText" | "lines" | "media" | "choice" | "toggle" | "link" | "date" | "icon" | "pick" | "items";
             required?: boolean;
             /** @description Characters, or entries */
             max?: number;
@@ -5325,6 +6928,11 @@ export interface components {
             default?: string | boolean;
             /** @enum {string} */
             accept?: "image" | "film" | "any";
+            /**
+             * @description The list a `pick` chooses from
+             * @example forms
+             */
+            from?: string;
             /** @description Of each entry of `items` */
             fields?: components["schemas"]["SectionFieldDto"][];
         };
@@ -5341,6 +6949,102 @@ export interface components {
             /** @description The public site’s address: its `/studio` shows a page as it changes */
             siteUrl: string;
             sections: components["schemas"]["SectionDefinitionDto"][];
+        };
+        CmsSharedSectionSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            /**
+             * @description The section’s type
+             * @example action
+             */
+            section: string;
+            updatedBy: components["schemas"]["PersonRefDto"] | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CmsSharedSectionLookupDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+        };
+        CmsUseDto: {
+            /**
+             * @description `contact`: the site’s contact page; `shared`: a shared section
+             * @enum {string}
+             */
+            kind: "contact" | "page" | "post" | "shared";
+            /** Format: uuid */
+            id: string | null;
+            title: string | null;
+            /** @enum {string|null} */
+            locale: "ar" | "en" | null;
+        };
+        CmsSharedSectionDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            /**
+             * @description The section’s type
+             * @example action
+             */
+            section: string;
+            updatedBy: components["schemas"]["PersonRefDto"] | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            block: components["schemas"]["SectionBlockDto"];
+            /** @description The files it shows */
+            media: components["schemas"]["MediaRefDto"][];
+            /** @description The pages of the site it leads to */
+            links: components["schemas"]["LinkTargetDto"][];
+            /** @description What shows it: the first 20 */
+            uses: components["schemas"]["CmsUseDto"][];
+            /** @description Send it back with a change */
+            version: number;
+        };
+        CreateCmsSharedSectionDto: {
+            /**
+             * @description What the team calls it
+             * @example دعوة للتواصل
+             */
+            name: string;
+            /**
+             * @default ar
+             * @enum {string}
+             */
+            locale?: "ar" | "en";
+            /** @description A section of any type but `shared`; when it shows is each page’s to say */
+            block: components["schemas"]["SectionBlockDto"];
+        };
+        UpdateCmsSharedSectionDto: {
+            name?: string;
+            block?: components["schemas"]["SectionBlockDto"];
+            /** @description The version that was opened: a newer one refuses the save */
+            version: number;
+        };
+        CmsMissingPathDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example /old-services */
+            path: string;
+            /** @description How many times it was asked for */
+            hits: number;
+            /** @description The last page that led there, without its query */
+            referrer: string | null;
+            /** Format: date-time */
+            firstSeenAt: string;
+            /** Format: date-time */
+            lastSeenAt: string;
         };
         CmsRedirectDto: {
             /** Format: uuid */
@@ -5378,10 +7082,127 @@ export interface components {
              */
             toPath?: string;
         };
+        CmsFormSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            fieldsCount: number;
+            /** @description The messages it brought */
+            messagesCount: number;
+            /** @description The contact page shows it */
+            isContact: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CmsFormLookupDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        FormOptionDto: {
+            /**
+             * @description What is sent when it is chosen
+             * @example riyadh
+             */
+            value: string;
+            /** @description What the visitor reads */
+            label: components["schemas"]["LocalizedTextDto"];
+        };
+        FormFieldDto: {
+            /**
+             * @description Its answer is sent as `answers.<id>`
+             * @example city
+             */
+            id: string;
+            /** @enum {string} */
+            kind: "text" | "email" | "mobile" | "textarea" | "number" | "date" | "select" | "radio" | "checkboxes" | "consent";
+            /** @description The question; a consent’s [words in brackets] lead to the site’s privacy page */
+            label: components["schemas"]["LocalizedTextDto"];
+            /** @description A line under it */
+            hint?: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description An example inside the field */
+            placeholder?: components["schemas"]["LocalizedTextDto"] | null;
+            required: boolean;
+            /**
+             * @default full
+             * @enum {string}
+             */
+            width?: "full" | "half";
+            /** @description What a choice is made from */
+            options?: components["schemas"]["FormOptionDto"][];
+            /**
+             * @description A text question that is the sender’s name, or what the message is about
+             * @enum {string|null}
+             */
+            role?: "name" | "subject" | null;
+        };
+        CmsFormDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            fieldsCount: number;
+            /** @description The messages it brought */
+            messagesCount: number;
+            /** @description The contact page shows it */
+            isContact: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            title: components["schemas"]["LocalizedTextDto"] | null;
+            fields: components["schemas"]["FormFieldDto"][];
+            button: components["schemas"]["LocalizedTextDto"];
+            thanks: components["schemas"]["LocalizedTextDto"];
+            notifyEmails: string[];
+            /** @description What shows it: the first 20 */
+            uses: components["schemas"]["CmsUseDto"][];
+        };
+        CreateCmsFormDto: {
+            /** @description What the team calls it */
+            name: string;
+            /** @description Over it, where a page gives it no title of its own */
+            title?: components["schemas"]["LocalizedTextDto"] | null;
+            fields: components["schemas"]["FormFieldDto"][];
+            /** @description Its button’s words */
+            button: components["schemas"]["LocalizedTextDto"];
+            /** @description Read once it is sent */
+            thanks: components["schemas"]["LocalizedTextDto"];
+            /** @description Who is emailed each answer; none: the site’s own address */
+            notifyEmails?: string[];
+        };
+        UpdateCmsFormDto: {
+            /** @description What the team calls it */
+            name?: string;
+            /** @description Over it, where a page gives it no title of its own */
+            title?: components["schemas"]["LocalizedTextDto"] | null;
+            fields?: components["schemas"]["FormFieldDto"][];
+            /** @description Its button’s words */
+            button?: components["schemas"]["LocalizedTextDto"];
+            /** @description Read once it is sent */
+            thanks?: components["schemas"]["LocalizedTextDto"];
+            /** @description Who is emailed each answer; none: the site’s own address */
+            notifyEmails?: string[];
+        };
         CmsMessagePageDto: {
             /** Format: uuid */
             id: string;
             title: string;
+        };
+        CmsMessageFormDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        CmsMessageAnswerDto: {
+            /** @example city */
+            field: string;
+            /** @enum {string} */
+            kind: "text" | "email" | "mobile" | "textarea" | "number" | "date" | "select" | "radio" | "checkboxes" | "consent";
+            /** @description As it was asked */
+            label: string;
+            value: string;
         };
         SourceDto: {
             /**
@@ -5438,6 +7259,10 @@ export interface components {
             locale: "ar" | "en";
             /** @description The page whose own form it was sent from; null from the contact page */
             page: components["schemas"]["CmsMessagePageDto"] | null;
+            /** @description The form of the staff’s it answers; null from the site’s own */
+            form: components["schemas"]["CmsMessageFormDto"] | null;
+            /** @description Its form’s answers, in their order */
+            answers: components["schemas"]["CmsMessageAnswerDto"][];
             /** @description Where whoever sent it came from; null when it was not kept */
             source: components["schemas"]["SourceDto"] | null;
             /** @description Who goes back to it, and when; null for one nobody has done anything about */
@@ -5473,6 +7298,13 @@ export interface components {
             views: number;
             /** @description Visits in as many days before them */
             previousVisits: number;
+        };
+        SiteOfficeDto: {
+            name: string;
+            address: string | null;
+            /** @description Opens its place on Google Maps */
+            mapUrl: string;
+            phone: string | null;
         };
         SiteMenusDto: {
             header: components["schemas"]["MenuItemDto"][];
@@ -5522,13 +7354,36 @@ export interface components {
             button: components["schemas"]["SiteLinkDto"] | null;
             notice: components["schemas"]["SiteNoticeDto"] | null;
         };
+        SiteFooterMapDto: {
+            url: string;
+            address: string | null;
+            /** @description The map, for a frame */
+            embed: string | null;
+        };
+        SiteFooterPictureDto: {
+            media: components["schemas"]["MediaRefDto"];
+            /** @description What it shows */
+            alt: string;
+            href: string | null;
+        };
+        SiteFooterLicenceDto: {
+            name: string;
+            number: string | null;
+            media: components["schemas"]["MediaRefDto"] | null;
+            href: string | null;
+        };
         SiteFooterItemDto: {
             /** @enum {string} */
-            kind: "about" | "links" | "contact" | "social" | "hours" | "text" | "button";
+            kind: "about" | "links" | "contact" | "social" | "hours" | "text" | "button" | "map" | "images" | "licences";
             /** @description Null: its usual name */
             title: string | null;
             text: string | null;
             button: components["schemas"]["SiteLinkDto"] | null;
+            map: components["schemas"]["SiteFooterMapDto"] | null;
+            images: components["schemas"]["SiteFooterPictureDto"][];
+            /** @enum {string} */
+            size: "small" | "medium" | "large";
+            licences: components["schemas"]["SiteFooterLicenceDto"][];
         };
         SiteFooterCellDto: {
             items: components["schemas"]["SiteFooterItemDto"][];
@@ -5603,6 +7458,7 @@ export interface components {
             pages: components["schemas"]["SitePageDto"][];
             whatsapp: components["schemas"]["SiteWhatsappDto"];
             closed: components["schemas"]["SiteClosedSignDto"];
+            contact: components["schemas"]["ContactOptionDto"];
         };
         SiteConsentDto: {
             /** @enum {string} */
@@ -5628,16 +7484,54 @@ export interface components {
             phone: string | null;
             whatsapp: string | null;
             social: components["schemas"]["SocialLinksDto"];
+            offices: components["schemas"]["SiteOfficeDto"][];
             menus: components["schemas"]["SiteMenusDto"];
             look: components["schemas"]["SiteLookDto"];
             options: components["schemas"]["SiteOptionsDto"];
             seo: components["schemas"]["CmsSeoSettingsDto"];
             tracking: components["schemas"]["SiteTrackingDto"];
+            /**
+             * @description The staff’s words in place of the site’s own, by key
+             * @example {
+             *       "blog.readMore": "اقرأها كاملة"
+             *     }
+             */
+            words: {
+                [key: string]: string;
+            };
+        };
+        PublicFormOptionDto: {
+            value: string;
+            label: string;
+        };
+        PublicFormFieldDto: {
+            id: string;
+            /** @enum {string} */
+            kind: "text" | "email" | "mobile" | "textarea" | "number" | "date" | "select" | "radio" | "checkboxes" | "consent";
+            label: string;
+            hint: string | null;
+            placeholder: string | null;
+            required: boolean;
+            /** @enum {string} */
+            width: "full" | "half";
+            options: components["schemas"]["PublicFormOptionDto"][];
+            /** @enum {string|null} */
+            role: "name" | "subject" | null;
+        };
+        PublicFormDto: {
+            /** Format: uuid */
+            id: string;
+            title: string | null;
+            fields: components["schemas"]["PublicFormFieldDto"][];
+            button: string;
+            thanks: string;
         };
         AlternateDto: {
             /** @enum {string} */
             locale: "ar" | "en";
             slug: string;
+            /** @description Its path on the site, encoded */
+            path: string;
         };
         PublicPageDto: {
             /** Format: uuid */
@@ -5645,6 +7539,8 @@ export interface components {
             /** @enum {string} */
             locale: "ar" | "en";
             slug: string;
+            /** @description Its path on the site, encoded: the root of its language for the home page */
+            path: string;
             title: string;
             summary: string | null;
             /** @description Its summary, or its first words */
@@ -5652,6 +7548,8 @@ export interface components {
             blocks: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"] | components["schemas"]["SectionBlockDto"])[];
             /** @description The images its blocks show */
             media: components["schemas"]["MediaRefDto"][];
+            /** @description The forms its blocks name */
+            forms: components["schemas"]["PublicFormDto"][];
             cover: components["schemas"]["MediaRefDto"] | null;
             /**
              * @description What of the site stands around it
@@ -5707,6 +7605,8 @@ export interface components {
             /** @enum {string} */
             locale: "ar" | "en";
             slug: string;
+            /** @description Its path on the site, encoded: the root of its language for the home page */
+            path: string;
             title: string;
             summary: string | null;
             /** @description Its summary, or its first words */
@@ -5714,6 +7614,8 @@ export interface components {
             blocks: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"] | components["schemas"]["SectionBlockDto"])[];
             /** @description The images its blocks show */
             media: components["schemas"]["MediaRefDto"][];
+            /** @description The forms its blocks name */
+            forms: components["schemas"]["PublicFormDto"][];
             cover: components["schemas"]["MediaRefDto"] | null;
             /**
              * @description What of the site stands around it
@@ -5759,10 +7661,24 @@ export interface components {
             /** @enum {string} */
             locale: "ar" | "en";
             slug: string;
+            /** @description Its path on the site, encoded */
+            path: string;
             title: string;
             excerpt: string;
             /** Format: date-time */
             publishedAt: string;
+        };
+        PageCardDto: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            /** @description The address it is under */
+            folder: string | null;
+            /** @description Its path on the site, encoded */
+            path: string;
+            title: string;
+            /** @description Its summary, or its first words */
+            excerpt: string;
         };
         SitemapEntryDto: {
             /** @enum {string} */
@@ -5770,6 +7686,8 @@ export interface components {
             /** @enum {string} */
             locale: "ar" | "en";
             slug: string;
+            /** @description Its path on the site, encoded */
+            path: string;
             /** Format: date-time */
             updatedAt: string;
             alternates: components["schemas"]["AlternateDto"][];
@@ -5795,6 +7713,15 @@ export interface components {
         RedirectTargetDto: {
             /** @description A path on the site, or an address elsewhere */
             to: string;
+        };
+        RecordMissingPathDto: {
+            /** @example /old-services */
+            path: string;
+            /**
+             * @description The page that led there
+             * @example https://example.com/links
+             */
+            referrer?: string;
         };
         PreviewDto: {
             /** @enum {string} */
@@ -5866,9 +7793,575 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        SendCmsFormDto: {
+            /**
+             * @description Each answer by its question’s id: a text, or a list where many may be chosen
+             * @example {
+             *       "name": "سارة",
+             *       "email": "sara@example.com",
+             *       "days": [
+             *         "sat",
+             *         "sun"
+             *       ]
+             *     }
+             */
+            answers: {
+                [key: string]: unknown;
+            };
+            /**
+             * Format: uuid
+             * @description The page it is sent from
+             */
+            pageId?: string;
+            /**
+             * @default ar
+             * @enum {string}
+             */
+            locale?: "ar" | "en";
+            /** @description Leave empty: a field only robots fill */
+            website?: string;
+            /** @description Where the visitor came from */
+            source?: components["schemas"]["SentSourceDto"];
+        };
         RecordSiteVisitDto: {
             /** @description Whether this is the first page of the visit */
             isNew: boolean;
+        };
+        ChatConfigDto: {
+            name: string;
+            greeting: string;
+            suggestions: string[];
+            /** @description The number to offer */
+            whatsapp: string | null;
+            /** @description What is said once a name and a mobile are left */
+            thanks: string;
+        };
+        ChatStatusDto: {
+            /** @description Null while the chat is off (or has no model, or spent its month): show nothing */
+            chat: components["schemas"]["ChatConfigDto"] | null;
+        };
+        AskChatDto: {
+            /**
+             * @default ar
+             * @enum {string}
+             */
+            locale?: "ar" | "en";
+            /**
+             * @description The page it is written on
+             * @example /about
+             */
+            page?: string;
+            /**
+             * Format: uuid
+             * @description To go on with a chat, with its `token`
+             */
+            chatId?: string;
+            /** @description What the first answer gave */
+            token?: string;
+            text: string;
+        };
+        ChatContactDto: {
+            name: string | null;
+            /** @description The number they wrote */
+            phone: string | null;
+            /** @description What they want, in a line */
+            about: string | null;
+        };
+        ChatAnswerDto: {
+            /** Format: uuid */
+            chatId: string;
+            token: string;
+            /** @description Words with `**bold**` and `[link](/path)`, never HTML */
+            text: string;
+            /** @description What may be pressed instead of typing */
+            replies: string[];
+            /** @description Show the ways to reach a person */
+            handover: boolean;
+            /** @description Ask for a name and a mobile under the answer */
+            contact: components["schemas"]["ChatContactDto"] | null;
+            /** @description How many more questions this chat takes */
+            left: number;
+        };
+        ChatRequestDto: {
+            /**
+             * @default ar
+             * @enum {string}
+             */
+            locale?: "ar" | "en";
+            /**
+             * @description The page it is written on
+             * @example /about
+             */
+            page?: string;
+            /**
+             * Format: uuid
+             * @description To go on with a chat, with its `token`
+             */
+            chatId?: string;
+            /** @description What the first answer gave */
+            token?: string;
+            /** @example سارة */
+            name: string;
+            /** @example 0551234567 */
+            phone: string;
+            /** @description What they want, in a line */
+            about?: string;
+            /** @description Leave empty: a field only robots fill */
+            website?: string;
+            /** @description Where the visitor came from */
+            source?: components["schemas"]["SentSourceDto"];
+        };
+        ChatRequestedDto: {
+            /**
+             * Format: uuid
+             * @description The message it became
+             */
+            id: string;
+        };
+        ChatTextDto: {
+            ar: string;
+            en?: string | null;
+        };
+        ChatSuggestionsDto: {
+            ar: string[];
+            en: string[];
+        };
+        ChatSettingsDto: {
+            enabled: boolean;
+            name: components["schemas"]["ChatTextDto"];
+            greeting: components["schemas"]["ChatTextDto"];
+            suggestions: components["schemas"]["ChatSuggestionsDto"];
+            /** @description Its tone, what to stress, what to leave */
+            instructions: string;
+            /** @description When it sends a visitor to a person */
+            handover: string;
+            /** @description After how many questions it offers a call; 0: only when a person is needed */
+            askAfter: number;
+            thanks: components["schemas"]["ChatTextDto"];
+            offerWhatsapp: boolean;
+            questionsPerChat: number;
+            /** @description One visitor’s, a day */
+            questionsPerVisitor: number;
+            /** @description All visitors’ together, a day */
+            questionsPerDay: number;
+            /** @description A model is set for it to answer with */
+            hasModel: boolean;
+        };
+        UpdateChatSettingsDto: {
+            enabled: boolean;
+            name: components["schemas"]["ChatTextDto"];
+            greeting: components["schemas"]["ChatTextDto"];
+            suggestions: components["schemas"]["ChatSuggestionsDto"];
+            /** @description Its tone, what to stress, what to leave */
+            instructions: string;
+            /** @description When it sends a visitor to a person */
+            handover: string;
+            /** @description After how many questions it offers a call; 0: only when a person is needed */
+            askAfter: number;
+            thanks: components["schemas"]["ChatTextDto"];
+            offerWhatsapp: boolean;
+            questionsPerChat: number;
+            /** @description One visitor’s, a day */
+            questionsPerVisitor: number;
+            /** @description All visitors’ together, a day */
+            questionsPerDay: number;
+        };
+        ChatRequestRefDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        VisitorChatSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description What was asked first */
+            title: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            page: string | null;
+            questions: number;
+            handedOver: boolean;
+            /** @description The message it became */
+            message: components["schemas"]["ChatRequestRefDto"] | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastAt: string;
+        };
+        VisitorChatMessageDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            role: "visitor" | "assistant";
+            text: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        VisitorChatDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description What was asked first */
+            title: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            page: string | null;
+            questions: number;
+            handedOver: boolean;
+            /** @description The message it became */
+            message: components["schemas"]["ChatRequestRefDto"] | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastAt: string;
+            messages: components["schemas"]["VisitorChatMessageDto"][];
+        };
+        AiKnownPriceDto: {
+            model: string;
+            input: number;
+            output: number;
+        };
+        AiSettingsDto: {
+            /** @enum {string} */
+            provider: "none" | "anthropic" | "openai";
+            model: string;
+            baseUrl: string | null;
+            /** @description The end of the key kept */
+            keyHint: string | null;
+            /** @description US cents a million tokens read; 0: none written */
+            priceInput: number;
+            /** @description US cents a million tokens written */
+            priceOutput: number;
+            /** @description The prices known here */
+            prices: components["schemas"]["AiKnownPriceDto"][];
+            /** @description Not set here yet: the server’s own settings (AI_*) are used */
+            fromServer: boolean;
+        };
+        UpdateAiSettingsDto: {
+            /**
+             * @description `anthropic`: Claude; `openai`: OpenAI and what speaks its format (Gemini…)
+             * @enum {string}
+             */
+            provider: "none" | "anthropic" | "openai";
+            /**
+             * @description The model’s id at the provider
+             * @example claude-opus-5-6
+             */
+            model: string;
+            /**
+             * @description The provider’s address; needed for `openai`
+             * @example https://api.openai.com/v1
+             */
+            baseUrl?: string | null;
+            /** @description Left out: the one kept, while the provider and its address stay the same */
+            apiKey?: string;
+            /**
+             * @description US cents a million tokens read; 0 or left out: as known here, else estimated at a dear model’s
+             * @example 400
+             */
+            priceInput?: number;
+            /**
+             * @description US cents a million tokens written
+             * @example 2000
+             */
+            priceOutput?: number;
+        };
+        ListAiModelsDto: {
+            /**
+             * @description `anthropic`: Claude; `openai`: OpenAI and what speaks its format (Gemini…)
+             * @enum {string}
+             */
+            provider: "none" | "anthropic" | "openai";
+            /**
+             * @description The provider’s address; needed for `openai`
+             * @example https://api.openai.com/v1
+             */
+            baseUrl?: string | null;
+            /** @description Left out: the one kept, while the provider and its address stay the same */
+            apiKey?: string;
+        };
+        AiModelsDto: {
+            /**
+             * @example [
+             *       "claude-opus-5-6",
+             *       "claude-sonnet-5-6"
+             *     ]
+             */
+            models: string[];
+        };
+        AiFeatureUsageDto: {
+            /**
+             * @description One of those `GET /ai/usage` lists
+             * @example trial
+             */
+            feature: string;
+            /** @description Halalas a month; 0 stops it; null: only the whole app’s limit */
+            limit: number | null;
+            /** @description The times it called the model this month */
+            requests: number;
+            /** @description Tokens in and out */
+            tokens: number;
+            /** @description What it cost, about, in halalas, the estimate included */
+            cost: number;
+            /** @description Of `cost`, the part of a model whose price nobody wrote, taken at a dear model’s */
+            estimated: number;
+        };
+        AiUsageDayDto: {
+            /** @example 2027-01-15 */
+            day: string;
+            /** @description Halalas */
+            cost: number;
+        };
+        AiUsageDto: {
+            /** @example 2027-01 */
+            month: string;
+            /** @description Halalas a month; null for none */
+            total: number | null;
+            /** @description What this month cost, about, in halalas, the estimate included */
+            cost: number;
+            /** @description Of `cost`, the part of a model whose price nobody wrote */
+            estimated: number;
+            features: components["schemas"]["AiFeatureUsageDto"][];
+            /** @description The last thirty days, today the last */
+            days: components["schemas"]["AiUsageDayDto"][];
+        };
+        AiFeatureLimitDto: {
+            /**
+             * @description One of those `GET /ai/usage` lists
+             * @example trial
+             */
+            feature: string;
+            /** @description Halalas a month; 0 stops it; null: only the whole app’s limit */
+            limit: number | null;
+        };
+        UpdateAiLimitsDto: {
+            /**
+             * @description The whole app’s, halalas a month; null for none
+             * @example 30000
+             */
+            total: number | null;
+            /** @description One left out stays as it is */
+            features: components["schemas"]["AiFeatureLimitDto"][];
+        };
+        ArticleIssueDto: {
+            /** @enum {string} */
+            code: "BLOCKS_INVALID" | "TOO_SHORT" | "TOO_SIMILAR" | "COPIED_SOURCE" | "FIGURES_UNKNOWN" | "FORBIDDEN_WORDS" | "NO_LINKS" | "WEAK_SEO" | "TRANSLATION_FAILED";
+            /** @description Which figures, words or article */
+            detail: string | null;
+            /**
+             * @description In which of its languages
+             * @enum {string}
+             */
+            locale: "ar" | "en";
+        };
+        ArticleDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            state: "waiting" | "writing" | "published" | "rejected" | "failed";
+            /** @description Its post’s; what it is about before */
+            title: string | null;
+            /** @enum {string|null} */
+            origin: "asked" | "link" | "topics" | "site" | null;
+            /** @description The source it came from */
+            sourceName: string | null;
+            /** @description The outside page it is from */
+            sourceUrl: string | null;
+            /** @description Asked for by the plan, not by the button */
+            planned: boolean;
+            /** @description What was asked to be changed last */
+            note: string | null;
+            /** @description What its checks found */
+            issues: components["schemas"]["ArticleIssueDto"][];
+            /**
+             * @description Why it was not written, or not written again
+             * @enum {string|null}
+             */
+            problem: "AI_OFF" | "AI_LIMIT_REACHED" | "AI_KEY_REFUSED" | "AI_PROVIDER_ERROR" | "NO_IDEAS" | "SOURCE_UNREADABLE" | "NOT_WRITTEN" | "STOPPED" | null;
+            /** Format: uuid */
+            postId: string | null;
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** Format: date-time */
+            askedAt: string;
+        };
+        ArticlePageDto: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+        };
+        ArticlePlanDto: {
+            /**
+             * @description Wait for approval, or publish by itself
+             * @enum {string}
+             */
+            mode: "approve" | "automatic";
+            /** @description Days of the week, 0 for Sunday; none: only when asked */
+            days: number[];
+            /** @description In Riyadh */
+            hour: number;
+            perDay: number;
+            /**
+             * @description `both`: Arabic, and its English translation linked to it
+             * @enum {string}
+             */
+            language: "ar" | "en" | "both";
+            /** @enum {string} */
+            length: "short" | "medium" | "long";
+            instructions: string;
+            /** @description Words and phrases an article never holds */
+            never: string[];
+            /** @description Put on every article, beside its own */
+            tags: string[];
+            /** @description The site’s pages ideas are taken from, an article each */
+            pageIds: string[];
+            /** Format: uuid */
+            categoryId: string | null;
+            /**
+             * Format: uuid
+             * @description The English ones’
+             */
+            categoryEnId: string | null;
+            /**
+             * Format: uuid
+             * @description Whose name they carry
+             */
+            authorId: string | null;
+            category: components["schemas"]["PersonRefDto"] | null;
+            categoryEn: components["schemas"]["PersonRefDto"] | null;
+            author: components["schemas"]["PersonRefDto"] | null;
+            /** @description The pages picked, by name */
+            pages: components["schemas"]["ArticlePageDto"][];
+            /**
+             * @description Why nothing is written: no model is chosen, or the month’s limit is spent
+             * @enum {string|null}
+             */
+            blocked: "off" | "limit" | null;
+            /**
+             * Format: date-time
+             * @description When it writes next
+             */
+            nextAt: string | null;
+            /** @description The most articles in a day */
+            mostPerDay: number;
+        };
+        SaveArticlePlanDto: {
+            /**
+             * @description Wait for approval, or publish by itself
+             * @enum {string}
+             */
+            mode: "approve" | "automatic";
+            /** @description Days of the week, 0 for Sunday; none: only when asked */
+            days: number[];
+            /** @description In Riyadh */
+            hour: number;
+            perDay: number;
+            /**
+             * @description `both`: Arabic, and its English translation linked to it
+             * @enum {string}
+             */
+            language: "ar" | "en" | "both";
+            /** @enum {string} */
+            length: "short" | "medium" | "long";
+            instructions: string;
+            /** @description Words and phrases an article never holds */
+            never: string[];
+            /** @description Put on every article, beside its own */
+            tags: string[];
+            /** @description The site’s pages ideas are taken from, an article each */
+            pageIds: string[];
+            /** Format: uuid */
+            categoryId: string | null;
+            /**
+             * Format: uuid
+             * @description The English ones’
+             */
+            categoryEnId: string | null;
+            /**
+             * Format: uuid
+             * @description Whose name they carry
+             */
+            authorId: string | null;
+        };
+        ArticleSourceDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "link" | "topics";
+            name: string;
+            url: string | null;
+            topics: string[];
+            isActive: boolean;
+            /**
+             * Format: date-time
+             * @description null: not read yet
+             */
+            lastReadAt: string | null;
+            /** @description New ideas in it, when last read */
+            ideas: number | null;
+            /** @enum {string|null} */
+            problem: "ADDRESS_NOT_ALLOWED" | "NOT_ANSWERING" | "REFUSED" | "TOO_BIG" | "NOT_READABLE" | "NOTHING_NEW" | null;
+        };
+        CreateArticleSourceDto: {
+            /**
+             * @description `link`: a feed (RSS, Atom), a page, or a page that lists others
+             * @enum {string}
+             */
+            kind: "link" | "topics";
+            name: string;
+            /** @description Of a link: public, https */
+            url?: string;
+            /** @description Of topics: one each */
+            topics?: string[];
+        };
+        UpdateArticleSourceDto: {
+            name?: string;
+            url?: string;
+            topics?: string[];
+            isActive?: boolean;
+        };
+        WriteArticleDto: {
+            /** @description None: the next idea of the sources */
+            topic?: string;
+        };
+        ArticleDetailDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            state: "waiting" | "writing" | "published" | "rejected" | "failed";
+            /** @description Its post’s; what it is about before */
+            title: string | null;
+            /** @enum {string|null} */
+            origin: "asked" | "link" | "topics" | "site" | null;
+            /** @description The source it came from */
+            sourceName: string | null;
+            /** @description The outside page it is from */
+            sourceUrl: string | null;
+            /** @description Asked for by the plan, not by the button */
+            planned: boolean;
+            /** @description What was asked to be changed last */
+            note: string | null;
+            /** @description What its checks found */
+            issues: components["schemas"]["ArticleIssueDto"][];
+            /**
+             * @description Why it was not written, or not written again
+             * @enum {string|null}
+             */
+            problem: "AI_OFF" | "AI_LIMIT_REACHED" | "AI_KEY_REFUSED" | "AI_PROVIDER_ERROR" | "NO_IDEAS" | "SOURCE_UNREADABLE" | "NOT_WRITTEN" | "STOPPED" | null;
+            /** Format: uuid */
+            postId: string | null;
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** Format: date-time */
+            askedAt: string;
+            post: components["schemas"]["CmsPostDto"] | null;
+            /** @description In the other language */
+            translation: components["schemas"]["CmsPostDto"] | null;
+        };
+        RewriteArticleDto: {
+            /** @description What to change in it */
+            note?: string;
         };
         MarketingResultsDto: {
             visits: number;
@@ -6010,6 +8503,10 @@ export interface components {
             /** @enum {string} */
             locale: "ar" | "en";
             slug: string;
+            /** @description The address it is under */
+            folder: string | null;
+            /** @description Its path on the site, `/services/<slug>` in a folder */
+            path: string;
             title: string;
             /** @enum {string} */
             status: "draft" | "published" | "archived";
@@ -6054,6 +8551,10 @@ export interface components {
             /** @enum {string} */
             locale: "ar" | "en";
             slug: string;
+            /** @description The address it is under */
+            folder: string | null;
+            /** @description Its path on the site, `/services/<slug>` in a folder */
+            path: string;
             title: string;
             /** @enum {string} */
             status: "draft" | "published" | "archived";
@@ -6851,7 +9352,7 @@ export interface components {
             at: string;
         };
         AssistantStatusDto: {
-            /** @description The assistant is on (AI_PROVIDER is set) */
+            /** @description The assistant is on (an AI model is set) */
             enabled: boolean;
             /** @example claude-opus-5-5 */
             model: string | null;
@@ -8150,6 +10651,822 @@ export interface operations {
             };
         };
     };
+    ProgramConnections_info: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectInfoDto"];
+                };
+            };
+        };
+    };
+    ProgramConnections_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ConnectionDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    ProgramConnections_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateConnectionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionMadeDto"];
+                };
+            };
+            /** @description PERMISSION_NOT_GRANTABLE */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProgramConnections_lookup: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Comma-separated ids to include first */
+                includeIds?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ConnectionLookupDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    ProgramConnections_calls: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                /** @description One program’s calls */
+                connectionId?: string;
+                /** @description Those that change something, or only those that read */
+                changes?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ConnectionCallDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    ProgramConnections_reference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiReferenceDto"];
+                };
+            };
+        };
+    };
+    ProgramConnections_openApi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ProgramConnections_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProgramConnections_end: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProgramConnections_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateConnectionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionDto"];
+                };
+            };
+            /** @description PERMISSION_NOT_GRANTABLE */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CONNECTION_NOT_YOURS */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProgramConnections_createClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateOauthClientDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OauthClientMadeDto"];
+                };
+            };
+            /** @description VALIDATION_ERROR: an address that is not one to go to */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProgramConnections_allow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OauthAllowDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OauthAllowedDto"];
+                };
+            };
+            /** @description CONNECT_REQUEST_INVALID, PERMISSION_NOT_GRANTABLE */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PlatformConnections_info: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectInfoDto"];
+                };
+            };
+        };
+    };
+    PlatformConnections_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ConnectionDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    PlatformConnections_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateConnectionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionMadeDto"];
+                };
+            };
+            /** @description PERMISSION_NOT_GRANTABLE */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PlatformConnections_lookup: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Comma-separated ids to include first */
+                includeIds?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ConnectionLookupDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    PlatformConnections_calls: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                /** @description One program’s calls */
+                connectionId?: string;
+                /** @description Those that change something, or only those that read */
+                changes?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ConnectionCallDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    PlatformConnections_reference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiReferenceDto"];
+                };
+            };
+        };
+    };
+    PlatformConnections_openApi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    PlatformConnections_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PlatformConnections_end: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PlatformConnections_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateConnectionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionDto"];
+                };
+            };
+            /** @description PERMISSION_NOT_GRANTABLE */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CONNECTION_NOT_YOURS */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PlatformConnections_createClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateOauthClientDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OauthClientMadeDto"];
+                };
+            };
+            /** @description VALIDATION_ERROR: an address that is not one to go to */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PlatformConnections_allow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OauthAllowDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OauthAllowedDto"];
+                };
+            };
+            /** @description CONNECT_REQUEST_INVALID, PERMISSION_NOT_GRANTABLE */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Oauth_request: {
+        parameters: {
+            query: {
+                clientId: string;
+                redirectUri: string;
+                /** @description The app’s own, sent back as it came */
+                state?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OauthRequestInfoDto"];
+                };
+            };
+            /** @description CONNECT_REQUEST_INVALID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Integrations_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationServiceDto"][];
+                };
+            };
+        };
+    };
+    Integrations_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service: "email" | "sms" | "payments";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestIntegrationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationTestDto"];
+                };
+            };
+        };
+    };
+    Integrations_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service: "email" | "sms" | "payments";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveIntegrationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationServiceDto"];
+                };
+            };
+            /** @description Each field that is missing or wrong */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Integrations_release: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service: "email" | "sms" | "payments";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationServiceDto"];
+                };
+            };
+        };
+    };
     Members_list: {
         parameters: {
             query?: {
@@ -8308,6 +11625,78 @@ export interface operations {
                 };
             };
             /** @description ORGANIZATION_OWNER_ONLY, ORGANIZATION_KEYS_NOT_HELD */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ORGANIZATION_SELF_CHANGE, ORGANIZATION_LAST_OWNER */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Members_access: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberAccessDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Members_setAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetMemberAccessDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberAccessDto"];
+                };
+            };
+            /** @description ORGANIZATION_OWNER_ONLY, ORGANIZATION_KEYS_NOT_HELD, USER_ABOVE_YOU */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9548,6 +12937,13 @@ export interface operations {
                     "application/json": components["schemas"]["UserResponseDto"];
                 };
             };
+            /** @description PERMISSION_NOT_YOURS */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description USER_EMAIL_TAKEN */
             409: {
                 headers: {
@@ -9672,6 +13068,13 @@ export interface operations {
                     "application/json": components["schemas"]["UserResponseDto"];
                 };
             };
+            /** @description USER_ABOVE_YOU, PERMISSION_NOT_YOURS */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -9679,6 +13082,78 @@ export interface operations {
                 content?: never;
             };
             /** @description USER_SELF_CHANGE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Users_access: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserAccessDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Users_setAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetUserAccessDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserAccessDto"];
+                };
+            };
+            /** @description USER_ABOVE_YOU, PERMISSION_NOT_YOURS */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description USER_SELF_CHANGE, LAST_ADMIN */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9738,6 +13213,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["StaffRoleResponseDto"];
                 };
+            };
+            /** @description PERMISSION_NOT_YOURS */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description ROLE_NAME_TAKEN */
             409: {
@@ -9882,13 +13364,20 @@ export interface operations {
                     "application/json": components["schemas"]["StaffRoleResponseDto"];
                 };
             };
+            /** @description PERMISSION_NOT_YOURS */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description ROLE_NAME_TAKEN */
+            /** @description ROLE_NAME_TAKEN, USER_SELF_CHANGE */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -11368,6 +14857,48 @@ export interface operations {
             };
         };
     };
+    CmsWords_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsWordDto"][];
+                };
+            };
+        };
+    };
+    CmsWords_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCmsWordsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsWordDto"][];
+                };
+            };
+        };
+    };
     CmsLinks_lookup: {
         parameters: {
             query?: {
@@ -11608,6 +15139,262 @@ export interface operations {
             };
         };
     };
+    CmsSharedSections_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CmsSharedSectionSummaryDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    CmsSharedSections_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCmsSharedSectionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsSharedSectionDto"];
+                };
+            };
+            /** @description CMS_BLOCK_INVALID on blocks.0 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsSharedSections_lookup: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Comma-separated ids to include first */
+                includeIds?: string;
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CmsSharedSectionLookupDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    CmsSharedSections_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsSharedSectionDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsSharedSections_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CMS_IN_USE, what shows it in meta.uses */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsSharedSections_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCmsSharedSectionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsSharedSectionDto"];
+                };
+            };
+            /** @description CMS_BLOCK_INVALID on blocks.0 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CMS_EDIT_CONFLICT */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsMissing_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CmsMissingPathDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    CmsMissing_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     CmsRedirects_list: {
         parameters: {
             query?: {
@@ -11759,6 +15546,224 @@ export interface operations {
             };
         };
     };
+    CmsForms_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CmsFormSummaryDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    CmsForms_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCmsFormDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsFormDto"];
+                };
+            };
+            /** @description CMS_FORM_INVALID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsForms_lookup: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Comma-separated ids to include first */
+                includeIds?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CmsFormLookupDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    CmsForms_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsFormDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsForms_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CMS_IN_USE, what shows it in meta.uses */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsForms_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCmsFormDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsFormDto"];
+                };
+            };
+            /** @description CMS_FORM_INVALID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsForms_duplicate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsFormDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     CmsMessages_list: {
         parameters: {
             query?: {
@@ -11768,6 +15773,8 @@ export interface operations {
                 status?: "new" | "read";
                 /** @description Those sent from this page’s own form */
                 pageId?: string;
+                /** @description Those that answer this form */
+                formId?: string;
                 /** @description Those who came by it */
                 channel?: "google_ads" | "google" | "meta" | "snapchat" | "tiktok" | "x" | "linkedin" | "youtube" | "whatsapp" | "influencer" | "email" | "sms" | "offline" | "referral" | "direct" | "other";
             };
@@ -12089,6 +16096,27 @@ export interface operations {
             };
         };
     };
+    CmsSite_pages: {
+        parameters: {
+            query?: {
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageCardDto"][];
+                };
+            };
+        };
+    };
     CmsSite_sitemap: {
         parameters: {
             query?: never;
@@ -12175,6 +16203,27 @@ export interface operations {
             };
         };
     };
+    CmsSite_notFound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordMissingPathDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     CmsSite_preview: {
         parameters: {
             query: {
@@ -12232,6 +16281,79 @@ export interface operations {
             };
         };
     };
+    CmsSite_form: {
+        parameters: {
+            query?: {
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicFormDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsSite_answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendCmsFormDto"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsMessageReceivedDto"];
+                };
+            };
+            /** @description CMS_ANSWER_INVALID on answers.<id>, why in meta.reason */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     CmsSite_visited: {
         parameters: {
             query?: never;
@@ -12246,6 +16368,794 @@ export interface operations {
         };
         responses: {
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SiteChat_status: {
+        parameters: {
+            query?: {
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatStatusDto"];
+                };
+            };
+        };
+    };
+    SiteChat_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskChatDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatAnswerDto"];
+                };
+            };
+            /** @description CHAT_ENOUGH, AI_LIMIT_REACHED, RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI_PROVIDER_ERROR */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CHAT_OFF, AI_DISABLED */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SiteChat_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatRequestedDto"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VisitorChat_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatSettingsDto"];
+                };
+            };
+        };
+    };
+    VisitorChat_saveSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateChatSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatSettingsDto"];
+                };
+            };
+        };
+    };
+    VisitorChat_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description `requested`: a mobile was left in it; `handedOver`: it was sent to a person */
+                kind?: "requested" | "handedOver";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["VisitorChatSummaryDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    VisitorChat_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitorChatDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VisitorChat_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Ai_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsDto"];
+                };
+            };
+        };
+    };
+    Ai_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAiSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsDto"];
+                };
+            };
+        };
+    };
+    Ai_models: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListAiModelsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiModelsDto"];
+                };
+            };
+            /** @description AI_PROVIDER_ERROR (`meta.status`: the provider’s) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Ai_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI_LIMIT_REACHED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI_PROVIDER_ERROR (`meta.status`: the provider’s) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI_DISABLED */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Ai_spent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiUsageDto"];
+                };
+            };
+        };
+    };
+    Ai_limits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAiLimitsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiUsageDto"];
+                };
+            };
+        };
+    };
+    Articles_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                state?: "waiting" | "writing" | "published" | "rejected" | "failed";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ArticleDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    Articles_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticlePlanDto"];
+                };
+            };
+        };
+    };
+    Articles_savePlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveArticlePlanDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticlePlanDto"];
+                };
+            };
+            /** @description NOT_FOUND (categoryId, categoryEnId, authorId) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Articles_sources: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ArticleSourceDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    Articles_addSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateArticleSourceDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleSourceDto"];
+                };
+            };
+            /** @description ADDRESS_NOT_ALLOWED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Articles_removeSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Articles_updateSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateArticleSourceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleSourceDto"];
+                };
+            };
+            /** @description ADDRESS_NOT_ALLOWED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Articles_readSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleSourceDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Articles_write: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WriteArticleDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleDto"];
+                };
+            };
+            /** @description ARTICLES_ENOUGH, AI_LIMIT_REACHED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI_DISABLED */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Articles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleDetailDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Articles_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARTICLE_NOT_WAITING, ARTICLE_BEING_WRITTEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Articles_reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARTICLE_NOT_WAITING, ARTICLE_BEING_WRITTEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Articles_rewrite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewriteArticleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARTICLE_NOT_WAITING, ARTICLE_BEING_WRITTEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARTICLES_ENOUGH, AI_LIMIT_REACHED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI_DISABLED */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14007,7 +18917,7 @@ export interface operations {
                     "application/json": components["schemas"]["AssistantReplyDto"];
                 };
             };
-            /** @description ASSISTANT_BUDGET_EXCEEDED */
+            /** @description ASSISTANT_BUDGET_EXCEEDED, AI_LIMIT_REACHED */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -14093,7 +19003,7 @@ export interface operations {
                     "application/json": components["schemas"]["AssistantReplyDto"];
                 };
             };
-            /** @description ASSISTANT_BUDGET_EXCEEDED */
+            /** @description ASSISTANT_BUDGET_EXCEEDED, AI_LIMIT_REACHED */
             429: {
                 headers: {
                     [name: string]: unknown;

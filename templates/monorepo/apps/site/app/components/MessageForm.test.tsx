@@ -77,7 +77,7 @@ describe('a page’s own form', () => {
     fireEvent.click(screen.getByRole('button', { name: 'احجز' }));
     const thanks = await screen.findByRole('status');
     expect(thanks).toHaveTextContent('وصل طلبك');
-    expect(thanks).toHaveFocus();
+    await waitFor(() => expect(thanks).toHaveFocus());
     expect(answer).toHaveBeenCalledExactlyOnceWith({
       ...{ name: 'سارة', mobile: '0551234567', body: '', website: '' },
       ...{ at: 'form-2-data', pageId: PAGE, inline: '1' },

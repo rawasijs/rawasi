@@ -63,7 +63,16 @@ export const GROUPS: NavGroup[] = [
     icon: 'globe',
     links: [
       { to: '/cms/pages', key: 'cmsPages', icon: 'page', permission: 'cms-pages:view' },
+      {
+        to: '/cms/shared-sections',
+        key: 'cmsShared',
+        icon: 'copy',
+        permission: 'cms-shared-sections:view',
+      },
       { to: '/cms/posts', key: 'cmsPosts', icon: 'post', permission: 'cms-posts:view' },
+      // rawasi:feature articles
+      { to: '/cms/articles', key: 'articles', icon: 'spark', permission: 'cms-articles:view' },
+      // rawasi:end articles
       {
         to: '/cms/categories',
         key: 'cmsCategories',
@@ -71,8 +80,17 @@ export const GROUPS: NavGroup[] = [
         permission: 'cms-categories:view',
       },
       { to: '/cms/media', key: 'cmsMedia', icon: 'image', permission: 'cms-media:view' },
+      { to: '/cms/forms', key: 'cmsForms', icon: 'list', permission: 'cms-forms:view' },
+      // rawasi:feature visitor-chat
+      {
+        to: '/visitor-chat',
+        key: 'visitorChat',
+        icon: 'message',
+        permission: 'visitor-chat:view',
+      },
+      // rawasi:end visitor-chat
       { to: '/cms/menus', key: 'cmsMenus', icon: 'menu', permission: 'cms-menus:view' },
-      { to: '/cms/look', key: 'cmsLook', icon: 'palette', permission: 'cms-settings:view' },
+      { to: '/cms/look', key: 'cmsLook', icon: 'palette', permission: 'cms-look:view' },
     ],
   },
   // rawasi:end cms
@@ -135,6 +153,12 @@ export function useMenu(): { links: NavItem[]; groups: NavGroup[] } {
     ),
   };
 }
+
+/** The pages of the menu someone with these permissions sees, the home page aside. */
+export const pagesFor = (may: (key: string) => boolean): NavItem[] =>
+  [...LINKS, ...GROUPS.flatMap((g) => g.links)].filter(
+    (l) => l.permission && [l.permission].flat().some(may),
+  );
 
 /** Whether a link's page, or one inside it (`/cms/pages/…`), is the one on screen. */
 export const isAt = (path: string, to: string) =>

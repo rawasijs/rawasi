@@ -25,6 +25,12 @@ export const ERROR_CODES = {
   USER_EMAIL_TAKEN: 'USER_EMAIL_TAKEN',
   USER_MOBILE_TAKEN: 'USER_MOBILE_TAKEN',
   USER_SELF_CHANGE: 'USER_SELF_CHANGE',
+  /** Changing someone who may do more than the one changing them. */
+  USER_ABOVE_YOU: 'USER_ABOVE_YOU',
+  /** Nobody who may do everything would be left. */
+  LAST_ADMIN: 'LAST_ADMIN',
+  /** Giving or taking a permission one does not hold (`meta.keys`). */
+  PERMISSION_NOT_YOURS: 'PERMISSION_NOT_YOURS',
   /** Changing my password: the current one I typed is wrong. */
   CURRENT_PASSWORD_WRONG: 'CURRENT_PASSWORD_WRONG',
   MFA_ALREADY_ENABLED: 'MFA_ALREADY_ENABLED',
@@ -66,6 +72,8 @@ export const ERROR_CODES = {
   CMS_TRANSLATION_INVALID: 'CMS_TRANSLATION_INVALID',
   /** A category that still holds posts (`meta.postsCount`). */
   CMS_CATEGORY_IN_USE: 'CMS_CATEGORY_IN_USE',
+  /** An SVG no browser reads as a drawing (`meta.reason`), or with entities of its own. */
+  SVG_UNREADABLE: 'SVG_UNREADABLE',
   /** A file the site still shows (`meta.pages`, `meta.posts`, `meta.logo`). */
   CMS_MEDIA_IN_USE: 'CMS_MEDIA_IN_USE',
   /** The address moved: send the visitor on to `meta.slug` (301). */
@@ -76,6 +84,12 @@ export const ERROR_CODES = {
   CMS_REDIRECT_TAKEN: 'CMS_REDIRECT_TAKEN',
   /** The home page is an Arabic page: the English home shows its translation. */
   CMS_HOME_NOT_ARABIC: 'CMS_HOME_NOT_ARABIC',
+  /** A form's question is wrong: `field` says which (`fields.2.options`), `meta.reason` why. */
+  CMS_FORM_INVALID: 'CMS_FORM_INVALID',
+  /** A visitor's answer to correct: `field` is `answers.<question>`, `meta.reason` why. */
+  CMS_ANSWER_INVALID: 'CMS_ANSWER_INVALID',
+  /** Something the site still shows (`meta.uses`: the first of what does). */
+  CMS_IN_USE: 'CMS_IN_USE',
   /** A contact message with neither an email nor a mobile to answer it on. */
   CMS_MESSAGE_CONTACT_REQUIRED: 'CMS_MESSAGE_CONTACT_REQUIRED',
   // rawasi:end cms
@@ -122,17 +136,47 @@ export const ERROR_CODES = {
   // ZATCA's refusals, as @rawasi/zatca names them.
   ...ZATCA_ERROR_CODES,
   // rawasi:end invoicing
+  // rawasi:feature connections
+  /** A program is given only what its person holds there, and never what only a person may do. */
+  PERMISSION_NOT_GRANTABLE: 'PERMISSION_NOT_GRANTABLE',
+  /** A program does more only by the word of the person it acts for. */
+  CONNECTION_NOT_YOURS: 'CONNECTION_NOT_YOURS',
+  /** What an app asked to connect with is not a request it can have made: start again from it. */
+  CONNECT_REQUEST_INVALID: 'CONNECT_REQUEST_INVALID',
+  // rawasi:end connections
   // rawasi:feature notifications
   /** A notification that always goes out on this channel: it cannot be turned off. */
   NOTIFICATION_NOT_OPTIONAL: 'NOTIFICATION_NOT_OPTIONAL',
   // rawasi:end notifications
+  // rawasi:feature assistant|visitor-chat|articles
+  /** No AI model is set: in the admin, or AI_PROVIDER. */
+  AI_DISABLED: 'AI_DISABLED',
+  /** What the AI may cost this month is spent: this feature's limit, or the whole app's. */
+  AI_LIMIT_REACHED: 'AI_LIMIT_REACHED',
+  /** The model's provider refused or did not answer (`meta.status` is its own): try again. */
+  AI_PROVIDER_ERROR: 'AI_PROVIDER_ERROR',
+  // rawasi:end assistant|visitor-chat|articles
+  // rawasi:feature visitor-chat
+  /** The site's chat with its visitors is off. */
+  CHAT_OFF: 'CHAT_OFF',
+  /** This chat, this visitor or the whole site has no more questions today: leave a number. */
+  CHAT_ENOUGH: 'CHAT_ENOUGH',
+  // rawasi:end visitor-chat
+  // rawasi:feature articles
+  /** The article is published, rejected or failed: nothing is to be decided. */
+  ARTICLE_NOT_WAITING: 'ARTICLE_NOT_WAITING',
+  /** The model is writing it now: look again in a few minutes. */
+  ARTICLE_BEING_WRITTEN: 'ARTICLE_BEING_WRITTEN',
+  /** As many articles as a day takes were asked for (`meta.most`). */
+  ARTICLES_ENOUGH: 'ARTICLES_ENOUGH',
+  /** A source's address is not one on the open web: `https`, and no private place. */
+  ADDRESS_NOT_ALLOWED: 'ADDRESS_NOT_ALLOWED',
+  // rawasi:end articles
   // rawasi:feature assistant
-  /** The assistant is off: AI_PROVIDER is `none`. */
+  /** The assistant is off: no AI model is set. */
   ASSISTANT_DISABLED: 'ASSISTANT_DISABLED',
   /** The organization spent its tokens for this month (AI_MONTHLY_TOKENS). */
   ASSISTANT_BUDGET_EXCEEDED: 'ASSISTANT_BUDGET_EXCEEDED',
-  /** The model's provider refused or did not answer: try again. */
-  AI_PROVIDER_ERROR: 'AI_PROVIDER_ERROR',
   /** No change waits for a Yes, or another one does (`meta.pending`). */
   ASSISTANT_NO_PROPOSAL: 'ASSISTANT_NO_PROPOSAL',
   // rawasi:end assistant

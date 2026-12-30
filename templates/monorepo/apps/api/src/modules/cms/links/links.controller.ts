@@ -19,6 +19,9 @@ const WRITERS = [
   PERMISSIONS.cmsPosts.view,
   PERMISSIONS.cmsMenus.view,
   PERMISSIONS.cmsRedirects.view,
+  PERMISSIONS.cmsLook.view,
+  PERMISSIONS.cmsOptions.view,
+  PERMISSIONS.cmsSeo.view,
   PERMISSIONS.cmsSettings.view,
 ];
 

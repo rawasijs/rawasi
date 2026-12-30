@@ -26,6 +26,25 @@ const records = (path: string, list: Page, record: Page): RouteObject[] => [
   { path: `${path}/:id`, lazy: record },
 ];
 // rawasi:end accounts
+// rawasi:feature connections
+/** The programs of one kind: those that work now, how to connect one, the API and what they did. */
+const programs = (path: string): RouteObject[] => [
+  ...records(
+    path,
+    page(() => import('@/features/connections/ProgramsPage'), 'ProgramsPage'),
+    page(() => import('@/features/connections/ProgramPage'), 'ProgramPage'),
+  ),
+  {
+    path: `${path}/connect`,
+    lazy: page(() => import('@/features/connections/ConnectPage'), 'ConnectPage'),
+  },
+  { path: `${path}/api`, lazy: page(() => import('@/features/connections/ApiPage'), 'ApiPage') },
+  {
+    path: `${path}/calls`,
+    lazy: page(() => import('@/features/connections/CallsPage'), 'CallsPage'),
+  },
+];
+// rawasi:end connections
 
 /** The app's pages, inside the shell (with accounts, for the signed-in). */
 const pages: RouteObject[] = [
@@ -38,6 +57,10 @@ const pages: RouteObject[] = [
     lazy: page(() => import('@/features/members/InvitePage'), 'InvitePage'),
   },
   { path: 'members/:id', lazy: page(() => import('@/features/members/MemberPage'), 'MemberPage') },
+  {
+    path: 'members/:id/permissions',
+    lazy: page(() => import('@/features/members/MemberAccessPage'), 'MemberAccessPage'),
+  },
   ...records(
     'teams',
     page(() => import('@/features/teams/TeamsPage'), 'TeamsPage'),
@@ -96,6 +119,37 @@ const pages: RouteObject[] = [
     lazy: page(() => import('@/features/notifications/DeliveriesPage'), 'DeliveriesPage'),
   },
   // rawasi:end notifications
+  // rawasi:feature assistant|visitor-chat|articles
+  // The AI model the app uses, and what it costs.
+  { path: 'ai/model', lazy: page(() => import('@/features/ai/AiModelPage'), 'AiModelPage') },
+  { path: 'ai/usage', lazy: page(() => import('@/features/ai/AiUsagePage'), 'AiUsagePage') },
+  // rawasi:end assistant|visitor-chat|articles
+  // rawasi:feature visitor-chat
+  // What visitors asked the site's chat, and how it is set.
+  {
+    path: 'visitor-chat',
+    lazy: page(() => import('@/features/visitor-chat/VisitorChatsPage'), 'VisitorChatsPage'),
+  },
+  {
+    path: 'visitor-chat/:id',
+    lazy: page(() => import('@/features/visitor-chat/VisitorChatPage'), 'VisitorChatPage'),
+  },
+  {
+    path: 'ai/visitor-chat',
+    lazy: page(() => import('@/features/visitor-chat/ChatSettingsPage'), 'ChatSettingsPage'),
+  },
+  // rawasi:end visitor-chat
+  // rawasi:feature articles
+  // The articles the AI model writes for the site.
+  {
+    path: 'cms/articles',
+    lazy: page(() => import('@/features/articles/ArticlesPage'), 'ArticlesPage'),
+  },
+  {
+    path: 'cms/articles/:id',
+    lazy: page(() => import('@/features/articles/ArticlePage'), 'ArticlePage'),
+  },
+  // rawasi:end articles
   // rawasi:feature assistant
   {
     path: 'assistant',
@@ -112,6 +166,10 @@ const pages: RouteObject[] = [
     lazy: page(() => import('@/features/whatsapp/WhatsAppSettingsPage'), 'WhatsAppSettingsPage'),
   },
   // rawasi:end whatsapp
+  // rawasi:feature connections
+  // Claude, ChatGPT, Gemini and other systems that work here from outside.
+  ...programs('connections'),
+  // rawasi:end connections
   // rawasi:feature accounts
   { path: 'account', lazy: page(() => import('@/features/account/AccountPage'), 'AccountPage') },
   // Everything that is set once: a card for each of its pages.
@@ -132,12 +190,25 @@ const pages: RouteObject[] = [
     page(() => import('@/features/platform/UsersPage'), 'UsersPage'),
     page(() => import('@/features/platform/UserPage'), 'UserPage'),
   ),
+  {
+    path: 'platform/users/:id/permissions',
+    lazy: page(() => import('@/features/platform/UserAccessPage'), 'UserAccessPage'),
+  },
+  {
+    path: 'platform/integrations',
+    lazy: page(() => import('@/features/integrations/IntegrationsPage'), 'IntegrationsPage'),
+  },
   ...records(
     'platform/roles',
     page(() => import('@/features/platform/StaffRolesPage'), 'StaffRolesPage'),
     page(() => import('@/features/platform/StaffRolesPage'), 'StaffRolePage'),
   ),
   // rawasi:end accounts
+  // rawasi:feature connections
+  // rawasi:feature organizations
+  ...programs('platform/connections'),
+  // rawasi:end organizations
+  // rawasi:end connections
   // rawasi:feature cms
   // The site's content (the CMS).
   { path: 'cms/pages', lazy: page(() => import('@/features/cms/CmsEntriesPages'), 'CmsPagesPage') },
@@ -176,6 +247,10 @@ const pages: RouteObject[] = [
     lazy: page(() => import('@/features/cms/options/CmsOptionsPage'), 'CmsOptionsPage'),
   },
   {
+    path: 'cms/words',
+    lazy: page(() => import('@/features/cms/words/CmsWordsPage'), 'CmsWordsPage'),
+  },
+  {
     path: 'cms/tracking',
     lazy: page(() => import('@/features/cms/tracking/CmsTrackingPage'), 'CmsTrackingPage'),
   },
@@ -183,6 +258,11 @@ const pages: RouteObject[] = [
     path: 'cms/settings',
     lazy: page(() => import('@/features/cms/settings/CmsSettingsPage'), 'CmsSettingsPage'),
   },
+  ...records(
+    'cms/forms',
+    page(() => import('@/features/cms/forms/CmsFormsPage'), 'CmsFormsPage'),
+    page(() => import('@/features/cms/forms/CmsFormPage'), 'CmsFormPage'),
+  ),
   {
     path: 'cms/messages',
     lazy: page(() => import('@/features/cms/messages/CmsMessagesPage'), 'CmsMessagesPage'),
@@ -196,7 +276,34 @@ const pages: RouteObject[] = [
     page(() => import('@/features/cms/redirects/CmsRedirectsPage'), 'CmsRedirectsPage'),
     page(() => import('@/features/cms/redirects/CmsRedirectPage'), 'CmsRedirectPage'),
   ),
-  // The builder and the identity take the whole screen (the menu as icons).
+  {
+    path: 'cms/missing-paths',
+    lazy: page(() => import('@/features/cms/redirects/CmsMissingPathsPage'), 'CmsMissingPathsPage'),
+  },
+  {
+    path: 'cms/shared-sections',
+    lazy: page(
+      () => import('@/features/cms/shared-sections/CmsSharedSectionsPage'),
+      'CmsSharedSectionsPage',
+    ),
+  },
+  // The builders and the identity take the whole screen (the menu as icons).
+  {
+    path: 'cms/shared-sections/new',
+    lazy: page(
+      () => import('@/features/cms/shared-sections/CmsSharedSectionPage'),
+      'CmsSharedSectionPage',
+    ),
+    handle: { focus: true },
+  },
+  {
+    path: 'cms/shared-sections/:id',
+    lazy: page(
+      () => import('@/features/cms/shared-sections/CmsSharedSectionPage'),
+      'CmsSharedSectionPage',
+    ),
+    handle: { focus: true },
+  },
   {
     path: 'cms/pages/new',
     handle: { focus: true },
@@ -291,6 +398,13 @@ export const router = createBrowserRouter(
           element: <RequireAuth />,
           // rawasi:end accounts
           children: [
+            // rawasi:feature connections
+            // Where a program sends the person who connects it: their yes or no, alone on the page.
+            {
+              path: '/connect',
+              lazy: page(() => import('@/features/connections/ConsentPage'), 'ConsentPage'),
+            },
+            // rawasi:end connections
             {
               element: <AppShell />,
               // A page that fails is replaced inside the frame: the menu still leads elsewhere.

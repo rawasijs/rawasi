@@ -1,6 +1,6 @@
 # @rawasi/server
 
-SSRF-safe URLs, `SecretBox`, tokens, TOTP, file type sniffing, image sizes and download names.
+SSRF-safe URLs, `SecretBox`, tokens, TOTP, file type sniffing, image sizes, safe SVG files and download names.
 
 ```bash
 pnpm add @rawasi/server
@@ -15,6 +15,8 @@ import {
   verifyTotp,
   detectAllowedType,
   imageSize,
+  isSvg,
+  cleanSvg,
   contentDisposition,
 } from '@rawasi/server';
 
@@ -25,6 +27,7 @@ const token = generateToken('pk'); // show once; store hashToken(token)
 verifyTotp(secret, code, now, { lastUsedStep }); // returns the step, or null
 detectAllowedType(bytes, ['image/png', 'application/pdf']); // by content, never the client's MIME
 imageSize(bytes); // { width, height } from a JPEG (EXIF turn included), PNG, GIF or WebP header
+if (isSvg(bytes)) cleanSvg(bytes); // { body, width, height }: written again as a drawing alone; throws SvgUnreadableError
 // an Arabic name survives (filename*=UTF-8''…); by hand, Node throws ERR_INVALID_CHAR
 res.setHeader('Content-Disposition', contentDisposition('فاتورة INV-1.pdf'));
 ```

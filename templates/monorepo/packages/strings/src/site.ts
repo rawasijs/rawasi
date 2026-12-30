@@ -61,6 +61,7 @@ export const siteAr = {
   },
   contact: {
     title: 'تواصل معنا',
+    offices: 'فروعنا',
     subtitle: 'اكتب رسالتك، ونرد عليك في أقرب وقت.',
     name: 'الاسم',
     email: 'البريد الإلكتروني',
@@ -80,6 +81,11 @@ export const siteAr = {
     invalidMobile:
       'اكتب رقم جوال صحيحًا، مثل 0551234567، أو برمز بلدك، مثل \u2066+971501234567\u2069.',
     tooLong: 'هذا النص أطول من المسموح.',
+    invalidNumber: 'اكتب رقمًا.',
+    invalidDate: 'اختر تاريخًا صحيحًا.',
+    pickOne: 'اختر واحدًا على الأقل.',
+    consentRequired: 'نحتاج موافقتك لنستقبل طلبك.',
+    choose: 'اختر',
     invalid: 'راجع هذا الحقل.',
     optional: '(اختياري)',
     failed: 'تعذّر إرسال رسالتك. أعد المحاولة بعد قليل.',
@@ -107,6 +113,10 @@ export const siteAr = {
     follow: 'تابعنا',
     rss: 'خلاصة المقالات (RSS)',
     hours: 'ساعات العمل',
+    map: 'موقعنا على الخريطة',
+    openMap: 'افتح الخريطة',
+    licences: 'تراخيصنا',
+    licenceNumber: 'رقم الترخيص:',
     days: {
       Sa: 'السبت',
       Su: 'الأحد',
@@ -129,6 +139,38 @@ export const siteAr = {
   },
   /** On the button under every page that opens a chat. */
   whatsappButton: 'تواصل معنا',
+  // rawasi:feature visitor-chat
+  /** The chat with the site's assistant, while the staff have it on. */
+  chat: {
+    open: 'اسأل المساعد',
+    close: 'أغلق المحادثة',
+    note: 'مساعد آلي وقد يخطئ. لا تكتب بيانات حساسة.',
+    privacy: 'الخصوصية',
+    placeholder: 'اكتب سؤالك',
+    send: 'أرسل',
+    thinking: 'يبحث لك عن الجواب…',
+    whatsapp: 'تحدث معنا على واتساب',
+    again: 'محادثة جديدة',
+    failed: 'تعذّر الرد الآن. أعد المحاولة.',
+    retry: 'أعد المحاولة',
+    enough: 'وصلت إلى حد الأسئلة. اترك رقمك ونكمل معك.',
+    tooFast: 'أسئلة كثيرة في وقت قصير. انتظر دقيقة.',
+    off: 'المحادثة متوقفة الآن. اترك رقمك ونتواصل معك.',
+    replies: 'أسئلة قد تفيدك',
+    call: 'اتصلوا بي',
+    requestTitle: 'نتصل بك ونكمل معك',
+    requestText: 'اسمك ورقم جوالك فقط.',
+    about: 'طلبك: {{about}}',
+    name: 'الاسم',
+    phone: 'رقم الجوال',
+    shortName: 'اكتب اسمك.',
+    wrongPhone: 'اكتب رقم جوال صحيحًا.',
+    ask: 'اطلب الاتصال',
+    sending: 'يُرسل…',
+    later: 'ليس الآن',
+    sent: 'وصل طلبك',
+  },
+  // rawasi:end visitor-chat
   /** What visitors read while the site is closed, until the staff write theirs. */
   closed: {
     title: 'نعود إليك قريبًا',
@@ -240,6 +282,7 @@ export const siteEn: SiteStrings = {
   },
   contact: {
     title: 'Contact us',
+    offices: 'Our offices',
     subtitle: 'Write to us, and we will answer soon.',
     name: 'Name',
     email: 'Email',
@@ -259,6 +302,11 @@ export const siteEn: SiteStrings = {
     invalidMobile:
       'Enter a valid mobile number, like 0551234567, or with your country’s code, like +971501234567.',
     tooLong: 'This is longer than allowed.',
+    invalidNumber: 'Type a number.',
+    invalidDate: 'Choose a valid date.',
+    pickOne: 'Choose one at least.',
+    consentRequired: 'We need your agreement to take your request.',
+    choose: 'Choose',
     invalid: 'Check this field.',
     optional: '(optional)',
     failed: 'Your message could not be sent. Try again shortly.',
@@ -286,6 +334,10 @@ export const siteEn: SiteStrings = {
     follow: 'Follow us',
     rss: 'Posts feed (RSS)',
     hours: 'Opening hours',
+    map: 'Find us on the map',
+    openMap: 'Open the map',
+    licences: 'Our licences',
+    licenceNumber: 'Licence no.',
     days: {
       Sa: 'Saturday',
       Su: 'Sunday',
@@ -307,6 +359,37 @@ export const siteEn: SiteStrings = {
     whatsapp: 'WhatsApp',
   },
   whatsappButton: 'Contact us',
+  // rawasi:feature visitor-chat
+  chat: {
+    open: 'Ask the assistant',
+    close: 'Close the chat',
+    note: 'An automated assistant: it can be wrong. Share nothing sensitive.',
+    privacy: 'Privacy',
+    placeholder: 'Type your question',
+    send: 'Send',
+    thinking: 'Looking for the answer…',
+    whatsapp: 'Talk to us on WhatsApp',
+    again: 'New chat',
+    failed: 'No answer just now. Try again.',
+    retry: 'Try again',
+    enough: 'You have reached the limit of questions. Leave your number and we will go on.',
+    tooFast: 'Many questions in a short time. Wait a minute.',
+    off: 'The chat is off just now. Leave your number and we will reach you.',
+    replies: 'Questions that may help',
+    call: 'Call me',
+    requestTitle: 'We call you and take it from here',
+    requestText: 'Your name and mobile only.',
+    about: 'You want: {{about}}',
+    name: 'Name',
+    phone: 'Mobile number',
+    shortName: 'Write your name.',
+    wrongPhone: 'Write a valid mobile number.',
+    ask: 'Ask for a call',
+    sending: 'Sending…',
+    later: 'Not now',
+    sent: 'We have your request',
+  },
+  // rawasi:end visitor-chat
   closed: {
     title: 'We will be back soon',
     text: 'We are improving the site. Our team can answer you meanwhile.',
@@ -356,6 +439,27 @@ export const siteEn: SiteStrings = {
     },
   },
 };
+
+/**
+ * Words the staff do not write in «كلمات الموقع»: those that have a place of their own in the admin
+ * (the site's options, how visitors are asked), what tells the page its language, and what only the
+ * staff's previews show. A section's name is all of it.
+ */
+export const SITE_WORDS_ELSEWHERE: readonly string[] = [
+  'dir',
+  'lang',
+  'otherLanguage',
+  'preview',
+  'blog.title',
+  'blog.subtitle',
+  'contact.title',
+  'contact.subtitle',
+  'search.title',
+  'consent.ask',
+  'consent.notice',
+  'whatsappButton',
+  'closed',
+];
 
 /** The site's words by language. */
 export const SITE_STRINGS = { ar: siteAr, en: siteEn } as const;

@@ -23,7 +23,7 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import { RequirePermissions } from '@rawasi/nest-auth';
+import { RequireAnyPermission, RequirePermissions } from '@rawasi/nest-auth';
 import {
   ApiPaginatedResponse,
   SearchPaginationQueryDto,
@@ -67,7 +67,7 @@ export class RolesController {
   }
 
   @Get('permissions')
-  @RequirePermissions(PERMISSIONS.roles.view)
+  @RequireAnyPermission(PERMISSIONS.roles.view, PERMISSIONS.members.view)
   @ApiOperation({ summary: 'The keys a role here may hold, grouped by resource' })
   @ApiOkResponse({ type: [RolePermissionGroupDto] })
   permissions() {

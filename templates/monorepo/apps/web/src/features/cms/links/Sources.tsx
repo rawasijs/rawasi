@@ -1,11 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import type { CmsMediaUse, LinkSource } from '@starter/api-types';
+import type { CmsMediaUse, CmsUse, LinkSource } from '@starter/api-types';
 import { Icon, type IconName } from '@/components/Icon';
 import { useSources } from './useSources';
 
-/** Somewhere on the site: a link stands there, or a file is shown. */
-type Source = LinkSource | CmsMediaUse;
+/** Somewhere on the site: a link stands there, a file or a form is shown. */
+type Source = LinkSource | CmsMediaUse | CmsUse;
 
 const ICONS: Record<Source['kind'], IconName> = {
   home: 'home',
@@ -16,6 +16,8 @@ const ICONS: Record<Source['kind'], IconName> = {
   redirect: 'swap',
   page: 'page',
   post: 'post',
+  contact: 'mail',
+  shared: 'copy',
 };
 
 /** The part of the identity it is in: a button of the header or the footer, or a logo. */
@@ -40,6 +42,10 @@ function placeOf(s: Source): string {
       return `/cms/pages/${s.id}`;
     case 'post':
       return `/cms/posts/${s.id}`;
+    case 'shared':
+      return `/cms/shared-sections/${s.id}`;
+    case 'contact':
+      return '/cms/options';
   }
 }
 

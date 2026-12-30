@@ -22,7 +22,7 @@ export const SETTINGS_LINK: NavItem = { to: '/settings', key: 'settings', icon: 
 
 /** Everything that is set once, in one place (`/settings`) and in the search (⌘K). */
 export const SETTINGS: SettingsGroup[] = [
-  // rawasi:feature organizations|invoicing
+  // rawasi:feature organizations|invoicing|connections
   {
     key: 'workspace',
     items: [
@@ -53,25 +53,29 @@ export const SETTINGS: SettingsGroup[] = [
         permission: 'whatsapp-settings:view',
       },
       // rawasi:end whatsapp
+      // rawasi:feature connections
+      { to: '/connections', key: 'programs', icon: 'plug', permission: 'connections:view' },
+      // rawasi:end connections
     ],
   },
-  // rawasi:end organizations|invoicing
+  // rawasi:end organizations|invoicing|connections
   // rawasi:feature cms
   {
     key: 'site',
     items: [
       { to: '/cms/settings', key: 'site', icon: 'globe', permission: 'cms-settings:view' },
-      { to: '/cms/look', key: 'look', icon: 'palette', permission: 'cms-settings:view' },
+      { to: '/cms/look', key: 'look', icon: 'palette', permission: 'cms-look:view' },
       { to: '/cms/menus', key: 'menus', icon: 'menu', permission: 'cms-menus:view' },
-      { to: '/cms/options', key: 'options', icon: 'settings', permission: 'cms-settings:view' },
-      { to: '/cms/seo', key: 'seo', icon: 'search', permission: 'cms-pages:view' },
-      { to: '/cms/tracking', key: 'tracking', icon: 'chart', permission: 'cms-settings:view' },
+      { to: '/cms/options', key: 'options', icon: 'settings', permission: 'cms-options:view' },
+      { to: '/cms/words', key: 'words', icon: 'post', permission: 'cms-words:view' },
+      { to: '/cms/seo', key: 'seo', icon: 'search', permission: 'cms-seo:view' },
+      { to: '/cms/tracking', key: 'tracking', icon: 'chart', permission: 'cms-tracking:view' },
       // rawasi:feature marketing
       {
         to: '/marketing/connections',
         key: 'connections',
         icon: 'megaphone',
-        permission: 'marketing:view',
+        permission: 'marketing-connections:view',
       },
       // rawasi:end marketing
       {
@@ -83,12 +87,45 @@ export const SETTINGS: SettingsGroup[] = [
     ],
   },
   // rawasi:end cms
+  // rawasi:feature assistant|visitor-chat|articles
+  {
+    key: 'ai',
+    items: [
+      { to: '/ai/model', key: 'aiModel', icon: 'spark', permission: 'ai-settings:view' },
+      { to: '/ai/usage', key: 'aiUsage', icon: 'wallet', permission: 'ai-usage:view' },
+      // rawasi:feature visitor-chat
+      {
+        to: '/ai/visitor-chat',
+        key: 'visitorChat',
+        icon: 'message',
+        permission: 'visitor-chat-settings:view',
+      },
+      // rawasi:end visitor-chat
+    ],
+  },
+  // rawasi:end assistant|visitor-chat|articles
   // For the people who run the app.
   {
     key: 'system',
     items: [
       { to: '/platform/users', key: 'users', icon: 'user', permission: 'users:view' },
       { to: '/platform/roles', key: 'roles', icon: 'roles', permission: 'staff-roles:view' },
+      {
+        to: '/platform/integrations',
+        key: 'integrations',
+        icon: 'mail',
+        permission: 'integrations:view',
+      },
+      // rawasi:feature connections
+      // rawasi:feature organizations
+      {
+        to: '/platform/connections',
+        key: 'staffPrograms',
+        icon: 'plug',
+        permission: 'platform-connections:view',
+      },
+      // rawasi:end organizations
+      // rawasi:end connections
       // rawasi:feature notifications
       {
         to: '/platform/notifications',

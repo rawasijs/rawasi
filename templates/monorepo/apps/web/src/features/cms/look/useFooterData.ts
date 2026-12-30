@@ -39,13 +39,16 @@ export function settingsBody(s: CmsSettings, c: Contact): UpdateCmsSettings {
 export function useFooterData() {
   const { can } = useCan();
   const client = useQueryClient();
-  const allowed = can('cms-settings:view');
   const settings = useQuery({
     queryKey: keys.cms.settings,
     queryFn: api.cms.settings.get,
-    enabled: allowed,
+    enabled: can('cms-settings:view'),
   });
-  const seo = useQuery({ queryKey: keys.cms.seo, queryFn: api.cms.seo.get, enabled: allowed });
+  const seo = useQuery({
+    queryKey: keys.cms.seo,
+    queryFn: api.cms.seo.get,
+    enabled: can('cms-seo:view'),
+  });
   const [contact, setContact] = useState<Contact | null>(null);
   const [hours, setHours] = useState<Hours | null>(null);
   // Read once, as they arrive: a refetch must not undo what is being written.
@@ -55,9 +58,10 @@ export function useFooterData() {
   const hoursDirty = !!seo.data && !!hours && !sameData(hours, seo.data.business.hours);
   return {
     contact: contact ?? { email: '', phone: '', whatsapp: '', address: { ar: '', en: '' } },
-    setContact,
+    // Each is changed by whoever may change its own page.
+    setContact: can('cms-settings:update') ? setContact : undefined,
     hours: hours ?? [],
-    setHours,
+    setHours: can('cms-seo:update') ? setHours : undefined,
     dirty: contactDirty || hoursDirty,
     /** Saves what changed of them; the queries then hold what was saved. */
     async save() {

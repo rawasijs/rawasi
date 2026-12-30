@@ -13,6 +13,14 @@ export interface MemberRole {
   permissions: string[];
 }
 
+/** What a member's permissions are made of, as kept. */
+export interface MemberAccess {
+  userId: string;
+  role: MemberRole;
+  granted: string[];
+  denied: string[];
+}
+
 /** Every query is inside one organization. */
 export interface IMembersRepository {
   findPage(
@@ -31,6 +39,13 @@ export interface IMembersRepository {
   countOwners(organizationId: string, db?: Db): Promise<number>;
   /** Holds the organization until the transaction ends (`lockOrganization`). */
   lock(organizationId: string, db: Db): Promise<void>;
+  findAccess(organizationId: string, id: string, db?: Db): Promise<MemberAccess | null>;
+  setAccess(
+    organizationId: string,
+    id: string,
+    data: { roleId: string; granted: string[]; denied: string[] },
+    db: Db,
+  ): Promise<void>;
   setRole(organizationId: string, id: string, roleId: string, db?: Db): Promise<void>;
   delete(organizationId: string, id: string, db?: Db): Promise<void>;
 }

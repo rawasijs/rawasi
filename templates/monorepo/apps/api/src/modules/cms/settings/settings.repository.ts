@@ -16,6 +16,7 @@ type SettingsPart =
   | { seo: Prisma.InputJsonValue }
   | { options: Prisma.InputJsonValue }
   | { tracking: Prisma.InputJsonValue }
+  | { words: Prisma.InputJsonValue }
   | { homePageId: string | null };
 
 /** The one row's id. */
@@ -51,6 +52,7 @@ export class CmsSettingsRepository implements ICmsSettingsRepository {
       tagline: json(data.tagline),
       description: json(data.description),
       address: json(data.address),
+      offices: data.offices as Prisma.InputJsonValue | undefined,
     };
     await upserting(() =>
       db.cmsSettings.upsert({
@@ -77,6 +79,10 @@ export class CmsSettingsRepository implements ICmsSettingsRepository {
     return this.patch({ tracking }, db);
   }
 
+  saveWords(words: Prisma.InputJsonValue, db: Db = this.prisma) {
+    return this.patch({ words }, db);
+  }
+
   saveHome(homePageId: string | null, db: Db = this.prisma) {
     return this.patch({ homePageId }, db);
   }
@@ -90,6 +96,11 @@ export class CmsSettingsRepository implements ICmsSettingsRepository {
         update: data,
       }),
     );
+  }
+
+  media(ids: readonly string[], db: Db = this.prisma) {
+    if (ids.length === 0) return Promise.resolve([]);
+    return db.cmsMedia.findMany({ where: { id: { in: [...ids] } } });
   }
 
   async mediaMime(id: string, db: Db = this.prisma) {

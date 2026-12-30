@@ -17,7 +17,7 @@ import { openPage } from '../lib/site.server';
 import { COLUMN } from '../lib/ui';
 
 /** The blog (`/blog`), a category's posts (`/blog/category/:slug`) or a tag's (`/blog/tag/:tag`). */
-export async function loader({ url, params, context }: Route.LoaderArgs) {
+export async function loader({ request, url, params, context }: Route.LoaderArgs) {
   const { locale } = splitLocale(url.pathname);
   const page = pageNumber(url.searchParams.get('page'));
   if (page === null) throw notFoundResponse();
@@ -36,7 +36,7 @@ export async function loader({ url, params, context }: Route.LoaderArgs) {
   const category = params.slug ? categories.find((c) => c.slug === params.slug) : undefined;
   // An unknown category, a tag no post has, a page past the last: the admin's redirects, or 404.
   if ((params.slug && !category) || (params.tag && posts.meta.total === 0))
-    throw await notFound(client, url);
+    throw await notFound(client, url, request);
   if (page > 1 && posts.data.length === 0) throw notFoundResponse();
   const base = category
     ? sitePaths.category(locale, category.slug)
@@ -63,7 +63,7 @@ const pagePath = (base: string, page: number) => (page > 1 ? `${base}?page=${pag
 
 /** What the page is called: a category, a tag, or the blog as the staff named it. */
 function wordsOf({ locale, category, tag }: Route.ComponentProps['loaderData'], site: Site | null) {
-  const words = stringsFor(locale).blog;
+  const words = stringsFor(locale, site).blog;
   if (category) return { title: category.name, subtitle: category.description };
   if (tag) return { title: t(words.tag, { tag }), subtitle: null };
   return pageWords(site?.options, 'blog', words);
@@ -78,7 +78,8 @@ export function meta({ loaderData, matches }: Route.MetaArgs) {
     locale: loaderData.locale,
     path: pagePath(loaderData.base, loaderData.posts.meta.page),
     title,
-    description: subtitle || pageWords(site.options, 'blog', stringsFor(site.locale).blog).subtitle,
+    description:
+      subtitle || pageWords(site.options, 'blog', stringsFor(site.locale, site).blog).subtitle,
     languages: loaderData.languages,
   });
 }

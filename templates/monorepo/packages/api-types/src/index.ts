@@ -22,6 +22,8 @@ export type UpdateOrganization = Schemas['UpdateOrganizationDto'];
 export type Member = Schemas['MemberResponseDto'];
 export type MemberOption = Schemas['MemberLookupDto'];
 export type ChangeMemberRole = Schemas['ChangeMemberRoleDto'];
+export type MemberAccess = Schemas['MemberAccessDto'];
+export type SetMemberAccess = Schemas['SetMemberAccessDto'];
 export type Role = Schemas['RoleResponseDto'];
 export type RoleOption = Schemas['RoleLookupDto'];
 export type CreateRole = Schemas['CreateRoleDto'];
@@ -44,13 +46,22 @@ export type User = Schemas['UserResponseDto'];
 export type UserOption = Schemas['UserLookupDto'];
 export type CreateUser = Schemas['CreateUserDto'];
 export type UpdateUser = Schemas['UpdateUserDto'];
+export type UserAccess = Schemas['UserAccessDto'];
+export type SetUserAccess = Schemas['SetUserAccessDto'];
 export type StaffRole = Schemas['StaffRoleResponseDto'];
 export type StaffRoleOption = Schemas['StaffRoleLookupDto'];
 export type CreateStaffRole = Schemas['CreateStaffRoleDto'];
 export type UpdateStaffRole = Schemas['UpdateStaffRoleDto'];
 export type StaffPermissionGroup = Schemas['PermissionResourceDto'];
 /** A resource of the permission catalog, as a role editor shows it (any kind of role). */
-export type PermissionGroup = Pick<StaffPermissionGroup, 'resource' | 'label' | 'keys'>;
+export type PermissionGroup = Pick<StaffPermissionGroup, 'resource' | 'label' | 'section' | 'keys'>;
+
+// Who sends the emails and the text messages.
+export type IntegrationService = Schemas['IntegrationServiceDto'];
+export type IntegrationField = Schemas['IntegrationFieldDto'];
+export type IntegrationTest = Schemas['IntegrationTestDto'];
+export type SaveIntegration = Schemas['SaveIntegrationDto'];
+export type TryIntegration = Schemas['TestIntegrationDto'];
 
 export type ForgotPassword = Schemas['ForgotPasswordDto'];
 export type ResetPassword = Schemas['ResetPasswordDto'];
@@ -121,6 +132,8 @@ export type CmsSettings = Schemas['CmsSettingsDto'];
 export type UpdateCmsSettings = Schemas['UpdateCmsSettingsDto'];
 export type LocalizedText = Schemas['LocalizedTextDto'];
 export type SocialLinks = Schemas['SocialLinksDto'];
+export type CmsMissingPath = Schemas['CmsMissingPathDto'];
+export type RecordMissingPath = Schemas['RecordMissingPathDto'];
 export type CmsRedirect = Schemas['CmsRedirectDto'];
 export type CreateCmsRedirect = Schemas['CreateCmsRedirectDto'];
 export type UpdateCmsRedirect = Schemas['UpdateCmsRedirectDto'];
@@ -128,6 +141,21 @@ export type CmsMessage = Schemas['CmsMessageDto'];
 export type CreateCmsMessage = Schemas['CreateCmsMessageDto'];
 export type CmsMessageReceived = Schemas['CmsMessageReceivedDto'];
 export type UpdateCmsMessage = Schemas['UpdateCmsMessageDto'];
+/** A form the staff build: its questions in both languages, and what shows it. */
+export type CmsForm = Schemas['CmsFormDto'];
+export type CmsFormSummary = Schemas['CmsFormSummaryDto'];
+export type CmsFormOption = Schemas['CmsFormLookupDto'];
+export type CreateCmsForm = Schemas['CreateCmsFormDto'];
+export type UpdateCmsForm = Schemas['UpdateCmsFormDto'];
+export type FormField = Schemas['FormFieldDto'];
+/** A section kept once and shown on many pages. */
+export type CmsSharedSection = Schemas['CmsSharedSectionDto'];
+export type CmsSharedSectionSummary = Schemas['CmsSharedSectionSummaryDto'];
+export type CmsSharedSectionOption = Schemas['CmsSharedSectionLookupDto'];
+export type CreateCmsSharedSection = Schemas['CreateCmsSharedSectionDto'];
+export type UpdateCmsSharedSection = Schemas['UpdateCmsSharedSectionDto'];
+/** Something the site shows a record in: a page, a post, the contact page. */
+export type CmsUse = Schemas['CmsUseDto'];
 export type CmsVisits = Schemas['CmsVisitsDto'];
 export type CmsLook = Schemas['CmsLookDto'];
 export type UpdateCmsLook = Schemas['UpdateCmsLookDto'];
@@ -137,6 +165,9 @@ export type CmsSeoHealth = Schemas['CmsSeoHealthDto'];
 /** What measures the site's visitors, and how they are asked. */
 export type CmsTracking = Schemas['CmsTrackingDto'];
 export type UpdateCmsTracking = Schemas['UpdateCmsTrackingDto'];
+/** A word the site says by itself, as the staff changed it. */
+export type CmsWord = Schemas['CmsWordDto'];
+export type ChangeCmsWord = Schemas['ChangeCmsWordDto'];
 export type IndexNowKey = Schemas['IndexNowKeyDto'];
 export type CmsSections = Schemas['CmsSectionsDto'];
 export type SectionDefinition = Schemas['SectionDefinitionDto'];
@@ -150,7 +181,12 @@ export type PublicPage = Schemas['PublicPageDto'];
 export type PublicPost = Schemas['PublicPostDto'];
 export type PostCard = Schemas['PostCardDto'];
 export type PublicCategory = Schemas['PublicCategoryDto'];
+/** A form as visitors are asked it, in one language. */
+export type PublicForm = Schemas['PublicFormDto'];
+export type PublicFormField = Schemas['PublicFormFieldDto'];
+export type SendCmsForm = Schemas['SendCmsFormDto'];
 export type SearchHit = Schemas['SearchHitDto'];
+export type PageCard = Schemas['PageCardDto'];
 export type SitemapEntry = Schemas['SitemapEntryDto'];
 export type FeedItem = Schemas['FeedItemDto'];
 export type Preview = Schemas['PreviewDto'];
@@ -225,6 +261,11 @@ export type CmsMediaQuery = QueryOf<'/api/v1/cms/media'>;
 export type CmsLinkQuery = QueryOf<'/api/v1/cms/links'>;
 export type CmsLinkSourcesQuery = QueryOf<'/api/v1/cms/links/sources'>;
 export type CmsMessageQuery = QueryOf<'/api/v1/cms/messages'>;
+export type CmsSharedSectionQuery = QueryOf<'/api/v1/cms/shared-sections'>;
+export type CmsSharedSectionLookupQuery = QueryOf<'/api/v1/cms/shared-sections/lookup'>;
+export type CmsFormQuery = QueryOf<'/api/v1/cms/forms'>;
+export type CmsFormLookupQuery = QueryOf<'/api/v1/cms/forms/lookup'>;
+export type CmsMissingPathQuery = QueryOf<'/api/v1/cms/missing-paths'>;
 export type CmsRedirectQuery = QueryOf<'/api/v1/cms/redirects'>;
 export type CmsVisitsQuery = QueryOf<'/api/v1/cms/visits'>;
 export type CmsSeoHealthQuery = QueryOf<'/api/v1/cms/seo/health'>;
@@ -297,6 +338,44 @@ export type SetNotificationPreference = Schemas['SetNotificationPreferenceDto'];
 export type NotificationDelivery = Schemas['NotificationDeliveryDto'];
 export type NotificationDeliveriesQuery = QueryOf<'/api/v1/notifications/deliveries'>;
 // rawasi:end notifications
+// rawasi:feature assistant|visitor-chat|articles
+/** The app's AI model, what it cost this month, and its limits. */
+export type AiSettings = Schemas['AiSettingsDto'];
+export type UpdateAiSettings = Schemas['UpdateAiSettingsDto'];
+export type ListAiModels = Schemas['ListAiModelsDto'];
+export type AiModels = Schemas['AiModelsDto'];
+export type AiUsage = Schemas['AiUsageDto'];
+export type UpdateAiLimits = Schemas['UpdateAiLimitsDto'];
+// rawasi:end assistant|visitor-chat|articles
+// rawasi:feature visitor-chat
+/** The site's chat with its visitors: as the site draws it, as the team set it, and what was asked. */
+export type ChatConfig = Schemas['ChatConfigDto'];
+export type ChatStatus = Schemas['ChatStatusDto'];
+export type AskChat = Schemas['AskChatDto'];
+export type ChatAnswer = Schemas['ChatAnswerDto'];
+export type SendChatRequest = Schemas['ChatRequestDto'];
+export type ChatRequested = Schemas['ChatRequestedDto'];
+export type ChatSettings = Schemas['ChatSettingsDto'];
+export type UpdateChatSettings = Schemas['UpdateChatSettingsDto'];
+export type VisitorChat = Schemas['VisitorChatDto'];
+export type VisitorChatSummary = Schemas['VisitorChatSummaryDto'];
+export type VisitorChatsQuery = QueryOf<'/api/v1/visitor-chat/chats'>;
+// rawasi:end visitor-chat
+// rawasi:feature articles
+/** The articles that write themselves: what was written, the plan, and where ideas come from. */
+export type Article = Schemas['ArticleDto'];
+export type ArticleDetail = Schemas['ArticleDetailDto'];
+export type ArticleState = Article['state'];
+export type ArticlePage = Schemas['ArticlePageDto'];
+export type ArticlePlan = Schemas['ArticlePlanDto'];
+export type SaveArticlePlan = Schemas['SaveArticlePlanDto'];
+export type ArticleSource = Schemas['ArticleSourceDto'];
+export type CreateArticleSource = Schemas['CreateArticleSourceDto'];
+export type UpdateArticleSource = Schemas['UpdateArticleSourceDto'];
+export type WriteArticle = Schemas['WriteArticleDto'];
+export type RewriteArticle = Schemas['RewriteArticleDto'];
+export type ArticlesQuery = QueryOf<'/api/v1/cms/articles'>;
+// rawasi:end articles
 // rawasi:feature assistant
 /** The assistant: my conversations, its answers, and the changes it proposes for my Yes. */
 export type AssistantStatus = Schemas['AssistantStatusDto'];
@@ -307,6 +386,25 @@ export type AssistantReply = Schemas['AssistantReplyDto'];
 export type AssistantProposal = Schemas['AssistantProposalDto'];
 export type AssistantProposalResult = Schemas['AssistantProposalResultDto'];
 // rawasi:end assistant
+// rawasi:feature connections
+/** The programs connected (Claude, ChatGPT, Gemini, other systems), and what each may do. */
+export type Connection = Schemas['ConnectionDto'];
+export type ConnectionOption = Schemas['ConnectionLookupDto'];
+export type ConnectionMade = Schemas['ConnectionMadeDto'];
+export type CreateConnection = Schemas['CreateConnectionDto'];
+export type UpdateConnection = Schemas['UpdateConnectionDto'];
+export type ConnectInfo = Schemas['ConnectInfoDto'];
+export type ConnectionCall = Schemas['ConnectionCallDto'];
+export type ConnectionCallsQuery = QueryOf<'/api/v1/connections/calls'>;
+export type ApiReference = Schemas['ApiReferenceDto'];
+export type ApiRoute = Schemas['ApiRouteDto'];
+export type CreateOauthClient = Schemas['CreateOauthClientDto'];
+export type OauthClientMade = Schemas['OauthClientMadeDto'];
+export type OauthRequest = QueryOf<'/api/v1/oauth/request'>;
+export type OauthRequestInfo = Schemas['OauthRequestInfoDto'];
+export type OauthAllow = Schemas['OauthAllowDto'];
+export type OauthAllowed = Schemas['OauthAllowedDto'];
+// rawasi:end connections
 // rawasi:feature whatsapp
 export type WhatsAppNumber = Schemas['WhatsAppNumberDto'];
 export type ConnectWhatsAppNumber = Schemas['ConnectWhatsAppNumberDto'];

@@ -9,6 +9,10 @@ import {
   CMS_LINKS_SERVICE,
   type ICmsLinksService,
 } from '../links/interfaces/links.service.interface';
+import {
+  CMS_MISSING_REPOSITORY,
+  type ICmsMissingRepository,
+} from '../missing/interfaces/missing.repository.interface';
 import type {
   CmsRedirectDto,
   CreateCmsRedirectDto,
@@ -32,6 +36,7 @@ const invalid = (field: 'fromPath' | 'toPath', message: string) =>
 export class CmsRedirectsService implements ICmsRedirectsService {
   constructor(
     @Inject(CMS_REDIRECTS_REPOSITORY) private readonly redirects: ICmsRedirectsRepository,
+    @Inject(CMS_MISSING_REPOSITORY) private readonly missing: ICmsMissingRepository,
     @Inject(CMS_LINKS_SERVICE) private readonly links: ICmsLinksService,
   ) {}
 
@@ -101,7 +106,10 @@ export class CmsRedirectsService implements ICmsRedirectsService {
 
   private async write(fn: () => Promise<CmsRedirect>): Promise<CmsRedirect> {
     try {
-      return await fn();
+      const redirect = await fn();
+      // It leads somewhere now: nobody asks for it in vain any more.
+      await this.missing.deletePath(redirect.fromPath);
+      return redirect;
     } catch (e) {
       if (isUniqueViolation(e))
         throw AppError.conflict(

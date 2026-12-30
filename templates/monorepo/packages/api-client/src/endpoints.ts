@@ -19,12 +19,18 @@ import type {
   SignUp,
   SignUpStatus,
   StaffPermissionGroup,
+  SaveIntegration,
+  IntegrationService,
+  IntegrationTest,
+  TryIntegration,
   StaffRole,
   StaffRoleOption,
   TwoFactorSetup,
   UpdateStaffRole,
+  SetUserAccess,
   UpdateUser,
   User,
+  UserAccess,
   UserOption,
   UserQuery,
   // rawasi:feature organizations
@@ -32,6 +38,7 @@ import type {
   AcceptInvitation,
   AddTeamMember,
   ChangeMemberRole,
+  SetMemberAccess,
   CreateInvitation,
   CreateOrganization,
   CreatePlatformOrganization,
@@ -41,6 +48,7 @@ import type {
   InvitationPreview,
   InvitationQuery,
   Member,
+  MemberAccess,
   MemberOption,
   MemberQuery,
   MyOrganization,
@@ -74,6 +82,11 @@ import type {
   BrokenLink,
   CmsCategory,
   CmsChecklist,
+  CmsForm,
+  CmsFormLookupQuery,
+  CmsFormOption,
+  CmsFormQuery,
+  CmsFormSummary,
   CmsLinkQuery,
   CmsLinkSourcesQuery,
   CmsOptions,
@@ -96,9 +109,16 @@ import type {
   CmsPost,
   CmsPostQuery,
   CmsPostSummary,
+  CmsMissingPath,
+  CmsMissingPathQuery,
   CmsRedirect,
   CmsRedirectQuery,
   CmsSettings,
+  CmsSharedSection,
+  CmsSharedSectionLookupQuery,
+  CmsSharedSectionOption,
+  CmsSharedSectionQuery,
+  CmsSharedSectionSummary,
   CreateCmsCategory,
   CmsLook,
   CmsSeoHealth,
@@ -108,14 +128,19 @@ import type {
   CmsSeoSettings,
   UpdateCmsLook,
   CmsTracking,
+  CmsWord,
+  ChangeCmsWord,
   CmsVisits,
   CmsVisitsQuery,
   CmsMessageReceived,
+  CreateCmsForm,
   CreateCmsMessage,
+  RecordMissingPath,
   RecordSiteVisit,
   CreateCmsPage,
   CreateCmsPost,
   CreateCmsRedirect,
+  CreateCmsSharedSection,
   FeedItem,
   Home,
   MenuItem,
@@ -123,23 +148,28 @@ import type {
   Preview,
   PreviewLink,
   PublicCategory,
+  PublicForm,
   PublicPage,
   PublicPost,
   Publish,
   Revision,
   SearchHit,
+  SendCmsForm,
   Site,
+  PageCard,
   SitemapEntry,
   SiteLocaleQuery,
   SitePostsQuery,
   SiteSearchQuery,
   UpdateCmsCategory,
+  UpdateCmsForm,
   UpdateCmsMedia,
   UpdateCmsMessage,
   UpdateCmsPage,
   UpdateCmsPost,
   UpdateCmsRedirect,
   UpdateCmsSettings,
+  UpdateCmsSharedSection,
   UpdateCmsTracking,
   // rawasi:end cms
   // rawasi:feature marketing
@@ -216,6 +246,38 @@ import type {
   NotificationsQuery,
   SetNotificationPreference,
   // rawasi:end notifications
+  // rawasi:feature assistant|visitor-chat|articles
+  AiModels,
+  AiSettings,
+  AiUsage,
+  ListAiModels,
+  UpdateAiLimits,
+  UpdateAiSettings,
+  // rawasi:end assistant|visitor-chat|articles
+  // rawasi:feature visitor-chat
+  AskChat,
+  ChatAnswer,
+  ChatRequested,
+  ChatSettings,
+  ChatStatus,
+  SendChatRequest,
+  UpdateChatSettings,
+  VisitorChat,
+  VisitorChatsQuery,
+  VisitorChatSummary,
+  // rawasi:end visitor-chat
+  // rawasi:feature articles
+  Article,
+  ArticleDetail,
+  ArticlePlan,
+  ArticlesQuery,
+  ArticleSource,
+  CreateArticleSource,
+  RewriteArticle,
+  SaveArticlePlan,
+  UpdateArticleSource,
+  WriteArticle,
+  // rawasi:end articles
   // rawasi:feature assistant
   AssistantConversation,
   AssistantConversationSummary,
@@ -223,6 +285,23 @@ import type {
   AssistantReply,
   AssistantStatus,
   // rawasi:end assistant
+  // rawasi:feature connections
+  ApiReference,
+  ConnectInfo,
+  Connection,
+  ConnectionCall,
+  ConnectionCallsQuery,
+  ConnectionMade,
+  ConnectionOption,
+  CreateConnection,
+  CreateOauthClient,
+  OauthAllow,
+  OauthAllowed,
+  OauthClientMade,
+  OauthRequest,
+  OauthRequestInfo,
+  UpdateConnection,
+  // rawasi:end connections
   // rawasi:feature whatsapp
   ConnectWhatsAppNumber,
   SendWhatsAppMessage,
@@ -244,6 +323,11 @@ import type {
   // rawasi:end follow-ups
   // rawasi:imports — `pnpm rawasi make:page` adds each page's types above this line
 } from '@starter/api-types';
+// rawasi:end accounts
+
+// rawasi:feature accounts
+/** A mail server may take its time to answer. */
+const SENDING_TIMEOUT_MS = 45_000;
 // rawasi:end accounts
 
 /**
@@ -310,6 +394,10 @@ export function createApi(http: HttpClient) {
         http.get<Page<MemberOption>>('members/lookup', { query }),
       get: (id: string) => http.get<Member>(`members/${id}`),
       changeRole: (id: string, body: ChangeMemberRole) => http.patch<Member>(`members/${id}`, body),
+      /** What a member may do, and why: their role, what was given to them and taken from them. */
+      access: (id: string) => http.get<MemberAccess>(`members/${id}/access`),
+      setAccess: (id: string, body: SetMemberAccess) =>
+        http.put<MemberAccess>(`members/${id}/access`, body),
       remove: (id: string) => http.delete<void>(`members/${id}`),
     },
     teams: {
@@ -352,6 +440,18 @@ export function createApi(http: HttpClient) {
     // rawasi:end organizations
     // rawasi:feature accounts
     /** For the people who run the app: every account, their staff roles (every organization). */
+    integrations: {
+      list: () => http.get<IntegrationService[]>('integrations'),
+      /** A real message to whoever asks: through what is in use, or what is typed (`{}` for the first). */
+      test: (service: IntegrationService['service'], body: TryIntegration) =>
+        http.post<IntegrationTest>(`integrations/${service}/test`, body, {
+          timeoutMs: SENDING_TIMEOUT_MS,
+        }),
+      save: (service: IntegrationService['service'], body: SaveIntegration) =>
+        http.put<IntegrationService>(`integrations/${service}`, body),
+      release: (service: IntegrationService['service']) =>
+        http.delete<IntegrationService>(`integrations/${service}`),
+    },
     platform: {
       // rawasi:feature organizations
       organizations: {
@@ -371,6 +471,10 @@ export function createApi(http: HttpClient) {
         get: (id: string) => http.get<User>(`platform/users/${id}`),
         create: (body: CreateUser) => http.post<User>('platform/users', body),
         update: (id: string, body: UpdateUser) => http.patch<User>(`platform/users/${id}`, body),
+        /** What a person may do, and why: their role, what was given to them and taken from them. */
+        access: (id: string) => http.get<UserAccess>(`platform/users/${id}/access`),
+        setAccess: (id: string, body: SetUserAccess) =>
+          http.put<UserAccess>(`platform/users/${id}/access`, body),
         remove: (id: string) => http.delete<void>(`platform/users/${id}`),
       },
       roles: {
@@ -536,6 +640,51 @@ export function createApi(http: HttpClient) {
         http.get<Page<NotificationDelivery>>('notifications/deliveries', { query }),
     },
     // rawasi:end notifications
+    // rawasi:feature assistant|visitor-chat|articles
+    /** The app's AI model, tried and priced; what it cost this month, and its limits. */
+    ai: {
+      settings: () => http.get<AiSettings>('ai/settings'),
+      saveSettings: (body: UpdateAiSettings) => http.put<AiSettings>('ai/settings', body),
+      models: (body: ListAiModels) => http.post<AiModels>('ai/settings/models', body),
+      test: () => http.post<void>('ai/settings/test'),
+      usage: () => http.get<AiUsage>('ai/usage'),
+      saveLimits: (body: UpdateAiLimits) => http.put<AiUsage>('ai/usage/limits', body),
+    },
+    // rawasi:end assistant|visitor-chat|articles
+    // rawasi:feature visitor-chat
+    /** What visitors asked the site's chat, and how it is set. */
+    visitorChat: {
+      list: (query: VisitorChatsQuery) =>
+        http.get<Page<VisitorChatSummary>>('visitor-chat/chats', { query }),
+      get: (id: string) => http.get<VisitorChat>(`visitor-chat/chats/${id}`),
+      remove: (id: string) => http.delete<void>(`visitor-chat/chats/${id}`),
+      settings: () => http.get<ChatSettings>('visitor-chat/settings'),
+      saveSettings: (body: UpdateChatSettings) =>
+        http.put<ChatSettings>('visitor-chat/settings', body),
+    },
+    // rawasi:end visitor-chat
+    // rawasi:feature articles
+    /** The articles that write themselves: what was written, the plan and its sources. */
+    articles: {
+      list: (query: ArticlesQuery) => http.get<Page<Article>>('cms/articles', { query }),
+      get: (id: string) => http.get<ArticleDetail>(`cms/articles/${id}`),
+      write: (body: WriteArticle) => http.post<Article>('cms/articles/write', body),
+      rewrite: (id: string, body: RewriteArticle) =>
+        http.post<Article>(`cms/articles/${id}/rewrite`, body),
+      publish: (id: string) => http.post<Article>(`cms/articles/${id}/publish`),
+      reject: (id: string) => http.post<Article>(`cms/articles/${id}/reject`),
+      plan: () => http.get<ArticlePlan>('cms/articles/plan'),
+      savePlan: (body: SaveArticlePlan) => http.put<ArticlePlan>('cms/articles/plan', body),
+      sources: (query: { page?: number; limit?: number }) =>
+        http.get<Page<ArticleSource>>('cms/articles/sources', { query }),
+      addSource: (body: CreateArticleSource) =>
+        http.post<ArticleSource>('cms/articles/sources', body),
+      updateSource: (id: string, body: UpdateArticleSource) =>
+        http.patch<ArticleSource>(`cms/articles/sources/${id}`, body),
+      removeSource: (id: string) => http.delete<void>(`cms/articles/sources/${id}`),
+      readSource: (id: string) => http.post<ArticleSource>(`cms/articles/sources/${id}/read`),
+    },
+    // rawasi:end articles
     // rawasi:feature assistant
     /** The assistant: ask, read the conversation, say Yes or No to a proposed change. */
     assistant: {
@@ -560,6 +709,14 @@ export function createApi(http: HttpClient) {
       remove: (id: string) => http.delete<void>(`assistant/conversations/${id}`),
     },
     // rawasi:end assistant
+    // rawasi:feature connections
+    /** The programs connected from outside: with organizations, those of the one I act in. */
+    connections: createConnectionsApi(http, 'connections'),
+    // rawasi:feature organizations
+    /** The programs of the people who run the app. */
+    platformConnections: createConnectionsApi(http, 'platform/connections'),
+    // rawasi:end organizations
+    // rawasi:end connections
     // rawasi:feature whatsapp
     /** The organization's WhatsApp: its number, the conversations with customers, replies. */
     whatsapp: {
@@ -700,6 +857,12 @@ export function createCmsApi(http: HttpClient) {
       get: () => http.get<CmsSettings>('cms/settings'),
       save: (body: UpdateCmsSettings) => http.put<CmsSettings>('cms/settings', body),
     },
+    /** Addresses visitors asked for and did not find, the most asked for first. */
+    missingPaths: {
+      list: (query: CmsMissingPathQuery = {}) =>
+        http.get<Page<CmsMissingPath>>('cms/missing-paths', { query }),
+      remove: (pathId: string) => http.delete<void>(`cms/missing-paths/${id(pathId)}`),
+    },
     redirects: {
       list: (query: CmsRedirectQuery = {}) =>
         http.get<Page<CmsRedirect>>('cms/redirects', { query }),
@@ -708,6 +871,32 @@ export function createCmsApi(http: HttpClient) {
       update: (redirectId: string, body: UpdateCmsRedirect) =>
         http.patch<CmsRedirect>(`cms/redirects/${id(redirectId)}`, body),
       remove: (redirectId: string) => http.delete<void>(`cms/redirects/${id(redirectId)}`),
+    },
+    /** Sections kept once, shown on every page that names them. */
+    sharedSections: {
+      list: (query: CmsSharedSectionQuery = {}) =>
+        http.get<Page<CmsSharedSectionSummary>>('cms/shared-sections', { query }),
+      lookup: (query: CmsSharedSectionLookupQuery = {}) =>
+        http.get<Page<CmsSharedSectionOption>>('cms/shared-sections/lookup', { query }),
+      get: (sectionId: string) =>
+        http.get<CmsSharedSection>(`cms/shared-sections/${id(sectionId)}`),
+      create: (body: CreateCmsSharedSection) =>
+        http.post<CmsSharedSection>('cms/shared-sections', body),
+      update: (sectionId: string, body: UpdateCmsSharedSection) =>
+        http.patch<CmsSharedSection>(`cms/shared-sections/${id(sectionId)}`, body),
+      remove: (sectionId: string) => http.delete<void>(`cms/shared-sections/${id(sectionId)}`),
+    },
+    /** The forms the staff build, for a page or the contact page to show. */
+    forms: {
+      list: (query: CmsFormQuery = {}) => http.get<Page<CmsFormSummary>>('cms/forms', { query }),
+      lookup: (query: CmsFormLookupQuery = {}) =>
+        http.get<Page<CmsFormOption>>('cms/forms/lookup', { query }),
+      get: (formId: string) => http.get<CmsForm>(`cms/forms/${id(formId)}`),
+      create: (body: CreateCmsForm) => http.post<CmsForm>('cms/forms', body),
+      update: (formId: string, body: UpdateCmsForm) =>
+        http.patch<CmsForm>(`cms/forms/${id(formId)}`, body),
+      duplicate: (formId: string) => http.post<CmsForm>(`cms/forms/${id(formId)}/duplicate`),
+      remove: (formId: string) => http.delete<void>(`cms/forms/${id(formId)}`),
     },
     messages: {
       list: (query: CmsMessageQuery = {}) => http.get<Page<CmsMessage>>('cms/messages', { query }),
@@ -730,6 +919,11 @@ export function createCmsApi(http: HttpClient) {
     tracking: {
       get: () => http.get<CmsTracking>('cms/tracking'),
       save: (body: UpdateCmsTracking) => http.put<CmsTracking>('cms/tracking', body),
+    },
+    /** The words the site says by itself: those the staff changed, and changing some. */
+    words: {
+      list: () => http.get<CmsWord[]>('cms/words'),
+      save: (words: ChangeCmsWord[]) => http.patch<CmsWord[]>('cms/words', { words }),
     },
     /** The section types a page is built from, each with its fields. */
     sections: () => http.get<CmsSections>('cms/sections'),
@@ -756,17 +950,35 @@ export function createSiteApi(http: HttpClient) {
       http.get<PublicCategory[]>('site/categories', { ...open, query }),
     search: (query: SiteSearchQuery) =>
       http.get<Page<SearchHit>>('site/search', { ...open, query }),
+    /** The published pages by name, but the home page and those out of search. */
+    pages: (query: SiteLocaleQuery = {}) => http.get<PageCard[]>('site/pages', { ...open, query }),
     sitemap: () => http.get<SitemapEntry[]>('site/sitemap', open),
+    // rawasi:feature visitor-chat
+    /** The chat with visitors: as the team set it, a question, and a name and a mobile left in it. */
+    chat: {
+      status: (query: SiteLocaleQuery = {}) =>
+        http.get<ChatStatus>('site/chat', { ...open, query }),
+      ask: (body: AskChat) => http.post<ChatAnswer>('site/chat', body, open),
+      request: (body: SendChatRequest) => http.post<ChatRequested>('site/chat/request', body, open),
+    },
+    // rawasi:end visitor-chat
     /** The key the site answers at `/indexnow.txt` (a 404 while IndexNow is off). */
     indexNow: () => http.get<IndexNowKey>('site/indexnow', open),
     feed: (query: SiteLocaleQuery = {}) => http.get<FeedItem[]>('site/feed', { ...open, query }),
     /** Where an old address leads (a 404 when nowhere). */
     redirect: (path: string) =>
       http.get<{ to: string }>('site/redirect', { ...open, query: { path } }),
+    /** An address asked for that the site does not have: counted for the admin. */
+    missing: (body: RecordMissingPath) => http.post<void>('site/missing', body, open),
     preview: (token: string) => http.get<Preview>('site/preview', { ...open, query: { token } }),
     visited: (body: RecordSiteVisit) => http.post<void>('site/visits', body, open),
     sendMessage: (body: CreateCmsMessage) =>
       http.post<CmsMessageReceived>('site/messages', body, open),
+    /** A form the staff built, and its answers. */
+    form: (formId: string, query: SiteLocaleQuery = {}) =>
+      http.get<PublicForm>(`site/forms/${id(formId)}`, { ...open, query }),
+    sendForm: (formId: string, body: SendCmsForm) =>
+      http.post<CmsMessageReceived>(`site/forms/${id(formId)}`, body, open),
     // rawasi:feature marketing
     /** What brought a visit, and what it came to: counted, never who it was. */
     marketing: {
@@ -863,3 +1075,31 @@ export function createFollowUpsApi(http: HttpClient) {
   };
 }
 // rawasi:end follow-ups
+// rawasi:feature connections
+
+/** Claude, ChatGPT, Gemini and other systems: how to connect one, what each may do and what it did. */
+export function createConnectionsApi(http: HttpClient, at: 'connections' | 'platform/connections') {
+  return {
+    info: () => http.get<ConnectInfo>(`${at}/info`),
+    list: (query: SearchQuery = {}) => http.get<Page<Connection>>(at, { query }),
+    lookup: (query: LookupQuery = {}) =>
+      http.get<Page<ConnectionOption>>(`${at}/lookup`, { query }),
+    get: (id: string) => http.get<Connection>(`${at}/${id}`),
+    /** With a key of its own, shown this once. */
+    create: (body: CreateConnection) => http.post<ConnectionMade>(at, body),
+    update: (id: string, body: UpdateConnection) => http.patch<Connection>(`${at}/${id}`, body),
+    end: (id: string) => http.delete<void>(`${at}/${id}`),
+    /** What the programs asked for in the last 90 days. */
+    calls: (query: ConnectionCallsQuery = {}) =>
+      http.get<Page<ConnectionCall>>(`${at}/calls`, { query }),
+    /** The API as documented for other systems; the same as an OpenAPI file. */
+    reference: () => http.get<ApiReference>(`${at}/api`),
+    openApi: () => http.get<Record<string, unknown>>(`${at}/openapi.json`),
+    /** A client id and secret, for a service that asks for them (Gemini Enterprise). */
+    createClient: (body: CreateOauthClient) => http.post<OauthClientMade>(`${at}/clients`, body),
+    /** An app that signs in by itself: who asks, then the person's yes. */
+    request: (query: OauthRequest) => http.get<OauthRequestInfo>('oauth/request', { query }),
+    allow: (body: OauthAllow) => http.post<OauthAllowed>(`${at}/authorize`, body),
+  };
+}
+// rawasi:end connections

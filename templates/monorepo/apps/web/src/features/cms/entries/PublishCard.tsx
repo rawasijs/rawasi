@@ -181,7 +181,7 @@ export function PublishCard({
           onConfirm={() => hiding && act.mutate({ kind: hiding })}
           onClose={() => setHiding(null)}
         >
-          {hiding && <LeadsHere path={pathOf(kind, entry)} />}
+          {hiding && <LeadsHere path={pathOf(entry)} />}
         </ConfirmDialog>
       )}
     </Card>

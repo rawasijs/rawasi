@@ -6,6 +6,7 @@ import {
   chargesSavedCards,
   PaymentError,
   type PaymentEvent,
+  type PaymentProvider,
   type PaymentSession,
   type SavedCard,
   type WebhookHeaders,
@@ -243,7 +244,7 @@ export class SubscriptionsService {
     if (!found) throw notFound('Subscription');
     const card = found.subscription.card;
     if (card) {
-      const provider = await this.options.provider();
+      const provider = await this.gatewayOf(card.provider);
       if (chargesSavedCards(provider) && provider.provider === card.provider) {
         await answer(() => provider.deleteSavedCard(card));
       }
@@ -286,6 +287,7 @@ export class SubscriptionsService {
     await this.options.store.addPayment({
       id: session.id,
       invoiceId: invoice.id,
+      provider: provider.provider,
       kind: 'checkout',
       outcome: 'pending',
       reference: session.reference,
@@ -305,7 +307,7 @@ export class SubscriptionsService {
     if (invoice.status !== 'open' || !invoice.paymentId) return invoice;
     const payment = await this.options.store.findPayment(invoice.paymentId);
     if (!payment || payment.outcome !== 'pending') return invoice;
-    const provider = await this.options.provider();
+    const provider = await this.gatewayOf(payment.provider);
     const event = await answer(() => provider.lookup(payment.id, payment.reference ?? {}));
     return this.settle(invoice, payment, event, this.today());
   }
@@ -315,14 +317,49 @@ export class SubscriptionsService {
    * What it says of a payment made for an invoice is acted on once, however often it comes.
    */
   async webhook(rawBody: Buffer | string, headers: WebhookHeaders): Promise<boolean> {
-    const provider = await this.options.provider();
-    const event = await answer(() => provider.verifyWebhook(rawBody, headers));
-    if (!event) return false;
+    const believed = await answer(() => this.believed(rawBody, headers));
+    if (!believed) return false;
+    const { event, gateway } = believed;
     if (!event.paymentId) return true;
     const payment = await this.options.store.findPayment(event.paymentId);
+    // A gateway speaks only of what was paid through it.
+    if (payment?.provider && payment.provider !== gateway) return true;
     const invoice = payment && (await this.options.store.findInvoice(payment.invoiceId));
     if (payment && invoice) await this.settle(invoice, payment, event, this.today());
     return true;
+  }
+
+  /** The gateway something was made at: the current one, or the earlier one of that name. */
+  private async gatewayOf(name: string | null | undefined): Promise<PaymentProvider> {
+    const current = await this.options.provider();
+    if (!name || name === current.provider) return current;
+    const earlier = await this.options.earlierProviders?.();
+    return earlier?.find((p) => p.provider === name) ?? current;
+  }
+
+  /**
+   * What a webhook says, by the gateway it is from: the current one first, then those used before.
+   * One that could not check it stops nobody else; its error is told when no one took it.
+   */
+  private async believed(
+    rawBody: Buffer | string,
+    headers: WebhookHeaders,
+  ): Promise<{ event: PaymentEvent; gateway: string } | null> {
+    let failure: unknown;
+    const gateways = [
+      await this.options.provider(),
+      ...((await this.options.earlierProviders?.()) ?? []),
+    ];
+    for (const gateway of gateways) {
+      try {
+        const event = await gateway.verifyWebhook(rawBody, headers);
+        if (event) return { event, gateway: gateway.provider };
+      } catch (e) {
+        failure ??= e;
+      }
+    }
+    if (failure) throw failure as Error;
+    return null;
   }
 
   /**
@@ -407,7 +444,7 @@ export class SubscriptionsService {
       await this.charge(id, invoice.id, today, run);
       return;
     }
-    const provider = await this.options.provider();
+    const provider = await this.gatewayOf(latest.provider);
     let event: PaymentEvent;
     try {
       event = await provider.lookup(latest.id, latest.reference ?? {});
@@ -462,6 +499,7 @@ export class SubscriptionsService {
     const payment: StoredPayment = {
       id: event.paymentId,
       invoiceId: invoice.id,
+      provider: provider.provider,
       kind: 'charge',
       outcome: 'pending',
       reference: event.reference ?? null,

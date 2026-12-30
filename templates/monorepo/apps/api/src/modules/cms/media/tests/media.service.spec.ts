@@ -27,7 +27,7 @@ describe('CmsMediaService', () => {
       create: vi.fn((data: object) => Promise.resolve(mediaRow(data))),
       update: vi.fn((_id: string, data: object) => Promise.resolve(mediaRow(data))),
       delete: vi.fn(),
-      usage: vi.fn().mockResolvedValue({ pages: 0, posts: 0, logo: false, films: 0 }),
+      usage: vi.fn().mockResolvedValue({ pages: 0, posts: 0, shared: 0, logo: false, films: 0 }),
       showing: vi.fn((kind: string, { take }: { take: number }) =>
         Promise.resolve(
           Array.from({ length: take }, (_, i) => ({
@@ -73,10 +73,37 @@ describe('CmsMediaService', () => {
     );
   });
 
+  it('takes an SVG as a drawing alone, sized by what it says', async () => {
+    const svg = (words: string) =>
+      Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 40">${words}</svg>`);
+    const upload = (buffer: Buffer) =>
+      service.upload({ buffer, originalname: 'رخصة.svg', size: buffer.length }, {});
+    await upload(svg('<script>alert(1)</script><path d="M0 0h1"/>'));
+    const [key] = [...storage.files.keys()];
+    expect(key).toMatch(/^cms\/2026\/12\/[0-9a-f-]{36}\.svg$/);
+    const kept = Buffer.from((await storage.get(key!))!).toString();
+    expect(kept).toContain('<path d="M0 0h1">');
+    expect(kept).not.toContain('script');
+    expect(repo.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mime: 'image/svg+xml',
+        name: 'رخصة.svg',
+        width: 80,
+        height: 40,
+        size: kept.length,
+      }),
+    );
+    await expect(upload(svg('<g>'))).rejects.toMatchObject({
+      items: [expect.objectContaining({ code: 'SVG_UNREADABLE', field: 'file' })],
+    });
+    await expect(upload(svg(' '.repeat(1024 * 1024)))).rejects.toMatchObject({ status: 413 });
+    expect(storage.files.size).toBe(1);
+  });
+
   it('refuses no file, a wrong type and a big one; leaves no file without a row', async () => {
     await expect(service.upload(undefined, {})).rejects.toMatchObject({ status: 400 });
     await expect(
-      service.upload({ buffer: Buffer.from('<svg/>'), originalname: 'x.svg', size: 6 }, {}),
+      service.upload({ buffer: Buffer.from('<html/>'), originalname: 'x.svg', size: 7 }, {}),
     ).rejects.toMatchObject({
       items: [expect.objectContaining({ code: 'FILE_TYPE_NOT_ALLOWED', field: 'file' })],
     });
@@ -92,16 +119,16 @@ describe('CmsMediaService', () => {
   });
 
   it('keeps a file the site shows, deletes one it does not', async () => {
-    repo.usage.mockResolvedValue({ pages: 1, posts: 0, logo: true });
+    repo.usage.mockResolvedValue({ pages: 1, posts: 0, shared: 0, logo: true });
     await expect(service.remove('m1')).rejects.toMatchObject({
       items: [
         expect.objectContaining({
           code: 'CMS_MEDIA_IN_USE',
-          meta: { pages: 1, posts: 0, logo: true },
+          meta: { pages: 1, posts: 0, shared: 0, logo: true },
         }),
       ],
     });
-    repo.usage.mockResolvedValue({ pages: 0, posts: 0, logo: false });
+    repo.usage.mockResolvedValue({ pages: 0, posts: 0, shared: 0, logo: false });
     await storage.put('cms/2026/12/m1.png', new Uint8Array([1]), { contentType: 'image/png' });
     await service.remove('m1');
     expect(repo.delete).toHaveBeenCalledWith('m1');
@@ -109,7 +136,7 @@ describe('CmsMediaService', () => {
   });
 
   it('names what shows a file, a page of it at a time, reading only the lists on it', async () => {
-    repo.usage.mockResolvedValue({ pages: 3, posts: 4, logo: true, films: 0 });
+    repo.usage.mockResolvedValue({ pages: 3, posts: 4, shared: 0, logo: true, films: 0 });
     const first = await service.uses('m1', { page: 1, limit: 3 });
     expect(first.meta).toMatchObject({ total: 8, totalPages: 3 });
     expect(first.data.map((u) => u.kind)).toEqual(['look', 'page', 'page']);

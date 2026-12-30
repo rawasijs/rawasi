@@ -620,6 +620,7 @@ describe('subscriptions', () => {
     const payment = {
       id: 'pay_1',
       invoiceId: invoice.id,
+      provider: 'tap',
       kind: 'checkout' as const,
       outcome: 'pending' as const,
       reference: { paymentId: 'pay_1' },

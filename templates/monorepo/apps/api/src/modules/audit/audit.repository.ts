@@ -16,7 +16,8 @@ export class AuditRepository implements IAuditRepository {
       ...(f.scopeId !== undefined ? { scopeId: f.scopeId } : {}),
       ...(f.entityType ? { entityType: f.entityType } : {}),
       ...(f.entityId ? { entityId: f.entityId } : {}),
-      ...(f.actorId ? { actorId: f.actorId } : {}),
+      // What a person did, and what the programs they connected did for them.
+      ...(f.actorId ? { OR: [{ actorId: f.actorId }, { onBehalfOf: f.actorId }] } : {}),
       ...(f.action ? { action: f.action } : {}),
     };
     const [rows, total] = await this.prisma.$transaction([
@@ -28,8 +29,10 @@ export class AuditRepository implements IAuditRepository {
       }),
       this.prisma.auditLog.count({ where }),
     ]);
-    // The people's names, in one query (an actor may be a key or the system: no name).
-    const ids = [...new Set(rows.filter((r) => r.actorType === 'user').map((r) => r.actorId))];
+    // The people's names, in one query: who did it, or whom a program did it for (the system: none).
+    const personOf = (r: { actorType: string; actorId: string; onBehalfOf: string | null }) =>
+      r.onBehalfOf ?? (r.actorType === 'user' ? r.actorId : null);
+    const ids = [...new Set(rows.map(personOf).filter((id) => id !== null))];
     const people = ids.length
       ? await this.prisma.user.findMany({
           where: { id: { in: ids } },
@@ -37,6 +40,13 @@ export class AuditRepository implements IAuditRepository {
         })
       : [];
     const names = new Map(people.map((p) => [p.id, p.name]));
+    // rawasi:feature connections
+    const programs = await this.prisma.connection.findMany({
+      where: { id: { in: rows.filter((r) => r.actorType === 'api-key').map((r) => r.actorId) } },
+      select: { id: true, name: true },
+    });
+    const programNames = new Map(programs.map((p) => [p.id, p.name]));
+    // rawasi:end connections
     return {
       rows: rows.map((r) => ({
         id: r.id,
@@ -48,7 +58,10 @@ export class AuditRepository implements IAuditRepository {
         snapshot: r.snapshot,
         actorType: r.actorType,
         actorId: r.actorId,
-        actorName: names.get(r.actorId) ?? null,
+        actorName: names.get(personOf(r) ?? '') ?? null,
+        // rawasi:feature connections
+        via: programNames.get(r.actorId) ?? null,
+        // rawasi:end connections
         at: r.at,
       })),
       total,

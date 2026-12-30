@@ -62,7 +62,11 @@ A section may carry `phone`: the same shape as `data` with only what differs on 
 links, files). `phoneData(block)` is what a phone shows, `hasPhone(block)` whether it differs.
 
 A field's `kind` is `text`, `longText`, `lines`, `media`, `choice`, `toggle`, `link`, `date` (a day,
-`2026-12-31`), `icon` or `items` (entries with fields of their own).
+`2026-12-31`), `icon`, `pick` (a record of the app's own) or `items` (entries with fields of their own).
+
+A `pick` field holds a record's id, from the list its `from` names (`{ name: 'form', kind: 'pick',
+from: 'forms' }`). The package checks that it is an id; `picksOf(blocks, SECTIONS)` gives each one with
+its list and its place, for the app to check that the record is there and to know what uses it.
 
 A `media` field holds `{ id, x, y }`: a file of the library and the point of it that stays in view
 when a screen crops it. `mediaIdsOf` finds them all.
@@ -132,6 +136,11 @@ seoScore(checks); // out of 100; from 80 a page is in good shape
 jsonLd(structuredData({ … })); // schema.org: the organization, the page, breadcrumbs, questions
 // a business people visit (LOCAL_TYPES) with `site.business`: hours, map point, city, prices
 pointOfMapLink('https://www.google.com/maps/place/x/@24.71,46.67,15z'); // { lat: 24.71, lng: 46.67 }
+
+// a place on Google Maps, from its share link or its «Embed a map» code
+const address = mapAddressIn(pasted); // isMapAddress(address): refuse anything else
+mapOf(address); // { url, embed }: the link that opens it, the map to draw (null for a short link)
+drawnAt(landed); // the map for where a short link led; mapIn(embed, 'ar') in the page's language
 
 validateMenu(items); // two levels, labels, links and icons checked
 isActiveHref('/blog', location.pathname); // the current link

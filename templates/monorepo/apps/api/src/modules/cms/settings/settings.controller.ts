@@ -15,7 +15,9 @@ export class CmsSettingsController {
 
   @Get()
   @RequirePermissions(PERMISSIONS.cmsSettings.view)
-  @ApiOperation({ summary: 'The site’s details: name, lines, logo, home page, contact, accounts' })
+  @ApiOperation({
+    summary: 'The site’s details: name, lines, logo, home page, contact, offices, accounts',
+  })
   @ApiOkResponse({ type: CmsSettingsDto })
   get() {
     return this.settings.get();
@@ -23,7 +25,10 @@ export class CmsSettingsController {
 
   @Put()
   @RequirePermissions(PERMISSIONS.cmsSettings.update)
-  @ApiOperation({ summary: 'Save the site’s details (all of them: what is left out is cleared)' })
+  @ApiOperation({
+    summary:
+      'Save the site’s details (all of them: what is left out is cleared, but for the logo and the offices)',
+  })
   @ApiOkResponse({ type: CmsSettingsDto })
   @ApiBadRequestResponse({ description: 'NOT_FOUND (logoId, homePageId), FILE_TYPE_NOT_ALLOWED' })
   update(@Body() dto: UpdateCmsSettingsDto) {

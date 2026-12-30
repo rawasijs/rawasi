@@ -90,11 +90,12 @@ row does** can be taken back: `toast(message, undo)` offers «تراجع» for a
 before each. **Ways to reach someone** (WhatsApp, a call, an email) are `ContactLinks`.
 
 **Permissions:** `useCan()` hides what the API would refuse; the API still decides. What the
-person may do is their staff role's keys (`permissionsIn`, in `RequireAuth`, the route in front of
-the shell). The menu (`layout/links.ts`) is for what is used every day: what comes in and is answered
+person may do is their staff role's keys and their own (`permissionsIn`, in `RequireAuth`, the route
+in front of the shell). A person's own are set at `<their page>/permissions` (`AccessRecord`, in
+`features/roles`), and every choice of permissions is `PermissionPicker`. The menu (`layout/links.ts`) is for what is used every day: what comes in and is answered
 at the top (with what `make:page` writes; `permission` is one key, or any of several), then the
 groups. Whatever is set once in a while is a card on «الإعدادات» (`/settings`, listed in
-`layout/settings.ts`): the accounts, the staff's roles, the log; such a page leads back there
+`layout/settings.ts`): the accounts, the staff's roles, who sends the emails and texts, the log; such a page leads back there
 (`useBackToSettings`). `/sign-up` shows only while the API takes sign-ups (`GET /auth/sign-up`).
 
 <!-- rawasi:end accounts -->
@@ -125,10 +126,13 @@ the site in a frame, a form for the chosen part), the post editor, what both kee
 (`entries/useEntry`: the draft, its steps back, its save), the identity (`look/`), search (`seo/`),
 measuring and the visitor's consent (`tracking/`),
 categories, media (library and picker, films with their still), menus, settings, options (the site's
-ready pages, its buttons, the closed sign), messages, redirects, and what the site still lacks
+ready pages, its buttons, the closed sign), the site's own words (`words/`: every one of `siteAr` and `siteEn`
+but `SITE_WORDS_ELSEWHERE`, those with a place of their own), shared sections (`shared-sections/`: `useShown` is a body as
+the frame draws it, what it only names put in), forms (`forms/`: `Question` is one while it is changed), messages, redirects and the addresses asked for in vain that become one, and what the site still lacks
 (`home/ChecklistCard`, on the home page).
 **A section's form is drawn from its description** (`GET /cms/sections`): a new section type needs
-only its words in `cms.sections` (types, fields, options), never a form. **The preview is the site**
+only its words in `cms.sections` (types, fields, options), never a form; a record it names is picked
+from a list of `PICKS` (`PickField`). **The preview is the site**
 (`StudioFrame`, the site's `/studio`): it is sent the draft and answers with what was clicked and
 typed. **A page that needs the whole screen** (the builder, the identity) is a route with `handle: { focus: true }`:
 the shell folds its menu to icons and drops its bar. Both are a `Workbench` (`builder/`): one pane of
@@ -165,6 +169,16 @@ and `FollowUpStory` as its `story` (the notes, what was decided); `FollowUpCell`
 carry `followUp`. What a kind of record is called, its icon and its list are a line in `kinds.ts`.
 
 <!-- rawasi:end follow-ups -->
+
+<!-- rawasi:feature connections -->
+
+**Connected programs** are `features/connections`: those that work here, a page for each, how to connect
+one (`ConnectPage`: a program's steps are a line in it), the API's documentation and what they asked for;
+`kinds.ts` says whose they are. `/connect` (`ConsentPage`, outside the shell) is where a program sends the
+person for their yes: it never opens inside a frame. How far one may go is `access.ts`: a module's keys
+fall into its levels by their actions; one whose records are people's own words is named in `PERSONAL`.
+
+<!-- rawasi:end connections -->
 
 ## Commands
 

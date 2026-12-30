@@ -120,6 +120,16 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     peopleOnly: ['update'],
   },
   // rawasi:end whatsapp
+  // rawasi:feature connections
+  // Outside programs (modules/connections): Claude, ChatGPT, Gemini, the company's other systems.
+  // Only a person connects one, says what it may do, or ends it.
+  {
+    resource: 'connections',
+    label: { ar: 'ربط البرامج', en: 'Connected programs' },
+    actions: CRUD_ACTIONS,
+    peopleOnly: CRUD_ACTIONS,
+  },
+  // rawasi:end connections
   // The app's own features: `pnpm rawasi make:module` adds them here.
   // rawasi:catalog — `pnpm rawasi make:module` adds resources above this line
 
@@ -140,6 +150,28 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     peopleOnly: ['create', 'update', 'delete'],
     platform: CRUD_ACTIONS,
   },
+  // Who sends the emails and the texts, and takes the payments: its keys are typed by a person, never a program.
+  {
+    resource: 'integrations',
+    label: {
+      ar: 'خدمات التطبيق (البريد والرسائل والدفع)',
+      en: 'App services (email, SMS, payments)',
+    },
+    actions: ['view', 'update'],
+    peopleOnly: ['update'],
+    platform: ['view', 'update'],
+  },
+  // rawasi:feature connections
+  // rawasi:feature organizations
+  {
+    resource: 'platform-connections',
+    label: { ar: 'برامج فريق التشغيل', en: 'The staff’s programs' },
+    actions: CRUD_ACTIONS,
+    peopleOnly: CRUD_ACTIONS,
+    platform: CRUD_ACTIONS,
+  },
+  // rawasi:end organizations
+  // rawasi:end connections
   // rawasi:feature notifications
   {
     resource: 'notification-log',
@@ -192,9 +224,46 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     peopleOnly: ['update'],
     platform: ['view', 'update'],
   },
+  // Every page of the site's settings has a key of its own: whoever sees to search results need
+  // not touch the site's identity, nor whoever keeps its contact details.
+  {
+    resource: 'cms-look',
+    label: { ar: 'هوية الموقع والهيدر والفوتر', en: 'Identity, header and footer' },
+    actions: ['view', 'update'],
+    peopleOnly: ['update'],
+    platform: ['view', 'update'],
+  },
+  {
+    resource: 'cms-options',
+    label: { ar: 'خيارات الموقع', en: 'Site options' },
+    actions: ['view', 'update'],
+    peopleOnly: ['update'],
+    platform: ['view', 'update'],
+  },
+  {
+    resource: 'cms-words',
+    label: { ar: 'كلمات الموقع', en: 'The site’s own words' },
+    actions: ['view', 'update'],
+    peopleOnly: ['update'],
+    platform: ['view', 'update'],
+  },
+  {
+    resource: 'cms-seo',
+    label: { ar: 'الظهور في البحث', en: 'Search results' },
+    actions: ['view', 'update'],
+    peopleOnly: ['update'],
+    platform: ['view', 'update'],
+  },
+  {
+    resource: 'cms-tracking',
+    label: { ar: 'البكسل والتحليلات', en: 'Pixels and analytics' },
+    actions: ['view', 'update'],
+    peopleOnly: ['update'],
+    platform: ['view', 'update'],
+  },
   {
     resource: 'cms-settings',
-    label: { ar: 'إعدادات الموقع', en: 'Site settings' },
+    label: { ar: 'بيانات الموقع والتواصل', en: 'Site details and contact' },
     actions: ['view', 'update'],
     peopleOnly: ['update'],
     platform: ['view', 'update'],
@@ -204,6 +273,21 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     label: { ar: 'تحويلات العناوين', en: 'Redirects' },
     actions: CRUD_ACTIONS,
     peopleOnly: ['create', 'update', 'delete'],
+    platform: CRUD_ACTIONS,
+  },
+  // On the site at once wherever it is shown: whoever changes one publishes.
+  {
+    resource: 'cms-shared-sections',
+    label: { ar: 'الأقسام المشتركة', en: 'Shared sections' },
+    actions: CRUD_ACTIONS,
+    peopleOnly: ['create', 'update', 'delete'],
+    platform: CRUD_ACTIONS,
+  },
+  {
+    resource: 'cms-forms',
+    label: { ar: 'نماذج الموقع', en: 'Site forms' },
+    actions: CRUD_ACTIONS,
+    peopleOnly: ['delete'],
     platform: CRUD_ACTIONS,
   },
   {
@@ -219,7 +303,13 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
   // campaign's page is a page of the site: `cms-pages`.
   {
     resource: 'marketing',
-    label: { ar: 'تقارير التسويق وربط المنصات', en: 'Marketing reports and ad platforms' },
+    label: { ar: 'نتائج التسويق', en: 'Marketing report' },
+    actions: ['view'],
+    platform: ['view'],
+  },
+  {
+    resource: 'marketing-connections',
+    label: { ar: 'ربط منصات الإعلانات', en: 'Ad platforms' },
     actions: ['view', 'update'],
     peopleOnly: ['update'],
     platform: ['view', 'update'],
@@ -242,7 +332,167 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     platform: ['view', 'update'],
   },
   // rawasi:end follow-ups
+  // rawasi:feature assistant|visitor-chat|articles
+  // The AI model the whole app uses and its key, and what it costs (modules/ai).
+  {
+    resource: 'ai-settings',
+    label: { ar: 'نموذج الذكاء الاصطناعي', en: 'AI model' },
+    actions: ['view', 'update'],
+    peopleOnly: ['update'],
+    platform: ['view', 'update'],
+  },
+  {
+    resource: 'ai-usage',
+    label: { ar: 'تكلفة الذكاء الاصطناعي', en: 'AI cost' },
+    actions: ['view', 'update'],
+    peopleOnly: ['update'],
+    platform: ['view', 'update'],
+  },
+  // rawasi:end assistant|visitor-chat|articles
+  // rawasi:feature visitor-chat
+  // The site's chat with its visitors (modules/visitor-chat): what they asked, and how it is set.
+  {
+    resource: 'visitor-chat',
+    label: { ar: 'محادثات زوار الموقع', en: 'Chats with the site’s visitors' },
+    actions: ['view', 'delete'],
+    peopleOnly: ['delete'],
+    platform: ['view', 'delete'],
+  },
+  {
+    resource: 'visitor-chat-settings',
+    label: { ar: 'إعدادات محادثة الزوار', en: 'Visitor chat settings' },
+    actions: ['view', 'update'],
+    peopleOnly: ['update'],
+    platform: ['view', 'update'],
+  },
+  // rawasi:end visitor-chat
+  // rawasi:feature articles
+  // The articles the model writes for the site (modules/articles): the plan and its sources, and
+  // asking for one. Publishing one is publishing a post.
+  {
+    resource: 'cms-articles',
+    label: { ar: 'المقالات الآلية', en: 'Articles written by AI' },
+    actions: ['view', 'update', 'write'],
+    peopleOnly: ['update', 'write'],
+    platform: ['view', 'update', 'write'],
+  },
+  // rawasi:end articles
 ];
+
+/** A part of the app the resources belong to, as its menu groups them. */
+export interface PermissionSection {
+  key: string;
+  label: { ar: string; en: string };
+  resources: readonly string[];
+}
+
+/** The app's own features, those the generator adds among them: whatever no section below names. */
+const APP_SECTION: PermissionSection = {
+  key: 'app',
+  label: { ar: 'العمل', en: 'Work' },
+  resources: [],
+};
+
+/** How the role and person editors group the permissions. */
+export const PERMISSION_SECTIONS: readonly PermissionSection[] = [
+  APP_SECTION,
+  // rawasi:feature cms
+  {
+    key: 'content',
+    label: { ar: 'محتوى الموقع', en: 'The site’s content' },
+    resources: [
+      'cms-pages',
+      'cms-shared-sections',
+      'cms-posts',
+      'cms-categories',
+      'cms-media',
+      'cms-forms',
+      'cms-messages',
+    ],
+  },
+  {
+    key: 'site',
+    label: { ar: 'إعدادات الموقع', en: 'The site’s settings' },
+    resources: [
+      'cms-look',
+      'cms-menus',
+      'cms-options',
+      'cms-words',
+      'cms-settings',
+      'cms-seo',
+      'cms-tracking',
+      'cms-redirects',
+    ],
+  },
+  // rawasi:end cms
+  // rawasi:feature marketing
+  {
+    key: 'marketing',
+    label: { ar: 'التسويق', en: 'Marketing' },
+    resources: ['marketing', 'marketing-spends', 'marketing-connections'],
+  },
+  // rawasi:end marketing
+  // rawasi:feature assistant|visitor-chat|articles
+  {
+    key: 'ai',
+    label: { ar: 'الذكاء الاصطناعي', en: 'AI' },
+    resources: [
+      // rawasi:feature assistant
+      'assistant',
+      // rawasi:end assistant
+      'ai-settings',
+      'ai-usage',
+      // rawasi:feature visitor-chat
+      'visitor-chat',
+      'visitor-chat-settings',
+      // rawasi:end visitor-chat
+      // rawasi:feature articles
+      'cms-articles',
+      // rawasi:end articles
+    ],
+  },
+  // rawasi:end assistant|visitor-chat|articles
+  {
+    key: 'team',
+    label: { ar: 'الفريق والإدارة', en: 'People and administration' },
+    resources: [
+      // rawasi:feature organizations
+      'organization',
+      'members',
+      'roles',
+      'teams',
+      'organizations',
+      // rawasi:end organizations
+      // rawasi:feature billing
+      'subscriptions',
+      // rawasi:end billing
+      'users',
+      'staff-roles',
+      'integrations',
+      // rawasi:feature connections
+      'connections',
+      // rawasi:feature organizations
+      'platform-connections',
+      // rawasi:end organizations
+      // rawasi:end connections
+      // rawasi:feature notifications
+      'notification-log',
+      // rawasi:end notifications
+      // rawasi:feature audit
+      'audit',
+      // rawasi:end audit
+    ],
+  },
+];
+
+/** The part of the app a resource belongs to. */
+export const sectionOf = (resource: string): PermissionSection =>
+  PERMISSION_SECTIONS.find((s) => s.resources.includes(resource)) ?? APP_SECTION;
+
+/** The catalogue in its sections' order: what the editors list. */
+export const CATALOG_BY_SECTION: readonly PermissionResource[] = PERMISSION_SECTIONS.flatMap((s) =>
+  PERMISSION_CATALOG.filter((r) => sectionOf(r.resource) === s),
+);
 
 export const PERMISSION_KEYS: readonly string[] = catalogKeys(PERMISSION_CATALOG);
 export const PEOPLE_ONLY: readonly string[] = peopleOnlyKeys(PERMISSION_CATALOG);
@@ -295,9 +545,43 @@ export const PERMISSIONS = {
   // rawasi:feature spreadsheets
   spreadsheets: { import: 'spreadsheets:import', export: 'spreadsheets:export' },
   // rawasi:end spreadsheets
+  // rawasi:feature connections
+  connections: {
+    view: 'connections:view',
+    create: 'connections:create',
+    update: 'connections:update',
+    delete: 'connections:delete',
+  },
+  // rawasi:feature organizations
+  platformConnections: {
+    view: 'platform-connections:view',
+    create: 'platform-connections:create',
+    update: 'platform-connections:update',
+    delete: 'platform-connections:delete',
+  },
+  // rawasi:end organizations
+  // rawasi:end connections
   // rawasi:feature notifications
   notificationLog: { view: 'notification-log:view' },
   // rawasi:end notifications
+  // rawasi:feature assistant|visitor-chat|articles
+  aiSettings: { view: 'ai-settings:view', update: 'ai-settings:update' },
+  aiUsage: { view: 'ai-usage:view', update: 'ai-usage:update' },
+  // rawasi:end assistant|visitor-chat|articles
+  // rawasi:feature visitor-chat
+  visitorChat: { view: 'visitor-chat:view', delete: 'visitor-chat:delete' },
+  visitorChatSettings: {
+    view: 'visitor-chat-settings:view',
+    update: 'visitor-chat-settings:update',
+  },
+  // rawasi:end visitor-chat
+  // rawasi:feature articles
+  cmsArticles: {
+    view: 'cms-articles:view',
+    update: 'cms-articles:update',
+    write: 'cms-articles:write',
+  },
+  // rawasi:end articles
   // rawasi:feature assistant
   assistant: { use: 'assistant:use' },
   // rawasi:end assistant
@@ -328,6 +612,7 @@ export const PERMISSIONS = {
     update: 'users:update',
     delete: 'users:delete',
   },
+  integrations: { view: 'integrations:view', update: 'integrations:update' },
   staffRoles: {
     view: 'staff-roles:view',
     create: 'staff-roles:create',
@@ -362,12 +647,29 @@ export const PERMISSIONS = {
     delete: 'cms-media:delete',
   },
   cmsMenus: { view: 'cms-menus:view', update: 'cms-menus:update' },
+  cmsLook: { view: 'cms-look:view', update: 'cms-look:update' },
+  cmsOptions: { view: 'cms-options:view', update: 'cms-options:update' },
+  cmsWords: { view: 'cms-words:view', update: 'cms-words:update' },
+  cmsSeo: { view: 'cms-seo:view', update: 'cms-seo:update' },
+  cmsTracking: { view: 'cms-tracking:view', update: 'cms-tracking:update' },
   cmsSettings: { view: 'cms-settings:view', update: 'cms-settings:update' },
   cmsRedirects: {
     view: 'cms-redirects:view',
     create: 'cms-redirects:create',
     update: 'cms-redirects:update',
     delete: 'cms-redirects:delete',
+  },
+  cmsSharedSections: {
+    view: 'cms-shared-sections:view',
+    create: 'cms-shared-sections:create',
+    update: 'cms-shared-sections:update',
+    delete: 'cms-shared-sections:delete',
+  },
+  cmsForms: {
+    view: 'cms-forms:view',
+    create: 'cms-forms:create',
+    update: 'cms-forms:update',
+    delete: 'cms-forms:delete',
   },
   cmsMessages: {
     view: 'cms-messages:view',
@@ -376,7 +678,11 @@ export const PERMISSIONS = {
   },
   // rawasi:end cms
   // rawasi:feature marketing
-  marketing: { view: 'marketing:view', update: 'marketing:update' },
+  marketing: { view: 'marketing:view' },
+  marketingConnections: {
+    view: 'marketing-connections:view',
+    update: 'marketing-connections:update',
+  },
   marketingSpends: {
     view: 'marketing-spends:view',
     create: 'marketing-spends:create',

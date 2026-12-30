@@ -99,10 +99,10 @@ export class CmsPostsService implements ICmsPostsService {
     return this.dto(await this.row(id));
   }
 
-  async create(dto: CreateCmsPostDto, userId: string): Promise<CmsPostDto> {
+  async create(dto: CreateCmsPostDto, userId: string | null, id?: string): Promise<CmsPostDto> {
     const locale = dto.locale ?? 'ar';
     const blocks = checkBlocks(dto.blocks ?? []);
-    await this.entries.checkMedia(blocks, dto.coverId);
+    await this.entries.checkRefs(blocks, dto.coverId);
     await this.checkCategory(dto.categoryId, locale);
     await this.entries.checkTranslation(this.posts, dto.translationOfId, locale);
     const slug = await this.entries.slug(this.posts, 'post', locale, dto.slug, dto.title);
@@ -127,24 +127,24 @@ export class CmsPostsService implements ICmsPostsService {
       translationOfId: dto.translationOfId ?? null,
       updatedById: userId,
     };
-    const { id } = await this.write(() =>
+    const made = await this.write(() =>
       this.prisma.$transaction(async (tx) => {
-        const created = await this.posts.create(data, tx);
+        const created = await this.posts.create(id ? { ...data, id } : data, tx);
         await this.entries.claimSlug('post', locale, slug, tx);
         return created;
       }),
     );
-    return this.get(id);
+    return this.get(made.id);
   }
 
-  async update(id: string, dto: UpdateCmsPostDto, userId: string): Promise<CmsPostDto> {
+  async update(id: string, dto: UpdateCmsPostDto, userId: string | null): Promise<CmsPostDto> {
     const post = await this.row(id);
     if (dto.version !== post.version) throw editConflict(post.version);
     const title = dto.title ?? post.title;
     const blocks = dto.blocks !== undefined ? checkBlocks(dto.blocks) : blocksOf(post.blocks);
     const coverId = dto.coverId !== undefined ? dto.coverId : post.coverId;
     if (dto.blocks !== undefined || dto.coverId !== undefined)
-      await this.entries.checkMedia(blocks, coverId);
+      await this.entries.checkRefs(blocks, coverId);
     if (dto.categoryId !== undefined && dto.categoryId !== post.categoryId)
       await this.checkCategory(dto.categoryId, post.locale);
     if (dto.translationOfId !== undefined && dto.translationOfId !== post.translationOfId)
@@ -305,6 +305,7 @@ export class CmsPostsService implements ICmsPostsService {
   }
 
   private summary(post: PostRow): CmsPostSummaryDto {
+    const path = sitePath('post', post.locale, post.slug);
     return {
       id: post.id,
       locale: post.locale,
@@ -320,7 +321,8 @@ export class CmsPostsService implements ICmsPostsService {
       author: post.author,
       translationOfId: post.translationOfId,
       translatedTo: post.translations.map((t) => t.locale),
-      url: this.entries.url('post', post.locale, post.slug),
+      path,
+      url: this.entries.url(path),
       updatedBy: post.updatedBy,
       updatedAt: post.updatedAt,
     };

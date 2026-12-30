@@ -1,8 +1,8 @@
 import type { Channel } from '@rawasi/notify';
 import type { Localized } from '@rawasi/shared';
-// rawasi:feature billing|invoicing|follow-ups
+// rawasi:feature billing|invoicing|follow-ups|articles
 import { TEMPLATES } from '../../notify/templates';
-// rawasi:end billing|invoicing|follow-ups
+// rawasi:end billing|invoicing|follow-ups|articles
 
 /** A notification people may turn off, and on which channels. */
 export interface NotificationChoice {
@@ -43,6 +43,18 @@ export const NOTIFICATION_CHOICES: readonly NotificationChoice[] = [
     channels: ['email', 'in_app'],
   },
   // rawasi:end follow-ups
+  // rawasi:feature articles
+  {
+    key: TEMPLATES.articleWaiting.key,
+    label: { ar: 'مقالة كُتبت وتنتظر موافقتي', en: 'An article waits for my approval' },
+    channels: ['email', 'in_app'],
+  },
+  {
+    key: TEMPLATES.articlesStopped.key,
+    label: { ar: 'لم تُكتب مقالة اليوم', en: 'The day’s article was not written' },
+    channels: ['email', 'in_app'],
+  },
+  // rawasi:end articles
 ];
 
 /** Whether a person may turn this notification off on this channel. */

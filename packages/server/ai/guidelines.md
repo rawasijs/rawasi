@@ -7,7 +7,8 @@ Node-only security helpers.
 - Passwords: `hashPassword` / `verifyPassword` (scrypt), `needsRehash`. Tokens: `generateToken`,
   keep only `hashToken(token)`, compare with `safeEqual`.
 - Two-step sign-in: `generateTotpSecret`, `otpauthUrl`, `verifyTotp` (never accept a code twice).
-- Uploaded bytes: `sniffFileType`, `detectAllowedType`, `imageSize`.
+- Uploaded bytes: `sniffFileType`, `detectAllowedType`, `imageSize`. An SVG has no bytes that name it:
+  `isSvg`, then store what `cleanSvg` returns, never the file itself (it can carry script).
 - **A download's name:** `contentDisposition(name)`, never `filename="${name}"` by hand (an Arabic
   letter makes Node throw `ERR_INVALID_CHAR`; a quote or line break breaks the header).
 - **A call the site's server makes for a visitor:** `visitorHeaders(request, key)` on the site,

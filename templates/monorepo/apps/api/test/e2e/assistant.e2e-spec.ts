@@ -4,7 +4,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaClient } from '../../src/generated/prisma';
-import { AI_MODEL } from '../../src/modules/assistant/ai-model';
+import { MODEL_FROM } from '../../src/modules/ai/ai-model';
 import { bearer, createTestApp, resetDatabase, signIn, type ErrorBody } from './harness';
 
 type Reply = {
@@ -67,7 +67,7 @@ describe('assistant', () => {
 
   beforeAll(async () => {
     await resetDatabase(prisma);
-    app = await createTestApp((b) => b.overrideProvider(AI_MODEL).useValue(model));
+    app = await createTestApp((b) => b.overrideProvider(MODEL_FROM).useValue(() => model));
     // The tools call this API over HTTP, as the person: it listens on a port of its own.
     await app.listen(0, '127.0.0.1');
     admin = (await signIn(app, 'admin@example.com')).accessToken;

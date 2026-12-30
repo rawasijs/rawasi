@@ -10,7 +10,18 @@
 	handle /api/* {
 		reverse_proxy api:3000
 	}
+	# rawasi:feature connections
+	# Where an outside program (Claude, ChatGPT…) reads how to sign in.
+	handle /.well-known/oauth-* {
+		reverse_proxy api:3000
+	}
+	# rawasi:end connections
 	handle {
+		# rawasi:feature connections
+		# No other site may show the app inside its own page: a press on «allow» is meant here.
+		header Content-Security-Policy "frame-ancestors 'none'"
+		header X-Frame-Options DENY
+		# rawasi:end connections
 		root * /srv/web
 		try_files {path} /index.html
 		file_server

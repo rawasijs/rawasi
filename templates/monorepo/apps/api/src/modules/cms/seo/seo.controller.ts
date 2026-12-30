@@ -11,7 +11,7 @@ export class CmsSeoController {
   constructor(@Inject(CMS_SEO_SERVICE) private readonly seo: ICmsSeoService) {}
 
   @Get('health')
-  @RequirePermissions(PERMISSIONS.cmsPages.view)
+  @RequirePermissions(PERMISSIONS.cmsSeo.view)
   @ApiOperation({ summary: 'How each published page and post does in search, the weakest first' })
   @ApiOkResponse({ type: CmsSeoHealthDto })
   health(@Query() q: CmsSeoQueryDto) {
@@ -19,7 +19,7 @@ export class CmsSeoController {
   }
 
   @Get()
-  @RequirePermissions(PERMISSIONS.cmsSettings.view)
+  @RequirePermissions(PERMISSIONS.cmsSeo.view)
   @ApiOperation({ summary: 'The site’s search settings: title pattern, verification, business' })
   @ApiOkResponse({ type: CmsSeoSettingsDto })
   settings() {
@@ -27,7 +27,7 @@ export class CmsSeoController {
   }
 
   @Put()
-  @RequirePermissions(PERMISSIONS.cmsSettings.update)
+  @RequirePermissions(PERMISSIONS.cmsSeo.update)
   @ApiOperation({ summary: 'Save the site’s search settings (all of them)' })
   @ApiOkResponse({ type: CmsSeoSettingsDto })
   @ApiBadRequestResponse({ description: 'VALIDATION_ERROR on a code that is not one' })

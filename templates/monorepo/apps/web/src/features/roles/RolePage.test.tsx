@@ -23,12 +23,14 @@ const catalog = [
   {
     resource: 'users',
     label: { ar: 'المستخدمون', en: 'Users' },
+    section: { key: 'team', label: { ar: 'الفريق', en: 'Team' } },
     keys: ['users:view', 'users:create', 'users:update', 'users:delete'],
     platform: true,
   },
   {
     resource: 'staff-roles',
     label: { ar: 'الأدوار والصلاحيات', en: 'Roles and permissions' },
+    section: { key: 'team', label: { ar: 'الفريق', en: 'Team' } },
     keys: ['staff-roles:view', 'staff-roles:create', 'staff-roles:update', 'staff-roles:delete'],
     platform: true,
   },

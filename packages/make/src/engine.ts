@@ -48,11 +48,12 @@ const STARTER: Readonly<Record<string, string>> = {
   SubscriptionPayment: 'kind outcome',
   CmsMedia: 'name mime alt:300 sha256',
   CmsCategory: 'name description:500',
-  CmsPage: 'title summary:500 excerpt:500 seoTitle seoDescription:300 searchText:0',
+  CmsPage: 'folder:100 title summary:500 excerpt:500 seoTitle seoDescription:300 searchText:0',
   CmsPost: 'title summary:500 excerpt:500 seoTitle seoDescription:300 searchText:0',
   CmsSettings: 'email phone whatsapp',
   CmsMessage: 'name email mobile subject',
   CmsRedirect: 'fromPath:500 toPath:2000',
+  CmsMissingPath: 'path:300 referrer:500',
   AuditLog: 'action actorType onBehalfOf requestId ip',
   Attachment: 'fileName contentType',
   SheetImport: 'fileName status error',
@@ -76,6 +77,11 @@ const STARTER: Readonly<Record<string, string>> = {
   MarketingPage: 'campaign audience',
   MarketingSpend: 'channel campaign',
   FollowUpEntry: 'kind',
+  Connection: 'heldBy name kind hint',
+  ConnectionToken: 'kind',
+  ConnectionCall: 'method path:500',
+  OauthClient: 'name secretHash',
+  OauthCode: 'scopeId heldBy redirectUri:1000 codeChallenge',
 };
 
 /** How long each of those texts is: `User.name` → 255. */
@@ -242,10 +248,13 @@ export function mysqlSchema(
     .replace(/^model (\w+) \{\n[\s\S]*?\n\}/gm, (block, name: string) => {
       const model = models.get(name)!;
       const keyed = keyLengths(model, lengths, problems);
-      return block
-        .split('\n')
-        .map((text) => line(model, keyed, text))
-        .join('\n');
+      return (
+        block
+          .split('\n')
+          // The first opens the model: no field, even where one is called `model`.
+          .map((text, i) => (i === 0 ? text : line(model, keyed, text)))
+          .join('\n')
+      );
     });
   if (problems.size)
     throw new MakeError(

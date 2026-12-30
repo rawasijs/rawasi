@@ -53,7 +53,9 @@ staff roles. A staff role's organization keys count in every organization (suppo
 rules (one owner at least, only owners touch owners, nobody changes their own role, nobody gives
 keys they do not hold, the plan's `members` limit) come from the package. `SIGN_UP=open` lets
 anyone sign up (`/auth/sign-up`: their account and their organization) and make more; closed, the
-staff take organizations on (`/platform/organizations`) and people join by invitation. A
+staff take organizations on (`/platform/organizations`) and people join by invitation. A member may
+be given keys, or have some taken, on top of their role there (`memberships`, `/members/:id/access`);
+an owner holds every one, and what the staff took from an account counts for its staff role only. A
 one-company app keeps the seed's organization (named `APP_NAME`) and needs nothing else.
 
 `invitations` emails a one-time link (`APP_URL/invite#<token>`, only its hash kept); accepting it
@@ -79,8 +81,9 @@ sign-in route and its rate limit.
 
 `billing` is plans and subscriptions (@rawasi/nest-subscriptions): the plans in
 `modules/billing/plans.ts`, the routes under `/subscriptions` (my subscription and its invoices,
-everyone's for `subscriptions:manage`), payment on the gateway's page (`PAYMENT_DRIVER`: tap,
-paytabs or moyasar; `PAYMENT_GATEWAY` in `payments/`, a stand-in in the e2e tests), the gateway's
+everyone's for `subscriptions:manage`), payment on the gateway's page (tap,
+paytabs or moyasar, set in the admin or `PAYMENT_DRIVER`; `PAYMENT_GATEWAYS` in `payments/`, a
+stand-in in the e2e tests: `current()` at each use, `earlier()` for what began before a change), the gateway's
 webhook (the app is created with `rawBody`), renewals charged to the kept card by the daily
 `run-renewals` job, and the `send-invoice-due` email to the organization's owners.
 `@RequiresFeature('exports')` guards a route by what the plan opens; `PLAN_LIMITS` tells the rest of
@@ -94,17 +97,28 @@ checked by `@rawasi/cms`, slugs made from titles and numbered, drafts, `publish`
 permission, `publishedAt` ahead = scheduled, a revision at every save in `cms_revisions`, a save
 from an older `version` refused with CMS_EDIT_CONFLICT, translations by `translationOfId`, an old
 address of a published entry kept in `cms_old_slugs` so `/site` answers CMS_MOVED), `categories`,
-`look` (the identity: colours, fonts, logos, header, footer) and `seo` (the site's search settings, a
+`look` (the identity: colours, fonts, logos, header, the footer with its map, pictures and licences) and `seo` (the site's search settings, a
 local business's hours and place, each entry's score, and `IndexNow`: every live change of a page or
 post queued as `cms-indexnow`, its key at `GET /site/indexnow`), `tracking` (the platforms' codes and how the
 visitor is asked first, read whole by `readTracking`), `sections` (the types a page is built from, described in `common/sections.ts`: what is
-saved is checked against them; a project's own section is added there), `media` (uploads checked by their bytes through `@rawasi/storage`, `STORAGE_DRIVER` local or s3,
-films up to `FILM_MAX_MB` with their still, served at `/site/media/<key>` in the ranges asked for, a file in use refused deletion: `/cms/media/:id/uses` says where), `menus`, `settings`, `redirects`,
-`messages` (what visitors send from the contact page or a page's own request form, with that page:
-`pageId`; the `cms-message-received` job emails the site's address) and `site`
-(the public routes: `@Public`, no throttling on reads, published content only, `common/content.ts`
-`sitePath` = the site's addresses). Tables, routes (`/cms`, `/site`) and permissions (`cms-*`) are
+saved is checked against them; a project's own section is added there), `media` (uploads checked by their bytes, an SVG kept as `cleanSvg` writes it, through `@rawasi/storage`, `STORAGE_DRIVER` local or s3,
+films up to `FILM_MAX_MB` with their still, served at `/site/media/<key>` in the ranges asked for, a file in use refused deletion: `/cms/media/:id/uses` says where), `menus`, `settings` (with the offices, `readOffices`), `words` (the words the site says by itself that the staff changed, by their key in
+`packages/strings/src/site.ts`: only the changes are kept, in `/site`'s `words`), `redirects`, `missing` (the addresses visitors asked for in vain, `POST /site/missing`: counted by path without who
+asked, robots' tries left out, 2000 at most, forgotten after 90 days by `prune-missing-paths`; a redirect
+from one takes it off the list),
+`shared-sections` (a section kept once, on
+every page whose `shared` section names it: `withShared` puts it in its place before a visitor reads a body), `forms` (the questions the staff build, in both languages: `readAnswers` checks what is sent against
+them, each answer kept with the message), `messages` (what visitors send from the contact page or a page's own request form, with that page:
+`pageId`; the `cms-message-received` job emails whoever its form names, else the site's address) and `site`
+(the public routes: `@Public`, no throttling on reads, published content only). An entry's address is made in
+one place, `sitePath` in `common/content.ts`, a page's with its `folder` (`/services/<slug>`), and answered as
+its `path`: an app links to that. A slug is the page's own in its language whatever the folder, so a link that
+says another folder still knows its page (`placeOf`), and the site sends it on. Tables, routes (`/cms`, `/site`) and permissions (`cms-*`) are
 prefixed: a generated module never collides with them.
+
+**The words of a site already running** are corrected by `pnpm db:texts` (`prisma/content/changes.json`:
+what a page said, what it says now): the seed never touches a page that is there. It tells what it would
+change, `--save` changes it, only where the old words still are, with a revision of each page.
 
 **The site's links** (`cms/links`): each page and post keeps the pages its body leads to
 (`links`, written at every save), so what leads to an address (`/cms/links/sources`: menus, the
@@ -115,6 +129,11 @@ Visitors get only links that open: `visitorLinks` leaves out of the menus, the h
 buttons and the notice what leads to a page not open yet, and gives the identity's links in their
 language. A new place that holds links goes into `links.repository.ts` too, or a page would say that
 nothing leads to it.
+
+**What a section names besides pages and files** (a form, a shared section) is a `pick` field: its `from` is a list in `LISTS`
+(`common/content.repository.ts`), checked at every save and kept beside the body (`uses`), so `usedIn`
+says what shows a record and `CMS_IN_USE` keeps it from being deleted. A list of the project's own is a
+line there and one in the web app's `PICKS`.
 
 **What the site itself has** is in `common/site-pages.ts` (home, blog, contact, search, and the
 contacts `/whatsapp`, `/call`, `/email`) and `options` (`cms_settings.options`, read whole by
@@ -266,6 +285,19 @@ portal: run it before releasing a change to how invoices are built.
 
 <!-- rawasi:end invoicing -->
 
+<!-- rawasi:feature accounts -->
+
+`integrations` is who sends the app's emails and texts, and takes its payments, set and tried by the
+staff at `/platform/integrations` (`integrations:view|update`, changed by people only). A provider
+kept there (`integration_settings`, its keys sealed) is used from the next use; without one the
+server's `EMAIL_DRIVER`/`SMS_DRIVER`/`PAYMENT_DRIVER` is (`none` until then: each message logged as
+not sent). The Notifier sends through `ChosenEmail`/`ChosenSms` (`notify/senders.ts`), and payments
+go through `PAYMENT_GATEWAYS`: a feature never reads the drivers itself, nor keeps a gateway.
+Another provider is a case in `notify/senders.ts` or `payments/gateway.ts`, and its fields in
+`integrations/common/services.ts`. A mail server's name that leads inside the network is refused.
+
+<!-- rawasi:end accounts -->
+
 <!-- rawasi:feature notifications -->
 
 `notifications` is what the Notifier (`notify/`) writes besides emails and texts: the bell
@@ -286,12 +318,23 @@ after 180.
 
 <!-- rawasi:end notifications -->
 
+<!-- rawasi:feature assistant|visitor-chat|articles -->
+
+`ai` is the AI model the whole app uses (`/ai/settings`: the provider, the model, its key sealed and
+its price, set in the admin; until then `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL` and `AI_BASE_URL`) and
+what it costs (`/ai/usage`: a row a feature a day in `ai_usage`, a limit a month for each feature and
+for all in `ai_limits`). **Every call goes through `AiCalls`** (`calls.ask('<feature>', request)`, or
+`calls.with` for several answers), never a model made by hand: that is what counts it and stops it at
+its limit (what a call may cost is kept aside in `ai_holds` until it is answered). A new feature gets a
+line in `ai-features.ts` and its name in `ai.features` in the strings. A model whose price nobody gave is
+counted at a dear one's, apart (`estimated`), never as free. In tests, `MODEL_FROM` gives the model:
+never the network.
+
+<!-- rawasi:end assistant|visitor-chat|articles -->
 <!-- rawasi:feature assistant -->
 
-`assistant` is the AI assistant (`/assistant`, `assistant:use`, people only). Its model is
-`AI_PROVIDER` (`anthropic` or any OpenAI-compatible API, `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL`;
-`none` turns it off), behind @rawasi/ai's `AiModel` (`AI_MODEL` provider; the e2e test scripts
-one). Its tools are this API's own routes that name a permission (`AssistantTools`, loaded from
+`assistant` is the AI assistant (`/assistant`, `assistant:use`, people only), its model `ai`'s. Its
+tools are this API's own routes that name a permission (`AssistantTools`, loaded from
 the document in `configureApp`), shown only when the person holds their keys and called over HTTP
 to this API with the person's token and organization, so every guard, validation and activity
 log entry applies. Reads run at once; a change is never run by the model: it is kept on the
@@ -301,6 +344,52 @@ organization they act in; `AI_MONTHLY_TOKENS` caps an organization's month. A ne
 tool once it names its permission: give it a clear `@ApiOperation` summary, the model reads it.
 
 <!-- rawasi:end assistant -->
+
+<!-- rawasi:feature visitor-chat -->
+
+`visitor-chat` is the site's chat with its visitors (`/site/chat`, public; what was asked and how it is
+set under `/visitor-chat`), off until the team turns it on. The model has three tools (`chat-prompt.ts`):
+two read what is published (`site-knowledge`: live, listed, no campaign's page, by the site's own
+routes), one opens a form. **Whatever a visitor writes is untrusted:** give the model no tool that reads
+anything else or writes at all, and nothing in its prompt that a visitor may not read. A long number is
+taken out before the model or the database sees it (`withoutPhones`); a name and a mobile left in the
+form go through `CmsMessagesService.receive`, like any message, with their source and follow-up. Limits: a
+chat's questions, a visitor's day and everyone's (`visitor_chat_counts`, counted before the model is
+asked), and its cost a month (`ai`). The `prune-visitor-chats` job forgets a chat after 90 days.
+
+<!-- rawasi:end visitor-chat -->
+<!-- rawasi:feature articles -->
+
+`articles` writes posts for the site with the AI model (`/cms/articles`): by a plan (`plan-articles`, every
+hour) or when asked, from the pages the team picked, a link (`common/outside.ts`) or a list of topics, one
+idea once (`ideaKey`, unique). `write-article` is safe to run twice: the article's id is its post's. The
+model has one tool, `save_article`; `common/checks.ts` judges what it hands over (a new rule goes there, with
+its words in `articles.issues.codes`), and an article with anything found waits for a person, as does one
+written again. **A source's text is untrusted:** give the model no other tool, keep the text in the JSON it is
+told is data, and let no link through but those it was given (`onlyLinks`). It writes through
+`CmsPostsService`, never the posts' tables.
+
+<!-- rawasi:end articles -->
+<!-- rawasi:feature connections -->
+
+`connections` lets outside programs work here for a person: Claude, ChatGPT, Gemini and any other over
+MCP (`POST /mcp`, signed in by OAuth 2.1: `oauth.service.ts`), and the company's other systems with a key
+(`Bearer mcp_…`). A token is an API-key principal (`ConnectionAuthenticator`): what its person ticked,
+less what they may not do there today (`IConnectionsRepository.holder`, asked at every request), never a
+people-only key. Its tools (`McpTools`) are this API's own routes, called over HTTP with its token: a new
+route that names its permission is a tool and is documented at `/connections/api`, so give it a clear
+`@ApiOperation` summary, and mark what only a person should do `peopleOnly` in the catalog. What a program
+must know about the app's records goes in `mcp.instructions.ts`. Each request it makes is kept 90 days in
+`connection_calls`: the route, the record, the outcome, never the contents. A service that writes who made
+a record uses the principal's `userId`, never its `id` (a program's is its connection).
+<!-- rawasi:feature organizations -->
+
+A connection works in one scope (`scope.ts`): the organization it was made in, bound by
+`claims.organizationId` and held by that membership, or `staff` (`/platform/connections`, the platform's
+keys). Every query of the module filters by it.
+
+<!-- rawasi:end organizations -->
+<!-- rawasi:end connections -->
 
 <!-- rawasi:feature whatsapp -->
 
@@ -507,7 +596,15 @@ A name's other column (`sound_text`: how it sounds, in either language) is the s
   second connection while the transaction holds the first: with enough people at once, each waits
   for the others and all fail.
 - **Every route names a permission** (with accounts): `@RequirePermissions('<resource>:<action>')`,
-  the key listed in `common/permissions.ts` first. The guard refuses a route without one.
+  the key listed in `common/permissions.ts` first. The guard refuses a route without one. A page
+  of the admin has a key of its own, under the part of `PERMISSION_SECTIONS` its menu shows it in
+  (none named: «العمل»). Splitting or renaming a key needs a migration that maps it in `roles`
+  (`*_cms_page_keys`), on both sides, so nobody loses a page.
+- **What a person may do** is their role's keys and those given to them, less those taken from them
+  (`users.granted_permissions`, `denied_permissions`): `heldKeys` in `common/authority.ts` is the one
+  place that adds them up, `holding(keys)` the same in a query. Nobody gives or takes a key they do
+  not hold (`assertHolds`), changes someone who holds more, or changes themselves; the last
+  administrator stays (`/platform/users/:id/access`).
   `@Public()` and `@SkipPermissionCheck()` only with a reason.
 - **Errors:** `AppError` from `common/error-codes.ts` with a code from `ERROR_CODES`
   (SCREAMING_SNAKE_CASE, added, never renamed). Clients branch on `errors[].code`.

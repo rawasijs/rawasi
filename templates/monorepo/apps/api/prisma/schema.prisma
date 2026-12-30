@@ -18,7 +18,7 @@ datasource db {
 /// they hold. Ordinary accounts hold none.
 model Role {
   /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
-  searchText String? @default(dbgenerated("rawasi_search_key(name)")) @map("search_text")
+  searchText  String?  @default(dbgenerated("rawasi_search_key(name)")) @map("search_text")
   id          String   @id @default(uuid()) @db.Uuid
   name        String   @unique
   description String?
@@ -74,7 +74,7 @@ model Organization {
 /// owners' role (`isOwner`) holds every one of them whatever is stored, and is never changed.
 model OrganizationRole {
   /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
-  searchText String? @default(dbgenerated("rawasi_search_key(name)")) @map("search_text")
+  searchText     String?      @default(dbgenerated("rawasi_search_key(name)")) @map("search_text")
   id             String       @id @default(uuid()) @db.Uuid
   organizationId String       @map("organization_id") @db.Uuid
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -95,15 +95,19 @@ model OrganizationRole {
 
 /// A person in an organization, with one role there.
 model Membership {
-  id             String           @id @default(uuid()) @db.Uuid
-  organizationId String           @map("organization_id") @db.Uuid
-  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  userId         String           @map("user_id") @db.Uuid
-  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  roleId         String           @map("role_id") @db.Uuid
-  role           OrganizationRole @relation(fields: [roleId], references: [id], onDelete: Restrict)
-  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
-  teams          TeamMember[]
+  id                 String           @id @default(uuid()) @db.Uuid
+  organizationId     String           @map("organization_id") @db.Uuid
+  organization       Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId             String           @map("user_id") @db.Uuid
+  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roleId             String           @map("role_id") @db.Uuid
+  role               OrganizationRole @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  /// Permissions given to this member besides their role's there (an owner needs none).
+  grantedPermissions Json             @default("[]") @map("granted_permissions")
+  /// Permissions taken from them, whatever their role there gives.
+  deniedPermissions  Json             @default("[]") @map("denied_permissions")
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  teams              TeamMember[]
 
   @@unique([organizationId, userId])
   @@index([userId])
@@ -115,7 +119,7 @@ model Membership {
 /// seeing it together. Its members are memberships of the same organization.
 model Team {
   /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
-  searchText String? @default(dbgenerated("rawasi_search_key(name)")) @map("search_text")
+  searchText     String?      @default(dbgenerated("rawasi_search_key(name)")) @map("search_text")
   id             String       @id @default(uuid()) @db.Uuid
   organizationId String       @map("organization_id") @db.Uuid
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -149,69 +153,82 @@ model TeamMember {
 
 model User {
   /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
-  searchText String? @default(dbgenerated("rawasi_search_key(((name || ' '::text) || email))")) @map("search_text")
+  searchText         String?   @default(dbgenerated("rawasi_search_key(((name || ' '::text) || email))")) @map("search_text")
   /// The name as it sounds, kept by the database too: found in either language (`nameSearch`).
-  soundText String? @default(dbgenerated("rawasi_sound_key(name)")) @map("sound_text")
-  id            String    @id @default(uuid()) @db.Uuid
+  soundText          String?   @default(dbgenerated("rawasi_sound_key(name)")) @map("sound_text")
+  id                 String    @id @default(uuid()) @db.Uuid
   /// Stored lowercase; unique.
-  email         String    @unique
-  name          String
-  passwordHash  String    @map("password_hash")
-  isActive      Boolean   @default(true) @map("is_active")
+  email              String    @unique
+  name               String
+  passwordHash       String    @map("password_hash")
+  isActive           Boolean   @default(true) @map("is_active")
   /// Every permission: the app's own. Give it to as few people as possible.
-  isAdmin       Boolean   @default(false) @map("is_admin")
+  isAdmin            Boolean   @default(false) @map("is_admin")
   /// The app's staff only: their staff role. Everyone else has none.
-  roleId        String?   @map("role_id") @db.Uuid
-  role          Role?     @relation(fields: [roleId], references: [id], onDelete: Restrict)
-  locale        String    @default("ar")
+  roleId             String?   @map("role_id") @db.Uuid
+  role               Role?     @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  /// Permissions given to this person besides their staff role's.
+  grantedPermissions Json      @default("[]") @map("granted_permissions")
+  /// Permissions taken from them, whatever their staff role gives.
+  deniedPermissions  Json      @default("[]") @map("denied_permissions")
+  locale             String    @default("ar")
   /// A Saudi mobile (`+9665…`), unique: where a password reset code can go by SMS.
-  mobile        String?   @unique
-  lastLoginAt   DateTime? @map("last_login_at") @db.Timestamptz(3)
+  mobile             String?   @unique
+  lastLoginAt        DateTime? @map("last_login_at") @db.Timestamptz(3)
   /// Two-step sign-in: the authenticator app's secret, sealed (`ENCRYPTION_KEYS`). Kept while it is being set up.
-  totpSecret    String?   @map("totp_secret")
+  totpSecret         String?   @map("totp_secret")
   /// When two-step sign-in was turned on; null while it is off.
-  totpEnabledAt DateTime? @map("totp_enabled_at") @db.Timestamptz(3)
+  totpEnabledAt      DateTime? @map("totp_enabled_at") @db.Timestamptz(3)
   /// The 30-second step of the last code accepted: a code never works twice.
-  totpLastStep  Int?      @map("totp_last_step")
-  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  totpLastStep       Int?      @map("totp_last_step")
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  refreshTokens       RefreshToken[]
-  sessions            Session[]
-  recoveryCodes       RecoveryCode[]
+  refreshTokens          RefreshToken[]
+  sessions               Session[]
+  recoveryCodes          RecoveryCode[]
   // rawasi:end accounts
   // rawasi:feature organizations
-  memberships         Membership[]
-  invitationsSent     Invitation[]
+  memberships            Membership[]
+  invitationsSent        Invitation[]
   // rawasi:end organizations
   // rawasi:feature cms
-  cmsPagesEdited      CmsPage[]      @relation("CmsPageEditor")
-  cmsPostsWritten     CmsPost[]      @relation("CmsPostAuthor")
-  cmsPostsEdited      CmsPost[]      @relation("CmsPostEditor")
-  cmsRevisions        CmsRevision[]  @relation("CmsRevisionAuthor")
+  cmsPagesEdited         CmsPage[]               @relation("CmsPageEditor")
+  cmsSharedEdited        CmsSharedSection[]      @relation("CmsSharedSectionEditor")
+  cmsPostsWritten        CmsPost[]               @relation("CmsPostAuthor")
+  cmsPostsEdited         CmsPost[]               @relation("CmsPostEditor")
+  cmsRevisions           CmsRevision[]           @relation("CmsRevisionAuthor")
   // rawasi:end cms
   // rawasi:feature attachments
-  attachmentsUploaded Attachment[]
+  attachmentsUploaded    Attachment[]
   // rawasi:end attachments
   // rawasi:feature spreadsheets
-  sheetImports        SheetImport[]
+  sheetImports           SheetImport[]
   // rawasi:end spreadsheets
   // rawasi:feature notifications
-  notifications       Notification[]
-  notificationOptOuts NotificationOptOut[]
-  pushDevices         PushDevice[]
+  notifications          Notification[]
+  notificationOptOuts    NotificationOptOut[]
+  pushDevices            PushDevice[]
   // rawasi:end notifications
   // rawasi:feature whatsapp
-  waMessagesSent      WhatsAppMessage[]
+  waMessagesSent         WhatsAppMessage[]
   // rawasi:end whatsapp
   // rawasi:feature assistant
   assistantConversations AssistantConversation[]
   // rawasi:end assistant
+  // rawasi:feature connections
+  connections            Connection[]
+  oauthCodes             OauthCode[]
+  // rawasi:end connections
   // rawasi:feature follow-ups
-  followUps           FollowUp[]      @relation("FollowUpAssignee")
-  followUpsGiven      FollowUpEntry[] @relation("FollowUpEntryPerson")
-  followUpsWritten    FollowUpEntry[] @relation("FollowUpEntryAuthor")
+  followUps              FollowUp[]              @relation("FollowUpAssignee")
+  followUpsGiven         FollowUpEntry[]         @relation("FollowUpEntryPerson")
+  followUpsWritten       FollowUpEntry[]         @relation("FollowUpEntryAuthor")
   // rawasi:end follow-ups
+  // rawasi:feature articles
+  /// The articles' plan names them their author.
+  articlePlans           CmsArticlePlan[]
+  // rawasi:end articles
   // rawasi:feature accounts
 
   @@index([roleId])
@@ -278,6 +295,38 @@ model RecoveryCode {
 
   @@unique([userId, codeHash])
   @@map("recovery_codes")
+}
+
+/// Who sends the emails and the text messages, as set in the admin; the server's `.env` without one.
+model IntegrationSetting {
+  /// `email` or `sms`.
+  service   String
+  /// `smtp`, `resend`, `taqnyat`…; `none`: turned off.
+  provider  String
+  /// The service again while this provider is the one in use, else null: one at a time.
+  activeOf  String?  @unique @map("active_of")
+  /// What it asks for that is no secret.
+  values    Json     @default("{}")
+  /// Its keys, sealed (`ENCRYPTION_KEYS`).
+  secret    String?  @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@id([service, provider])
+  @@map("integration_settings")
+}
+
+/// How the last try of what is in use went.
+model IntegrationTest {
+  service  String   @id
+  provider String
+  /// `ok`, `warn` or `fail`.
+  result   String
+  code     String
+  meta     Json     @default("{}")
+  testedAt DateTime @map("tested_at") @db.Timestamptz(3)
+
+  @@map("integration_tests")
 }
 
 // rawasi:end accounts
@@ -379,6 +428,8 @@ model SubscriptionPayment {
   id        String              @id
   invoiceId String              @map("invoice_id") @db.Uuid
   invoice   SubscriptionInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  /// The gateway it was made at (`moyasar`, `tap`, `paytabs`).
+  provider  String?
   kind      String
   outcome   String
   reference Json?
@@ -407,25 +458,25 @@ enum CmsStatus {
 /// at /site/media.
 model CmsMedia {
   /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
-  searchText String? @default(dbgenerated("rawasi_search_key(((name || ' '::text) || alt))")) @map("search_text")
-  id        String   @id @default(uuid()) @db.Uuid
+  searchText String?    @default(dbgenerated("rawasi_search_key(((name || ' '::text) || alt))")) @map("search_text")
+  id         String     @id @default(uuid()) @db.Uuid
   /// Where the file is in storage (`cms/2026/12/<uuid>.jpg`): made by the API, never by the client.
-  key       String   @unique
+  key        String     @unique
   /// The file's name when it was uploaded: what people search for.
-  name      String
-  mime      String
-  size      Int
-  width     Int?
-  height    Int?
+  name       String
+  mime       String
+  size       Int
+  width      Int?
+  height     Int?
   /// What the image shows, for people who cannot see it (and for search engines).
-  alt       String   @default("")
-  sha256    String
+  alt        String     @default("")
+  sha256     String
   /// A film's first frame: shown until it plays, and where nothing may move.
-  posterId  String?   @map("poster_id") @db.Uuid
-  poster    CmsMedia? @relation("CmsMediaPoster", fields: [posterId], references: [id], onDelete: SetNull)
-  films     CmsMedia[] @relation("CmsMediaPoster")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  posterId   String?    @map("poster_id") @db.Uuid
+  poster     CmsMedia?  @relation("CmsMediaPoster", fields: [posterId], references: [id], onDelete: SetNull)
+  films      CmsMedia[] @relation("CmsMediaPoster")
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   pageCovers CmsPage[]     @relation("CmsPageCover")
   postCovers CmsPost[]     @relation("CmsPostCover")
@@ -434,7 +485,6 @@ model CmsMedia {
   siteIcons  CmsSettings[] @relation("CmsSettingsIcon")
 
   @@index([posterId])
-
   @@index([createdAt])
   @@map("cms_media")
 }
@@ -442,17 +492,21 @@ model CmsMedia {
 /// A group of posts (أخبار، مقالات) in one language.
 model CmsCategory {
   /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
-  searchText String? @default(dbgenerated("rawasi_search_key(name)")) @map("search_text")
-  id          String    @id @default(uuid()) @db.Uuid
+  searchText     String?          @default(dbgenerated("rawasi_search_key(name)")) @map("search_text")
+  id             String           @id @default(uuid()) @db.Uuid
   /// `ar` or `en`.
-  locale      String    @default("ar")
+  locale         String           @default("ar")
   /// Unique per language: the category is at `/blog/category/<slug>`.
-  slug        String
-  name        String
-  description String?
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
-  posts       CmsPost[]
+  slug           String
+  name           String
+  description    String?
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  posts          CmsPost[]
+  // rawasi:feature articles
+  articlePlans   CmsArticlePlan[] @relation("ArticlePlanCategory")
+  articlePlansEn CmsArticlePlan[] @relation("ArticlePlanCategoryEn")
+  // rawasi:end articles
 
   @@unique([locale, slug])
   @@map("cms_categories")
@@ -460,48 +514,52 @@ model CmsCategory {
 
 /// A page of the site (من نحن، سياسة الخصوصية): a title and a body of blocks.
 model CmsPage {
-  id              String        @id @default(uuid()) @db.Uuid
+  id              String                @id @default(uuid()) @db.Uuid
   /// `ar` or `en`: a page is in one language; its translation is another page.
-  locale          String        @default("ar")
-  /// Unique per language: the page is at `/<slug>` (`/en/<slug>` in English).
+  locale          String                @default("ar")
+  /// Unique per language: the page is at `/<slug>` (`/en/<slug>` in English), whatever its folder.
   slug            String
+  /// The address it is under (`services`: `/services/<slug>`); null: none.
+  folder          String?
   title           String
   /// A line under the title, and the description link previews show.
   summary         String?
   /// The body: `Block[]`, checked by `validateBlocks` (@rawasi/cms).
-  blocks          Json          @default("[]")
+  blocks          Json                  @default("[]")
   /// Every image the page shows (its blocks and its cover): media in use are never deleted.
-  mediaIds        Json          @default("[]") @map("media_ids")
+  mediaIds        Json                  @default("[]") @map("media_ids")
   /// Every page of the site its body leads to (`sitePathOf`): what leads to a page is known.
-  links           Json          @default("[]")
+  links           Json                  @default("[]")
+  /// Every record its body names (`forms:<id>`, `picksOf`): what is in use is never deleted.
+  uses            Json                  @default("[]")
   /// What of the site stands around it: `site`, `minimal` (a bar and the rights) or `none`.
-  frame           String        @default("site")
+  frame           String                @default("site")
   /// The summary, or the body's first words when there is none: search results, descriptions.
-  excerpt         String        @default("")
+  excerpt         String                @default("")
   /// Title, summary and body, normalized for Arabic search (`normalizeArabic`).
-  searchText      String        @default("") @map("search_text")
-  status          CmsStatus     @default(draft)
+  searchText      String                @default("") @map("search_text")
+  status          CmsStatus             @default(draft)
   /// When it went public (or goes: scheduled); null while it never was.
-  publishedAt     DateTime?     @map("published_at") @db.Timestamptz(3)
-  seoTitle        String?       @map("seo_title")
-  seoDescription  String?       @map("seo_description")
+  publishedAt     DateTime?             @map("published_at") @db.Timestamptz(3)
+  seoTitle        String?               @map("seo_title")
+  seoDescription  String?               @map("seo_description")
   /// Kept out of search engines and the sitemap.
-  noindex         Boolean       @default(false)
+  noindex         Boolean               @default(false)
   /// The image link previews show.
-  coverId         String?       @map("cover_id") @db.Uuid
-  cover           CmsMedia?     @relation("CmsPageCover", fields: [coverId], references: [id], onDelete: SetNull)
+  coverId         String?               @map("cover_id") @db.Uuid
+  cover           CmsMedia?             @relation("CmsPageCover", fields: [coverId], references: [id], onDelete: SetNull)
   /// The Arabic page (the site's first language) this one translates.
-  translationOfId String?       @map("translation_of_id") @db.Uuid
-  translationOf   CmsPage?      @relation("CmsPageTranslations", fields: [translationOfId], references: [id], onDelete: SetNull)
-  translations    CmsPage[]     @relation("CmsPageTranslations")
+  translationOfId String?               @map("translation_of_id") @db.Uuid
+  translationOf   CmsPage?              @relation("CmsPageTranslations", fields: [translationOfId], references: [id], onDelete: SetNull)
+  translations    CmsPage[]             @relation("CmsPageTranslations")
   /// Goes up on every save: a save made from an older copy is refused (CMS_EDIT_CONFLICT).
-  version         Int           @default(1)
-  updatedById     String?       @map("updated_by_id") @db.Uuid
-  updatedBy       User?         @relation("CmsPageEditor", fields: [updatedById], references: [id], onDelete: SetNull)
-  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version         Int                   @default(1)
+  updatedById     String?               @map("updated_by_id") @db.Uuid
+  updatedBy       User?                 @relation("CmsPageEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
   oldSlugs        CmsOldSlug[]
-  homeOf          CmsSettings[] @relation("CmsSettingsHome")
+  homeOf          CmsSettings[]         @relation("CmsSettingsHome")
   /// What visitors sent from its own form.
   messages        CmsMessage[]
   // rawasi:feature marketing
@@ -534,6 +592,8 @@ model CmsPost {
   mediaIds        Json         @default("[]") @map("media_ids")
   /// Every page of the site its body leads to (`sitePathOf`): what leads to a page is known.
   links           Json         @default("[]")
+  /// Every record its body names (`forms:<id>`, `picksOf`): what is in use is never deleted.
+  uses            Json         @default("[]")
   /// The summary, or the body's first words when there is none: the blog's cards, descriptions.
   excerpt         String       @default("")
   /// Minutes to read the body.
@@ -570,6 +630,10 @@ model CmsPost {
   createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
   oldSlugs        CmsOldSlug[]
+  // rawasi:feature articles
+  /// The article the model wrote into it.
+  article         CmsArticle?
+  // rawasi:end articles
 
   @@unique([locale, slug])
   @@unique([translationOfId, locale])
@@ -599,6 +663,33 @@ model CmsOldSlug {
   @@index([pageId])
   @@index([postId])
   @@map("cms_old_slugs")
+}
+
+/// A section kept once and shown on many pages (a call to action, the partners' logos): a page names
+/// it in a section of type `shared`, and shows it as it is here.
+model CmsSharedSection {
+  /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
+  searchText  String?  @default(dbgenerated("rawasi_search_key(name)")) @map("search_text")
+  id          String   @id @default(uuid()) @db.Uuid
+  /// What the team calls it.
+  name        String
+  /// `ar` or `en`: the language of the pages it is for.
+  locale      String   @default("ar")
+  /// The section: a `SectionBlock` of any type but `shared`.
+  block       Json
+  /// The files it shows, the pages it leads to and the records it names, as a page keeps its own.
+  mediaIds    Json     @default("[]") @map("media_ids")
+  links       Json     @default("[]")
+  uses        Json     @default("[]")
+  /// Goes up on every save: a save made from an older copy is refused (CMS_EDIT_CONFLICT).
+  version     Int      @default(1)
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  updatedBy   User?    @relation("CmsSharedSectionEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([updatedById])
+  @@map("cms_shared_sections")
 }
 
 /// A page or a post as it was before a save: its history, to look back at or restore. The last
@@ -660,6 +751,8 @@ model CmsSettings {
   options     Json      @default("{}")
   /// What measures its visitors, and how they are asked (`readTracking`).
   tracking    Json      @default("{}")
+  /// The words the staff put in place of the site's own, by language and key (`readWords`).
+  words       Json      @default("{}")
   homePage    CmsPage?  @relation("CmsSettingsHome", fields: [homePageId], references: [id], onDelete: SetNull)
   /// Where the contact form's messages are emailed, and the address the site shows.
   email       String?
@@ -668,6 +761,8 @@ model CmsSettings {
   whatsapp    String?
   /// Links by network: `{ x, instagram, snapchat, tiktok, linkedin, youtube, facebook }`.
   social      Json      @default("{}")
+  /// The offices in order: `[{ name, address, mapUrl, phone }]` (`readOffices`).
+  offices     Json      @default("[]")
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([logoId])
@@ -680,37 +775,69 @@ model CmsSettings {
 /// A message sent from the site's contact form.
 model CmsMessage {
   /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
-  searchText String? @default(dbgenerated("rawasi_search_key(((((((name || ' '::text) || COALESCE(email, ''::text)) || ' '::text) || COALESCE(subject, ''::text)) || ' '::text) || body))")) @map("search_text")
+  searchText String?              @default(dbgenerated("rawasi_search_key(((((((name || ' '::text) || COALESCE(email, ''::text)) || ' '::text) || COALESCE(subject, ''::text)) || ' '::text) || body))")) @map("search_text")
   /// The sender's name as it sounds, kept by the database too: found in either language (`nameSearch`).
-  soundText String? @default(dbgenerated("rawasi_sound_key(name)")) @map("sound_text")
-  id        String    @id @default(uuid()) @db.Uuid
-  name      String
-  email     String?
+  soundText  String?              @default(dbgenerated("rawasi_sound_key(name)")) @map("sound_text")
+  id         String               @id @default(uuid()) @db.Uuid
+  name       String
+  email      String?
   /// Stored with its country's code (`+9665…`, `+971…`).
-  mobile    String?
-  subject   String?
+  mobile     String?
+  subject    String?
   /// Empty from a page's form that asks for a name and a number alone.
-  body      String
+  body       String
   /// The page whose own form it was sent from; null from the contact page, or once that page is gone.
-  pageId    String?   @map("page_id") @db.Uuid
-  page      CmsPage?  @relation(fields: [pageId], references: [id], onDelete: SetNull)
+  pageId     String?              @map("page_id") @db.Uuid
+  page       CmsPage?             @relation(fields: [pageId], references: [id], onDelete: SetNull)
+  /// The form it answers (`/cms/forms`); null from the site's own, or once that form is gone.
+  formId     String?              @map("form_id") @db.Uuid
+  form       CmsForm?             @relation(fields: [formId], references: [id], onDelete: SetNull)
+  /// Each answer as it was asked: `[{ field, kind, label, value }]`.
+  answers    Json                 @default("[]")
   /// The language of the site it was sent from.
-  locale    String    @default("ar")
+  locale     String               @default("ar")
   /// When someone in the team read it; null while it is new.
-  readAt    DateTime? @map("read_at") @db.Timestamptz(3)
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  readAt     DateTime?            @map("read_at") @db.Timestamptz(3)
+  createdAt  DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
   // rawasi:feature marketing
   /// Where its sender came from.
-  source    MarketingConversion?
+  source     MarketingConversion?
   // rawasi:end marketing
   // rawasi:feature follow-ups
   /// Who goes back to its sender, and when.
-  followUp  FollowUp?
+  followUp   FollowUp?
   // rawasi:end follow-ups
+  // rawasi:feature visitor-chat
+  /// The chat it was left in.
+  chats      VisitorChat[]
+  // rawasi:end visitor-chat
 
   @@index([createdAt])
   @@index([pageId, createdAt])
+  @@index([formId, createdAt])
   @@map("cms_messages")
+}
+
+/// A form the staff build: its questions in both languages, on the pages that name it.
+model CmsForm {
+  /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
+  searchText   String?      @default(dbgenerated("rawasi_search_key(name)")) @map("search_text")
+  id           String       @id @default(uuid()) @db.Uuid
+  /// What the team calls it; visitors read `title`.
+  name         String
+  /// Texts are `{ ar, en }`: English falls back to Arabic.
+  title        Json?
+  /// The questions, `FormField[]`, checked by `fieldProblems`.
+  fields       Json         @default("[]")
+  button       Json
+  thanks       Json
+  /// Who is emailed each answer; none: the site's own address.
+  notifyEmails Json         @default("[]") @map("notify_emails")
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  messages     CmsMessage[]
+
+  @@map("cms_forms")
 }
 
 /// An old address the site sends on to another (301): a previous site's pages, a moved section.
@@ -724,6 +851,22 @@ model CmsRedirect {
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("cms_redirects")
+}
+
+/// An address visitors asked for and the site does not have: how often, nothing about who.
+model CmsMissingPath {
+  id          String   @id @default(uuid()) @db.Uuid
+  /// As a redirect reads one (`CmsRedirect.fromPath`).
+  path        String   @unique
+  hits        Int      @default(1)
+  /// The page that led there, when the browser said, without its query.
+  referrer    String?
+  firstSeenAt DateTime @map("first_seen_at") @db.Timestamptz(3)
+  lastSeenAt  DateTime @map("last_seen_at") @db.Timestamptz(3)
+
+  @@index([hits, lastSeenAt])
+  @@index([lastSeenAt])
+  @@map("cms_missing_paths")
 }
 
 /// How often the site was visited, a row a day: counts only, nothing about who.
@@ -902,9 +1045,9 @@ model InvoicingCounter {
 /// outlive the account.
 model InvoicingInvoice {
   /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
-  searchText String? @default(dbgenerated("rawasi_search_key(((COALESCE(number, ''::text) || ' '::text) || COALESCE((buyer ->> 'name'::text), ''::text)))")) @map("search_text")
+  searchText       String?            @default(dbgenerated("rawasi_search_key(((COALESCE(number, ''::text) || ' '::text) || COALESCE((buyer ->> 'name'::text), ''::text)))")) @map("search_text")
   /// The buyer's name as it sounds, kept by the database too: found in either language (`nameSearch`).
-  soundText String? @default(dbgenerated("rawasi_sound_key((buyer ->> 'name'::text))")) @map("sound_text")
+  soundText        String?            @default(dbgenerated("rawasi_sound_key((buyer ->> 'name'::text))")) @map("sound_text")
   id               String             @id @default(uuid()) @db.Uuid
   sellerId         String             @map("seller_id")
   /// `invoice` or `credit-note`.
@@ -1126,6 +1269,7 @@ model WhatsAppMessage {
   @@index([phoneNumberId, contact, at])
   @@map("whatsapp_messages")
 }
+
 // rawasi:end whatsapp
 // rawasi:feature places
 
@@ -1172,15 +1316,15 @@ model Region {
 /// A governorate (محافظة) of a region.
 model Governorate {
   /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
-  searchText   String?  @default(dbgenerated("rawasi_search_key(((name || ' '::text) || name_en))")) @map("search_text")
-  id           String   @id @default(uuid()) @db.Uuid
-  code         String   @unique
-  regionId     String   @map("region_id") @db.Uuid
-  region       Region   @relation(fields: [regionId], references: [id], onDelete: Restrict)
+  searchText   String? @default(dbgenerated("rawasi_search_key(((name || ' '::text) || name_en))")) @map("search_text")
+  id           String  @id @default(uuid()) @db.Uuid
+  code         String  @unique
+  regionId     String  @map("region_id") @db.Uuid
+  region       Region  @relation(fields: [regionId], references: [id], onDelete: Restrict)
   name         String
-  nameEn       String   @map("name_en")
+  nameEn       String  @map("name_en")
   /// The city its region is governed from (مقر الإمارة): listed beside the governorates, not one.
-  isRegionSeat Boolean  @default(false) @map("is_region_seat")
+  isRegionSeat Boolean @default(false) @map("is_region_seat")
   cities       City[]
 
   @@index([regionId])
@@ -1208,6 +1352,7 @@ model City {
   @@index([governorateId])
   @@map("cities")
 }
+
 // rawasi:end places
 // rawasi:feature marketing
 
@@ -1402,4 +1547,355 @@ model FollowUpEntry {
   @@index([followUpId, createdAt])
   @@map("follow_up_entries")
 }
+
 // rawasi:end follow-ups
+
+// rawasi:feature connections
+/// A program that works for a person from outside (Claude, ChatGPT, Gemini, a system of the
+/// company's own): a key made for it, or an app the person let in. It may do what it was given, and
+/// never what its person may not do today.
+model Connection {
+  id          String            @id @default(uuid()) @db.Uuid
+  /// Where it works: an organization's id, or `staff` for what the app's staff role holds.
+  scopeId     String            @map("scope_id")
+  /// What its person holds their permissions there by: their membership's id, or `staff`. Someone
+  /// who leaves and comes back is a new member: what they connected before stays ended.
+  heldBy      String            @map("held_by")
+  userId      String            @map("user_id") @db.Uuid
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  /// `key`: a token made here; `oauth`: an app that signed in.
+  kind        String
+  clientId    String?           @map("client_id") @db.Uuid
+  client      OauthClient?      @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  permissions Json              @default("[]")
+  /// The end of a key, to tell which one it is.
+  hint        String?
+  /// Null: until it is ended. An app's moves on with each refresh.
+  expiresAt   DateTime?         @map("expires_at") @db.Timestamptz(3)
+  lastUsedAt  DateTime?         @map("last_used_at") @db.Timestamptz(3)
+  /// Ended. The row stays: the activity log names it.
+  revokedAt   DateTime?         @map("revoked_at") @db.Timestamptz(3)
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  tokens      ConnectionToken[]
+  calls       ConnectionCall[]
+  codes       OauthCode[]
+
+  @@index([scopeId, createdAt])
+  @@index([userId])
+  @@index([clientId])
+  @@map("connections")
+}
+
+/// A connection's tokens: only their hashes.
+model ConnectionToken {
+  id           String     @id @db.Uuid
+  connectionId String     @map("connection_id") @db.Uuid
+  connection   Connection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  /// `key`, `access` or `refresh`.
+  kind         String
+  tokenHash    String     @unique @map("token_hash")
+  expiresAt    DateTime?  @map("expires_at") @db.Timestamptz(3)
+  /// A refresh token works once.
+  usedAt       DateTime?  @map("used_at") @db.Timestamptz(3)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([connectionId])
+  @@index([expiresAt])
+  @@map("connection_tokens")
+}
+
+/// What a connected program asked of the API: the route, the record, the outcome; never contents.
+model ConnectionCall {
+  id           String     @id @default(uuid()) @db.Uuid
+  connectionId String     @map("connection_id") @db.Uuid
+  connection   Connection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  /// Its connection's.
+  scopeId      String     @map("scope_id")
+  method       String
+  /// The route's pattern (`/api/v1/teams/{id}`).
+  path         String
+  recordId     String?    @map("record_id") @db.Uuid
+  status       Int
+  ms           Int
+  at           DateTime   @db.Timestamptz(3)
+
+  @@index([scopeId, at])
+  @@index([connectionId, at])
+  @@index([at])
+  @@map("connection_calls")
+}
+
+/// An app that asked to connect (OAuth's dynamic registration), or one set up by hand for a service
+/// that asks for a secret: what it calls itself, and where it may send people back to. It holds
+/// nothing until a person allows it.
+model OauthClient {
+  id           String       @id @default(uuid()) @db.Uuid
+  name         String
+  redirectUris Json         @default("[]") @map("redirect_uris")
+  /// Set for one made by hand: only its secret's hash.
+  secretHash   String?      @map("secret_hash")
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  connections  Connection[]
+  codes        OauthCode[]
+
+  @@index([createdAt])
+  @@map("oauth_clients")
+}
+
+/// What a person allowed an app, waiting a moment for the app to take its tokens: only the code's
+/// hash, used once.
+model OauthCode {
+  id            String      @id @default(uuid()) @db.Uuid
+  codeHash      String      @unique @map("code_hash")
+  clientId      String      @map("client_id") @db.Uuid
+  client        OauthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  userId        String      @map("user_id") @db.Uuid
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// As on the connection it becomes.
+  scopeId       String      @map("scope_id")
+  heldBy        String      @map("held_by")
+  permissions   Json        @default("[]")
+  redirectUri   String      @map("redirect_uri")
+  /// PKCE (S256): the app proves it is the one that asked.
+  codeChallenge String?     @map("code_challenge")
+  expiresAt     DateTime    @map("expires_at") @db.Timestamptz(3)
+  usedAt        DateTime?   @map("used_at") @db.Timestamptz(3)
+  /// What it became: a code used twice ends it.
+  connectionId  String?     @map("connection_id") @db.Uuid
+  connection    Connection? @relation(fields: [connectionId], references: [id], onDelete: SetNull)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([clientId])
+  @@index([userId])
+  @@index([connectionId])
+  @@map("oauth_codes")
+}
+
+// rawasi:end connections
+// rawasi:feature assistant|visitor-chat|articles
+
+/// The AI model the app uses, one row once it is chosen in the admin (modules/ai): until then, the
+/// environment's (AI_*). The key is sealed.
+model AiSettings {
+  id          String   @id
+  /// `anthropic`, `openai` (and what speaks its format) or `none`.
+  provider    String
+  model       String
+  baseUrl     String?  @map("base_url") @db.Text
+  sealedKey   String?  @map("sealed_key") @db.Text
+  /// The key's end, to know it by.
+  keyHint     String?  @map("key_hint")
+  /// US cents a million tokens read and written; 0: none written.
+  priceInput  Int      @default(0) @map("price_input")
+  priceOutput Int      @default(0) @map("price_output")
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("ai_settings")
+}
+
+/// What each part of the app spent on the AI model, a row a day (Riyadh's).
+model AiUsage {
+  feature         String
+  day             DateTime @db.Date
+  requests        Int      @default(0)
+  inputTokens     BigInt   @default(0) @map("input_tokens")
+  outputTokens    BigInt   @default(0) @map("output_tokens")
+  /// Millionths of a dollar, at the model's price.
+  costMicros      BigInt   @default(0) @map("cost_micros")
+  /// The same for a model whose price nobody gave: taken at a dear model's.
+  estimatedMicros BigInt   @default(0) @map("estimated_micros")
+
+  @@id([feature, day])
+  @@index([day])
+  @@map("ai_usage")
+}
+
+/// The most a part of the app may cost a month, in halalas (`total`: all of it); null for no limit.
+model AiLimit {
+  feature      String   @id
+  monthlyLimit Int?     @map("monthly_limit")
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("ai_limits")
+}
+
+/// What a call not answered yet may cost, kept aside from the limits until it is.
+model AiHold {
+  id      String   @id @default(uuid()) @db.Uuid
+  feature String
+  micros  BigInt
+  /// Past this, the server that made the call stopped before it was answered.
+  until   DateTime @map("until_at") @db.Timestamptz(3)
+
+  @@index([until])
+  @@map("ai_holds")
+}
+
+// rawasi:end assistant|visitor-chat|articles
+// rawasi:feature visitor-chat
+
+/// The site's chat with its visitors as the team set it, one row (`readChatSettings`).
+model VisitorChatSettings {
+  id        String   @id
+  settings  Json     @default("{}")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("visitor_chat_settings")
+}
+
+/// One visitor's chat, kept 90 days, with no number and no address in it.
+model VisitorChat {
+  id         String               @id @default(uuid()) @db.Uuid
+  /// Only who holds the token goes on with it.
+  tokenHash  String               @map("token_hash")
+  /// The visitor's address, hashed with the app's secret.
+  visitor    String
+  locale     String               @default("ar")
+  /// The page it began on.
+  page       String?              @db.Text
+  /// What was asked first.
+  title      String
+  questions  Int                  @default(0)
+  /// It was sent to a person.
+  handedOver Boolean              @default(false) @map("handed_over")
+  /// The message a name and a mobile left in it became.
+  messageId  String?              @map("message_id") @db.Uuid
+  message    CmsMessage?          @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  messages   VisitorChatMessage[]
+  createdAt  DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastAt     DateTime             @default(now()) @map("last_at") @db.Timestamptz(3)
+
+  @@index([lastAt])
+  @@index([messageId])
+  @@map("visitor_chats")
+}
+
+/// What a visitor asked, or what they were answered.
+model VisitorChatMessage {
+  id         String      @id @default(uuid()) @db.Uuid
+  chatId     String      @map("chat_id") @db.Uuid
+  chat       VisitorChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  /// `visitor` or `assistant`.
+  role       String
+  text       String      @db.Text
+  /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
+  searchText String?     @default(dbgenerated("rawasi_search_key(text)")) @map("search_text")
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([chatId, createdAt])
+  @@map("visitor_chat_messages")
+}
+
+/// The questions asked on a day (Riyadh's), by a visitor (their address hashed) and by `everyone`.
+model VisitorChatCount {
+  day       DateTime @db.Date
+  who       String
+  questions Int      @default(0)
+
+  @@id([day, who])
+  @@map("visitor_chat_counts")
+}
+
+// rawasi:end visitor-chat
+// rawasi:feature articles
+
+/// When the site's articles are written, how, and who decides (one row, `plan`).
+model CmsArticlePlan {
+  id           String       @id
+  /// `approve` (each waits for a person) or `automatic` (what passes its checks is published).
+  mode         String
+  /// Days of the week, 0 for Sunday.
+  days         Json         @default("[]")
+  /// Riyadh's.
+  hour         Int
+  perDay       Int          @map("per_day")
+  /// `ar`, `en` or `both`.
+  language     String
+  /// `short`, `medium` or `long`.
+  length       String
+  instructions String       @db.Text
+  /// Words and phrases no article holds.
+  never        Json         @default("[]")
+  tags         Json         @default("[]")
+  /// The site's pages ideas are taken from.
+  pageIds      Json         @default("[]") @map("page_ids")
+  categoryId   String?      @map("category_id") @db.Uuid
+  category     CmsCategory? @relation("ArticlePlanCategory", fields: [categoryId], references: [id], onDelete: SetNull)
+  categoryEnId String?      @map("category_en_id") @db.Uuid
+  categoryEn   CmsCategory? @relation("ArticlePlanCategoryEn", fields: [categoryEnId], references: [id], onDelete: SetNull)
+  /// Whose name they carry.
+  authorId     String?      @map("author_id") @db.Uuid
+  author       User?        @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([categoryId])
+  @@index([categoryEnId])
+  @@index([authorId])
+  @@map("cms_article_plan")
+}
+
+/// Where the articles' ideas come from: a link of the open web, or a list of topics.
+model CmsArticleSource {
+  id         String       @id @default(uuid()) @db.Uuid
+  /// `link` or `topics`.
+  kind       String
+  name       String
+  url        String?      @db.Text
+  topics     Json         @default("[]")
+  isActive   Boolean      @default(true) @map("is_active")
+  lastReadAt DateTime?    @map("last_read_at") @db.Timestamptz(3)
+  /// The new ones it had when last read.
+  ideas      Int?
+  problem    String?
+  /// Ideas looked into and found to say too little.
+  skipped    Json         @default("[]")
+  articles   CmsArticle[]
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@map("cms_article_sources")
+}
+
+/// An article asked of the model, and the post it became.
+model CmsArticle {
+  id        String            @id @default(uuid()) @db.Uuid
+  /// `writing`, `written` or `failed`; its post says whether it waits or is published.
+  status    String            @default("writing")
+  /// The day and the place in it the plan asked for it; none when a person did.
+  day       DateTime?         @db.Date
+  slot      Int?
+  /// `asked`, `link`, `topics` or `site`.
+  origin    String?
+  sourceId  String?           @map("source_id") @db.Uuid
+  source    CmsArticleSource? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  /// What it is about, one article each.
+  ideaKey   String?           @unique @map("idea_key")
+  ideaTitle String?           @map("idea_title") @db.Text
+  ideaUrl   String?           @map("idea_url") @db.Text
+  /// What a person asked it to be about.
+  topic     String?           @db.Text
+  /// What they asked to be changed in it.
+  note      String?           @db.Text
+  /// What its checks found (`FoundIssue`).
+  issues    Json              @default("[]")
+  /// Why it was not written.
+  problem   String?
+  postId    String?           @unique @map("post_id") @db.Uuid
+  post      CmsPost?          @relation(fields: [postId], references: [id], onDelete: SetNull)
+  askedAt   DateTime          @map("asked_at") @db.Timestamptz(3)
+  /// The times it was asked for.
+  asks      Int               @default(1)
+  /// A job is writing it since.
+  claimedAt DateTime?         @map("claimed_at") @db.Timestamptz(3)
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([day, slot])
+  @@index([createdAt])
+  @@index([sourceId])
+  @@map("cms_articles")
+}
+
+// rawasi:end articles

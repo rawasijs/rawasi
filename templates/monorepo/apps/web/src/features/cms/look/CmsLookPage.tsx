@@ -75,6 +75,7 @@ function sampleOf(home: Home | undefined, title: string, text: string): StudioMe
       summary: page?.summary ?? null,
       blocks: page?.blocks ?? [{ type: 'paragraph', text }],
       media: page?.media ?? [],
+      forms: page?.forms ?? [],
     },
   };
 }
@@ -103,7 +104,7 @@ function LookEditor({ initial }: { initial: CmsLook }) {
     queryKey: [...keys.cms.site, 'home', locale],
     queryFn: () => api.site.home({ locale }),
   });
-  const editable = can('cms-settings:update');
+  const editable = can('cms-look:update');
   const footer = useFooterData();
   const site = useSite(locale).data;
   const lookDirty = useMemo(
@@ -407,6 +408,7 @@ function LookEditor({ initial }: { initial: CmsLook }) {
                       onContact: footer.setContact,
                       hours: footer.hours,
                       onHours: footer.setHours,
+                      error: save.error,
                       site,
                       rss: values.footer.rss,
                       contactError: save.error,

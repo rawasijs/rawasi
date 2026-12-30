@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MulterModule } from '@nestjs/platform-express';
+import { OutsideModule } from '../../common/outside.module';
 import { ENV, type Env } from '../../config/env';
 import { CmsCategoriesController } from './categories/categories.controller';
 import { CmsCategoriesRepository } from './categories/categories.repository';
@@ -12,6 +13,11 @@ import { MediaUrls } from './common/media-urls';
 import { CmsChecklistController } from './checklist/checklist.controller';
 import { CMS_CHECKLIST_REPOSITORY, CmsChecklistRepository } from './checklist/checklist.repository';
 import { CMS_CHECKLIST_SERVICE, CmsChecklistService } from './checklist/checklist.service';
+import { CmsFormsController } from './forms/forms.controller';
+import { CmsFormsRepository } from './forms/forms.repository';
+import { CmsFormsService } from './forms/forms.service';
+import { CMS_FORMS_REPOSITORY } from './forms/interfaces/forms.repository.interface';
+import { CMS_FORMS_SERVICE } from './forms/interfaces/forms.service.interface';
 import { CMS_LINKS_REPOSITORY } from './links/interfaces/links.repository.interface';
 import { CMS_LINKS_SERVICE } from './links/interfaces/links.service.interface';
 import { CmsLinksController } from './links/links.controller';
@@ -59,6 +65,12 @@ import { CMS_POSTS_SERVICE } from './posts/interfaces/posts.service.interface';
 import { CmsPostsController } from './posts/posts.controller';
 import { CmsPostsRepository } from './posts/posts.repository';
 import { CmsPostsService } from './posts/posts.service';
+import { CMS_MISSING_REPOSITORY } from './missing/interfaces/missing.repository.interface';
+import { CMS_MISSING_SERVICE } from './missing/interfaces/missing.service.interface';
+import { PruneMissingPathsHandler } from './missing/jobs/prune-missing-paths.handler';
+import { CmsMissingController } from './missing/missing.controller';
+import { CmsMissingRepository } from './missing/missing.repository';
+import { CmsMissingService } from './missing/missing.service';
 import { CMS_REDIRECTS_REPOSITORY } from './redirects/interfaces/redirects.repository.interface';
 import { CMS_REDIRECTS_SERVICE } from './redirects/interfaces/redirects.service.interface';
 import { CmsRedirectsController } from './redirects/redirects.controller';
@@ -69,6 +81,11 @@ import { CMS_SETTINGS_SERVICE } from './settings/interfaces/settings.service.int
 import { CmsSettingsController } from './settings/settings.controller';
 import { CmsSettingsRepository } from './settings/settings.repository';
 import { CmsSettingsService } from './settings/settings.service';
+import { CMS_SHARED_SECTIONS_REPOSITORY } from './shared-sections/interfaces/shared-sections.repository.interface';
+import { CMS_SHARED_SECTIONS_SERVICE } from './shared-sections/interfaces/shared-sections.service.interface';
+import { CmsSharedSectionsController } from './shared-sections/shared-sections.controller';
+import { CmsSharedSectionsRepository } from './shared-sections/shared-sections.repository';
+import { CmsSharedSectionsService } from './shared-sections/shared-sections.service';
 import { CMS_SITE_REPOSITORY } from './site/interfaces/site.repository.interface';
 import { CMS_SITE_SERVICE } from './site/interfaces/site.service.interface';
 import { CmsSiteController } from './site/site.controller';
@@ -82,6 +99,9 @@ import { CMS_VISITS_SERVICE } from './visits/interfaces/visits.service.interface
 import { CmsVisitsController } from './visits/visits.controller';
 import { CmsVisitsRepository } from './visits/visits.repository';
 import { CmsVisitsService } from './visits/visits.service';
+import { CMS_WORDS_SERVICE } from './words/interfaces/words.service.interface';
+import { CmsWordsController } from './words/words.controller';
+import { CmsWordsService } from './words/words.service';
 
 /**
  * The site's content: the admin's routes under /cms (each with its permission, `publish` its
@@ -90,6 +110,7 @@ import { CmsVisitsService } from './visits/visits.service';
  */
 @Module({
   imports: [
+    OutsideModule,
     // Uploads stay in memory (checked, then stored); bigger than the largest (a film) is a 413.
     MulterModule.registerAsync({
       inject: [ENV],
@@ -112,11 +133,15 @@ import { CmsVisitsService } from './visits/visits.service';
     CmsLookController,
     CmsOptionsController,
     CmsTrackingController,
+    CmsWordsController,
     CmsLinksController,
     CmsChecklistController,
     CmsSeoController,
     CmsSectionsController,
+    CmsSharedSectionsController,
+    CmsMissingController,
     CmsRedirectsController,
+    CmsFormsController,
     CmsMessagesController,
     CmsVisitsController,
     CmsSiteController,
@@ -141,6 +166,7 @@ import { CmsVisitsService } from './visits/visits.service';
     { provide: CMS_SETTINGS_SERVICE, useClass: CmsSettingsService },
     { provide: CMS_LOOK_SERVICE, useClass: CmsLookService },
     { provide: CMS_OPTIONS_SERVICE, useClass: CmsOptionsService },
+    { provide: CMS_WORDS_SERVICE, useClass: CmsWordsService },
     { provide: CMS_TRACKING_SERVICE, useClass: CmsTrackingService },
     { provide: CMS_LINKS_REPOSITORY, useClass: CmsLinksRepository },
     { provide: CMS_LINKS_SERVICE, useClass: CmsLinksService },
@@ -150,8 +176,15 @@ import { CmsVisitsService } from './visits/visits.service';
     { provide: CMS_SEO_SERVICE, useClass: CmsSeoService },
     IndexNow,
     IndexNowHandler,
+    { provide: CMS_MISSING_REPOSITORY, useClass: CmsMissingRepository },
+    { provide: CMS_MISSING_SERVICE, useClass: CmsMissingService },
+    PruneMissingPathsHandler,
     { provide: CMS_REDIRECTS_REPOSITORY, useClass: CmsRedirectsRepository },
     { provide: CMS_REDIRECTS_SERVICE, useClass: CmsRedirectsService },
+    { provide: CMS_SHARED_SECTIONS_REPOSITORY, useClass: CmsSharedSectionsRepository },
+    { provide: CMS_SHARED_SECTIONS_SERVICE, useClass: CmsSharedSectionsService },
+    { provide: CMS_FORMS_REPOSITORY, useClass: CmsFormsRepository },
+    { provide: CMS_FORMS_SERVICE, useClass: CmsFormsService },
     { provide: CMS_MESSAGES_REPOSITORY, useClass: CmsMessagesRepository },
     { provide: CMS_MESSAGES_SERVICE, useClass: CmsMessagesService },
     MessageReceivedHandler,
@@ -162,6 +195,16 @@ import { CmsVisitsService } from './visits/visits.service';
   ],
   exports: [
     CMS_STORAGE,
+    // rawasi:feature visitor-chat|articles
+    CMS_SITE_SERVICE,
+    // rawasi:end visitor-chat|articles
+    // rawasi:feature visitor-chat
+    CMS_MESSAGES_SERVICE,
+    // rawasi:end visitor-chat
+    // rawasi:feature articles
+    CMS_POSTS_SERVICE,
+    CMS_SEO_SERVICE,
+    // rawasi:end articles
     // rawasi:feature marketing
     CMS_PAGES_SERVICE,
     CMS_TRACKING_SERVICE,

@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { mobileSearchDigits } from '@rawasi/shared';
 import type { Prisma } from '../../../generated/prisma';
-import { byName } from '../../../database/engine';
+import { byName, textList } from '../../../database/engine';
 import { nameSearch } from '../../../database/name-search';
 import { PrismaService, type Db } from '../../../database/prisma.service';
 import {
   USER_INCLUDE as include,
+  type AccessChanges,
   type IUsersRepository,
   type NewUser,
   type UserChanges,
@@ -24,6 +25,7 @@ const toView = (u: UserRow): UserView => ({
   mobile: u.mobile,
   twoFactor: !!u.totpEnabledAt,
   staffRole: u.role,
+  ownPermissions: textList(u.grantedPermissions).length + textList(u.deniedPermissions).length,
   // rawasi:feature organizations
   organizations: u.memberships.map((m) => ({
     id: m.organization.id,
@@ -35,6 +37,12 @@ const toView = (u: UserRow): UserView => ({
   lastLoginAt: u.lastLoginAt,
   createdAt: u.createdAt,
   updatedAt: u.updatedAt,
+});
+
+const roleKeys = { id: true, name: true, permissions: true } as const;
+const toRole = (r: Prisma.RoleGetPayload<{ select: typeof roleKeys }>) => ({
+  ...r,
+  permissions: textList(r.permissions),
 });
 
 const searchWhere = (search?: string): Prisma.UserWhereInput => {
@@ -108,8 +116,48 @@ export class UsersRepository implements IUsersRepository {
     );
   }
 
-  async staffRoleExists(roleId: string, db: Db = this.prisma) {
-    return (await db.role.count({ where: { id: roleId } })) > 0;
+  async findRole(roleId: string, db: Db = this.prisma) {
+    const role = await db.role.findUnique({ where: { id: roleId }, select: roleKeys });
+    return role && toRole(role);
+  }
+
+  async findAccess(id: string, db: Db = this.prisma) {
+    const u = await db.user.findUnique({
+      where: { id },
+      select: {
+        isAdmin: true,
+        role: { select: roleKeys },
+        grantedPermissions: true,
+        deniedPermissions: true,
+      },
+    });
+    return (
+      u && {
+        isAdmin: u.isAdmin,
+        role: u.role && toRole(u.role),
+        granted: textList(u.grantedPermissions),
+        denied: textList(u.deniedPermissions),
+      }
+    );
+  }
+
+  async setAccess(id: string, data: AccessChanges, db: Db) {
+    await db.user.update({
+      where: { id },
+      data: {
+        isAdmin: data.isAdmin,
+        roleId: data.roleId,
+        grantedPermissions: data.granted,
+        deniedPermissions: data.denied,
+      },
+    });
+  }
+
+  async otherAdmins(id: string, tx: Db) {
+    // Read as it holds them: whoever waited for another change sees what it left.
+    const rows = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM users WHERE is_admin = TRUE AND is_active = TRUE ORDER BY id FOR UPDATE`;
+    return rows.filter((u) => u.id !== id).length;
   }
 
   async create(data: NewUser, db: Db = this.prisma) {

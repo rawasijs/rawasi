@@ -10,8 +10,18 @@ describe('placeOf', () => {
   });
 
   it('knows a page, a post and a category by their addresses', () => {
-    expect(placeOf('/من-نحن')).toEqual({ kind: 'page', locale: 'ar', slug: 'من-نحن' });
-    expect(placeOf('/en/about')).toEqual({ kind: 'page', locale: 'en', slug: 'about' });
+    expect(placeOf('/من-نحن')).toEqual({
+      kind: 'page',
+      locale: 'ar',
+      slug: 'من-نحن',
+      folder: null,
+    });
+    expect(placeOf('/en/about')).toEqual({
+      kind: 'page',
+      locale: 'en',
+      slug: 'about',
+      folder: null,
+    });
     expect(placeOf('/blog/خبر')).toEqual({ kind: 'post', locale: 'ar', slug: 'خبر' });
     expect(placeOf('/en/blog/category/news')).toEqual({
       ...{ kind: 'category', locale: 'en' },
@@ -27,9 +37,16 @@ describe('placeOf', () => {
   });
 
   it('finds nothing at an address the site has no such pages at', () => {
-    for (const path of ['/about/team', '/blog/a/b', '/en/a/b', '/blog/category'])
+    for (const path of ['/about/team/x', '/blog/a/b', '/en/a/b/c', '/blog/category', '/search/a'])
       expect(placeOf(path).kind, path).not.toBe('page');
-    expect(placeOf('/about/team')).toEqual({ kind: 'none' });
+    expect(placeOf('/about/team/x')).toEqual({ kind: 'none' });
+  });
+
+  it('knows a page in a folder', () => {
+    const web = { kind: 'page', slug: 'web', folder: 'services' };
+    expect(placeOf('/services/web')).toEqual({ ...web, locale: 'ar' });
+    expect(placeOf('/en/services/web')).toEqual({ ...web, locale: 'en' });
+    expect(plainPath('page', 'en', 'web', 'services')).toBe('/en/services/web');
   });
 
   it('writes an address the way links are compared', () => {
@@ -38,6 +55,6 @@ describe('placeOf', () => {
     expect(plainPath('category', 'ar', 'news')).toBe('/blog/category/news');
     expect(pathIn('en', '/')).toBe('/en');
     for (const kind of ['page', 'post', 'category'] as const)
-      expect(placeOf(plainPath(kind, 'en', 'x'))).toEqual({ kind, locale: 'en', slug: 'x' });
+      expect(placeOf(plainPath(kind, 'en', 'x'))).toMatchObject({ kind, locale: 'en', slug: 'x' });
   });
 });

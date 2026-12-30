@@ -17,8 +17,32 @@ export interface LookValues extends Omit<UpdateCmsLook, 'header' | 'footer'> {
 }
 
 type SavedRow = UpdateCmsLook['footer']['rows'][number];
-export type ItemKind = SavedRow['cells'][number]['items'][number]['kind'];
+type SavedItem = SavedRow['cells'][number]['items'][number];
+export type ItemKind = SavedItem['kind'];
+export type PictureSize = NonNullable<SavedItem['size']>;
 export type Layout = SavedRow['layout'];
+
+/** A picture of the footer: `id` is the form's own, as an item's is. */
+export interface FooterPicture {
+  id: string;
+  media: MediaRef | null;
+  alt: Words;
+  href: string;
+}
+export interface FooterLicence {
+  id: string;
+  media: MediaRef | null;
+  name: Words;
+  number: string;
+  href: string;
+}
+/** A place on Google Maps; `embed` is the map the API found for this very link. */
+export interface FooterMap {
+  url: string;
+  address: Words;
+  show: boolean;
+  embed: string | null;
+}
 
 /** An item of the footer as the form holds it; `id` is the form's own, never saved. */
 export interface FooterItem {
@@ -27,6 +51,10 @@ export interface FooterItem {
   title: Words;
   text: Words;
   button: { label: Words; href: string };
+  map: FooterMap;
+  images: FooterPicture[];
+  size: PictureSize;
+  licences: FooterLicence[];
 }
 export interface FooterCell {
   id: string;
@@ -48,6 +76,23 @@ export const newItem = (kind: ItemKind): FooterItem => ({
   title: { ar: '', en: '' },
   text: { ar: '', en: '' },
   button: { label: { ar: '', en: '' }, href: '' },
+  map: { url: '', address: { ar: '', en: '' }, show: true, embed: null },
+  images: [],
+  size: 'medium',
+  licences: [],
+});
+export const newPicture = (media: MediaRef): FooterPicture => ({
+  id: formKey('picture'),
+  media,
+  alt: { ar: '', en: '' },
+  href: '',
+});
+export const newLicence = (): FooterLicence => ({
+  id: formKey('licence'),
+  media: null,
+  name: { ar: '', en: '' },
+  number: '',
+  href: '',
 });
 export const newCell = (items: FooterItem[] = []): FooterCell => ({
   id: formKey('cell'),
@@ -100,6 +145,26 @@ export const valuesOf = ({ links: _links, ...l }: CmsLook): LookValues => ({
           title: wordsOf(it.title),
           text: wordsOf(it.text),
           button: { label: wordsOf(it.button?.label), href: it.button?.href ?? '' },
+          map: {
+            url: it.map?.url ?? '',
+            address: wordsOf(it.map?.address),
+            show: it.map?.show ?? true,
+            embed: it.map?.embed ?? null,
+          },
+          images: it.images.map((x) => ({
+            id: formKey('picture'),
+            media: x.media,
+            alt: wordsOf(x.alt),
+            href: x.href ?? '',
+          })),
+          size: it.size,
+          licences: it.licences.map((x) => ({
+            id: formKey('licence'),
+            media: x.media,
+            name: wordsOf(x.name),
+            number: x.number ?? '',
+            href: x.href ?? '',
+          })),
         })),
       })),
     })),
@@ -137,6 +202,7 @@ export function bodyOf(v: LookValues): UpdateCmsLook {
               title: spoken(it.title),
               text: it.kind === 'text' ? spoken(it.text) : null,
               button: it.kind === 'button' && label && href ? { label, href } : null,
+              ...partsOf(it),
             };
           }),
         })),
@@ -145,6 +211,37 @@ export function bodyOf(v: LookValues): UpdateCmsLook {
   };
 }
 
+/** A map, pictures and licences as the API takes them, each only on an item that shows it. */
+function partsOf(it: FooterItem): Pick<SavedItem, 'map' | 'images' | 'size' | 'licences'> {
+  switch (it.kind) {
+    case 'map':
+      return {
+        map: it.map.url.trim()
+          ? { url: it.map.url.trim(), address: spoken(it.map.address), show: it.map.show }
+          : null,
+      };
+    case 'images':
+      return {
+        size: it.size,
+        images: it.images.flatMap((x) =>
+          x.media ? [{ mediaId: x.media.id, alt: spoken(x.alt), href: x.href.trim() || null }] : [],
+        ),
+      };
+    case 'licences':
+      return {
+        size: it.size,
+        // One with no name yet is sent too: the API's answer says which.
+        licences: it.licences.map((x) => ({
+          name: { ar: x.name.ar.trim(), en: x.name.en.trim() || null },
+          number: x.number.trim() || null,
+          mediaId: x.media?.id ?? null,
+          href: x.href.trim() || null,
+        })),
+      };
+    default:
+      return {};
+  }
+}
 /** The same in one language, as the site is given it: what the preview wears before a save. */
 export function siteOf(v: LookValues, locale: 'ar' | 'en'): Pick<Site, 'logo' | 'look'> {
   const { logo, darkLogo, icon, header, footer } = v;
@@ -182,6 +279,40 @@ export function siteOf(v: LookValues, locale: 'ar' | 'en'): Pick<Site, 'logo' | 
                 title: inLocale(it.title, locale) || null,
                 text: it.kind === 'text' ? inLocale(it.text, locale) || null : null,
                 button: it.kind === 'button' && label && href ? { label, href } : null,
+                map:
+                  it.kind === 'map' && it.map.url.trim()
+                    ? {
+                        url: it.map.url.trim(),
+                        address: inLocale(it.map.address, locale) || null,
+                        embed: it.map.show ? it.map.embed : null,
+                      }
+                    : null,
+                images:
+                  it.kind === 'images'
+                    ? it.images.flatMap(({ media, alt, href }) =>
+                        media
+                          ? [
+                              {
+                                media,
+                                alt: inLocale(alt, locale) || media.alt,
+                                href: href.trim() || null,
+                              },
+                            ]
+                          : [],
+                      )
+                    : [],
+                size: it.size,
+                licences:
+                  it.kind === 'licences'
+                    ? it.licences
+                        .filter((x) => x.name.ar.trim())
+                        .map((x) => ({
+                          media: x.media,
+                          name: inLocale(x.name, locale),
+                          number: x.number.trim() || null,
+                          href: x.href.trim() || null,
+                        }))
+                    : [],
               };
             }),
           })),

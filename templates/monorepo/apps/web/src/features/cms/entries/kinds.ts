@@ -1,6 +1,5 @@
 import { sitePathOf } from '@rawasi/cms';
 import type { QueryClient } from '@tanstack/react-query';
-import { sitePaths } from '@starter/shared';
 import { keys } from '@/api/keys';
 
 /** The two kinds of entry with a body: their addresses in the admin, keys, words and permissions. */
@@ -24,8 +23,7 @@ export const ENTRY_KINDS = {
 } as const;
 
 /** An entry's address on the site, as links to it are written (in letters, not `%D9%85`). */
-export const pathOf = (kind: EntryKind, e: { locale: 'ar' | 'en'; slug: string }) =>
-  sitePathOf(sitePaths[kind](e.locale, e.slug)) ?? '/';
+export const pathOf = (e: { path: string }) => sitePathOf(e.path) ?? '/';
 
 /** What shows an entry elsewhere, asked again once it changed: its list, where links lead. */
 export function refreshEntries(client: QueryClient, kind: EntryKind) {

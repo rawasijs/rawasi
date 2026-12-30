@@ -161,7 +161,7 @@ describe('the ad platforms the app tells', () => {
   });
 
   it('are only looked at by someone who may not change them', async () => {
-    open('meta', ['marketing:view']);
+    open('meta', ['marketing-connections:view']);
     expect(await screen.findByLabelText(TOKEN)).toBeDisabled();
     for (const name of ['أرسل تجربة', 'احفظ'])
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();

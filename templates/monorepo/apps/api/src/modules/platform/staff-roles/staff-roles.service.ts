@@ -1,9 +1,13 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { paginated, permissionKey } from '@rawasi/shared';
-import type { ListQuery, LookupQueryDto, SearchPaginationQueryDto } from '@rawasi/nest-common';
+import type { ListQuery, UuidLookupQueryDto, SearchPaginationQueryDto } from '@rawasi/nest-common';
+import { assertHolds, changedKeys, checkedKeys, type Actor } from '../../../common/authority';
 import { AppError, ERROR_CODES } from '../../../common/error-codes';
-import { PERMISSION_CATALOG, PERMISSION_KEYS, PLATFORM_KEYS } from '../../../common/permissions';
+import { CATALOG_BY_SECTION, PLATFORM_KEYS, sectionOf } from '../../../common/permissions';
 import { isUniqueViolation } from '../../../database/prisma-errors';
+// rawasi:feature audit
+import { AUDIT, type IAuditTrail } from '../../audit/interfaces/audit-trail.interface';
+// rawasi:end audit
 import type { CreateStaffRoleDto } from './dto/create-staff-role.dto';
 import type { PermissionResourceDto, StaffRoleResponseDto } from './dto/staff-role-response.dto';
 import type { UpdateStaffRoleDto } from './dto/update-staff-role.dto';
@@ -23,7 +27,12 @@ import type { IStaffRolesService } from './interfaces/staff-roles.service.interf
  */
 @Injectable()
 export class StaffRolesService implements IStaffRolesService {
-  constructor(@Inject(STAFF_ROLES_REPOSITORY) private readonly roles: IStaffRolesRepository) {}
+  constructor(
+    @Inject(STAFF_ROLES_REPOSITORY) private readonly roles: IStaffRolesRepository,
+    // rawasi:feature audit
+    @Inject(AUDIT) private readonly audit: IAuditTrail,
+    // rawasi:end audit
+  ) {}
 
   async list(q: ListQuery<SearchPaginationQueryDto>) {
     const { rows, total } = await this.roles.findPage({
@@ -34,7 +43,7 @@ export class StaffRolesService implements IStaffRolesService {
     return paginated<StaffRoleResponseDto>(rows, total, q.page, q.limit);
   }
 
-  async lookup(q: ListQuery<LookupQueryDto>) {
+  async lookup(q: ListQuery<UuidLookupQueryDto>) {
     const { rows, total } = await this.roles.lookup({
       search: q.search,
       skip: (q.page - 1) * q.limit,
@@ -50,30 +59,40 @@ export class StaffRolesService implements IStaffRolesService {
     return role;
   }
 
-  async create(dto: CreateStaffRoleDto): Promise<StaffRoleResponseDto> {
+  async create(dto: CreateStaffRoleDto, actor: Actor): Promise<StaffRoleResponseDto> {
     const data: StaffRoleData = {
       name: dto.name,
       description: dto.description ?? null,
-      permissions: this.checkedPermissions(dto.permissions),
+      permissions: checkedKeys(dto.permissions, 'permissions'),
     };
+    assertHolds(actor, data.permissions, 'permissions');
     await this.assertNameFree(dto.name, null);
     const created = await this.write(() => this.roles.create(data));
-    return this.get(created.id);
+    const role = await this.get(created.id);
+    // rawasi:feature audit
+    await this.log('created', null, role);
+    // rawasi:end audit
+    return role;
   }
 
-  async update(id: string, dto: UpdateStaffRoleDto): Promise<StaffRoleResponseDto> {
-    await this.get(id);
+  async update(id: string, dto: UpdateStaffRoleDto, actor: Actor): Promise<StaffRoleResponseDto> {
+    const before = await this.get(id);
+    const permissions =
+      dto.permissions !== undefined ? checkedKeys(dto.permissions, 'permissions') : undefined;
+    if (permissions) await this.assertMayChange(before, permissions, actor);
     if (dto.name !== undefined) await this.assertNameFree(dto.name, id);
     await this.write(() =>
       this.roles.update(id, {
         ...(dto.name !== undefined ? { name: dto.name } : {}),
         ...(dto.description !== undefined ? { description: dto.description } : {}),
-        ...(dto.permissions !== undefined
-          ? { permissions: this.checkedPermissions(dto.permissions) }
-          : {}),
+        ...(permissions ? { permissions } : {}),
       }),
     );
-    return this.get(id);
+    const after = await this.get(id);
+    // rawasi:feature audit
+    await this.log('updated', before, after);
+    // rawasi:end audit
+    return after;
   }
 
   async remove(id: string): Promise<void> {
@@ -88,32 +107,67 @@ export class StaffRolesService implements IStaffRolesService {
         },
       );
     await this.roles.delete(id);
+    // rawasi:feature audit
+    await this.log('deleted', role, null);
+    // rawasi:end audit
   }
 
   permissionCatalog(): PermissionResourceDto[] {
     const platform = new Set(PLATFORM_KEYS);
-    return PERMISSION_CATALOG.map((r) => {
+    return CATALOG_BY_SECTION.map((r) => {
       const keys = r.actions.map((a) => permissionKey(r.resource, a));
       return {
         resource: r.resource,
         label: r.label,
+        section: { key: sectionOf(r.resource).key, label: sectionOf(r.resource).label },
         keys,
         platform: keys.every((k) => platform.has(k)),
       };
     });
   }
 
-  private checkedPermissions(keys: string[]): string[] {
-    const known = new Set(PERMISSION_KEYS);
-    const unknown = keys.filter((k) => !known.has(k));
-    if (unknown.length > 0)
+  // rawasi:feature audit
+
+  private log(
+    action: 'created' | 'updated' | 'deleted',
+    before: StaffRoleResponseDto | null,
+    after: StaffRoleResponseDto | null,
+  ) {
+    const role = (after ?? before)!;
+    const own = ({ name, description, permissions }: StaffRoleResponseDto) => ({
+      name,
+      description,
+      permissions,
+    });
+    return this.audit.record({
+      entityType: 'roles',
+      entityId: role.id,
+      action,
+      description: role.name,
+      before: before && own(before),
+      after: after && own(after),
+    });
+  }
+  // rawasi:end audit
+
+  /**
+   * The keys added or taken are ones the actor holds, and the role is not their own: with that
+   * they could lock themselves out (an administrator cannot be: they do not need a role).
+   */
+  private async assertMayChange(
+    role: StaffRoleResponseDto,
+    next: readonly string[],
+    actor: Actor,
+  ): Promise<void> {
+    const changed = changedKeys(role.permissions, next);
+    if (changed.length === 0) return;
+    assertHolds(actor, changed, 'permissions');
+    if (!actor.isAdmin && (await this.roles.isHeldBy(role.id, actor.userId)))
       throw AppError.of(
-        HttpStatus.BAD_REQUEST,
-        ERROR_CODES.UNKNOWN_PERMISSION,
-        'Unknown permission',
-        { field: 'permissions', meta: { unknown } },
+        HttpStatus.CONFLICT,
+        ERROR_CODES.USER_SELF_CHANGE,
+        'You cannot change what your own role may do',
       );
-    return [...new Set(keys)].sort();
   }
 
   private async assertNameFree(name: string, exceptId: string | null): Promise<void> {

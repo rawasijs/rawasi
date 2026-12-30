@@ -3,7 +3,16 @@ import { PrismaClient } from '../../src/generated/prisma';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { bearer, createTestApp, PASSWORD, resetDatabase, signIn, type ErrorBody } from './harness';
+import {
+  addPerson,
+  bearer,
+  createTestApp,
+  PASSWORD,
+  resetDatabase,
+  signIn,
+  tokenFor,
+  type ErrorBody,
+} from './harness';
 
 type Page<T> = {
   data: T[];
@@ -175,6 +184,81 @@ describe('users (every account)', () => {
       .set(bearer(viewer))
       .expect(404);
     await http().get('/api/v1/platform/users/not-a-uuid').set(bearer(viewer)).expect(400);
+  });
+
+  const access = (id: string, body: object, token = admin) =>
+    http().put(`/api/v1/platform/users/${id}/access`).set(bearer(token)).send(body);
+  const mine = async (token: string) =>
+    (
+      (await http().get('/api/v1/auth/me').set(bearer(token)).expect(200)).body as {
+        permissions: string[];
+      }
+    ).permissions;
+
+  it('gives one person a key and takes another, on top of their role, at once', async () => {
+    const { id } = await addPerson(prisma, 'desk@example.com', {
+      staffRoleId: seed.staffRoles.viewer.id,
+    });
+    const token = await tokenFor(app, prisma, 'desk@example.com');
+    const fromRole = await mine(token);
+    expect(fromRole).toContain('users:view');
+    const set = {
+      isAdmin: false,
+      staffRoleId: seed.staffRoles.viewer.id,
+      granted: ['staff-roles:create'],
+      denied: ['users:view'],
+    };
+    const res = await access(id, set).expect(200);
+    expect(res.body).toMatchObject({
+      staffRole: { name: 'Viewer' },
+      granted: ['staff-roles:create'],
+      denied: ['users:view'],
+      locked: null,
+    });
+    // Read on every request: the token they hold already obeys it.
+    expect(await mine(token)).toEqual(
+      [...fromRole.filter((k) => k !== 'users:view'), 'staff-roles:create'].sort(),
+    );
+    await http().get('/api/v1/platform/users').set(bearer(token)).expect(403);
+    await http()
+      .post('/api/v1/platform/roles')
+      .set(bearer(token))
+      .send({ name: 'Beyond', permissions: ['users:delete'] })
+      .expect(403)
+      .expect((r) => expect(code(r)).toBe('PERMISSION_NOT_YOURS'));
+    const listed = (await http().get(`/api/v1/platform/users/${id}`).set(bearer(admin)).expect(200))
+      .body as { ownPermissions: number };
+    expect(listed.ownPermissions).toBe(2);
+    await prisma.user.delete({ where: { id } });
+  });
+
+  it('never lets someone change whoever holds more, themselves, or the last administrator', async () => {
+    const { id } = await addPerson(prisma, 'lead@example.com', {});
+    const none = { isAdmin: false, staffRoleId: null, granted: [], denied: [] };
+    await access(id, { ...none, granted: ['users:view', 'users:update'] }).expect(200);
+    const lead = await tokenFor(app, prisma, 'lead@example.com');
+    const above = await http()
+      .patch(`/api/v1/platform/users/${seed.users.admin.id}`)
+      .set(bearer(lead))
+      .send({ password: 'mine-from-now-on' })
+      .expect(403);
+    expect(code(above)).toBe('USER_ABOVE_YOU');
+    expect(code(await access(id, none, lead).expect(409))).toBe('USER_SELF_CHANGE');
+    const second = await addPerson(prisma, 'second@example.com', {});
+    await access(second.id, { ...none, isAdmin: true }).expect(200);
+    const boss = await tokenFor(app, prisma, 'second@example.com');
+    // Two of them removing each other at the same moment: one stays.
+    const both = await Promise.all([
+      access(second.id, none, admin),
+      access(seed.users.admin.id, none, boss),
+    ]);
+    expect(await prisma.user.count({ where: { isAdmin: true, isActive: true } })).toBe(1);
+    expect(both.filter((r) => r.status === 200)).toHaveLength(1);
+    await prisma.user.update({
+      where: { id: seed.users.admin.id },
+      data: { isAdmin: true, roleId: seed.staffRoles.admin.id },
+    });
+    await prisma.user.deleteMany({ where: { id: { in: [id, second.id] } } });
   });
 
   it('changes a person; a new password or deactivation signs them out', async () => {

@@ -333,6 +333,47 @@ describe('AnthropicModel', () => {
     });
     await expect(model.complete({ messages: [user('x')] })).rejects.toMatchObject({ status: 401 });
   });
+  it('asks again without the thinking Claude no longer reads', async () => {
+    const detail =
+      'messages.1.content.0: Invalid `signature` in `thinking` block. The block is bound to a different conversation.';
+    const answers = [
+      new Response(JSON.stringify({ error: { message: detail } }), { status: 400 }),
+      new Response(
+        JSON.stringify({
+          content: [{ type: 'text', text: 'ok' }],
+          stop_reason: 'end_turn',
+          usage: { input_tokens: 1, output_tokens: 1 },
+        }),
+      ),
+    ];
+    const fetchMock = vi.fn((_url: string, _init: RequestInit) =>
+      Promise.resolve(answers.shift()!),
+    );
+    const model = new AnthropicModel({
+      apiKey: 'k',
+      model: 'claude-opus-5-6',
+      baseUrl: 'https://1.1.1.1',
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    const thinking = {
+      type: 'provider' as const,
+      provider: 'anthropic',
+      data: { type: 'thinking', thinking: '', signature: 's' },
+    };
+    const answer = await model.complete({
+      messages: [
+        user('hi'),
+        { role: 'assistant', content: [thinking, { type: 'text', text: 'hello' }] },
+        user('again'),
+      ],
+    });
+    expect(answer.stopReason).toBe('end');
+    const sent = (call: number) => fetchMock.mock.calls[call]![1].body as string;
+    expect(sent(0)).toContain('"signature":"s"');
+    expect(sent(1)).not.toContain('thinking');
+    expect(sent(1)).toContain('hello');
+  });
+
   it('refuses a private provider address unless allowed', async () => {
     const model = new AnthropicModel({
       apiKey: 'k',
@@ -419,6 +460,29 @@ describe('OpenAiCompatibleModel', () => {
       usage: { inputTokens: 9, outputTokens: 3, cachedInputTokens: 4 },
     });
   });
+  it('names the limit as OpenAI’s own models take it, and as before elsewhere', async () => {
+    const answer = {
+      choices: [{ message: { role: 'assistant', content: 'ok' }, finish_reason: 'stop' }],
+    };
+    for (const [baseUrl, name] of [
+      ['https://api.openai.com/v1', 'max_completion_tokens'],
+      ['https://1.1.1.1/v1', 'max_tokens'],
+    ] as const) {
+      const fetchMock = vi.fn((_url: string, _init: RequestInit) =>
+        Promise.resolve(new Response(JSON.stringify(answer))),
+      );
+      const model = new OpenAiCompatibleModel({
+        apiKey: 'k',
+        model: 'm',
+        baseUrl,
+        allowPrivateBaseUrl: true,
+        fetch: fetchMock as unknown as typeof fetch,
+      });
+      await model.complete({ messages: [user('hi')], maxTokens: 9 });
+      expect(JSON.parse(fetchMock.mock.calls[0]![1].body as string)).toMatchObject({ [name]: 9 });
+    }
+  });
+
   it('turns a network failure into AiProviderError', async () => {
     const model = new OpenAiCompatibleModel({
       apiKey: 'k',

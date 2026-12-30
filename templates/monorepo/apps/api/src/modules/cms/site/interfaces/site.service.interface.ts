@@ -1,8 +1,10 @@
 import type { ListQuery } from '@rawasi/nest-common';
 import type { Paginated, Locale } from '@rawasi/shared';
+import type { PublicFormDto } from '../../forms/dto/form.dto';
 import type {
   FeedItemDto,
   HomeDto,
+  PageCardDto,
   PostCardDto,
   PreviewDto,
   PublicCategoryDto,
@@ -33,6 +35,10 @@ export interface ICmsSiteService {
   details(locale: Locale): Promise<SiteDto>;
   home(locale: Locale): Promise<HomeDto>;
   page(locale: Locale, slug: string): Promise<PublicPageDto>;
+  /** The pages a search engine is told of, but the home page, by their title. */
+  pages(locale: Locale): Promise<PageCardDto[]>;
+  /** A form the staff built, for the contact page. */
+  form(id: string, locale: Locale): Promise<PublicFormDto>;
   posts(q: ListQuery<SitePostsQueryDto>): Promise<Paginated<PostCardDto>>;
   post(locale: Locale, slug: string): Promise<PublicPostDto>;
   categories(locale: Locale): Promise<PublicCategoryDto[]>;

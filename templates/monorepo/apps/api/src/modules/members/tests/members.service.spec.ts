@@ -3,7 +3,7 @@ import type { OrganizationContext } from '@rawasi/nest-organizations';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ORGANIZATION_KEYS } from '../../../common/permissions';
 import type { PrismaService } from '../../../database/prisma.service';
-import type { MemberView } from '../interfaces/members.repository.interface';
+import type { MemberAccess, MemberView } from '../interfaces/members.repository.interface';
 import type { IMembersRepository } from '../interfaces/members.repository.interface';
 import { MembersService } from '../members.service';
 
@@ -16,8 +16,16 @@ const member = (over: Partial<MemberView> = {}): MemberView => ({
   mobile: null,
   isActive: true,
   role: { id: 'r-member', name: 'Member', isOwner: false },
+  ownPermissions: 0,
   teams: [],
   joinedAt: NOW,
+  ...over,
+});
+const access = (over: Partial<MemberAccess> = {}): MemberAccess => ({
+  userId: 'reem',
+  role: { id: 'r-member', name: 'Member', isOwner: false, permissions: ['teams:view'] },
+  granted: [],
+  denied: [],
   ...over,
 });
 const me = (userId: string) => ({ type: 'user', id: userId, userId }) as Principal;
@@ -55,6 +63,8 @@ describe('MembersService', () => {
         .mockResolvedValue({ id: 'r-clerk', isOwner: false, permissions: ['teams:view'] }),
       countOwners: vi.fn().mockResolvedValue(1),
       lock: vi.fn(),
+      findAccess: vi.fn().mockResolvedValue(access()),
+      setAccess: vi.fn(),
       setRole: vi.fn(),
       delete: vi.fn(),
     };
@@ -172,5 +182,91 @@ describe('MembersService', () => {
     repo.findById.mockResolvedValue(null);
     await expect(service.remove(ownerCtx, me('sara'), 'm9')).rejects.toMatchObject({ status: 404 });
     expect(repo.delete).toHaveBeenCalledOnce();
+  });
+
+  const set = (granted: string[] = [], denied: string[] = [], roleId = 'r-clerk') => ({
+    roleId,
+    granted,
+    denied,
+  });
+  const codeOf = (work: Promise<unknown>) =>
+    work.then(
+      () => 'done',
+      (e: { response: { errors: { code: string }[] } }) => e.response.errors[0]!.code,
+    );
+
+  it('gives one member a key and takes another, on top of the role', async () => {
+    await service.setAccess(managerCtx, me('sara'), 'm2', set(['members:view'], ['teams:view']));
+    expect(repo.lock).toHaveBeenCalledWith('o1', tx);
+    expect(repo.setAccess).toHaveBeenCalledWith(
+      'o1',
+      'm2',
+      { roleId: 'r-clerk', granted: ['members:view'], denied: ['teams:view'] },
+      tx,
+    );
+    repo.findAccess.mockResolvedValue(
+      access({ granted: ['members:view'], denied: ['teams:view'] }),
+    );
+    expect(await service.access(managerCtx, me('sara'), 'm2')).toMatchObject({
+      permissions: ['members:view'],
+      grantable: managerCtx.permissions,
+      locked: null,
+    });
+  });
+
+  it('never gives a key the giver does not hold, even one also taken by the role’s change', async () => {
+    expect(
+      await codeOf(service.setAccess(managerCtx, me('sara'), 'm2', set(['roles:delete']))),
+    ).toBe('ORGANIZATION_KEYS_NOT_HELD');
+    // The app's staff may, as with roles.
+    expect(await codeOf(service.setAccess(staffCtx, me('ops'), 'm2', set(['roles:delete'])))).toBe(
+      'done',
+    );
+  });
+
+  it('refuses the platform’s keys, and one both given and taken', async () => {
+    expect(await codeOf(service.setAccess(ownerCtx, me('sara'), 'm2', set(['users:view'])))).toBe(
+      'UNKNOWN_PERMISSION',
+    );
+    expect(
+      await codeOf(
+        service.setAccess(ownerCtx, me('sara'), 'm2', set(['teams:view'], ['teams:view'])),
+      ),
+    ).toBe('VALIDATION_ERROR');
+  });
+
+  it('leaves alone oneself, the owners, and whoever holds more', async () => {
+    expect(await codeOf(service.setAccess(managerCtx, me('reem'), 'm2', set()))).toBe(
+      'ORGANIZATION_SELF_CHANGE',
+    );
+    expect((await service.access(managerCtx, me('reem'), 'm2')).locked).toBe('self');
+
+    repo.findAccess.mockResolvedValue(access({ granted: ['roles:delete'] }));
+    expect(await codeOf(service.setAccess(managerCtx, me('sara'), 'm2', set()))).toBe(
+      'USER_ABOVE_YOU',
+    );
+    expect((await service.access(managerCtx, me('sara'), 'm2')).locked).toBe('above');
+    expect((await service.access(ownerCtx, me('sara'), 'm2')).locked).toBeNull();
+
+    repo.findAccess.mockResolvedValue(
+      access({ role: { id: 'r-owner', name: 'Owner', isOwner: true, permissions: [] } }),
+    );
+    expect(await codeOf(service.setAccess(managerCtx, me('sara'), 'm2', set()))).toBe(
+      'ORGANIZATION_OWNER_ONLY',
+    );
+    const owner = await service.access(managerCtx, me('sara'), 'm2');
+    expect(owner).toMatchObject({ locked: 'owner', permissions: ORGANIZATION_KEYS });
+    expect(repo.setAccess).not.toHaveBeenCalled();
+  });
+
+  it('keeps nothing given or taken for an owner: they hold everything', async () => {
+    repo.findRole.mockResolvedValue({ id: 'r-owner', isOwner: true, permissions: [] });
+    await service.setAccess(ownerCtx, me('sara'), 'm2', set([], ['teams:view'], 'r-owner'));
+    expect(repo.setAccess).toHaveBeenCalledWith(
+      'o1',
+      'm2',
+      { roleId: 'r-owner', granted: [], denied: [] },
+      tx,
+    );
   });
 });

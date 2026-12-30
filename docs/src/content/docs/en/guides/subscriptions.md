@@ -44,7 +44,8 @@ Keep a plan you stopped selling: the subscriptions on it still renew.
 
 ## The gateway
 
-Pick the gateway in `apps/api/.env`:
+Pick the gateway in the admin (**Settings → App services**, «خدمات التطبيق»), or in `apps/api/.env`; the
+admin's comes first:
 
 | `PAYMENT_DRIVER` | Renewals                                                   | Keys                                                    |
 | ---------------- | ---------------------------------------------------------- | ------------------------------------------------------- |
@@ -57,6 +58,11 @@ Pick the gateway in `apps/api/.env`:
 `/api/v1/subscriptions/webhook` there. Try a payment on the gateway's sandbox before taking real
 money, and make sure Save Card is turned on for your Tap account, and recurring payments for your
 PayTabs profile.
+
+**Changing the gateway** takes effect at once. Payments begun at the one before are followed there, and
+its webhooks still taken. Whoever's card was kept there pays the next renewal by a link in their email,
+and the card is then kept at the new one. Do not revoke the old gateway's keys before its payments are
+done.
 
 ## The cycle
 

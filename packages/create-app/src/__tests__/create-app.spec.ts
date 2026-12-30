@@ -566,6 +566,25 @@ describe('the features kept', () => {
     );
   });
 
+  it('keeps a route two features make together only with both, one either serves with either', () => {
+    const routes = (features: FeatureName[]) => {
+      const target = createApp({
+        targetDir: join(tmp(), 'acme'),
+        templateDir: STARTER,
+        version: '1.0.0',
+        apps: ['api'],
+        features,
+      });
+      const text = readFileSync(join(target, 'apps/api/openapi.json'), 'utf8');
+      return Object.keys((JSON.parse(text) as { paths: object }).paths);
+    };
+    const programs = '/api/v1/platform/connections';
+    expect(routes(['accounts', 'organizations'])).not.toContain(programs);
+    expect(routes(['accounts', 'connections'])).not.toContain(programs);
+    expect(routes(['accounts', 'organizations', 'connections'])).toContain(programs);
+    expect(routes(['accounts', 'cms', 'articles'])).toContain('/api/v1/ai/settings');
+  });
+
   it('leaves out what it does not keep: its module, tables, screens, words and routes', () => {
     const target = createApp({
       targetDir: join(tmp(), 'acme'),
@@ -776,7 +795,10 @@ describe('the features kept', () => {
       'invoicing',
       'notifications',
       'assistant',
+      'visitor-chat',
+      'articles',
       'whatsapp',
+      'connections',
     ]);
     expect(parseFeatures(' cms , billing,organizations,accounts ')).toEqual([
       'accounts',
@@ -787,6 +809,8 @@ describe('the features kept', () => {
     expect(parseFeatures('accounts')).toEqual(['accounts']);
     expect(() => parseFeatures('organizations')).toThrow(/organizations needs accounts/);
     expect(() => parseFeatures('accounts,marketing')).toThrow(/marketing needs cms/);
+    expect(() => parseFeatures('accounts,visitor-chat')).toThrow(/visitor-chat needs cms/);
+    expect(() => parseFeatures('accounts,articles')).toThrow(/articles needs cms/);
     expect(parseFeatures('none')).toEqual([]);
     expect(() => parseFeatures('none,cms')).toThrow(/alone/);
     expect(() => parseFeatures('shop')).toThrow(/not a feature/);
@@ -1194,6 +1218,16 @@ describe('the production stack (deploy/)', () => {
     expect(compose).toContain("VITE_BASE: '${APP_PATH:-}/'");
     expect(compose).toContain('./Caddyfile${APP_PATH:+.one-domain}:/etc/caddy/Caddyfile:ro');
     expect(read(target, 'Caddyfile.one-domain')).toContain('handle_path {$APP_PATH}/* {');
+  });
+
+  it('starts without an email provider: none, until it is set in the admin', () => {
+    const target = make();
+    const args = ['--domain', 'app.acme.sa', '--site-domain', 'acme.sa', '--email', 'ops@acme.sa'];
+    execFileSync('node', ['scripts/prod.mjs', ...args], {
+      cwd: target,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    expect(read(target, '.env')).toMatch(/^EMAIL_DRIVER=none$/m);
   });
 });
 

@@ -102,7 +102,7 @@ function EntryEditor({ kind, initial, reread, back }: EntryEditorProps) {
                   kind === 'page' ? api.cms.pages.remove(entry.id) : api.cms.posts.remove(entry.id),
                 title: t(`cms.${k.words}.remove.title`, { name: entry.title }),
                 text: t(`cms.${k.words}.remove.text`),
-                note: <LeadsHere path={pathOf(kind, entry)} />,
+                note: <LeadsHere path={pathOf(entry)} />,
               }
             : undefined
         }

@@ -4,9 +4,9 @@ import { siteApi } from '../lib/api.server';
 import { notFound } from '../lib/not-found.server';
 
 /** An address no route has: the admin's redirect for it (301), else the 404 page. */
-export async function loader({ url }: Route.LoaderArgs): Promise<never> {
+export async function loader({ request, url }: Route.LoaderArgs): Promise<never> {
   const { locale } = splitLocale(url.pathname);
-  throw await notFound(siteApi(locale), url);
+  throw await notFound(siteApi(locale), url, request);
 }
 
 /** Never drawn (the loader always throws): the root's error boundary draws the 404 page. */

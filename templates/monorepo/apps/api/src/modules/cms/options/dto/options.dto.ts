@@ -8,8 +8,10 @@ import {
   IsIn,
   IsObject,
   IsOptional,
+  IsUUID,
   ValidateNested,
 } from 'class-validator';
+import { IsOmittable } from '@rawasi/nest-common';
 import { OPTION_PAGES, type OptionPageKey } from '../../common/site-pages';
 import { LocalizedTextDto } from '../../settings/dto/settings.dto';
 
@@ -54,6 +56,16 @@ export class SiteClosedDto {
   @Words('What it says under it') text: LocalizedTextDto | null;
 }
 
+export class ContactOptionDto {
+  @ApiProperty({
+    ...{ type: String, format: 'uuid', nullable: true },
+    description: 'The form of the staff’s the contact page shows; null: the site’s own',
+  })
+  @IsOptional()
+  @IsUUID()
+  formId: string | null = null;
+}
+
 /** What the staff choose of the site besides its content: whole, each part at its usual or theirs. */
 export class CmsOptionsDto {
   @ApiProperty({ type: [SitePageOptionDto] })
@@ -75,4 +87,10 @@ export class CmsOptionsDto {
   @ValidateNested()
   @Type(() => SiteClosedDto)
   closed: SiteClosedDto;
+
+  @ApiProperty({ type: ContactOptionDto })
+  @IsOmittable()
+  @ValidateNested()
+  @Type(() => ContactOptionDto)
+  contact: ContactOptionDto;
 }

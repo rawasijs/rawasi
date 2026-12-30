@@ -77,9 +77,16 @@ export class RoleLabelDto {
   @ApiProperty({ example: 'Members and invitations' }) en: string;
 }
 
+/** A part of the app the resources belong to, as its menu groups them. */
+export class RolePermissionSectionDto {
+  @ApiProperty({ example: 'team' }) key: string;
+  @ApiProperty({ type: RoleLabelDto }) label: Localized;
+}
+
 /** One resource of the catalog with the keys a role in an organization may hold. */
 export class RolePermissionGroupDto {
   @ApiProperty({ example: 'members' }) resource: string;
   @ApiProperty({ type: RoleLabelDto }) label: Localized;
+  @ApiProperty({ type: RolePermissionSectionDto }) section: RolePermissionSectionDto;
   @ApiProperty({ type: [String], example: ['members:view', 'members:create'] }) keys: string[];
 }

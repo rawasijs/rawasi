@@ -11,7 +11,9 @@ import { isOpen, whatsappChat } from '../lib/options';
 import { COLUMN } from '../lib/ui';
 import { ConsentLink } from './Consent';
 import { ContentLink } from './ContentLink';
+import { FooterLicences, FooterMap, FooterPictures } from './FooterParts';
 import { Icon } from './Icon';
+import { Offices } from './Offices';
 
 /** The accounts a site can list, in the order the footer shows them. */
 const SOCIAL: (keyof SocialLinks)[] = [
@@ -59,7 +61,7 @@ function MenuLink({ item, pathname }: { item: MenuItem; pathname: string }) {
 /**
  * The foot of every page: the rows the identity chose, each split as it said, each cell its items
  * one under the other (the name and its line, the footer menu, how to reach the site's people, its
- * accounts and RSS, its hours, words or a button of its own), then the rights line (the year in
+ * accounts and RSS, its hours, a map, pictures, its licences, words or a button of its own), then the rights line (the year in
  * Riyadh, `year`), the footer menu beside it if wanted, and the way back to what the visitor said
  * of being measured. Nothing with nothing to show takes room.
  */
@@ -75,7 +77,7 @@ export function Footer({
   /** Only the rights line, with the terms and the policies of the footer's menu. */
   bare?: boolean;
 }) {
-  const words = stringsFor(locale);
+  const words = stringsFor(locale, site);
   const { pathname } = useLocation();
   const accounts = SOCIAL.flatMap((key) => {
     const href = safeHref(site.social[key] ?? '');
@@ -140,7 +142,8 @@ export function Footer({
           </nav>
         );
       case 'contact':
-        if (!(site.email || site.phone || site.whatsapp || site.address)) return null;
+        if (!(site.email || site.phone || site.whatsapp || site.address || site.offices.length > 0))
+          return null;
         return (
           <div>
             <h2 className={HEADING}>{c.title ?? words.contact.info}</h2>
@@ -182,6 +185,7 @@ export function Footer({
                 </li>
               )}
             </ul>
+            <Offices offices={site.offices} className="mt-1" />
           </div>
         );
       case 'social':
@@ -251,6 +255,30 @@ export function Footer({
             >
               {c.button.label}
             </ContentLink>
+          </div>
+        );
+      case 'map':
+        if (!c.map) return null;
+        return (
+          <div>
+            <h2 className={HEADING}>{c.title ?? words.footer.map}</h2>
+            <FooterMap map={c.map} title={c.title ?? words.footer.map} />
+          </div>
+        );
+      case 'images':
+        if (c.images.length === 0) return null;
+        return (
+          <div>
+            {c.title && <h2 className={HEADING}>{c.title}</h2>}
+            <FooterPictures images={c.images} size={c.size} />
+          </div>
+        );
+      case 'licences':
+        if (c.licences.length === 0) return null;
+        return (
+          <div>
+            <h2 className={HEADING}>{c.title ?? words.footer.licences}</h2>
+            <FooterLicences licences={c.licences} size={c.size} />
           </div>
         );
     }

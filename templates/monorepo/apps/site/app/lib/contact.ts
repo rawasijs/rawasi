@@ -1,6 +1,7 @@
 import { isHttpError } from '@rawasi/http';
 import type { Locale } from '@rawasi/shared';
 import type { CreateCmsMessage } from '@starter/api-types';
+import { answerErrors, type Answers } from './forms';
 import type { SiteStrings } from './i18n';
 
 /** The contact form's fields, as the API names them. */
@@ -90,13 +91,13 @@ export function contactMessage(
 export interface MessageAnswer {
   at: string;
   sent?: string;
-  values?: ContactValues;
+  values?: Partial<ContactValues> | Answers;
   errors?: ContactErrors;
 }
 
 export interface ContactErrors {
-  /** Under each field, in the page's language. */
-  fields: Partial<Record<ContactField, string>>;
+  /** Under each field (a question of the staff's, by its id), in the page's language. */
+  fields: Partial<Record<string, string>>;
   /** Above the form: too many messages, or the message could not be sent. */
   form: string | null;
   /** The answer's status: 400 for what to correct, 429, or 502 when the API failed. */
@@ -123,6 +124,22 @@ function wordFor(
   return words.invalid;
 }
 
+/** What to say above the form when nothing in it can be corrected. */
+function sendFailure(error: unknown, words: SiteStrings['contact']): ContactErrors {
+  if (!isHttpError(error)) return { fields: {}, form: words.failed, status: 502 };
+  if (error.status === 429) return { fields: {}, form: words.tooMany, status: 429 };
+  const status = error.status >= 500 ? 502 : error.status || 502;
+  return { fields: {}, form: words.failed, status };
+}
+
+/** Why the API refused the answers of a form the staff built. */
+export function formErrors(error: unknown, words: SiteStrings['contact']): ContactErrors {
+  const fields = isHttpError(error) ? answerErrors(error.errors, words) : {};
+  return Object.keys(fields).length > 0
+    ? { fields, form: null, status: 400 }
+    : sendFailure(error, words);
+}
+
 /**
  * Why the API refused a message, in the site's words: each field's error under it (the API's own
  * texts are English), a way to answer asked for where the form has one, "too many" above the form.
@@ -132,8 +149,7 @@ export function contactErrors(
   { values, reply }: Pick<PostedForm, 'values' | 'reply'>,
   words: SiteStrings['contact'],
 ): ContactErrors {
-  if (!isHttpError(error)) return { fields: {}, form: words.failed, status: 502 };
-  if (error.status === 429) return { fields: {}, form: words.tooMany, status: 429 };
+  if (!isHttpError(error) || error.status === 429) return sendFailure(error, words);
   const fields: ContactErrors['fields'] = {};
   for (const e of error.errors) {
     if (e.code !== 'VALIDATION_ERROR' || !isField(e.field) || fields[e.field]) continue;
@@ -144,9 +160,5 @@ export function contactErrors(
   if (unanswerable || error.has('CMS_MESSAGE_CONTACT_REQUIRED'))
     fields[reply] = reply === 'email' ? words.replyHint : words.required;
   if (Object.keys(fields).length > 0) return { fields, form: null, status: 400 };
-  return {
-    fields: {},
-    form: words.failed,
-    status: error.status >= 500 ? 502 : error.status || 502,
-  };
+  return sendFailure(error, words);
 }

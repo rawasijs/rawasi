@@ -1,6 +1,7 @@
 import type { Localized } from '@rawasi/shared';
 import type { CmsMedia, CmsSettings, Prisma } from '../../../../generated/prisma';
 import type { Db } from '../../../../database/prisma.service';
+import type { Office } from '../offices';
 
 export const CMS_SETTINGS_REPOSITORY = Symbol('CMS_SETTINGS_REPOSITORY');
 
@@ -23,6 +24,8 @@ export interface SettingsData {
   phone: string | null;
   whatsapp: string | null;
   social: Record<string, string>;
+  /** Left out: as they are. */
+  offices?: Office[];
 }
 
 /** The identity: its pictures, and the rest as JSON. */
@@ -40,8 +43,11 @@ export interface ICmsSettingsRepository {
   saveSeo(seo: Prisma.InputJsonValue, db?: Db): Promise<void>;
   saveOptions(options: Prisma.InputJsonValue, db?: Db): Promise<void>;
   saveTracking(tracking: Prisma.InputJsonValue, db?: Db): Promise<void>;
+  saveWords(words: Prisma.InputJsonValue, db?: Db): Promise<void>;
   /** The page the home page shows (an Arabic one), or none. */
   saveHome(homePageId: string | null, db?: Db): Promise<void>;
+  /** The library's files with these ids. */
+  media(ids: readonly string[], db?: Db): Promise<CmsMedia[]>;
   /** A media row's type, or null when there is none. */
   mediaMime(id: string, db?: Db): Promise<string | null>;
   /** A page's language, or null when there is none. */

@@ -1,4 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
+import { JOB_QUEUE, type InlineJobQueue } from '@rawasi/nest-jobs';
+import { PRUNE_MISSING_PATHS } from '../../src/modules/cms/missing/jobs/prune-missing-paths.job';
 import { PrismaClient } from '../../src/generated/prisma';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -106,6 +108,53 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
       .set(bearer(admin))
       .send({ ...body, name: { ar: '' } })
       .expect(400);
+  });
+
+  it('lists the offices, each with its place on Google Maps, in the language asked', async () => {
+    const kept = (await http().get('/api/v1/cms/settings').set(bearer(admin)).expect(200))
+      .body as Record<string, unknown> & { homePage: { id: string } };
+    const { name, tagline, address, email, whatsapp, social, homePage } = kept;
+    const details = { name, tagline, address, email, whatsapp, social, homePageId: homePage.id };
+    const put = (offices?: unknown) =>
+      http()
+        .put('/api/v1/cms/settings')
+        .set(bearer(admin))
+        .send({ ...details, offices });
+    const pb = '!1m18!2d46.6753!3d24.7136';
+    const office = {
+      name: { ar: 'فرع الرياض', en: 'Riyadh' },
+      address: { ar: 'حي العليا' },
+      mapUrl: 'https://maps.app.goo.gl/a1',
+      phone: '0112345678',
+    };
+    const embed = {
+      name: { ar: 'فرع جدة' },
+      mapUrl: `<iframe src="https://www.google.com/maps/embed?pb=${pb}" width="600"></iframe>`,
+    };
+    expect((await put([office, embed]).expect(200)).body).toMatchObject({
+      offices: [
+        { ...office, address: { ar: 'حي العليا', en: null } },
+        { name: { ar: 'فرع جدة', en: null }, address: null, phone: null },
+      ],
+    });
+    const site = async (locale: string) =>
+      (await http().get(`/api/v1/site?locale=${locale}`).expect(200)).body as {
+        offices: { mapUrl: string }[];
+      };
+    const { offices } = await site('en');
+    expect(offices[0]).toEqual({ ...office, name: 'Riyadh', address: 'حي العليا' });
+    // The code of «Embed a map» opens only inside a page: the visitor gets a link to the place.
+    expect(offices[1]!.mapUrl).toMatch(
+      /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=24\.7136/,
+    );
+    // Saved without them (the identity's page does), they stay.
+    await put().expect(200);
+    expect((await site('ar')).offices).toHaveLength(2);
+    const wrong = await put([{ ...office, mapUrl: 'https://example.com/maps' }]).expect(400);
+    expect(errors(wrong)[0]).toMatchObject({ field: 'offices.0.mapUrl' });
+    await put(Array(11).fill(office)).expect(400);
+    await put([]).expect(200);
+    expect((await site('ar')).offices).toEqual([]);
   });
 
   it('keeps a menu per language, two levels of checked links', async () => {
@@ -225,6 +274,47 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
     await http().delete(`/api/v1/cms/redirects/${r.id}`).set(bearer(viewer)).expect(403);
     await http().delete(`/api/v1/cms/redirects/${r.id}`).set(bearer(admin)).expect(204);
     await one().expect(404);
+  });
+
+  it('counts what visitors ask for in vain, until it leads somewhere or is forgotten', async () => {
+    const ask = (path: string, referrer?: string) =>
+      http().post('/api/v1/site/missing').send({ path, referrer }).expect(204);
+    await ask('/%D8%B9%D8%B1%D9%88%D8%B6-2020/?utm_source=x', 'https://example.com/links?user=1');
+    await Promise.all([ask('/عروض-2020'), ask('/عروض-2020/')]);
+    await ask('/wp-login.php');
+    await ask('/lost');
+    const list = async (query = '') =>
+      (
+        (await http().get(`/api/v1/cms/missing-paths${query}`).set(bearer(admin)).expect(200))
+          .body as { data: { id: string; path: string; hits: number; referrer: string | null }[] }
+      ).data;
+    expect(await list()).toEqual([
+      expect.objectContaining({
+        path: '/عروض-2020',
+        hits: 3,
+        referrer: 'https://example.com/links',
+      }),
+      expect.objectContaining({ path: '/lost', hits: 1, referrer: null }),
+    ]);
+    await http().get('/api/v1/cms/missing-paths').expect(401);
+
+    await http()
+      .post('/api/v1/cms/redirects')
+      .set(bearer(admin))
+      .send({ fromPath: '/عروض-2020', toPath: '/' })
+      .expect(201);
+    const [left, ...none] = await list();
+    expect([left!.path, none]).toEqual(['/lost', []]);
+
+    const jobs = app.get<InlineJobQueue>(JOB_QUEUE);
+    await jobs.enqueue(PRUNE_MISSING_PATHS, {});
+    await jobs.drain();
+    expect(await list('?search=LOST')).toHaveLength(1);
+    await prisma.cmsMissingPath.updateMany({ data: { lastSeenAt: new Date('2020-01-01') } });
+    await jobs.enqueue(PRUNE_MISSING_PATHS, {});
+    await jobs.drain();
+    expect(await list()).toEqual([]);
+    await http().delete(`/api/v1/cms/missing-paths/${left!.id}`).set(bearer(admin)).expect(404);
   });
 
   it('takes messages from the contact form, emails them to the site’s address', async () => {
@@ -546,6 +636,17 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
           ],
         },
       };
+      const items = [
+        {
+          kind: 'licences',
+          licences: [{ name: { ar: 'السجل التجاري' }, number: '1010101010', mediaId: logoId }],
+        },
+        { kind: 'images', size: 'small', images: [{ mediaId: logoId, href: '/contact' }] },
+        {
+          kind: 'map',
+          map: { url: 'https://www.google.com/maps/@24.71,46.67,15z', show: true },
+        },
+      ];
       const put = (body: object) => http().put('/api/v1/cms/look').set(bearer(admin)).send(body);
       await http().put('/api/v1/cms/look').set(bearer(viewer)).send(next).expect(403);
       expect((await put(next).expect(200)).body).toMatchObject({
@@ -631,6 +732,46 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
       ] as const)
         expect(errors(await put({ ...next, ...change }).expect(400))[0]).toMatchObject({ field });
 
+      // A place, pictures and licences; a file only the footer shows is not deleted.
+      const withItems = (list: object[]) => ({
+        ...next,
+        logoId: null,
+        iconId: null,
+        footer: {
+          ...next.footer,
+          rows: [
+            { ...next.footer.rows[0]!, layout: '1', cells: [{ phoneHidden: false, items: list }] },
+          ],
+        },
+      });
+      await put(withItems(items)).expect(200);
+      expect((await site('en')).look.footer).toMatchObject({
+        rows: [
+          {
+            cells: [
+              {
+                items: [
+                  { licences: [{ name: 'السجل التجاري', media: { id: logoId }, href: null }] },
+                  { size: 'small', images: [{ media: { id: logoId }, href: '/en/contact' }] },
+                  {
+                    map: {
+                      url: 'https://www.google.com/maps/@24.71,46.67,15z',
+                      embed: 'https://www.google.com/maps?q=24.71%2C46.67&z=15&output=embed&hl=en',
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      });
+      await http().delete(`/api/v1/cms/media/${logoId}`).set(bearer(admin)).expect(409);
+      const elsewhere = [{ kind: 'map', map: { url: 'https://example.com/maps', show: true } }];
+      expect(errors(await put(withItems(elsewhere)).expect(400))[0]).toMatchObject({
+        field: 'footer.rows.0.cells.0.items.0.map.url',
+      });
+      await put(next).expect(200);
+
       // Saving the site's details leaves the logo.
       await http()
         .put('/api/v1/cms/settings')
@@ -638,6 +779,35 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
         .send({ name: { ar: 'رواسي', en: 'Rawasi' } })
         .expect(200);
       expect((await site('ar')).logo.id).toBe(logoId);
+    });
+
+    it('says the site’s own words as the staff changed them, in each language', async () => {
+      const patch = (words: object[]) =>
+        http().patch('/api/v1/cms/words').set(bearer(admin)).send({ words });
+      await http().get('/api/v1/cms/words').expect(401);
+      await http()
+        .patch('/api/v1/cms/words')
+        .set(bearer(viewer))
+        .send({ words: [{ key: 'nav.more' }] })
+        .expect(403);
+      const more = { key: 'nav.more', ar: 'أكثر', en: null };
+      expect(
+        (await patch([more, { key: 'blog.readMore', en: 'Read it' }]).expect(200)).body,
+      ).toEqual([{ key: 'blog.readMore', ar: null, en: 'Read it' }, more]);
+      expect(errors(await patch([{ key: '<b>', ar: 'x' }]).expect(400))[0]!.field).toBe(
+        'words.0.key',
+      );
+      await patch([]).expect(400);
+      const site = async (locale: string) =>
+        ((await http().get(`/api/v1/site?locale=${locale}`).expect(200)).body as { words: object })
+          .words;
+      expect(await site('ar')).toEqual({ 'nav.more': 'أكثر' });
+      expect(await site('en')).toEqual({ 'blog.readMore': 'Read it' });
+      const back = [
+        { key: 'nav.more', ar: ' ' },
+        { key: 'blog.readMore', en: null },
+      ];
+      expect((await patch(back).expect(200)).body).toEqual([]);
     });
 
     it('keeps what measures the visitors, only codes in it, and how they are asked', async () => {

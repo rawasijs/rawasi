@@ -16,6 +16,7 @@ export const keys = {
   // rawasi:end organizations
   users: ['platform', 'users'] as const,
   staffRoles: ['platform', 'roles'] as const,
+  integrations: ['integrations'] as const,
   staffPermissions: ['platform', 'roles', 'permissions'] as const,
   sessions: ['sessions'] as const,
   // rawasi:end accounts
@@ -32,8 +33,11 @@ export const keys = {
     media: ['cms', 'media'] as const,
     menus: ['cms', 'menus'] as const,
     settings: ['cms', 'settings'] as const,
+    sharedSections: ['cms', 'shared-sections'] as const,
+    forms: ['cms', 'forms'] as const,
     messages: ['cms', 'messages'] as const,
     redirects: ['cms', 'redirects'] as const,
+    missingPaths: ['cms', 'missing-paths'] as const,
     visits: ['cms', 'visits'] as const,
     sections: ['cms', 'sections'] as const,
     look: ['cms', 'look'] as const,
@@ -42,6 +46,7 @@ export const keys = {
     options: ['cms', 'options'] as const,
     tracking: ['cms', 'tracking'] as const,
     checklist: ['cms', 'checklist'] as const,
+    words: ['cms', 'words'] as const,
     /** What the public sees of the site: its name, logo and look. */
     site: ['site'] as const,
   },
@@ -67,9 +72,24 @@ export const keys = {
   // rawasi:feature notifications
   notifications: ['notifications'] as const,
   // rawasi:end notifications
+  // rawasi:feature assistant|visitor-chat|articles
+  ai: ['ai'] as const,
+  // rawasi:end assistant|visitor-chat|articles
+  // rawasi:feature visitor-chat
+  visitorChat: ['visitor-chat'] as const,
+  // rawasi:end visitor-chat
+  // rawasi:feature articles
+  articles: ['articles'] as const,
+  // rawasi:end articles
   // rawasi:feature assistant
   assistant: ['assistant'] as const,
   // rawasi:end assistant
+  // rawasi:feature connections
+  connections: ['connections'] as const,
+  // rawasi:feature organizations
+  platformConnections: ['platform', 'connections'] as const,
+  // rawasi:end organizations
+  // rawasi:end connections
   // rawasi:feature whatsapp
   whatsapp: ['whatsapp'] as const,
   // rawasi:end whatsapp

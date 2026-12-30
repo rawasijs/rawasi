@@ -1,11 +1,9 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
-  AiProviderError,
   runAssistant,
   textOf,
   trimHistory,
   type AiMessage,
-  type AiModel,
   type ContentBlock,
   type Usage,
 } from '@rawasi/ai';
@@ -14,7 +12,7 @@ import { CLOCK, type Clock } from '../../common/clock';
 import { AppError, ERROR_CODES } from '../../common/error-codes';
 import { ENV, type Env } from '../../config/env';
 import type { Prisma } from '../../generated/prisma';
-import { AI_MODEL } from './ai-model';
+import { AiCalls } from '../ai/ai-calls';
 import { AssistantTools } from './assistant-tools';
 import type {
   AssistantReplyDto,
@@ -92,13 +90,13 @@ function shown(row: MessageRow): AssistantMessageDto | null {
  * The assistant: a person asks in their words, the model reads through the API's routes as that
  * person (`AssistantTools`) and answers; a change it wants is never run by it, only kept as a
  * proposal the person confirms (then run as them) or dismisses. Each organization's tokens are
- * counted against AI_MONTHLY_TOKENS.
+ * counted against AI_MONTHLY_TOKENS, and what it all costs against the app's limits (`AiCalls`).
  */
 @Injectable()
 export class AssistantService implements IAssistantService {
   constructor(
     @Inject(ASSISTANT_REPOSITORY) private readonly repo: IAssistantRepository,
-    @Inject(AI_MODEL) private readonly model: AiModel | null,
+    private readonly calls: AiCalls,
     private readonly tools: AssistantTools,
     @Inject(ENV) private readonly env: Env,
     @Inject(CLOCK) private readonly now: Clock,
@@ -109,9 +107,10 @@ export class AssistantService implements IAssistantService {
   }
 
   async status(caller: AssistantCaller): Promise<AssistantStatusDto> {
+    const { enabled, model } = await this.calls.status('assistant');
     return {
-      enabled: this.model !== null,
-      model: this.model ? this.env.AI_MODEL : null,
+      enabled,
+      model,
       used: await this.repo.used(caller.scopeId, this.month()),
       limit: this.env.AI_MONTHLY_TOKENS || null,
     };
@@ -152,8 +151,7 @@ export class AssistantService implements IAssistantService {
     conversationId: string | null,
     text: string,
   ): Promise<AssistantReplyDto> {
-    const model = this.model;
-    if (!model)
+    if (!(await this.calls.status('assistant')).enabled)
       throw AppError.of(
         HttpStatus.SERVICE_UNAVAILABLE,
         ERROR_CODES.ASSISTANT_DISABLED,
@@ -170,21 +168,19 @@ export class AssistantService implements IAssistantService {
       );
 
     const words = text.trim();
-    const conversation = conversationId
-      ? await this.find(caller, conversationId)
-      : await this.repo.create(
-          caller.principal.userId,
-          caller.scopeId,
-          cutText(words, TITLE_LENGTH),
-        );
-    const history = (await this.repo.messages(conversation.id)).map(turnOf);
     const question: AiMessage = { role: 'user', content: [{ type: 'text', text: words }] };
     const visible = this.tools.visible(caller.can);
     const byName = new Map(visible.map((t) => [t.name, t]));
-
-    let result: Awaited<ReturnType<typeof runAssistant>>;
-    try {
-      result = await runAssistant({
+    const { conversation, result } = await this.calls.with('assistant', async (model, onUsage) => {
+      const conversation = conversationId
+        ? await this.find(caller, conversationId)
+        : await this.repo.create(
+            caller.principal.userId,
+            caller.scopeId,
+            cutText(words, TITLE_LENGTH),
+          );
+      const history = (await this.repo.messages(conversation.id)).map(turnOf);
+      const result = await runAssistant({
         model,
         system: systemPrompt({
           app: this.env.APP_NAME,
@@ -195,18 +191,13 @@ export class AssistantService implements IAssistantService {
         tools: AssistantTools.forModel(visible),
         isReadOnly: (name) => byName.get(name)?.annotations.readOnlyHint === true,
         execute: (name, input) => this.tools.call(byName.get(name)!, input, caller.headers),
-        onUsage: (u) => this.repo.spend(caller.scopeId, month, billedInput(u), u.outputTokens),
+        onUsage: async (u) => {
+          await onUsage(u);
+          await this.repo.spend(caller.scopeId, month, billedInput(u), u.outputTokens);
+        },
       });
-    } catch (e) {
-      if (e instanceof AiProviderError)
-        throw AppError.of(
-          HttpStatus.BAD_GATEWAY,
-          ERROR_CODES.AI_PROVIDER_ERROR,
-          'The assistant’s model did not answer; try again',
-          { meta: { status: e.status } },
-        );
-      throw e;
-    }
+      return { conversation, result };
+    });
 
     const tool = result.proposal ? byName.get(result.proposal.name) : undefined;
     const proposal: AssistantProposalDto | null =

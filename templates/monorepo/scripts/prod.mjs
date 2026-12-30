@@ -75,18 +75,20 @@ const adminEmail = await ask(
   acme || `admin@${appDomain}`,
 );
 
-say('\nEmails (invitations, password resets) must go out: Resend, or an SMTP server.');
+say('\nEmails (invitations, password resets) go out through Resend or an SMTP server.');
 const resendKey = await ask(values['resend-key'], 'Resend API key (empty for SMTP)', '');
-const smtp = resendKey
+const smtpHost = resendKey
+  ? ''
+  : await ask(values['smtp-host'], 'SMTP host (empty: no email until it is set)');
+const smtp = !smtpHost
   ? {}
   : {
-      SMTP_HOST: await ask(values['smtp-host'], 'SMTP host'),
+      SMTP_HOST: smtpHost,
       SMTP_PORT: await ask(values['smtp-port'], 'SMTP port', '587'),
       SMTP_USER: await ask(values['smtp-user'], 'SMTP user', ''),
       SMTP_PASS: await ask(values['smtp-pass'], 'SMTP password', ''),
     };
-if (!resendKey && !smtp.SMTP_HOST)
-  fail('Give a Resend key or an SMTP host: the API refuses to start without one in production');
+const emailDriver = resendKey ? 'resend' : smtpHost ? 'smtp' : 'none';
 const emailFrom = await ask(
   values['email-from'],
   'The emails’ sender',
@@ -107,7 +109,7 @@ const set = {
   SITE_API_KEY: randomBytes(32).toString('base64url'),
   ADMIN_EMAIL: adminEmail,
   ADMIN_PASSWORD: adminPassword,
-  EMAIL_DRIVER: resendKey ? 'resend' : 'smtp',
+  EMAIL_DRIVER: emailDriver,
   EMAIL_FROM: `"${emailFrom.replace(/"/g, "'")}"`,
   RESEND_API_KEY: resendKey,
   ...smtp,

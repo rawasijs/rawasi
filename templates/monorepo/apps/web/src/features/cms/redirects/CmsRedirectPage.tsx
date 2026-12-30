@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 import type { CmsRedirect } from '@starter/api-types';
 import type { FormErrors } from '@starter/shared';
 import { api } from '@/api/client';
@@ -23,8 +24,8 @@ interface Values {
   toPath: string;
 }
 
-const start = (r: CmsRedirect | undefined): Values => ({
-  fromPath: r?.fromPath ?? '',
+const start = (r: CmsRedirect | undefined, from = ''): Values => ({
+  fromPath: r?.fromPath ?? from,
   toPath: r?.toPath ?? '',
 });
 
@@ -52,13 +53,17 @@ export function CmsRedirectPage() {
 
 function RedirectRecord({ redirect, back }: { redirect: CmsRedirect | undefined; back: ListLink }) {
   const { t } = useTranslation();
+  // «حوّله» on an address asked for in vain (`CmsMissingPathsPage`): only where it leads is left.
+  const [params] = useSearchParams();
+  const from = params.get('from') ?? '';
   const form = useRecord({
     row: redirect,
-    start,
+    start: (r: CmsRedirect | undefined) => start(r, from),
     check,
     create: api.cms.redirects.create,
     update: api.cms.redirects.update,
     queryKey: keys.cms.redirects,
+    also: [keys.cms.missingPaths],
   });
   return (
     <RecordPage

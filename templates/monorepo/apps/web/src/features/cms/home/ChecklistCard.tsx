@@ -10,15 +10,15 @@ import { Card, CardHeader } from '@/components/Layout';
 
 /** Where each is done, and who may do it. */
 const PLACES: Record<ChecklistKey, { to: string; permission: string }> = {
-  logo: { to: '/cms/look?tab=logos', permission: 'cms-settings:update' },
+  logo: { to: '/cms/look?tab=logos', permission: 'cms-look:update' },
   home: { to: '/cms/pages', permission: 'cms-pages:view' },
   menu: { to: '/cms/menus', permission: 'cms-menus:view' },
   contact: { to: '/cms/settings', permission: 'cms-settings:view' },
   whatsapp: { to: '/cms/settings', permission: 'cms-settings:view' },
   social: { to: '/cms/settings', permission: 'cms-settings:view' },
-  links: { to: '/cms/seo?tab=health', permission: 'cms-pages:view' },
+  links: { to: '/cms/seo?tab=health', permission: 'cms-seo:view' },
   english: { to: '/cms/pages?locale=ar', permission: 'cms-pages:view' },
-  analytics: { to: '/cms/tracking', permission: 'cms-settings:view' },
+  analytics: { to: '/cms/tracking', permission: 'cms-tracking:view' },
 };
 
 /** What the site still lacks to look finished, each with where to add it; gone once nothing is left. */

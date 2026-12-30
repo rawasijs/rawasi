@@ -202,7 +202,7 @@ function SiteCode({ connection: { code }, name }: { connection: Connection; name
           {code}
         </bdi>
       )}
-      {can('cms-settings:view') ? (
+      {can('cms-tracking:view') ? (
         <Link to="/cms/tracking" className="font-semibold text-brand">
           {tracking}
         </Link>
@@ -274,7 +274,7 @@ function TryCard({
   const { t } = useTranslation();
   const { can } = useCan();
   const test = useMutation({ mutationFn: () => api.marketing.connections.test(c.provider) });
-  if (!can('marketing:update')) return null;
+  if (!can('marketing-connections:update')) return null;
   const waits =
     !c.ready || dirty
       ? t('marketing.connections.test.first')
@@ -354,7 +354,7 @@ function WeekCard({ connection: c }: { connection: Connection }) {
           >
             {t('marketing.connections.week.seeFailed')}
           </Link>
-          {can('marketing:update') && (
+          {can('marketing-connections:update') && (
             <Button variant="secondary" busy={retry.isPending} onClick={() => retry.mutate()}>
               {t('marketing.connections.week.retry')}
             </Button>

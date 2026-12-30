@@ -87,8 +87,21 @@ export class AuditEntryDto {
   @ApiProperty()
   actorId: string;
 
-  @ApiProperty({ type: String, nullable: true, description: 'The person’s name' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'The person’s name: who did it, or whom a program did it for',
+  })
   actorName: string | null;
+  // rawasi:feature connections
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'The connected program that did it for them, when one did',
+  })
+  via: string | null;
+  // rawasi:end connections
 
   @ApiProperty({ type: String, format: 'date-time' })
   at: Date;

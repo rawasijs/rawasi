@@ -57,6 +57,8 @@ export interface StoredPayment {
   /** The gateway's payment id (the session's `id`). */
   id: string;
   invoiceId: string;
+  /** The gateway it was made at (`PaymentProvider.provider`); a payment kept without it is the current one's. */
+  provider?: string | null;
   kind: SubscriptionPaymentKind;
   outcome: SubscriptionPaymentOutcome;
   /** What the gateway gave back with it: what a lookup and a refund need. */
@@ -115,6 +117,12 @@ export interface SubscriptionsModuleOptions {
   plans: readonly Plan[];
   /** The gateway, built per call from your settings so a changed key takes effect at once. */
   provider: () => PaymentProvider | Promise<PaymentProvider>;
+  /**
+   * The gateways used before this one, where the gateway may be changed while the app runs. What
+   * was started at one of them is asked about there and its webhooks are still taken, so no payment
+   * on its way is lost; nothing new is charged there.
+   */
+  earlierProviders?: () => readonly PaymentProvider[] | Promise<readonly PaymentProvider[]>;
   /**
    * Who pays for the request's user. Default: the user (`user.userId ?? user.id`). Subscriptions
    * per organization: the organization the request acts in, `(_user, request) =>

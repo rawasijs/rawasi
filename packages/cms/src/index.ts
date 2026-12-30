@@ -10,3 +10,4 @@ export * from './seo';
 export * from './seo-checks';
 export * from './structured-data';
 export * from './feeds';
+export * from './maps';

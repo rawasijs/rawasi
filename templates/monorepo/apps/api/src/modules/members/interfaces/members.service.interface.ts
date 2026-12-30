@@ -5,8 +5,10 @@ import type { Paginated } from '@rawasi/shared';
 import type {
   ChangeMemberRoleDto,
   FilterMemberDto,
+  MemberAccessDto,
   MemberLookupDto,
   MemberResponseDto,
+  SetMemberAccessDto,
 } from '../dto/member.dto';
 
 export const MEMBERS_SERVICE = Symbol('MEMBERS_SERVICE');
@@ -25,5 +27,13 @@ export interface IMembersService {
     id: string,
     dto: ChangeMemberRoleDto,
   ): Promise<MemberResponseDto>;
+  /** What a member may do and why: their role, what was given to them and taken from them. */
+  access(organization: OrganizationContext, me: Principal, id: string): Promise<MemberAccessDto>;
+  setAccess(
+    organization: OrganizationContext,
+    me: Principal,
+    id: string,
+    dto: SetMemberAccessDto,
+  ): Promise<MemberAccessDto>;
   remove(organization: OrganizationContext, me: Principal, id: string): Promise<void>;
 }

@@ -119,7 +119,7 @@ export class CmsPostsRepository implements ICmsPostsRepository {
     return c?.locale ?? null;
   }
 
-  create(data: PostData, db: Db = this.prisma) {
+  create(data: PostData & { id?: string }, db: Db = this.prisma) {
     return db.cmsPost.create({ data, select: { id: true } });
   }
 

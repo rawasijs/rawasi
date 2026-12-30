@@ -17,6 +17,9 @@ import { PaymentsModule } from './payments/payments.module';
 // rawasi:end billing
 import { ENV, type Env } from './config/env';
 import { SCHEDULES } from './jobs/schedules';
+// rawasi:feature assistant|visitor-chat|articles
+import { AiModule } from './modules/ai/ai.module';
+// rawasi:end assistant|visitor-chat|articles
 // rawasi:feature assistant
 import { AssistantModule } from './modules/assistant/assistant.module';
 // rawasi:end assistant
@@ -38,6 +41,12 @@ import { BillingModule } from './modules/billing/billing.module';
 // rawasi:feature cms
 import { CmsModule } from './modules/cms/cms.module';
 // rawasi:end cms
+// rawasi:feature visitor-chat
+import { VisitorChatModule } from './modules/visitor-chat/visitor-chat.module';
+// rawasi:end visitor-chat
+// rawasi:feature articles
+import { ArticlesModule } from './modules/articles/articles.module';
+// rawasi:end articles
 // rawasi:feature marketing
 import { MarketingModule } from './modules/marketing/marketing.module';
 // rawasi:end marketing
@@ -61,6 +70,7 @@ import { OrganizationsModule } from './modules/organizations/organizations.modul
 // rawasi:end organizations
 // rawasi:feature accounts
 import { PlatformModule } from './modules/platform/platform.module';
+import { IntegrationsModule } from './modules/integrations/integrations.module';
 // rawasi:end accounts
 // rawasi:feature places
 import { PlacesModule } from './modules/places/places.module';
@@ -78,7 +88,8 @@ import { TeamsModule } from './modules/teams/teams.module';
   imports: [
     ConfigModule,
     DatabaseModule,
-    // Emails and text messages (`Notifier`): EMAIL_DRIVER and SMS_DRIVER pick the providers.
+    // Emails and text messages (`Notifier`): EMAIL_DRIVER and SMS_DRIVER pick the providers, until
+    // the staff set them in the admin.
     NotifyModule,
     // rawasi:feature billing
     // The payment gateway (PAYMENT_DRIVER), for subscriptions.
@@ -122,6 +133,8 @@ import { TeamsModule } from './modules/teams/teams.module';
     // rawasi:feature accounts
     // Sign-in, and who may call a route: its keys are the person's staff role's (an admin's: all).
     AuthModule,
+    // Who sends the emails and the text messages, set and tried from the admin.
+    IntegrationsModule,
     // rawasi:end accounts
     // rawasi:feature organizations
     // Who may act in which organization: a route naming an organization key acts in the one in
@@ -153,6 +166,14 @@ import { TeamsModule } from './modules/teams/teams.module';
     // The site's content (pages, posts, media, menus) and the public site's API.
     CmsModule,
     // rawasi:end cms
+    // rawasi:feature visitor-chat
+    // The site's chat with its visitors, answered by the AI model from what is published.
+    VisitorChatModule,
+    // rawasi:end visitor-chat
+    // rawasi:feature articles
+    // The site's articles, written by the AI model on the days the team picks, and checked.
+    ArticlesModule,
+    // rawasi:end articles
     // rawasi:feature marketing
     // What marketing costs and brings: the campaigns' pages, the ad platforms, the report.
     MarketingModule,
@@ -169,6 +190,10 @@ import { TeamsModule } from './modules/teams/teams.module';
     // A person's bell and the notifications they choose; the staff's log of what was sent.
     NotificationsModule,
     // rawasi:end notifications
+    // rawasi:feature assistant|visitor-chat|articles
+    // The AI model everything speaks to, set in the admin, and what it costs.
+    AiModule,
+    // rawasi:end assistant|visitor-chat|articles
     // rawasi:feature assistant
     // The assistant: it reads through the API's routes as the person, and proposes changes.
     AssistantModule,

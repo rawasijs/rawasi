@@ -38,7 +38,7 @@ import {
   type IConnectionsService,
 } from './interfaces/connections.service.interface';
 
-const P = PERMISSIONS.marketing;
+const P = PERMISSIONS.marketingConnections;
 const Provider = () =>
   Param('provider', new ParseEnumPipe(Object.fromEntries(CONVERSION_PROVIDERS.map((p) => [p, p]))));
 const PROVIDER_PARAM = { name: 'provider', enum: [...CONVERSION_PROVIDERS] };

@@ -22,6 +22,7 @@ const KINDS: SectionFieldKind[] = [
   'link',
   'date',
   'icon',
+  'pick',
   'items',
 ];
 
@@ -35,6 +36,8 @@ export class SectionFieldDto {
   @ApiPropertyOptional({ oneOf: [{ type: 'string' }, { type: 'boolean' }] })
   default?: string | boolean;
   @ApiPropertyOptional({ enum: ['image', 'film', 'any'] }) accept?: 'image' | 'film' | 'any';
+  @ApiPropertyOptional({ example: 'forms', description: 'The list a `pick` chooses from' })
+  from?: string;
   @ApiPropertyOptional({ type: () => [SectionFieldDto], description: 'Of each entry of `items`' })
   fields?: SectionFieldDto[];
 }

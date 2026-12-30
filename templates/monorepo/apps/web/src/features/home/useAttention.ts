@@ -80,7 +80,7 @@ export function useAttention(): Waiting[] {
   const platforms = useQuery({
     queryKey: [...keys.marketing, 'connections'],
     queryFn: () => api.marketing.connections.list(),
-    enabled: can('marketing:view'),
+    enabled: can('marketing-connections:view'),
   });
   // A token that lapsed: the adverts go on without what they are measured by.
   const refused = platforms.data?.filter((p) => p.enabled && p.failed > 0) ?? [];

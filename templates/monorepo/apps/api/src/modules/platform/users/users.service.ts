@@ -138,10 +138,8 @@ export class UsersService implements IUsersService {
 
   async remove(id: string, actor: Actor): Promise<void> {
     if (id === actor.userId) throw this.selfChange('You cannot delete yourself');
-    // rawasi:feature audit
     const before = await this.get(id);
-    // rawasi:end audit
-    this.assertNotAbove(actor, await this.accessOf(id));
+    this.assertNotAbove(actor, await this.accessOf(before.id));
     await this.prisma.$transaction(async (tx) => {
       await this.assertAdminLeft(id, tx);
       await this.users.delete(id, tx);

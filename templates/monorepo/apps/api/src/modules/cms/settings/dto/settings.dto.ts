@@ -6,6 +6,7 @@ import {
   IsArray,
   IsDefined,
   IsEmail,
+  IsObject,
   IsOptional,
   IsString,
   IsUrl,
@@ -185,6 +186,7 @@ export class UpdateCmsSettingsDto {
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(OFFICES_MAX)
+  @IsObject({ each: true })
   @ValidateNested({ each: true })
   @Type(() => CmsOfficeDto)
   offices?: CmsOfficeDto[];

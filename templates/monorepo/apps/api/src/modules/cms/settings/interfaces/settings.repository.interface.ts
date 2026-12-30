@@ -42,6 +42,8 @@ export interface ICmsSettingsRepository {
   saveTracking(tracking: Prisma.InputJsonValue, db?: Db): Promise<void>;
   /** The page the home page shows (an Arabic one), or none. */
   saveHome(homePageId: string | null, db?: Db): Promise<void>;
+  /** The library's files with these ids. */
+  media(ids: readonly string[], db?: Db): Promise<CmsMedia[]>;
   /** A media row's type, or null when there is none. */
   mediaMime(id: string, db?: Db): Promise<string | null>;
   /** A page's language, or null when there is none. */

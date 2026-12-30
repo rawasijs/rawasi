@@ -1,5 +1,16 @@
 import type { Site } from '@starter/api-types';
 
+/** An item of the footer before anything is said in it. */
+export const blankItem = {
+  title: null,
+  text: null,
+  button: null,
+  map: null,
+  images: [],
+  size: 'medium' as const,
+  licences: [],
+};
+
 /** The identity before anyone changed it, as the API gives it. */
 export const look: Site['look'] = {
   brand: null,
@@ -34,7 +45,7 @@ export const look: Site['look'] = {
         space: 'normal',
         cells: (['about', 'links', 'contact', 'social'] as const).map((kind) => ({
           phoneHidden: false,
-          items: [{ kind, title: null, text: null, button: null }],
+          items: [{ kind, ...blankItem }],
         })),
       },
     ],

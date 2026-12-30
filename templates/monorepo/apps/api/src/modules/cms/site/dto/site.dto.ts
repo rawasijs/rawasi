@@ -12,7 +12,9 @@ import { MenuItemDto } from '../../menus/dto/menu.dto';
 import { CategoryRefDto } from '../../posts/dto/post.dto';
 import {
   FOOTER_ITEMS,
+  FOOTER_PICTURE_SIZES,
   type FooterItemKind,
+  type FooterPictureSize,
   FooterRowDto,
   LookChoicesDto,
   LookFooterDto,
@@ -106,12 +108,34 @@ export class SiteHeaderDto extends OmitType(LookHeaderDto, ['button', 'notice'] 
   @ApiProperty({ type: SiteLinkDto, nullable: true }) button: SiteLinkDto | null;
   @ApiProperty({ type: SiteNoticeDto, nullable: true }) notice: SiteNoticeDto | null;
 }
+/** A place: its link, its address in words, and the map to draw in the page when it is shown. */
+export class SiteFooterMapDto {
+  @ApiProperty() url: string;
+  @ApiProperty({ type: String, nullable: true }) address: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'The map, for a frame' })
+  embed: string | null;
+}
+export class SiteFooterPictureDto {
+  @ApiProperty({ type: MediaRefDto }) media: MediaRefDto;
+  @ApiProperty({ description: 'What it shows' }) alt: string;
+  @ApiProperty({ type: String, nullable: true }) href: string | null;
+}
+export class SiteFooterLicenceDto {
+  @ApiProperty() name: string;
+  @ApiProperty({ type: String, nullable: true }) number: string | null;
+  @ApiProperty({ type: MediaRefDto, nullable: true }) media: MediaRefDto | null;
+  @ApiProperty({ type: String, nullable: true }) href: string | null;
+}
 export class SiteFooterItemDto {
   @ApiProperty({ enum: [...FOOTER_ITEMS] }) kind: FooterItemKind;
   @ApiProperty({ type: String, nullable: true, description: 'Null: its usual name' })
   title: string | null;
   @ApiProperty({ type: String, nullable: true }) text: string | null;
   @ApiProperty({ type: SiteLinkDto, nullable: true }) button: SiteLinkDto | null;
+  @ApiProperty({ type: SiteFooterMapDto, nullable: true }) map: SiteFooterMapDto | null;
+  @ApiProperty({ type: [SiteFooterPictureDto] }) images: SiteFooterPictureDto[];
+  @ApiProperty({ enum: [...FOOTER_PICTURE_SIZES] }) size: FooterPictureSize;
+  @ApiProperty({ type: [SiteFooterLicenceDto] }) licences: SiteFooterLicenceDto[];
 }
 export class SiteFooterCellDto {
   @ApiProperty({ type: [SiteFooterItemDto] }) items: SiteFooterItemDto[];

@@ -72,6 +72,8 @@ export const ERROR_CODES = {
   CMS_TRANSLATION_INVALID: 'CMS_TRANSLATION_INVALID',
   /** A category that still holds posts (`meta.postsCount`). */
   CMS_CATEGORY_IN_USE: 'CMS_CATEGORY_IN_USE',
+  /** An SVG no browser reads as a drawing (`meta.reason`), or with entities of its own. */
+  SVG_UNREADABLE: 'SVG_UNREADABLE',
   /** A file the site still shows (`meta.pages`, `meta.posts`, `meta.logo`). */
   CMS_MEDIA_IN_USE: 'CMS_MEDIA_IN_USE',
   /** The address moved: send the visitor on to `meta.slug` (301). */

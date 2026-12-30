@@ -18,6 +18,7 @@ describe('CmsSettingsService', () => {
       saveOptions: vi.fn(),
       saveTracking: vi.fn(),
       saveHome: vi.fn(),
+      media: vi.fn(),
       mediaMime: vi.fn().mockResolvedValue('image/png'),
       pageLocale: vi.fn().mockResolvedValue('ar'),
     };

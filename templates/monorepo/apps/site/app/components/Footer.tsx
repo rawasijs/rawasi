@@ -11,6 +11,7 @@ import { isOpen, whatsappChat } from '../lib/options';
 import { COLUMN } from '../lib/ui';
 import { ConsentLink } from './Consent';
 import { ContentLink } from './ContentLink';
+import { FooterLicences, FooterMap, FooterPictures } from './FooterParts';
 import { Icon } from './Icon';
 
 /** The accounts a site can list, in the order the footer shows them. */
@@ -59,7 +60,7 @@ function MenuLink({ item, pathname }: { item: MenuItem; pathname: string }) {
 /**
  * The foot of every page: the rows the identity chose, each split as it said, each cell its items
  * one under the other (the name and its line, the footer menu, how to reach the site's people, its
- * accounts and RSS, its hours, words or a button of its own), then the rights line (the year in
+ * accounts and RSS, its hours, a map, pictures, its licences, words or a button of its own), then the rights line (the year in
  * Riyadh, `year`), the footer menu beside it if wanted, and the way back to what the visitor said
  * of being measured. Nothing with nothing to show takes room.
  */
@@ -251,6 +252,30 @@ export function Footer({
             >
               {c.button.label}
             </ContentLink>
+          </div>
+        );
+      case 'map':
+        if (!c.map) return null;
+        return (
+          <div>
+            <h2 className={HEADING}>{c.title ?? words.footer.map}</h2>
+            <FooterMap map={c.map} title={c.title ?? words.footer.map} />
+          </div>
+        );
+      case 'images':
+        if (c.images.length === 0) return null;
+        return (
+          <div>
+            {c.title && <h2 className={HEADING}>{c.title}</h2>}
+            <FooterPictures images={c.images} size={c.size} />
+          </div>
+        );
+      case 'licences':
+        if (c.licences.length === 0) return null;
+        return (
+          <div>
+            <h2 className={HEADING}>{c.title ?? words.footer.licences}</h2>
+            <FooterLicences licences={c.licences} size={c.size} />
           </div>
         );
     }

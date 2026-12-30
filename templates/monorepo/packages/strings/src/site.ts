@@ -107,6 +107,10 @@ export const siteAr = {
     follow: 'تابعنا',
     rss: 'خلاصة المقالات (RSS)',
     hours: 'ساعات العمل',
+    map: 'موقعنا على الخريطة',
+    openMap: 'افتح الخريطة',
+    licences: 'تراخيصنا',
+    licenceNumber: 'رقم الترخيص:',
     days: {
       Sa: 'السبت',
       Su: 'الأحد',
@@ -286,6 +290,10 @@ export const siteEn: SiteStrings = {
     follow: 'Follow us',
     rss: 'Posts feed (RSS)',
     hours: 'Opening hours',
+    map: 'Find us on the map',
+    openMap: 'Open the map',
+    licences: 'Our licences',
+    licenceNumber: 'Licence no.',
     days: {
       Sa: 'Saturday',
       Su: 'Sunday',

@@ -92,6 +92,11 @@ export class CmsSettingsRepository implements ICmsSettingsRepository {
     );
   }
 
+  media(ids: readonly string[], db: Db = this.prisma) {
+    if (ids.length === 0) return Promise.resolve([]);
+    return db.cmsMedia.findMany({ where: { id: { in: [...ids] } } });
+  }
+
   async mediaMime(id: string, db: Db = this.prisma) {
     return (await db.cmsMedia.findUnique({ where: { id }, select: { mime: true } }))?.mime ?? null;
   }

@@ -251,6 +251,9 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       // Shared with attachments: kept while either is.
       'apps/api/src/storage',
       'apps/api/src/common/uploaded-name.ts',
+      'apps/api/src/common/outside.ts',
+      'apps/api/src/common/outside.spec.ts',
+      'apps/api/src/common/outside.module.ts',
       'packages/shared/src/cms.ts',
       'packages/shared/src/site.ts',
       'packages/shared/src/site.test.ts',

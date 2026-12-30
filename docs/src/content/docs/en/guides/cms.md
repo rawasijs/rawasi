@@ -154,7 +154,9 @@ what is left.
   in columns. The links and their icons are set in «القوائم».
 - **The footer:** rows (four at most), each split as chosen (one part, two, wide then narrow and
   more) with its ground and spacing. Each part holds items dragged between parts: the logo and line,
-  the site's links, contact, accounts, opening hours, words, a button. The contact details and the
+  the site's links, contact, accounts, opening hours, words, a button, **a place on Google Maps** (paste
+  its share link or its «Embed a map» code; a short link is followed once, to draw where it leads),
+  **pictures**, each with its link, and **licences**: each its name, number, mark and where to check it. The contact details and the
   hours are written in place (the same as in the site's and local business settings); an empty item
   is flagged and not shown. On phones the parts stack, and any of them can be hidden there.
 - **The fonts and the corners.**
@@ -279,9 +281,10 @@ up to `FILM_MAX_MB` (50). A film is uploaded with its first moment as a picture 
 shown until it plays and to those who asked their device for less motion. Best for a site: 5 to 15
 seconds, no sound, under 8 MB. Each picture or film in a section has **a point that stays in view**
 however a screen crops it. The type is read
-from the file's bytes, never its name; SVG is refused (it can carry script). Image sizes are read
+from the file's bytes, never its name. An SVG is written again as a drawing alone (`cleanSvg` of
+`@rawasi/server`): no script, event, link or outside address is left in it. Image sizes are read
 on upload (phone photos' rotation included), so pages do not jump when images arrive. A file the
-site shows (in a block, as a cover or the logo) is never deleted.
+site shows (in a block, as a cover, the logo, or in the footer) is never deleted.
 
 | Variable         | Value                                                                        |
 | ---------------- | ---------------------------------------------------------------------------- |

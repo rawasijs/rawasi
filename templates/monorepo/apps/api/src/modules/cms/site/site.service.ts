@@ -1,6 +1,6 @@
 import type { ListQuery } from '@rawasi/nest-common';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { blocksToHtml, isLive, liveBlocks, mediaIdsOf, type MenuItem } from '@rawasi/cms';
+import { blocksToHtml, isLive, liveBlocks, mapIn, mediaIdsOf, type MenuItem } from '@rawasi/cms';
 import { paginated, pickLocalized, type Locale, type Localized } from '@rawasi/shared';
 import type { StorageDriver } from '@rawasi/storage';
 import { CLOCK, type Clock } from '../../../common/clock';
@@ -16,8 +16,8 @@ import {
   type ICmsLinksService,
 } from '../links/interfaces/links.service.interface';
 import { shownItems, type VisitorLinks } from '../links/visitor-links';
-import type { LookChoicesDto, LookLinkDto } from '../look/dto/look.dto';
-import { lookLinks, readLook } from '../look/look';
+import type { LookLinkDto } from '../look/dto/look.dto';
+import { footerMediaIds, lookLinks, readLook, type KeptLook } from '../look/look';
 import { pageIsOpen, readOptions } from '../options/options';
 import { readSeo } from '../seo/seo';
 import { readTracking } from '../tracking/tracking';
@@ -114,7 +114,7 @@ export class CmsSiteService implements ICmsSiteService {
       whatsapp: settings?.whatsapp ?? null,
       social: (settings?.social ?? {}) as SocialLinksDto,
       menus: { header: shownItems(header, links), footer: shownItems(footer, links) },
-      look: this.look(settings, look, links, locale),
+      look: await this.look(settings, look, links, locale),
       options: this.options(settings, locale),
       seo: readSeo(settings?.seo),
       tracking: {
@@ -147,14 +147,18 @@ export class CmsSiteService implements ICmsSiteService {
     return pageIsOpen(readOptions(await this.site.options()), 'blog');
   }
 
-  private look(
+  private async look(
     settings: SiteSettingsRow | null,
-    { header, footer, ...look }: LookChoicesDto,
+    { header, footer, ...look }: KeptLook,
     links: VisitorLinks,
     locale: Locale,
-  ): SiteLookDto {
+  ): Promise<SiteLookDto> {
+    const files = new Map(
+      (await this.site.media(footerMediaIds(footer.rows))).map((m) => [m.id, this.urls.ref(m)]),
+    );
     const words = (v: { ar: string; en?: string | null }) =>
       pickLocalized({ ar: v.ar, en: v.en ?? null }, locale);
+    const leads = (href: string | null | undefined) => (href ? links.translated(href) : null);
     // Chosen once for both languages.
     const button = (b: LookLinkDto | null | undefined) => {
       const href = b && links.translated(b.href);
@@ -184,6 +188,24 @@ export class CmsSiteService implements ICmsSiteService {
               title: it.title ? words(it.title) : null,
               text: it.text ? words(it.text) : null,
               button: button(it.button),
+              map: it.map && {
+                url: it.map.url,
+                address: it.map.address ? words(it.map.address) : null,
+                embed: it.map.show && it.map.embed ? mapIn(it.map.embed, locale) : null,
+              },
+              images: it.images.flatMap(({ mediaId, alt, href }) => {
+                const media = files.get(mediaId);
+                return media
+                  ? [{ media, alt: alt ? words(alt) : media.alt, href: leads(href) }]
+                  : [];
+              }),
+              size: it.size,
+              licences: it.licences.map((l) => ({
+                name: words(l.name),
+                number: l.number ?? null,
+                media: files.get(l.mediaId ?? '') ?? null,
+                href: leads(l.href),
+              })),
             })),
           })),
         })),

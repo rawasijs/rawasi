@@ -30,6 +30,7 @@ import { WordsFields } from '../components/WordsFields';
 import { LinkField } from '../links/LinkField';
 import { HoursEditor } from '../seo/HoursEditor';
 import type { Words } from '../words';
+import { LicencesFields, MapFields, PicturesFields } from './FooterParts';
 import {
   formKey,
   newCell,
@@ -41,7 +42,18 @@ import {
   type Layout,
 } from './values';
 
-const KINDS: ItemKind[] = ['about', 'links', 'contact', 'social', 'hours', 'text', 'button'];
+const KINDS: ItemKind[] = [
+  'about',
+  'links',
+  'contact',
+  'social',
+  'hours',
+  'text',
+  'button',
+  'map',
+  'images',
+  'licences',
+];
 /** Each way a row may be split, and its words. */
 const LAYOUTS = [
   ['1', 'cms.look.rows.layouts.one'],
@@ -75,6 +87,8 @@ export interface FooterData {
   onHours?: (hours: Hours) => void;
   site: Pick<Site, 'menus' | 'social'> | undefined;
   rss: boolean;
+  /** The identity's last save: each item's fields show their own. */
+  error: unknown;
   contactError: unknown;
   hoursError: unknown;
 }
@@ -164,6 +178,12 @@ export function FooterBuilder({
         return (site?.menus.footer.length ?? 0) === 0;
       case 'social':
         return !data.rss && !Object.values(site?.social ?? {}).some(Boolean);
+      case 'map':
+        return !item.map.url.trim();
+      case 'images':
+        return item.images.length === 0;
+      case 'licences':
+        return item.licences.length === 0;
       case 'contact':
         return !contact.email && !contact.phone && !contact.whatsapp && !contact.address.ar;
       case 'hours':
@@ -178,7 +198,7 @@ export function FooterBuilder({
   };
 
   /** What an item has beside its name, by what it shows. */
-  const details = (item: FooterItem, set: (item: FooterItem) => void): ReactNode => {
+  const details = (item: FooterItem, set: (item: FooterItem) => void, path: string): ReactNode => {
     const from = (to: string, words: string) => (
       <p className="flex items-start gap-2 text-[13px] text-muted">
         <Icon name="link" size={16} className="mt-0.5" />
@@ -188,6 +208,12 @@ export function FooterBuilder({
       </p>
     );
     switch (item.kind) {
+      case 'map':
+        return <MapFields item={item} onChange={set} error={data.error} path={path} />;
+      case 'images':
+        return <PicturesFields item={item} onChange={set} error={data.error} path={path} />;
+      case 'licences':
+        return <LicencesFields item={item} onChange={set} error={data.error} path={path} />;
       case 'text':
         return (
           <WordsFields
@@ -389,7 +415,7 @@ export function FooterBuilder({
                         {t('cms.look.rows.emptyCell')}
                       </li>
                     )}
-                    {cell.items.map((item) => {
+                    {cell.items.map((item, i) => {
                       const name = item.title.ar.trim() || t(`cms.look.columns.kinds.${item.kind}`);
                       const set = (next: FooterItem) => setItem(r, c, next);
                       return (
@@ -434,7 +460,7 @@ export function FooterBuilder({
                                 value={item.title}
                                 onChange={(title) => set({ ...item, title })}
                               />
-                              {details(item, set)}
+                              {details(item, set, `footer.rows.${r}.cells.${c}.items.${i}`)}
                             </div>
                           )}
                         </Item>

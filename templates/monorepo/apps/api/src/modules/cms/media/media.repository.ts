@@ -3,6 +3,7 @@ import { searchKey } from '@rawasi/shared';
 import type { Prisma } from '../../../generated/prisma';
 import { PrismaService, type Db } from '../../../database/prisma.service';
 import type { Slice } from '../common/slices';
+import { footerMediaIds, readLook } from '../look/look';
 import type {
   ICmsMediaRepository,
   MediaData,
@@ -66,15 +67,18 @@ export class CmsMediaRepository implements ICmsMediaRepository {
   }
 
   async usage(id: string, db: Db = this.prisma) {
-    const [pages, posts, logo, films] = await Promise.all([
+    const [pages, posts, identity, films, settings] = await Promise.all([
       db.cmsPage.count({ where: { mediaIds: { array_contains: [id] } } }),
       db.cmsPost.count({ where: { mediaIds: { array_contains: [id] } } }),
       db.cmsSettings.count({
         where: { OR: [{ logoId: id }, { darkLogoId: id }, { iconId: id }] },
       }),
       db.cmsMedia.count({ where: { posterId: id } }),
+      db.cmsSettings.findFirst({ select: { look: true } }),
     ]);
-    return { pages, posts, logo: logo > 0, films };
+    // The footer's pictures and licences are the identity's too.
+    const footer = footerMediaIds(readLook(settings?.look).footer.rows);
+    return { pages, posts, logo: identity > 0 || footer.includes(id), films };
   }
 
   async showing(

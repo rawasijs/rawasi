@@ -76,7 +76,8 @@ read from there would be answered in the wrong language.
   into what the settings hold, and `ContentLink` uses it. A button that opens nothing is left out
   (`useOpens`), and kept in the studio while its page is being written.
 - **The footer** is rows of cells of items (`site.look.footer.rows`), drawn by `Footer`: a row's
-  `layout` is its grid on a wide screen, cells stack on phones; an item with nothing to show is left
+  `layout` is its grid on a wide screen, cells stack on phones (a map, pictures and licences are in
+  `FooterParts`); an item with nothing to show is left
   out, and so is a row left empty.
 - **Sections:** a type is described in the API (`modules/cms/common/sections.ts`) and drawn by its
   component in `components/sections`, listed in `SECTIONS`. One with nothing to show yet (the latest

@@ -1,7 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CmsLook, CmsSeoSettings, CmsSettings } from '@starter/api-types';
+import { HttpError } from '@rawasi/http';
+import type { CmsLook, CmsMedia, CmsSeoSettings, CmsSettings } from '@starter/api-types';
 import type * as Client from '@/api/client';
 import { renderScreen } from '@/test/render';
 import { CmsLookPage } from './CmsLookPage';
@@ -21,6 +22,15 @@ vi.mock('@/api/client', async (original) => ({
   },
 }));
 
+const blank = {
+  title: null,
+  text: null,
+  button: null,
+  map: null,
+  images: [],
+  size: 'medium' as const,
+  licences: [],
+};
 const look: CmsLook = {
   links: [],
   brand: null,
@@ -55,7 +65,7 @@ const look: CmsLook = {
         space: 'normal',
         cells: (['about', 'links'] as const).map((kind) => ({
           phoneHidden: false,
-          items: [{ kind, title: null, text: null, button: null }],
+          items: [{ kind, ...blank }],
         })),
       },
     ],
@@ -89,6 +99,22 @@ const seo: CmsSeoSettings = {
   business: { hours: [], geo: null, priceRange: null, city: null },
 };
 
+const file = (id: string, name: string, mime: string): CmsMedia => ({
+  id,
+  name,
+  mime,
+  url: `https://cdn.acme.sa/${name}`,
+  alt: '',
+  width: 80,
+  height: 40,
+  poster: null,
+  size: 100,
+  createdAt: '2026-12-16T09:00:00Z',
+  updatedAt: '2026-12-16T09:00:00Z',
+});
+const mark = file('m1', 'mark.svg', 'image/svg+xml');
+const pay = file('m2', 'pay.png', 'image/png');
+
 describe('the identity', () => {
   beforeEach(async () => {
     const { api } = await import('@/api/client');
@@ -97,6 +123,10 @@ describe('the identity', () => {
     vi.mocked(api.cms.sections).mockResolvedValue({ siteUrl: 'https://acme.sa', sections: [] });
     vi.mocked(api.site.home).mockRejectedValue(new Error('offline'));
     vi.mocked(api.site.details).mockRejectedValue(new Error('offline'));
+    vi.mocked(api.cms.media.list).mockResolvedValue({
+      data: [mark, pay],
+      meta: { page: 1, limit: 24, total: 2, totalPages: 1 },
+    });
     vi.mocked(api.cms.settings.get).mockResolvedValue(settings);
     vi.mocked(api.cms.settings.save).mockReset().mockResolvedValue(settings);
     vi.mocked(api.cms.seo.get).mockResolvedValue(seo);
@@ -181,6 +211,112 @@ describe('the identity', () => {
       social: { x: 'https://x.com/acme' },
     });
     expect(api.cms.seo.save).not.toHaveBeenCalled();
+  });
+
+  const footer = async (permissions?: string[]) => {
+    const { api } = await import('@/api/client');
+    renderScreen(<CmsLookPage />, { path: '/cms/look', ...(permissions ? { permissions } : {}) });
+    await userEvent.click(await screen.findByRole('radio', { name: 'الفوتر' }));
+    const row = within(screen.getByRole('group', { name: 'الصف 1' }));
+    const add = async (kind: string) => {
+      await userEvent.click(row.getAllByRole('button', { name: 'أضف عنصرًا' })[0]!);
+      await userEvent.click(row.getByRole('button', { name: kind }));
+    };
+    const saved = async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'احفظ الهوية' }));
+      await waitFor(() => expect(api.cms.look.save).toHaveBeenCalled());
+      return vi.mocked(api.cms.look.save).mock.calls[0]![0].footer.rows[0]!.cells[0]!.items;
+    };
+    return { row, add, saved };
+  };
+
+  it('lists the licences, each its mark, number and link, and says which has no name', async () => {
+    const { api } = await import('@/api/client');
+    const { row, add, saved } = await footer();
+    await add('التراخيص');
+    await userEvent.click(row.getByRole('button', { name: 'أضف ترخيصًا' }));
+    const first = within(row.getByRole('group', { name: 'الترخيص 1' }));
+    await userEvent.type(first.getByLabelText('اسم الترخيص'), 'الهيئة العامة');
+    await userEvent.type(first.getByLabelText('رقم الترخيص'), '10203040');
+    await userEvent.click(first.getByRole('button', { name: /رابط التحقق/ }));
+    await userEvent.click(await screen.findByRole('radio', { name: 'رابط آخر' }));
+    await userEvent.type(screen.getByLabelText('الرابط'), 'https://licence.example.sa{Enter}');
+    await userEvent.click(first.getByRole('button', { name: 'اختر صورة الترخيص' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'اختر mark.svg' }));
+    expect(first.getByRole('button', { name: 'غيّر الصورة' })).toBeInTheDocument();
+    await userEvent.click(row.getByRole('button', { name: 'أضف ترخيصًا' }));
+    vi.mocked(api.cms.look.save).mockRejectedValue(
+      new HttpError({
+        status: 400,
+        code: 'VALIDATION_ERROR',
+        message: 'bad',
+        errors: [
+          {
+            code: 'VALIDATION_ERROR',
+            field: 'footer.rows.0.cells.0.items.1.licences.1.name.ar',
+            message: 'bad',
+          },
+        ],
+      }),
+    );
+    expect((await saved())[1]).toMatchObject({
+      kind: 'licences',
+      size: 'medium',
+      licences: [
+        {
+          name: { ar: 'الهيئة العامة', en: null },
+          number: '10203040',
+          mediaId: mark.id,
+          href: 'https://licence.example.sa',
+        },
+        { name: { ar: '' }, number: null, mediaId: null, href: null },
+      ],
+    });
+    const second = within(row.getByRole('group', { name: 'الترخيص 2' }));
+    await waitFor(() => expect(second.getByLabelText('اسم الترخيص')).toBeInvalid());
+    expect(first.getByLabelText('اسم الترخيص')).toBeValid();
+  });
+
+  it('shows a place on Google Maps, and pictures in the order chosen', async () => {
+    const { row, add, saved } = await footer();
+    await add('خريطة قوقل');
+    // The map, and the menu's links (there are none).
+    expect(row.getAllByText('فاضي: ما راح يظهر حتى تعبّيه')).toHaveLength(2);
+    await userEvent.type(
+      row.getByLabelText('رابط الموقع على خرائط قوقل'),
+      'https://maps.app.goo.gl/AbC',
+    );
+    expect(row.getByText(/تظهر الخريطة هنا بعد الحفظ/)).toBeInTheDocument();
+    await userEvent.type(row.getByLabelText('العنوان مكتوبًا'), 'الرياض');
+    expect(row.getAllByText('فاضي: ما راح يظهر حتى تعبّيه')).toHaveLength(1);
+    await add('صور وشعارات');
+    for (const name of ['mark.svg', 'pay.png']) {
+      await userEvent.click(row.getByRole('button', { name: 'أضف صورة' }));
+      await userEvent.click(await screen.findByRole('button', { name: `اختر ${name}` }));
+    }
+    await userEvent.click(row.getByRole('button', { name: 'انقل pay.png لأعلى' }));
+    const [, map, images] = await saved();
+    expect(map).toMatchObject({
+      kind: 'map',
+      map: { url: 'https://maps.app.goo.gl/AbC', address: { ar: 'الرياض' }, show: true },
+    });
+    expect(map).not.toHaveProperty('map.embed');
+    expect(images!.images!.map((x) => x.mediaId)).toEqual([pay.id, mark.id]);
+  });
+
+  it('lets only who may change the site’s details change them from the footer', async () => {
+    const { row, add } = await footer([
+      'cms-look:view',
+      'cms-look:update',
+      'cms-seo:view',
+      'cms-seo:update',
+    ]);
+    await add('تواصل معنا');
+    expect(row.getByLabelText('البريد الإلكتروني')).toBeDisabled();
+    expect(row.getByText('تراها هنا، وتعديلها لمن له صلاحية صفحتها.')).toBeInTheDocument();
+    await add('ساعات العمل');
+    expect(row.getByLabelText('العنوان فوقه')).toBeEnabled();
+    expect(row.queryByText('تراها هنا، وتعديلها لمن له صلاحية صفحتها.')).toBeNull();
   });
 
   it('takes a colour typed as its code, once it is one', async () => {

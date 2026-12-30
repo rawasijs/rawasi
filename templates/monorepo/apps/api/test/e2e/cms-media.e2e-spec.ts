@@ -66,16 +66,39 @@ describe('cms media library', () => {
     );
   });
 
+  it('keeps an SVG as a drawing alone, whatever ran in it', async () => {
+    const upload = (words: string) =>
+      http()
+        .post('/api/v1/cms/media')
+        .set(bearer(admin))
+        .attach(
+          'file',
+          Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 40">${words}</svg>`),
+          'mark.svg',
+        );
+    const drawing = (await upload('<script>alert(1)</script><path d="M0 0h9"/>').expect(201))
+      .body as { id: string; url: string; mime: string; width: number; height: number };
+    expect(drawing).toMatchObject({ mime: 'image/svg+xml', width: 80, height: 40 });
+    const file = await http().get(new URL(drawing.url).pathname).buffer(true).expect(200);
+    expect(file.headers['content-type']).toBe('image/svg+xml');
+    expect(file.headers['content-security-policy']).toContain('sandbox');
+    const kept = (file.body as Buffer).toString();
+    expect(kept).toContain('<path d="M0 0h9">');
+    expect(kept).not.toContain('script');
+    expect(code(await upload('<g>').expect(400))).toBe('SVG_UNREADABLE');
+    await http().delete(`/api/v1/cms/media/${drawing.id}`).set(bearer(admin)).expect(204);
+  });
+
   it('refuses what is not an image or a PDF, whatever it calls itself, and what is too big', async () => {
-    const svg = await http()
+    const page = await http()
       .post('/api/v1/cms/media')
       .set(bearer(admin))
-      .attach('file', Buffer.from('<svg onload="alert(1)"/>'), {
+      .attach('file', Buffer.from('<html onload="alert(1)"/>'), {
         filename: 'x.png',
         contentType: 'image/png',
       })
       .expect(400);
-    expect((svg.body as ErrorBody).errors[0]).toMatchObject({
+    expect((page.body as ErrorBody).errors[0]).toMatchObject({
       code: 'FILE_TYPE_NOT_ALLOWED',
       field: 'file',
     });

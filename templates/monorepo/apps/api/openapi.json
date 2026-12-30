@@ -21059,7 +21059,123 @@
           "language"
         ]
       },
-      "FooterItemDto": {
+      "SavedFooterMapDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "A place on Google Maps: a link shared from it, or the code it gives under «Embed a map»",
+            "example": "https://maps.app.goo.gl/…"
+          },
+          "address": {
+            "nullable": true,
+            "description": "The address in words, under it",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "show": {
+            "type": "boolean",
+            "description": "Shows the map itself; otherwise only a link that opens it"
+          },
+          "embed": {
+            "type": "string",
+            "nullable": true,
+            "description": "The map drawn in the page; null: the link does not say where it is"
+          }
+        },
+        "required": [
+          "url",
+          "show",
+          "embed"
+        ]
+      },
+      "SavedFooterPictureDto": {
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An image in the media library (SVG too)"
+          },
+          "alt": {
+            "nullable": true,
+            "description": "What it shows, for who cannot see it; null: the library’s own words",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "href": {
+            "type": "string",
+            "nullable": true,
+            "description": "Where it leads when pressed"
+          },
+          "media": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MediaRefDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "mediaId",
+          "media"
+        ]
+      },
+      "SavedFooterLicenceDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "example": {
+              "ar": "السجل التجاري"
+            },
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "number": {
+            "type": "string",
+            "nullable": true,
+            "example": "73104820"
+          },
+          "mediaId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Its mark: an image in the media library (SVG too)"
+          },
+          "href": {
+            "type": "string",
+            "nullable": true,
+            "description": "Where a visitor checks it (the ministry’s page, the certificate)"
+          },
+          "media": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MediaRefDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "media"
+        ]
+      },
+      "SavedFooterItemDto": {
         "type": "object",
         "properties": {
           "kind": {
@@ -21071,9 +21187,12 @@
               "social",
               "hours",
               "text",
-              "button"
+              "button",
+              "map",
+              "images",
+              "licences"
             ],
-            "description": "about: the logo and the line; links: the footer menu; contact: the site’s email, phones and address; social: the accounts and RSS; hours: the business hours; text; button"
+            "description": "about: the logo and the line; links: the footer menu; contact: the site’s email, phones and address; social: the accounts and RSS; hours: the business hours; text; button; map: a place on Google Maps; images: pictures side by side; licences: each its mark, name and number"
           },
           "title": {
             "nullable": true,
@@ -21104,6 +21223,447 @@
                 "$ref": "#/components/schemas/LookLinkDto"
               }
             ]
+          },
+          "map": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SavedFooterMapDto"
+              }
+            ]
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedFooterPictureDto"
+            }
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "small",
+              "medium",
+              "large"
+            ]
+          },
+          "licences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedFooterLicenceDto"
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "map",
+          "images",
+          "size",
+          "licences"
+        ]
+      },
+      "SavedFooterCellDto": {
+        "type": "object",
+        "properties": {
+          "phoneHidden": {
+            "type": "boolean",
+            "description": "Not shown on phones"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedFooterItemDto"
+            }
+          }
+        },
+        "required": [
+          "phoneHidden",
+          "items"
+        ]
+      },
+      "SavedFooterRowDto": {
+        "type": "object",
+        "properties": {
+          "layout": {
+            "type": "string",
+            "enum": [
+              "1",
+              "1-1",
+              "1-1-1",
+              "1-1-1-1",
+              "1-1-1-1-1",
+              "2-1",
+              "1-2",
+              "2-1-1",
+              "1-1-2"
+            ],
+            "description": "How it is split; its cells follow it"
+          },
+          "ground": {
+            "type": "string",
+            "enum": [
+              "inherit",
+              "light",
+              "dark",
+              "brand"
+            ],
+            "description": "inherit: the footer’s own"
+          },
+          "space": {
+            "type": "string",
+            "enum": [
+              "tight",
+              "normal",
+              "wide"
+            ]
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedFooterCellDto"
+            }
+          }
+        },
+        "required": [
+          "layout",
+          "ground",
+          "space",
+          "cells"
+        ]
+      },
+      "SavedFooterDto": {
+        "type": "object",
+        "properties": {
+          "ground": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark",
+              "brand"
+            ]
+          },
+          "rss": {
+            "type": "boolean",
+            "description": "Shows the RSS link"
+          },
+          "legalLinks": {
+            "type": "boolean",
+            "description": "The footer menu’s links beside the rights line too"
+          },
+          "note": {
+            "nullable": true,
+            "description": "A last line",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedFooterRowDto"
+            }
+          }
+        },
+        "required": [
+          "ground",
+          "rss",
+          "legalLinks",
+          "rows"
+        ]
+      },
+      "CmsLookDto": {
+        "type": "object",
+        "properties": {
+          "brand": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null: the project’s own colour"
+          },
+          "accent": {
+            "type": "string",
+            "nullable": true,
+            "description": "For what stands out on the site"
+          },
+          "adminBrand": {
+            "type": "string",
+            "nullable": true,
+            "description": "The admin’s own colour; null: the same as the site’s"
+          },
+          "displayFont": {
+            "type": "string",
+            "enum": [
+              "IBM Plex Sans Arabic",
+              "Readex Pro",
+              "Cairo",
+              "Tajawal",
+              "Almarai",
+              "Alexandria",
+              "Rubik",
+              "Changa",
+              "El Messiri",
+              "Baloo Bhaijaan 2",
+              "Noto Kufi Arabic",
+              "Noto Naskh Arabic"
+            ],
+            "description": "Titles"
+          },
+          "textFont": {
+            "type": "string",
+            "enum": [
+              "IBM Plex Sans Arabic",
+              "Readex Pro",
+              "Cairo",
+              "Tajawal",
+              "Almarai",
+              "Alexandria",
+              "Rubik",
+              "Changa",
+              "El Messiri",
+              "Baloo Bhaijaan 2",
+              "Noto Kufi Arabic",
+              "Noto Naskh Arabic"
+            ]
+          },
+          "corners": {
+            "type": "string",
+            "enum": [
+              "sharp",
+              "soft",
+              "round"
+            ]
+          },
+          "header": {
+            "$ref": "#/components/schemas/LookHeaderDto"
+          },
+          "footer": {
+            "$ref": "#/components/schemas/SavedFooterDto"
+          },
+          "links": {
+            "description": "The pages of the site its buttons open",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkTargetDto"
+            }
+          },
+          "logo": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MediaRefDto"
+              }
+            ]
+          },
+          "darkLogo": {
+            "nullable": true,
+            "description": "For dark grounds",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MediaRefDto"
+              }
+            ]
+          },
+          "icon": {
+            "nullable": true,
+            "description": "The browser tab’s",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MediaRefDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "brand",
+          "accent",
+          "adminBrand",
+          "displayFont",
+          "textFont",
+          "corners",
+          "header",
+          "footer",
+          "links",
+          "logo",
+          "darkLogo",
+          "icon"
+        ]
+      },
+      "FooterMapDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "A place on Google Maps: a link shared from it, or the code it gives under «Embed a map»",
+            "example": "https://maps.app.goo.gl/…"
+          },
+          "address": {
+            "nullable": true,
+            "description": "The address in words, under it",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "show": {
+            "type": "boolean",
+            "description": "Shows the map itself; otherwise only a link that opens it"
+          }
+        },
+        "required": [
+          "url",
+          "show"
+        ]
+      },
+      "FooterPictureDto": {
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An image in the media library (SVG too)"
+          },
+          "alt": {
+            "nullable": true,
+            "description": "What it shows, for who cannot see it; null: the library’s own words",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "href": {
+            "type": "string",
+            "nullable": true,
+            "description": "Where it leads when pressed"
+          }
+        },
+        "required": [
+          "mediaId"
+        ]
+      },
+      "FooterLicenceDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "example": {
+              "ar": "السجل التجاري"
+            },
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "number": {
+            "type": "string",
+            "nullable": true,
+            "example": "73104820"
+          },
+          "mediaId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Its mark: an image in the media library (SVG too)"
+          },
+          "href": {
+            "type": "string",
+            "nullable": true,
+            "description": "Where a visitor checks it (the ministry’s page, the certificate)"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "FooterItemDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "about",
+              "links",
+              "contact",
+              "social",
+              "hours",
+              "text",
+              "button",
+              "map",
+              "images",
+              "licences"
+            ],
+            "description": "about: the logo and the line; links: the footer menu; contact: the site’s email, phones and address; social: the accounts and RSS; hours: the business hours; text; button; map: a place on Google Maps; images: pictures side by side; licences: each its mark, name and number"
+          },
+          "title": {
+            "nullable": true,
+            "description": "Null: its usual name",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "text": {
+            "nullable": true,
+            "description": "A text item’s words",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "button": {
+            "nullable": true,
+            "description": "A button item’s",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LookLinkDto"
+              }
+            ]
+          },
+          "map": {
+            "nullable": true,
+            "description": "A map item’s",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FooterMapDto"
+              }
+            ]
+          },
+          "images": {
+            "description": "An images item’s",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FooterPictureDto"
+            }
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "small",
+              "medium",
+              "large"
+            ],
+            "description": "How tall an item’s pictures, or its licences’ marks, are; left out: medium"
+          },
+          "licences": {
+            "description": "A licences item’s",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FooterLicenceDto"
+            }
           }
         },
         "required": [
@@ -21223,125 +21783,6 @@
           "rss",
           "rows",
           "legalLinks"
-        ]
-      },
-      "CmsLookDto": {
-        "type": "object",
-        "properties": {
-          "brand": {
-            "type": "string",
-            "nullable": true,
-            "description": "Null: the project’s own colour"
-          },
-          "accent": {
-            "type": "string",
-            "nullable": true,
-            "description": "For what stands out on the site"
-          },
-          "adminBrand": {
-            "type": "string",
-            "nullable": true,
-            "description": "The admin’s own colour; null: the same as the site’s"
-          },
-          "displayFont": {
-            "type": "string",
-            "enum": [
-              "IBM Plex Sans Arabic",
-              "Readex Pro",
-              "Cairo",
-              "Tajawal",
-              "Almarai",
-              "Alexandria",
-              "Rubik",
-              "Changa",
-              "El Messiri",
-              "Baloo Bhaijaan 2",
-              "Noto Kufi Arabic",
-              "Noto Naskh Arabic"
-            ],
-            "description": "Titles"
-          },
-          "textFont": {
-            "type": "string",
-            "enum": [
-              "IBM Plex Sans Arabic",
-              "Readex Pro",
-              "Cairo",
-              "Tajawal",
-              "Almarai",
-              "Alexandria",
-              "Rubik",
-              "Changa",
-              "El Messiri",
-              "Baloo Bhaijaan 2",
-              "Noto Kufi Arabic",
-              "Noto Naskh Arabic"
-            ]
-          },
-          "corners": {
-            "type": "string",
-            "enum": [
-              "sharp",
-              "soft",
-              "round"
-            ]
-          },
-          "header": {
-            "$ref": "#/components/schemas/LookHeaderDto"
-          },
-          "footer": {
-            "$ref": "#/components/schemas/LookFooterDto"
-          },
-          "links": {
-            "description": "The pages of the site its buttons open",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/LinkTargetDto"
-            }
-          },
-          "logo": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MediaRefDto"
-              }
-            ]
-          },
-          "darkLogo": {
-            "nullable": true,
-            "description": "For dark grounds",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MediaRefDto"
-              }
-            ]
-          },
-          "icon": {
-            "nullable": true,
-            "description": "The browser tab’s",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MediaRefDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "brand",
-          "accent",
-          "adminBrand",
-          "displayFont",
-          "textFont",
-          "corners",
-          "header",
-          "footer",
-          "links",
-          "logo",
-          "darkLogo",
-          "icon"
         ]
       },
       "UpdateCmsLookDto": {
@@ -22755,6 +23196,80 @@
           "notice"
         ]
       },
+      "SiteFooterMapDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "embed": {
+            "type": "string",
+            "nullable": true,
+            "description": "The map, for a frame"
+          }
+        },
+        "required": [
+          "url",
+          "address",
+          "embed"
+        ]
+      },
+      "SiteFooterPictureDto": {
+        "type": "object",
+        "properties": {
+          "media": {
+            "$ref": "#/components/schemas/MediaRefDto"
+          },
+          "alt": {
+            "type": "string",
+            "description": "What it shows"
+          },
+          "href": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "media",
+          "alt",
+          "href"
+        ]
+      },
+      "SiteFooterLicenceDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string",
+            "nullable": true
+          },
+          "media": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MediaRefDto"
+              }
+            ]
+          },
+          "href": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name",
+          "number",
+          "media",
+          "href"
+        ]
+      },
       "SiteFooterItemDto": {
         "type": "object",
         "properties": {
@@ -22767,7 +23282,10 @@
               "social",
               "hours",
               "text",
-              "button"
+              "button",
+              "map",
+              "images",
+              "licences"
             ]
           },
           "title": {
@@ -22787,13 +23305,46 @@
                 "$ref": "#/components/schemas/SiteLinkDto"
               }
             ]
+          },
+          "map": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SiteFooterMapDto"
+              }
+            ]
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteFooterPictureDto"
+            }
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "small",
+              "medium",
+              "large"
+            ]
+          },
+          "licences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteFooterLicenceDto"
+            }
           }
         },
         "required": [
           "kind",
           "title",
           "text",
-          "button"
+          "button",
+          "map",
+          "images",
+          "size",
+          "licences"
         ]
       },
       "SiteFooterCellDto": {

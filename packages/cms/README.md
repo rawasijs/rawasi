@@ -133,6 +133,11 @@ jsonLd(structuredData({ … })); // schema.org: the organization, the page, brea
 // a business people visit (LOCAL_TYPES) with `site.business`: hours, map point, city, prices
 pointOfMapLink('https://www.google.com/maps/place/x/@24.71,46.67,15z'); // { lat: 24.71, lng: 46.67 }
 
+// a place on Google Maps, from its share link or its «Embed a map» code
+const address = mapAddressIn(pasted); // isMapAddress(address): refuse anything else
+mapOf(address); // { url, embed }: the link that opens it, the map to draw (null for a short link)
+drawnAt(landed); // the map for where a short link led; mapIn(embed, 'ar') in the page's language
+
 validateMenu(items); // two levels, labels, links and icons checked
 isActiveHref('/blog', location.pathname); // the current link
 

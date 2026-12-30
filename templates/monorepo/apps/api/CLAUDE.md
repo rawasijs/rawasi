@@ -96,11 +96,11 @@ checked by `@rawasi/cms`, slugs made from titles and numbered, drafts, `publish`
 permission, `publishedAt` ahead = scheduled, a revision at every save in `cms_revisions`, a save
 from an older `version` refused with CMS_EDIT_CONFLICT, translations by `translationOfId`, an old
 address of a published entry kept in `cms_old_slugs` so `/site` answers CMS_MOVED), `categories`,
-`look` (the identity: colours, fonts, logos, header, footer) and `seo` (the site's search settings, a
+`look` (the identity: colours, fonts, logos, header, the footer with its map, pictures and licences) and `seo` (the site's search settings, a
 local business's hours and place, each entry's score, and `IndexNow`: every live change of a page or
 post queued as `cms-indexnow`, its key at `GET /site/indexnow`), `tracking` (the platforms' codes and how the
 visitor is asked first, read whole by `readTracking`), `sections` (the types a page is built from, described in `common/sections.ts`: what is
-saved is checked against them; a project's own section is added there), `media` (uploads checked by their bytes through `@rawasi/storage`, `STORAGE_DRIVER` local or s3,
+saved is checked against them; a project's own section is added there), `media` (uploads checked by their bytes, an SVG kept as `cleanSvg` writes it, through `@rawasi/storage`, `STORAGE_DRIVER` local or s3,
 films up to `FILM_MAX_MB` with their still, served at `/site/media/<key>` in the ranges asked for, a file in use refused deletion: `/cms/media/:id/uses` says where), `menus`, `settings`, `redirects`,
 `messages` (what visitors send from the contact page or a page's own request form, with that page:
 `pageId`; the `cms-message-received` job emails the site's address) and `site`

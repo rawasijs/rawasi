@@ -1,4 +1,4 @@
-import { DOCUMENT_TYPES, IMAGE_TYPES } from '@rawasi/server';
+import { DOCUMENT_TYPES, IMAGE_TYPES, SVG_TYPE } from '@rawasi/server';
 import { SUPPORTED_LOCALES } from '@rawasi/shared';
 
 /** The languages content is written in; Arabic first (translations point at the Arabic entry). */
@@ -33,10 +33,11 @@ export const RESERVED_PAGE_SLUGS: readonly string[] = [
 
 /** The films a section plays: what every browser plays, muted and without a player. */
 export const FILM_TYPES: readonly string[] = ['video/mp4', 'video/webm'];
-/** What the media library takes: images (never SVG: it can carry script), films and PDFs. */
+/** What the media library takes by its bytes: images, films and PDFs (an SVG, as `cleanSvg` writes it). */
 export const MEDIA_TYPES: readonly string[] = [...DOCUMENT_TYPES, ...FILM_TYPES];
 export const isFilm = (mime: string) => FILM_TYPES.includes(mime);
-export const isImage = (mime: string) => (IMAGE_TYPES as readonly string[]).includes(mime);
+export const isImage = (mime: string) =>
+  mime === SVG_TYPE || (IMAGE_TYPES as readonly string[]).includes(mime);
 
 /** What of the site stands around a page: all of it, a bar and the rights line, or nothing. */
 export const PAGE_FRAMES = ['site', 'minimal', 'none'] as const;

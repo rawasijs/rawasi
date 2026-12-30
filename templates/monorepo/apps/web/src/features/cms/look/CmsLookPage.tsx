@@ -407,6 +407,7 @@ function LookEditor({ initial }: { initial: CmsLook }) {
                       onContact: footer.setContact,
                       hours: footer.hours,
                       onHours: footer.setHours,
+                      error: save.error,
                       site,
                       rss: values.footer.rss,
                       contactError: save.error,

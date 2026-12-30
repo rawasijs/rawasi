@@ -1,9 +1,10 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsDefined,
   IsIn,
   IsObject,
   IsOptional,
@@ -14,9 +15,11 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
+import { mapAddressIn } from '@rawasi/cms';
 import { MediaRefDto } from '../../common/content.dto';
 import { LinkTargetDto } from '../../links/dto/link.dto';
 import { LocalizedTextDto } from '../../settings/dto/settings.dto';
+import { IsMapAddress } from '../is-map-address';
 
 /** The faces a site may be set in: each has Arabic and Latin, and is on Google Fonts. */
 export const SITE_FONTS = [
@@ -133,6 +136,9 @@ export const FOOTER_ITEMS = [
   'hours',
   'text',
   'button',
+  'map',
+  'images',
+  'licences',
 ] as const;
 export type FooterItemKind = (typeof FOOTER_ITEMS)[number];
 /** How a row is split, widest parts the larger numbers: `2-1` is two thirds and one third. */
@@ -152,12 +158,109 @@ export const ROW_SPACES = ['tight', 'normal', 'wide'] as const;
 /** How many cells a layout has. */
 export const cellsOf = (layout: FooterLayout) => layout.split('-').length;
 
+/** Pictures an item shows, and licences it lists, at most. */
+export const FOOTER_PICTURES_MAX = 12;
+export const FOOTER_PICTURE_SIZES = ['small', 'medium', 'large'] as const;
+export type FooterPictureSize = (typeof FOOTER_PICTURE_SIZES)[number];
+
+const place = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? mapAddressIn(value) : value;
+const trimOrNull = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() || null : value;
+
+export class FooterMapDto {
+  @ApiProperty({
+    description:
+      'A place on Google Maps: a link shared from it, or the code it gives under «Embed a map»',
+    example: 'https://maps.app.goo.gl/…',
+  })
+  @Transform(place)
+  @IsString()
+  @MaxLength(4000)
+  @IsMapAddress()
+  url: string;
+
+  @ApiPropertyOptional({
+    type: LocalizedTextDto,
+    nullable: true,
+    description: 'The address in words, under it',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LocalizedTextDto)
+  address?: LocalizedTextDto | null;
+
+  @ApiProperty({ description: 'Shows the map itself; otherwise only a link that opens it' })
+  @IsBoolean()
+  show: boolean;
+}
+
+export class FooterPictureDto {
+  @ApiProperty({ format: 'uuid', description: 'An image in the media library (SVG too)' })
+  @IsUUID()
+  mediaId: string;
+
+  @ApiPropertyOptional({
+    type: LocalizedTextDto,
+    nullable: true,
+    description: 'What it shows, for who cannot see it; null: the library’s own words',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LocalizedTextDto)
+  alt?: LocalizedTextDto | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'Where it leads when pressed' })
+  @IsOptional()
+  @Transform(trimOrNull)
+  @IsString()
+  @MaxLength(2000)
+  href?: string | null;
+}
+
+export class FooterLicenceDto {
+  @ApiProperty({ type: LocalizedTextDto, example: { ar: 'السجل التجاري' } })
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => LocalizedTextDto)
+  name: LocalizedTextDto;
+
+  @ApiPropertyOptional({ type: String, nullable: true, example: '73104820' })
+  @IsOptional()
+  @Transform(trimOrNull)
+  @IsString()
+  @MaxLength(60)
+  number?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description: 'Its mark: an image in the media library (SVG too)',
+  })
+  @IsOptional()
+  @IsUUID()
+  mediaId?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'Where a visitor checks it (the ministry’s page, the certificate)',
+  })
+  @IsOptional()
+  @Transform(trimOrNull)
+  @IsString()
+  @MaxLength(2000)
+  href?: string | null;
+}
+
 export class FooterItemDto {
   @ApiProperty({
     enum: [...FOOTER_ITEMS],
     description:
       'about: the logo and the line; links: the footer menu; contact: the site’s email, phones and ' +
-      'address; social: the accounts and RSS; hours: the business hours; text; button',
+      'address; social: the accounts and RSS; hours: the business hours; text; button; map: a place ' +
+      'on Google Maps; images: pictures side by side; licences: each its mark, name and number',
   })
   @IsIn(FOOTER_ITEMS)
   kind: FooterItemKind;
@@ -187,6 +290,38 @@ export class FooterItemDto {
   @ValidateNested()
   @Type(() => LookLinkDto)
   button?: LookLinkDto | null;
+
+  @ApiPropertyOptional({ type: () => FooterMapDto, nullable: true, description: 'A map item’s' })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => FooterMapDto)
+  map?: FooterMapDto | null;
+
+  @ApiPropertyOptional({ type: () => [FooterPictureDto], description: 'An images item’s' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(FOOTER_PICTURES_MAX)
+  @IsObject({ each: true })
+  @ValidateNested({ each: true })
+  @Type(() => FooterPictureDto)
+  images?: FooterPictureDto[];
+
+  @ApiPropertyOptional({
+    enum: [...FOOTER_PICTURE_SIZES],
+    description: 'How tall an item’s pictures, or its licences’ marks, are; left out: medium',
+  })
+  @IsOptional()
+  @IsIn(FOOTER_PICTURE_SIZES)
+  size?: FooterPictureSize;
+
+  @ApiPropertyOptional({ type: () => [FooterLicenceDto], description: 'A licences item’s' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(FOOTER_PICTURES_MAX)
+  @IsObject({ each: true })
+  @ValidateNested({ each: true })
+  @Type(() => FooterLicenceDto)
+  licences?: FooterLicenceDto[];
 }
 
 export class FooterCellDto {
@@ -310,7 +445,44 @@ export class UpdateCmsLookDto extends LookChoicesDto {
   iconId?: string | null;
 }
 
-export class CmsLookDto extends LookChoicesDto {
+/** The footer as it is kept, with what the editor shows of it: each picture, and the map found. */
+export class SavedFooterMapDto extends FooterMapDto {
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'The map drawn in the page; null: the link does not say where it is',
+  })
+  embed: string | null;
+}
+export class SavedFooterPictureDto extends FooterPictureDto {
+  @ApiProperty({ type: MediaRefDto, nullable: true }) media: MediaRefDto | null;
+}
+export class SavedFooterLicenceDto extends FooterLicenceDto {
+  @ApiProperty({ type: MediaRefDto, nullable: true }) media: MediaRefDto | null;
+}
+export class SavedFooterItemDto extends OmitType(FooterItemDto, [
+  'map',
+  'images',
+  'size',
+  'licences',
+] as const) {
+  @ApiProperty({ type: SavedFooterMapDto, nullable: true }) map: SavedFooterMapDto | null;
+  @ApiProperty({ type: [SavedFooterPictureDto] }) images: SavedFooterPictureDto[];
+  @ApiProperty({ enum: [...FOOTER_PICTURE_SIZES] }) size: FooterPictureSize;
+  @ApiProperty({ type: [SavedFooterLicenceDto] }) licences: SavedFooterLicenceDto[];
+}
+export class SavedFooterCellDto extends OmitType(FooterCellDto, ['items'] as const) {
+  @ApiProperty({ type: [SavedFooterItemDto] }) items: SavedFooterItemDto[];
+}
+export class SavedFooterRowDto extends OmitType(FooterRowDto, ['cells'] as const) {
+  @ApiProperty({ type: [SavedFooterCellDto] }) cells: SavedFooterCellDto[];
+}
+export class SavedFooterDto extends OmitType(LookFooterDto, ['rows'] as const) {
+  @ApiProperty({ type: [SavedFooterRowDto] }) rows: SavedFooterRowDto[];
+}
+
+export class CmsLookDto extends OmitType(LookChoicesDto, ['footer'] as const) {
+  @ApiProperty({ type: SavedFooterDto }) footer: SavedFooterDto;
   @ApiProperty({ type: [LinkTargetDto], description: 'The pages of the site its buttons open' })
   links: LinkTargetDto[];
   @ApiProperty({ type: MediaRefDto, nullable: true }) logo: MediaRefDto | null;

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MulterModule } from '@nestjs/platform-express';
+import { OutsideModule } from '../../common/outside.module';
 import { ENV, type Env } from '../../config/env';
 import { CmsCategoriesController } from './categories/categories.controller';
 import { CmsCategoriesRepository } from './categories/categories.repository';
@@ -90,6 +91,7 @@ import { CmsVisitsService } from './visits/visits.service';
  */
 @Module({
   imports: [
+    OutsideModule,
     // Uploads stay in memory (checked, then stored); bigger than the largest (a film) is a 413.
     MulterModule.registerAsync({
       inject: [ENV],

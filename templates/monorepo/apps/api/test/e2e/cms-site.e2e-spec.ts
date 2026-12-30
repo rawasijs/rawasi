@@ -546,6 +546,17 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
           ],
         },
       };
+      const items = [
+        {
+          kind: 'licences',
+          licences: [{ name: { ar: 'السجل التجاري' }, number: '1010101010', mediaId: logoId }],
+        },
+        { kind: 'images', size: 'small', images: [{ mediaId: logoId, href: '/contact' }] },
+        {
+          kind: 'map',
+          map: { url: 'https://www.google.com/maps/@24.71,46.67,15z', show: true },
+        },
+      ];
       const put = (body: object) => http().put('/api/v1/cms/look').set(bearer(admin)).send(body);
       await http().put('/api/v1/cms/look').set(bearer(viewer)).send(next).expect(403);
       expect((await put(next).expect(200)).body).toMatchObject({
@@ -630,6 +641,46 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
         ],
       ] as const)
         expect(errors(await put({ ...next, ...change }).expect(400))[0]).toMatchObject({ field });
+
+      // A place, pictures and licences; a file only the footer shows is not deleted.
+      const withItems = (list: object[]) => ({
+        ...next,
+        logoId: null,
+        iconId: null,
+        footer: {
+          ...next.footer,
+          rows: [
+            { ...next.footer.rows[0]!, layout: '1', cells: [{ phoneHidden: false, items: list }] },
+          ],
+        },
+      });
+      await put(withItems(items)).expect(200);
+      expect((await site('en')).look.footer).toMatchObject({
+        rows: [
+          {
+            cells: [
+              {
+                items: [
+                  { licences: [{ name: 'السجل التجاري', media: { id: logoId }, href: null }] },
+                  { size: 'small', images: [{ media: { id: logoId }, href: '/en/contact' }] },
+                  {
+                    map: {
+                      url: 'https://www.google.com/maps/@24.71,46.67,15z',
+                      embed: 'https://www.google.com/maps?q=24.71%2C46.67&z=15&output=embed&hl=en',
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      });
+      await http().delete(`/api/v1/cms/media/${logoId}`).set(bearer(admin)).expect(409);
+      const elsewhere = [{ kind: 'map', map: { url: 'https://example.com/maps', show: true } }];
+      expect(errors(await put(withItems(elsewhere)).expect(400))[0]).toMatchObject({
+        field: 'footer.rows.0.cells.0.items.0.map.url',
+      });
+      await put(next).expect(200);
 
       // Saving the site's details leaves the logo.
       await http()

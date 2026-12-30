@@ -18,6 +18,8 @@ A site's content rules, shared by the API, the admin and the public site.
 - Publishing: `publishState`, `isLive` (a future `publishedAt` is scheduled).
 - `seoChecks`, `seoScore` (the admin and the API judge a page by the same rules), `structuredData`
   (a local business's hours and place with `business`; `pointOfMapLink` reads a maps link).
+- A map in a page: `mapAddressIn` what was pasted, `isMapAddress` to accept it, `mapOf` for its link and
+  the map to draw, `mapIn` for the page's language. Never put a typed address in an `<iframe>` yourself.
 - `seoTags` says `max-image-preview:large` for every page that may be found; `sitemapXml` takes
   each page's `images`.
 - `seoTags` (with hreflang), `sitemapXml`, `rssXml`, `videoEmbedUrl` (YouTube, Vimeo),

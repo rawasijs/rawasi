@@ -5130,18 +5130,186 @@ export interface components {
             /** @description A line above it */
             notice?: components["schemas"]["LookNoticeDto"] | null;
         };
-        FooterItemDto: {
+        SavedFooterMapDto: {
             /**
-             * @description about: the logo and the line; links: the footer menu; contact: the site’s email, phones and address; social: the accounts and RSS; hours: the business hours; text; button
+             * @description A place on Google Maps: a link shared from it, or the code it gives under «Embed a map»
+             * @example https://maps.app.goo.gl/…
+             */
+            url: string;
+            /** @description The address in words, under it */
+            address?: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description Shows the map itself; otherwise only a link that opens it */
+            show: boolean;
+            /** @description The map drawn in the page; null: the link does not say where it is */
+            embed: string | null;
+        };
+        SavedFooterPictureDto: {
+            /**
+             * Format: uuid
+             * @description An image in the media library (SVG too)
+             */
+            mediaId: string;
+            /** @description What it shows, for who cannot see it; null: the library’s own words */
+            alt?: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description Where it leads when pressed */
+            href?: string | null;
+            media: components["schemas"]["MediaRefDto"] | null;
+        };
+        SavedFooterLicenceDto: {
+            /**
+             * @example {
+             *       "ar": "السجل التجاري"
+             *     }
+             */
+            name: components["schemas"]["LocalizedTextDto"];
+            /** @example 73104820 */
+            number?: string | null;
+            /**
+             * Format: uuid
+             * @description Its mark: an image in the media library (SVG too)
+             */
+            mediaId?: string | null;
+            /** @description Where a visitor checks it (the ministry’s page, the certificate) */
+            href?: string | null;
+            media: components["schemas"]["MediaRefDto"] | null;
+        };
+        SavedFooterItemDto: {
+            /**
+             * @description about: the logo and the line; links: the footer menu; contact: the site’s email, phones and address; social: the accounts and RSS; hours: the business hours; text; button; map: a place on Google Maps; images: pictures side by side; licences: each its mark, name and number
              * @enum {string}
              */
-            kind: "about" | "links" | "contact" | "social" | "hours" | "text" | "button";
+            kind: "about" | "links" | "contact" | "social" | "hours" | "text" | "button" | "map" | "images" | "licences";
             /** @description Null: its usual name */
             title?: components["schemas"]["LocalizedTextDto"] | null;
             /** @description A text item’s words */
             text?: components["schemas"]["LocalizedTextDto"] | null;
             /** @description A button item’s */
             button?: components["schemas"]["LookLinkDto"] | null;
+            map: components["schemas"]["SavedFooterMapDto"] | null;
+            images: components["schemas"]["SavedFooterPictureDto"][];
+            /** @enum {string} */
+            size: "small" | "medium" | "large";
+            licences: components["schemas"]["SavedFooterLicenceDto"][];
+        };
+        SavedFooterCellDto: {
+            /** @description Not shown on phones */
+            phoneHidden: boolean;
+            items: components["schemas"]["SavedFooterItemDto"][];
+        };
+        SavedFooterRowDto: {
+            /**
+             * @description How it is split; its cells follow it
+             * @enum {string}
+             */
+            layout: "1" | "1-1" | "1-1-1" | "1-1-1-1" | "1-1-1-1-1" | "2-1" | "1-2" | "2-1-1" | "1-1-2";
+            /**
+             * @description inherit: the footer’s own
+             * @enum {string}
+             */
+            ground: "inherit" | "light" | "dark" | "brand";
+            /** @enum {string} */
+            space: "tight" | "normal" | "wide";
+            cells: components["schemas"]["SavedFooterCellDto"][];
+        };
+        SavedFooterDto: {
+            /** @enum {string} */
+            ground: "light" | "dark" | "brand";
+            /** @description Shows the RSS link */
+            rss: boolean;
+            /** @description The footer menu’s links beside the rights line too */
+            legalLinks: boolean;
+            /** @description A last line */
+            note?: components["schemas"]["LocalizedTextDto"] | null;
+            rows: components["schemas"]["SavedFooterRowDto"][];
+        };
+        CmsLookDto: {
+            /** @description Null: the project’s own colour */
+            brand: string | null;
+            /** @description For what stands out on the site */
+            accent: string | null;
+            /** @description The admin’s own colour; null: the same as the site’s */
+            adminBrand: string | null;
+            /**
+             * @description Titles
+             * @enum {string}
+             */
+            displayFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Baloo Bhaijaan 2" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
+            /** @enum {string} */
+            textFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Baloo Bhaijaan 2" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
+            /** @enum {string} */
+            corners: "sharp" | "soft" | "round";
+            header: components["schemas"]["LookHeaderDto"];
+            footer: components["schemas"]["SavedFooterDto"];
+            /** @description The pages of the site its buttons open */
+            links: components["schemas"]["LinkTargetDto"][];
+            logo: components["schemas"]["MediaRefDto"] | null;
+            /** @description For dark grounds */
+            darkLogo: components["schemas"]["MediaRefDto"] | null;
+            /** @description The browser tab’s */
+            icon: components["schemas"]["MediaRefDto"] | null;
+        };
+        FooterMapDto: {
+            /**
+             * @description A place on Google Maps: a link shared from it, or the code it gives under «Embed a map»
+             * @example https://maps.app.goo.gl/…
+             */
+            url: string;
+            /** @description The address in words, under it */
+            address?: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description Shows the map itself; otherwise only a link that opens it */
+            show: boolean;
+        };
+        FooterPictureDto: {
+            /**
+             * Format: uuid
+             * @description An image in the media library (SVG too)
+             */
+            mediaId: string;
+            /** @description What it shows, for who cannot see it; null: the library’s own words */
+            alt?: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description Where it leads when pressed */
+            href?: string | null;
+        };
+        FooterLicenceDto: {
+            /**
+             * @example {
+             *       "ar": "السجل التجاري"
+             *     }
+             */
+            name: components["schemas"]["LocalizedTextDto"];
+            /** @example 73104820 */
+            number?: string | null;
+            /**
+             * Format: uuid
+             * @description Its mark: an image in the media library (SVG too)
+             */
+            mediaId?: string | null;
+            /** @description Where a visitor checks it (the ministry’s page, the certificate) */
+            href?: string | null;
+        };
+        FooterItemDto: {
+            /**
+             * @description about: the logo and the line; links: the footer menu; contact: the site’s email, phones and address; social: the accounts and RSS; hours: the business hours; text; button; map: a place on Google Maps; images: pictures side by side; licences: each its mark, name and number
+             * @enum {string}
+             */
+            kind: "about" | "links" | "contact" | "social" | "hours" | "text" | "button" | "map" | "images" | "licences";
+            /** @description Null: its usual name */
+            title?: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description A text item’s words */
+            text?: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description A button item’s */
+            button?: components["schemas"]["LookLinkDto"] | null;
+            /** @description A map item’s */
+            map?: components["schemas"]["FooterMapDto"] | null;
+            /** @description An images item’s */
+            images?: components["schemas"]["FooterPictureDto"][];
+            /**
+             * @description How tall an item’s pictures, or its licences’ marks, are; left out: medium
+             * @enum {string}
+             */
+            size?: "small" | "medium" | "large";
+            /** @description A licences item’s */
+            licences?: components["schemas"]["FooterLicenceDto"][];
         };
         FooterCellDto: {
             /** @description Six at most, one under the other */
@@ -5176,32 +5344,6 @@ export interface components {
             legalLinks: boolean;
             /** @description A last line */
             note?: components["schemas"]["LocalizedTextDto"] | null;
-        };
-        CmsLookDto: {
-            /** @description Null: the project’s own colour */
-            brand: string | null;
-            /** @description For what stands out on the site */
-            accent: string | null;
-            /** @description The admin’s own colour; null: the same as the site’s */
-            adminBrand: string | null;
-            /**
-             * @description Titles
-             * @enum {string}
-             */
-            displayFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Baloo Bhaijaan 2" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
-            /** @enum {string} */
-            textFont: "IBM Plex Sans Arabic" | "Readex Pro" | "Cairo" | "Tajawal" | "Almarai" | "Alexandria" | "Rubik" | "Changa" | "El Messiri" | "Baloo Bhaijaan 2" | "Noto Kufi Arabic" | "Noto Naskh Arabic";
-            /** @enum {string} */
-            corners: "sharp" | "soft" | "round";
-            header: components["schemas"]["LookHeaderDto"];
-            footer: components["schemas"]["LookFooterDto"];
-            /** @description The pages of the site its buttons open */
-            links: components["schemas"]["LinkTargetDto"][];
-            logo: components["schemas"]["MediaRefDto"] | null;
-            /** @description For dark grounds */
-            darkLogo: components["schemas"]["MediaRefDto"] | null;
-            /** @description The browser tab’s */
-            icon: components["schemas"]["MediaRefDto"] | null;
         };
         UpdateCmsLookDto: {
             /** @description Null: the project’s own colour */
@@ -5651,13 +5793,36 @@ export interface components {
             button: components["schemas"]["SiteLinkDto"] | null;
             notice: components["schemas"]["SiteNoticeDto"] | null;
         };
+        SiteFooterMapDto: {
+            url: string;
+            address: string | null;
+            /** @description The map, for a frame */
+            embed: string | null;
+        };
+        SiteFooterPictureDto: {
+            media: components["schemas"]["MediaRefDto"];
+            /** @description What it shows */
+            alt: string;
+            href: string | null;
+        };
+        SiteFooterLicenceDto: {
+            name: string;
+            number: string | null;
+            media: components["schemas"]["MediaRefDto"] | null;
+            href: string | null;
+        };
         SiteFooterItemDto: {
             /** @enum {string} */
-            kind: "about" | "links" | "contact" | "social" | "hours" | "text" | "button";
+            kind: "about" | "links" | "contact" | "social" | "hours" | "text" | "button" | "map" | "images" | "licences";
             /** @description Null: its usual name */
             title: string | null;
             text: string | null;
             button: components["schemas"]["SiteLinkDto"] | null;
+            map: components["schemas"]["SiteFooterMapDto"] | null;
+            images: components["schemas"]["SiteFooterPictureDto"][];
+            /** @enum {string} */
+            size: "small" | "medium" | "large";
+            licences: components["schemas"]["SiteFooterLicenceDto"][];
         };
         SiteFooterCellDto: {
             items: components["schemas"]["SiteFooterItemDto"][];

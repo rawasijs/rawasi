@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, createRoutesStub, MemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import type { PublicPage } from '@starter/api-types';
-import { look, options, optionsWith, seo, tracking } from '../test/site';
+import { blankItem, look, options, optionsWith, seo, tracking } from '../test/site';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { Shell } from './Shell';
@@ -243,23 +243,22 @@ describe('the footer', () => {
                       {
                         phoneHidden: false,
                         items: [
-                          { kind: 'hours', title: null, text: null, button: null },
+                          { kind: 'hours', ...blankItem },
                           {
                             kind: 'text',
+                            ...blankItem,
                             title: 'من نحن',
                             text: 'قهوة مختصة في الرياض',
-                            button: null,
                           },
                         ],
                       },
                       {
                         phoneHidden: true,
                         items: [
-                          { kind: 'contact', title: 'كلمنا', text: null, button: null },
+                          { kind: 'contact', ...blankItem, title: 'كلمنا' },
                           {
                             kind: 'button',
-                            title: null,
-                            text: null,
+                            ...blankItem,
                             button: { label: 'اطلب الآن', href: '/contact' },
                           },
                         ],
@@ -289,6 +288,99 @@ describe('the footer', () => {
     expect(narrow).toHaveClass('max-sm:hidden');
     // The footer menu beside the rights line.
     expect(screen.getByRole('link', { name: 'سياسة الخصوصية' })).toBeInTheDocument();
+  });
+
+  it('shows the licences with their numbers, pictures, and the place on the map', () => {
+    const media = (name: string) => ({
+      id: name,
+      url: `https://cdn.acme.sa/${name}`,
+      name,
+      mime: 'image/svg+xml',
+      alt: '',
+      width: 80,
+      height: 40,
+      poster: null,
+    });
+    const items: Site['look']['footer']['rows'][number]['cells'][number]['items'] = [
+      {
+        kind: 'licences',
+        ...blankItem,
+        licences: [
+          {
+            name: 'الهيئة العامة',
+            number: '10203040',
+            media: media('mark.svg'),
+            href: 'https://licence.example.sa',
+          },
+          { name: 'الهيئة', number: null, media: null, href: null },
+        ],
+      },
+      {
+        kind: 'images',
+        ...blankItem,
+        size: 'small',
+        images: [
+          { media: media('pay.svg'), alt: 'مدى', href: null },
+          { media: media('x.svg'), alt: 'شريك', href: 'javascript:alert(1)' },
+        ],
+      },
+      {
+        kind: 'map',
+        ...blankItem,
+        map: {
+          url: 'https://maps.app.goo.gl/AbC',
+          address: 'الرياض',
+          embed: 'https://www.google.com/maps?q=1&output=embed',
+        },
+      },
+      {
+        kind: 'map',
+        ...blankItem,
+        title: 'فرع جدة',
+        map: { url: 'https://maps.app.goo.gl/Jed', address: null, embed: null },
+      },
+      // Nothing to show: no room taken.
+      { kind: 'licences', ...blankItem },
+      { kind: 'images', ...blankItem, title: 'شركاؤنا' },
+      { kind: 'map', ...blankItem },
+    ];
+    const row = { layout: '1', ground: 'dark', space: 'normal' } as const;
+    const { container } = render(
+      <MemoryRouter>
+        <Footer
+          site={{
+            ...site,
+            look: {
+              ...look,
+              footer: {
+                ...look.footer,
+                rows: [{ ...row, cells: [{ phoneHidden: false, items }] }],
+              },
+            },
+          }}
+          locale="ar"
+          year="2026"
+        />
+      </MemoryRouter>,
+    );
+    expect([...container.querySelectorAll('footer h2')].map((h) => h.textContent)).toEqual([
+      'تراخيصنا',
+      'موقعنا على الخريطة',
+      'فرع جدة',
+    ]);
+    const licence = screen.getByRole('link', { name: /الهيئة العامة/ });
+    expect(licence).toHaveAttribute('href', 'https://licence.example.sa');
+    expect(licence).toHaveTextContent('رقم الترخيص: 10203040');
+    expect(licence.querySelector('img')).toHaveAttribute('src', 'https://cdn.acme.sa/mark.svg');
+    expect(screen.queryByRole('link', { name: 'الهيئة' })).toBeNull();
+    expect(screen.getByRole('img', { name: 'مدى' })).toHaveClass('h-9');
+    expect(screen.getByRole('img', { name: 'شريك' }).closest('a')).toBeNull();
+    const map = container.querySelectorAll('iframe');
+    expect(map).toHaveLength(1);
+    expect(map[0]).toHaveAttribute('title', 'موقعنا على الخريطة');
+    expect(
+      screen.getAllByRole('link', { name: /افتح الخريطة/ }).map((a) => a.getAttribute('href')),
+    ).toEqual(['https://maps.app.goo.gl/AbC', 'https://maps.app.goo.gl/Jed']);
   });
 
   it('lists what is under a link, one whose page is not open as their title', () => {

@@ -22,7 +22,7 @@ pnpm add @rawasi/shared
   keyboard left on the other language, and text whose encoding broke. Runs everywhere.
   [The guide](../../guides/arabic/).
 - [`@rawasi/server`](https://github.com/rawasijs/rawasi/tree/main/packages/server): safe outgoing
-  URLs, encrypted secrets, tokens, TOTP codes, file type checks, and which visitor a site's server
+  URLs, encrypted secrets, tokens, TOTP codes, file type checks, SVG files made safe, and which visitor a site's server
   calls for.
 - [`@rawasi/seed`](https://github.com/rawasijs/rawasi/tree/main/packages/seed): the world's countries
   with their nationalities, Saudi Arabia's regions, governorates and cities, and made-up data in

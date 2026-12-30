@@ -73,10 +73,37 @@ describe('CmsMediaService', () => {
     );
   });
 
+  it('takes an SVG as a drawing alone, sized by what it says', async () => {
+    const svg = (words: string) =>
+      Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 40">${words}</svg>`);
+    const upload = (buffer: Buffer) =>
+      service.upload({ buffer, originalname: 'رخصة.svg', size: buffer.length }, {});
+    await upload(svg('<script>alert(1)</script><path d="M0 0h1"/>'));
+    const [key] = [...storage.files.keys()];
+    expect(key).toMatch(/^cms\/2026\/12\/[0-9a-f-]{36}\.svg$/);
+    const kept = Buffer.from((await storage.get(key!))!).toString();
+    expect(kept).toContain('<path d="M0 0h1">');
+    expect(kept).not.toContain('script');
+    expect(repo.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mime: 'image/svg+xml',
+        name: 'رخصة.svg',
+        width: 80,
+        height: 40,
+        size: kept.length,
+      }),
+    );
+    await expect(upload(svg('<g>'))).rejects.toMatchObject({
+      items: [expect.objectContaining({ code: 'SVG_UNREADABLE', field: 'file' })],
+    });
+    await expect(upload(svg(' '.repeat(1024 * 1024)))).rejects.toMatchObject({ status: 413 });
+    expect(storage.files.size).toBe(1);
+  });
+
   it('refuses no file, a wrong type and a big one; leaves no file without a row', async () => {
     await expect(service.upload(undefined, {})).rejects.toMatchObject({ status: 400 });
     await expect(
-      service.upload({ buffer: Buffer.from('<svg/>'), originalname: 'x.svg', size: 6 }, {}),
+      service.upload({ buffer: Buffer.from('<html/>'), originalname: 'x.svg', size: 7 }, {}),
     ).rejects.toMatchObject({
       items: [expect.objectContaining({ code: 'FILE_TYPE_NOT_ALLOWED', field: 'file' })],
     });

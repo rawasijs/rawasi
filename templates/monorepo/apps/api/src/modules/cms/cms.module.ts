@@ -164,10 +164,16 @@ import { CmsVisitsService } from './visits/visits.service';
   ],
   exports: [
     CMS_STORAGE,
-    // rawasi:feature visitor-chat
+    // rawasi:feature visitor-chat|articles
     CMS_SITE_SERVICE,
+    // rawasi:end visitor-chat|articles
+    // rawasi:feature visitor-chat
     CMS_MESSAGES_SERVICE,
     // rawasi:end visitor-chat
+    // rawasi:feature articles
+    CMS_POSTS_SERVICE,
+    CMS_SEO_SERVICE,
+    // rawasi:end articles
     // rawasi:feature marketing
     CMS_PAGES_SERVICE,
     CMS_TRACKING_SERVICE,

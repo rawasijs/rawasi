@@ -17,6 +17,9 @@ import { FOLLOW_UPS_DUE } from '../modules/follow-ups/jobs/follow-up.jobs';
 // rawasi:feature visitor-chat
 import { PRUNE_VISITOR_CHATS } from '../modules/visitor-chat/jobs/prune-visitor-chats.job';
 // rawasi:end visitor-chat
+// rawasi:feature articles
+import { PLAN_ARTICLES } from '../modules/articles/jobs/articles.jobs';
+// rawasi:end articles
 // rawasi:schedule-imports — `pnpm rawasi make:job --cron` adds imports above this line
 
 /**
@@ -48,5 +51,9 @@ export const SCHEDULES: JobSchedule[] = [
   // Every night: the visitors' chats of more than 90 days ago, forgotten.
   { job: PRUNE_VISITOR_CHATS, cron: '30 3 * * *' },
   // rawasi:end visitor-chat
+  // rawasi:feature articles
+  // Every hour: the articles due today are written, and those left halfway taken up again.
+  { job: PLAN_ARTICLES, cron: '4 * * * *' },
+  // rawasi:end articles
   // rawasi:schedules — `pnpm rawasi make:job --cron` adds schedules above this line
 ];

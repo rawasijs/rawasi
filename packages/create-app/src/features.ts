@@ -22,6 +22,7 @@ export type FeatureName =
   | 'notifications'
   | 'assistant'
   | 'visitor-chat'
+  | 'articles'
   | 'whatsapp';
 export const FEATURE_NAMES: readonly FeatureName[] = [
   'accounts',
@@ -38,6 +39,7 @@ export const FEATURE_NAMES: readonly FeatureName[] = [
   'notifications',
   'assistant',
   'visitor-chat',
+  'articles',
   'whatsapp',
 ];
 
@@ -467,6 +469,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
   'visitor-chat': {
     paths: [
       'apps/api/src/modules/visitor-chat',
+      // What the site publishes, as the model reads it: shared with the articles.
       'apps/api/src/modules/site-knowledge',
       'apps/api/test/e2e/visitor-chat.e2e-spec.ts',
       'apps/api/prisma/migrations/*_visitor_chat',
@@ -483,6 +486,25 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
     ],
     dependencies: { 'apps/api/package.json': ['@rawasi/ai'] },
     routes: ['/api/v1/visitor-chat', '/api/v1/site/chat', '/api/v1/ai'],
+    needs: ['cms'],
+  },
+  // The articles that write themselves: a plan, the pages, links and topics they come from, each a
+  // post the app's AI model wrote and the API checked, for a person to publish (or by itself).
+  articles: {
+    paths: [
+      'apps/api/src/modules/articles',
+      'apps/api/src/modules/site-knowledge',
+      'apps/api/test/e2e/articles.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_articles',
+      'apps/web/src/features/articles',
+      // The AI model, its cost and its limits: shared by what calls it, kept while any does.
+      'apps/api/src/modules/ai',
+      'apps/api/test/e2e/ai.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_ai_',
+      'apps/web/src/features/ai',
+    ],
+    dependencies: { 'apps/api/package.json': ['@rawasi/ai'] },
+    routes: ['/api/v1/cms/articles', '/api/v1/ai'],
     needs: ['cms'],
   },
   // WhatsApp: each organization's own Business number (its token sealed), the conversations with

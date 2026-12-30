@@ -60,8 +60,21 @@ const VARIANTS: Variant[] = [
     name: 'accounts and a site whose visitors ask the AI model (no assistant, no log, no marketing)',
     apps: ['api', 'web', 'site'],
     features: ['accounts', 'cms', 'visitor-chat'],
-    gone: ['/api/v1/assistant', '/api/v1/marketing', 'utmCampaign', 'followUp'],
+    gone: [
+      '/api/v1/assistant',
+      '/api/v1/marketing',
+      '/api/v1/cms/articles',
+      'utmCampaign',
+      'followUp',
+    ],
     kept: ['/api/v1/ai/settings', '/api/v1/site/chat', '/api/v1/visitor-chat/chats'],
+  },
+  {
+    name: 'accounts and a site whose articles the AI model writes (no chat, no notifications)',
+    apps: ['api', 'web'],
+    features: ['accounts', 'cms', 'articles'],
+    gone: ['/api/v1/assistant', '/api/v1/site/chat', '/api/v1/visitor-chat', '/api/v1/audit'],
+    kept: ['/api/v1/ai/settings', '/api/v1/cms/articles/plan', '/api/v1/cms/posts'],
   },
   {
     name: 'accounts and follow-ups, for its own records (no site)',

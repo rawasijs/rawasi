@@ -301,7 +301,7 @@ export type SetNotificationPreference = Schemas['SetNotificationPreferenceDto'];
 export type NotificationDelivery = Schemas['NotificationDeliveryDto'];
 export type NotificationDeliveriesQuery = QueryOf<'/api/v1/notifications/deliveries'>;
 // rawasi:end notifications
-// rawasi:feature assistant|visitor-chat
+// rawasi:feature assistant|visitor-chat|articles
 /** The app's AI model, what it cost this month, and its limits. */
 export type AiSettings = Schemas['AiSettingsDto'];
 export type UpdateAiSettings = Schemas['UpdateAiSettingsDto'];
@@ -309,7 +309,7 @@ export type ListAiModels = Schemas['ListAiModelsDto'];
 export type AiModels = Schemas['AiModelsDto'];
 export type AiUsage = Schemas['AiUsageDto'];
 export type UpdateAiLimits = Schemas['UpdateAiLimitsDto'];
-// rawasi:end assistant|visitor-chat
+// rawasi:end assistant|visitor-chat|articles
 // rawasi:feature visitor-chat
 /** The site's chat with its visitors: as the site draws it, as the team set it, and what was asked. */
 export type ChatConfig = Schemas['ChatConfigDto'];
@@ -324,6 +324,21 @@ export type VisitorChat = Schemas['VisitorChatDto'];
 export type VisitorChatSummary = Schemas['VisitorChatSummaryDto'];
 export type VisitorChatsQuery = QueryOf<'/api/v1/visitor-chat/chats'>;
 // rawasi:end visitor-chat
+// rawasi:feature articles
+/** The articles that write themselves: what was written, the plan, and where ideas come from. */
+export type Article = Schemas['ArticleDto'];
+export type ArticleDetail = Schemas['ArticleDetailDto'];
+export type ArticleState = Article['state'];
+export type ArticlePage = Schemas['ArticlePageDto'];
+export type ArticlePlan = Schemas['ArticlePlanDto'];
+export type SaveArticlePlan = Schemas['SaveArticlePlanDto'];
+export type ArticleSource = Schemas['ArticleSourceDto'];
+export type CreateArticleSource = Schemas['CreateArticleSourceDto'];
+export type UpdateArticleSource = Schemas['UpdateArticleSourceDto'];
+export type WriteArticle = Schemas['WriteArticleDto'];
+export type RewriteArticle = Schemas['RewriteArticleDto'];
+export type ArticlesQuery = QueryOf<'/api/v1/cms/articles'>;
+// rawasi:end articles
 // rawasi:feature assistant
 /** The assistant: my conversations, its answers, and the changes it proposes for my Yes. */
 export type AssistantStatus = Schemas['AssistantStatusDto'];

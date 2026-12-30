@@ -13,6 +13,10 @@ export const AI_FEATURES = {
   /** The site's chat with its visitors: anyone may spend it, so it starts with a limit, 75 riyals. */
   'visitor-chat': 7_500,
   // rawasi:end visitor-chat
+  // rawasi:feature articles
+  /** The articles that write themselves: by a plan nobody watches, so it starts with one too. */
+  articles: 7_500,
+  // rawasi:end articles
   /** One word asked of the model from its settings, to know that it answers. */
   trial: null,
 } as const satisfies Record<string, number | null>;

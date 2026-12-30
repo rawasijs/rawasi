@@ -2408,6 +2408,179 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cms/articles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The articles the model wrote, by state, the newest first */
+        get: operations["Articles_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/articles/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** When and how they are written, and what stops them */
+        get: operations["Articles_plan"];
+        /** Set the days, the instructions, and whether each waits for approval */
+        put: operations["Articles_savePlan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/articles/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where ideas come from besides the site’s own data */
+        get: operations["Articles_sources"];
+        put?: never;
+        /** Add a link or a list of topics; it is read in the background */
+        post: operations["Articles_addSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/articles/sources/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a source; what was written from it stays */
+        delete: operations["Articles_removeSource"];
+        options?: never;
+        head?: never;
+        /** Change a source, or switch it on or off */
+        patch: operations["Articles_updateSource"];
+        trace?: never;
+    };
+    "/api/v1/cms/articles/sources/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read a source again now, in the background */
+        post: operations["Articles_readSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/articles/write": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write one now, on a topic or on the next idea */
+        post: operations["Articles_write"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/articles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An article whole, with its translation */
+        get: operations["Articles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/articles/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve an article: it and its translation are published */
+        post: operations["Articles_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/articles/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject an article: its post is archived, never published */
+        post: operations["Articles_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/articles/{id}/rewrite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write it again, with a note on what to change */
+        post: operations["Articles_rewrite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/marketing/report": {
         parameters: {
             query?: never;
@@ -6652,6 +6825,227 @@ export interface components {
             total: number | null;
             /** @description One left out stays as it is */
             features: components["schemas"]["AiFeatureLimitDto"][];
+        };
+        ArticleIssueDto: {
+            /** @enum {string} */
+            code: "BLOCKS_INVALID" | "TOO_SHORT" | "TOO_SIMILAR" | "COPIED_SOURCE" | "FIGURES_UNKNOWN" | "FORBIDDEN_WORDS" | "NO_LINKS" | "WEAK_SEO" | "TRANSLATION_FAILED";
+            /** @description Which figures, words or article */
+            detail: string | null;
+            /**
+             * @description In which of its languages
+             * @enum {string}
+             */
+            locale: "ar" | "en";
+        };
+        ArticleDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            state: "waiting" | "writing" | "published" | "rejected" | "failed";
+            /** @description Its post’s; what it is about before */
+            title: string | null;
+            /** @enum {string|null} */
+            origin: "asked" | "link" | "topics" | "site" | null;
+            /** @description The source it came from */
+            sourceName: string | null;
+            /** @description The outside page it is from */
+            sourceUrl: string | null;
+            /** @description Asked for by the plan, not by the button */
+            planned: boolean;
+            /** @description What was asked to be changed last */
+            note: string | null;
+            /** @description What its checks found */
+            issues: components["schemas"]["ArticleIssueDto"][];
+            /**
+             * @description Why it was not written, or not written again
+             * @enum {string|null}
+             */
+            problem: "AI_OFF" | "AI_LIMIT_REACHED" | "AI_KEY_REFUSED" | "AI_PROVIDER_ERROR" | "NO_IDEAS" | "SOURCE_UNREADABLE" | "NOT_WRITTEN" | "STOPPED" | null;
+            /** Format: uuid */
+            postId: string | null;
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** Format: date-time */
+            askedAt: string;
+        };
+        ArticlePageDto: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+        };
+        ArticlePlanDto: {
+            /**
+             * @description Wait for approval, or publish by itself
+             * @enum {string}
+             */
+            mode: "approve" | "automatic";
+            /** @description Days of the week, 0 for Sunday; none: only when asked */
+            days: number[];
+            /** @description In Riyadh */
+            hour: number;
+            perDay: number;
+            /**
+             * @description `both`: Arabic, and its English translation linked to it
+             * @enum {string}
+             */
+            language: "ar" | "en" | "both";
+            /** @enum {string} */
+            length: "short" | "medium" | "long";
+            instructions: string;
+            /** @description Words and phrases an article never holds */
+            never: string[];
+            /** @description Put on every article, beside its own */
+            tags: string[];
+            /** @description The site’s pages ideas are taken from, an article each */
+            pageIds: string[];
+            /** Format: uuid */
+            categoryId: string | null;
+            /**
+             * Format: uuid
+             * @description The English ones’
+             */
+            categoryEnId: string | null;
+            /**
+             * Format: uuid
+             * @description Whose name they carry
+             */
+            authorId: string | null;
+            category: components["schemas"]["PersonRefDto"] | null;
+            categoryEn: components["schemas"]["PersonRefDto"] | null;
+            author: components["schemas"]["PersonRefDto"] | null;
+            /** @description The pages picked, by name */
+            pages: components["schemas"]["ArticlePageDto"][];
+            /**
+             * @description Why nothing is written: no model is chosen, or the month’s limit is spent
+             * @enum {string|null}
+             */
+            blocked: "off" | "limit" | null;
+            /**
+             * Format: date-time
+             * @description When it writes next
+             */
+            nextAt: string | null;
+            /** @description The most articles in a day */
+            mostPerDay: number;
+        };
+        SaveArticlePlanDto: {
+            /**
+             * @description Wait for approval, or publish by itself
+             * @enum {string}
+             */
+            mode: "approve" | "automatic";
+            /** @description Days of the week, 0 for Sunday; none: only when asked */
+            days: number[];
+            /** @description In Riyadh */
+            hour: number;
+            perDay: number;
+            /**
+             * @description `both`: Arabic, and its English translation linked to it
+             * @enum {string}
+             */
+            language: "ar" | "en" | "both";
+            /** @enum {string} */
+            length: "short" | "medium" | "long";
+            instructions: string;
+            /** @description Words and phrases an article never holds */
+            never: string[];
+            /** @description Put on every article, beside its own */
+            tags: string[];
+            /** @description The site’s pages ideas are taken from, an article each */
+            pageIds: string[];
+            /** Format: uuid */
+            categoryId: string | null;
+            /**
+             * Format: uuid
+             * @description The English ones’
+             */
+            categoryEnId: string | null;
+            /**
+             * Format: uuid
+             * @description Whose name they carry
+             */
+            authorId: string | null;
+        };
+        ArticleSourceDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "link" | "topics";
+            name: string;
+            url: string | null;
+            topics: string[];
+            isActive: boolean;
+            /**
+             * Format: date-time
+             * @description null: not read yet
+             */
+            lastReadAt: string | null;
+            /** @description New ideas in it, when last read */
+            ideas: number | null;
+            /** @enum {string|null} */
+            problem: "ADDRESS_NOT_ALLOWED" | "NOT_ANSWERING" | "REFUSED" | "TOO_BIG" | "NOT_READABLE" | "NOTHING_NEW" | null;
+        };
+        CreateArticleSourceDto: {
+            /**
+             * @description `link`: a feed (RSS, Atom), a page, or a page that lists others
+             * @enum {string}
+             */
+            kind: "link" | "topics";
+            name: string;
+            /** @description Of a link: public, https */
+            url?: string;
+            /** @description Of topics: one each */
+            topics?: string[];
+        };
+        UpdateArticleSourceDto: {
+            name?: string;
+            url?: string;
+            topics?: string[];
+            isActive?: boolean;
+        };
+        WriteArticleDto: {
+            /** @description None: the next idea of the sources */
+            topic?: string;
+        };
+        ArticleDetailDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            state: "waiting" | "writing" | "published" | "rejected" | "failed";
+            /** @description Its post’s; what it is about before */
+            title: string | null;
+            /** @enum {string|null} */
+            origin: "asked" | "link" | "topics" | "site" | null;
+            /** @description The source it came from */
+            sourceName: string | null;
+            /** @description The outside page it is from */
+            sourceUrl: string | null;
+            /** @description Asked for by the plan, not by the button */
+            planned: boolean;
+            /** @description What was asked to be changed last */
+            note: string | null;
+            /** @description What its checks found */
+            issues: components["schemas"]["ArticleIssueDto"][];
+            /**
+             * @description Why it was not written, or not written again
+             * @enum {string|null}
+             */
+            problem: "AI_OFF" | "AI_LIMIT_REACHED" | "AI_KEY_REFUSED" | "AI_PROVIDER_ERROR" | "NO_IDEAS" | "SOURCE_UNREADABLE" | "NOT_WRITTEN" | "STOPPED" | null;
+            /** Format: uuid */
+            postId: string | null;
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** Format: date-time */
+            askedAt: string;
+            post: components["schemas"]["CmsPostDto"] | null;
+            /** @description In the other language */
+            translation: components["schemas"]["CmsPostDto"] | null;
+        };
+        RewriteArticleDto: {
+            /** @description What to change in it */
+            note?: string;
         };
         MarketingResultsDto: {
             visits: number;
@@ -13578,6 +13972,421 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AiUsageDto"];
                 };
+            };
+        };
+    };
+    Articles_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                state?: "waiting" | "writing" | "published" | "rejected" | "failed";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ArticleDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    Articles_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticlePlanDto"];
+                };
+            };
+        };
+    };
+    Articles_savePlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveArticlePlanDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticlePlanDto"];
+                };
+            };
+            /** @description NOT_FOUND (categoryId, categoryEnId, authorId) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Articles_sources: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ArticleSourceDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    Articles_addSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateArticleSourceDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleSourceDto"];
+                };
+            };
+            /** @description ADDRESS_NOT_ALLOWED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Articles_removeSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Articles_updateSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateArticleSourceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleSourceDto"];
+                };
+            };
+            /** @description ADDRESS_NOT_ALLOWED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Articles_readSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleSourceDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Articles_write: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WriteArticleDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleDto"];
+                };
+            };
+            /** @description ARTICLES_ENOUGH, AI_LIMIT_REACHED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI_DISABLED */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Articles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleDetailDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Articles_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARTICLE_NOT_WAITING, ARTICLE_BEING_WRITTEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Articles_reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARTICLE_NOT_WAITING, ARTICLE_BEING_WRITTEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Articles_rewrite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewriteArticleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARTICLE_NOT_WAITING, ARTICLE_BEING_WRITTEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARTICLES_ENOUGH, AI_LIMIT_REACHED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI_DISABLED */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

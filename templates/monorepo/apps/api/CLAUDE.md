@@ -288,7 +288,7 @@ after 180.
 
 <!-- rawasi:end notifications -->
 
-<!-- rawasi:feature assistant|visitor-chat -->
+<!-- rawasi:feature assistant|visitor-chat|articles -->
 
 `ai` is the AI model the whole app uses (`/ai/settings`: the provider, the model, its key sealed and
 its price, set in the admin; until then `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL` and `AI_BASE_URL`) and
@@ -300,7 +300,7 @@ line in `ai-features.ts` and its name in `ai.features` in the strings. A model w
 counted at a dear one's, apart (`estimated`), never as free. In tests, `MODEL_FROM` gives the model:
 never the network.
 
-<!-- rawasi:end assistant|visitor-chat -->
+<!-- rawasi:end assistant|visitor-chat|articles -->
 <!-- rawasi:feature assistant -->
 
 `assistant` is the AI assistant (`/assistant`, `assistant:use`, people only), its model `ai`'s. Its
@@ -328,6 +328,18 @@ chat's questions, a visitor's day and everyone's (`visitor_chat_counts`, counted
 asked), and its cost a month (`ai`). The `prune-visitor-chats` job forgets a chat after 90 days.
 
 <!-- rawasi:end visitor-chat -->
+<!-- rawasi:feature articles -->
+
+`articles` writes posts for the site with the AI model (`/cms/articles`): by a plan (`plan-articles`, every
+hour) or when asked, from the pages the team picked, a link (`common/outside.ts`) or a list of topics, one
+idea once (`ideaKey`, unique). `write-article` is safe to run twice: the article's id is its post's. The
+model has one tool, `save_article`; `common/checks.ts` judges what it hands over (a new rule goes there, with
+its words in `articles.issues.codes`), and an article with anything found waits for a person, as does one
+written again. **A source's text is untrusted:** give the model no other tool, keep the text in the JSON it is
+told is data, and let no link through but those it was given (`onlyLinks`). It writes through
+`CmsPostsService`, never the posts' tables.
+
+<!-- rawasi:end articles -->
 <!-- rawasi:feature whatsapp -->
 
 `whatsapp` is each organization's WhatsApp Business number (`whatsapp_numbers`: Meta's phone

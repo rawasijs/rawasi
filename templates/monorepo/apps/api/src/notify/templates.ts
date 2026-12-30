@@ -146,4 +146,40 @@ export const TEMPLATES = {
     // rawasi:end notifications
   },
   // rawasi:end follow-ups
+  // rawasi:feature articles
+  articleWaiting: {
+    key: 'articles.waiting',
+    email: {
+      subject: { ar: 'مقالة تنتظر موافقتك', en: 'An article waits for your approval' },
+      body: {
+        ar: 'كُتبت مقالة لموقع {{app}} وتنتظر قرارك:\n{{title}}\n\nاقرأها ثم انشرها أو عدّلها أو اطلب كتابتها من جديد:\n{{link}}',
+        en: 'An article was written for the {{app}} site and waits for your decision:\n{{title}}\n\nRead it, then publish it, edit it, or ask for it again:\n{{link}}',
+      },
+    },
+    // rawasi:feature notifications
+    inApp: {
+      title: { ar: 'مقالة تنتظر موافقتك', en: 'An article waits for your approval' },
+      body: { ar: '{{title}}', en: '{{title}}' },
+      link: '/cms/articles/{{articleId}}',
+    },
+    // rawasi:end notifications
+  },
+  articlesStopped: {
+    key: 'articles.stopped',
+    email: {
+      subject: { ar: 'لم تُكتب مقالة اليوم', en: 'Today’s article was not written' },
+      body: {
+        ar: 'لم تُكتب مقالة اليوم لموقع {{app}}: {{reason}}\n\n{{link}}',
+        en: 'Today’s article for the {{app}} site was not written: {{reason}}\n\n{{link}}',
+      },
+    },
+    // rawasi:feature notifications
+    inApp: {
+      title: { ar: 'لم تُكتب مقالة اليوم', en: 'Today’s article was not written' },
+      body: { ar: '{{reason}}', en: '{{reason}}' },
+      link: '/cms/articles',
+    },
+    // rawasi:end notifications
+  },
+  // rawasi:end articles
 } satisfies Record<string, NotificationTemplate>;

@@ -220,6 +220,10 @@ model User {
   followUpsGiven      FollowUpEntry[] @relation("FollowUpEntryPerson")
   followUpsWritten    FollowUpEntry[] @relation("FollowUpEntryAuthor")
   // rawasi:end follow-ups
+  // rawasi:feature articles
+  /// The articles' plan names them their author.
+  articlePlans        CmsArticlePlan[]
+  // rawasi:end articles
   // rawasi:feature accounts
 
   @@index([roleId])
@@ -461,6 +465,10 @@ model CmsCategory {
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
   posts       CmsPost[]
+  // rawasi:feature articles
+  articlePlans   CmsArticlePlan[] @relation("ArticlePlanCategory")
+  articlePlansEn CmsArticlePlan[] @relation("ArticlePlanCategoryEn")
+  // rawasi:end articles
 
   @@unique([locale, slug])
   @@map("cms_categories")
@@ -578,6 +586,10 @@ model CmsPost {
   createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
   oldSlugs        CmsOldSlug[]
+  // rawasi:feature articles
+  /// The article the model wrote into it.
+  article         CmsArticle?
+  // rawasi:end articles
 
   @@unique([locale, slug])
   @@unique([translationOfId, locale])
@@ -1415,7 +1427,7 @@ model FollowUpEntry {
   @@map("follow_up_entries")
 }
 // rawasi:end follow-ups
-// rawasi:feature assistant|visitor-chat
+// rawasi:feature assistant|visitor-chat|articles
 
 /// The AI model the app uses, one row once it is chosen in the admin (modules/ai): until then, the
 /// environment's (AI_*). The key is sealed.
@@ -1473,7 +1485,7 @@ model AiHold {
   @@index([until])
   @@map("ai_holds")
 }
-// rawasi:end assistant|visitor-chat
+// rawasi:end assistant|visitor-chat|articles
 // rawasi:feature visitor-chat
 
 /// The site's chat with its visitors as the team set it, one row (`readChatSettings`).
@@ -1538,3 +1550,104 @@ model VisitorChatCount {
   @@map("visitor_chat_counts")
 }
 // rawasi:end visitor-chat
+// rawasi:feature articles
+
+/// When the site's articles are written, how, and who decides (one row, `plan`).
+model CmsArticlePlan {
+  id           String       @id
+  /// `approve` (each waits for a person) or `automatic` (what passes its checks is published).
+  mode         String
+  /// Days of the week, 0 for Sunday.
+  days         Json         @default("[]")
+  /// Riyadh's.
+  hour         Int
+  perDay       Int          @map("per_day")
+  /// `ar`, `en` or `both`.
+  language     String
+  /// `short`, `medium` or `long`.
+  length       String
+  instructions String       @db.Text
+  /// Words and phrases no article holds.
+  never        Json         @default("[]")
+  tags         Json         @default("[]")
+  /// The site's pages ideas are taken from.
+  pageIds      Json         @default("[]") @map("page_ids")
+  categoryId   String?      @map("category_id") @db.Uuid
+  category     CmsCategory? @relation("ArticlePlanCategory", fields: [categoryId], references: [id], onDelete: SetNull)
+  categoryEnId String?      @map("category_en_id") @db.Uuid
+  categoryEn   CmsCategory? @relation("ArticlePlanCategoryEn", fields: [categoryEnId], references: [id], onDelete: SetNull)
+  /// Whose name they carry.
+  authorId     String?      @map("author_id") @db.Uuid
+  author       User?        @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([categoryId])
+  @@index([categoryEnId])
+  @@index([authorId])
+  @@map("cms_article_plan")
+}
+
+/// Where the articles' ideas come from: a link of the open web, or a list of topics.
+model CmsArticleSource {
+  id         String       @id @default(uuid()) @db.Uuid
+  /// `link` or `topics`.
+  kind       String
+  name       String
+  url        String?      @db.Text
+  topics     Json         @default("[]")
+  isActive   Boolean      @default(true) @map("is_active")
+  lastReadAt DateTime?    @map("last_read_at") @db.Timestamptz(3)
+  /// The new ones it had when last read.
+  ideas      Int?
+  problem    String?
+  /// Ideas looked into and found to say too little.
+  skipped    Json         @default("[]")
+  articles   CmsArticle[]
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@map("cms_article_sources")
+}
+
+/// An article asked of the model, and the post it became.
+model CmsArticle {
+  id        String            @id @default(uuid()) @db.Uuid
+  /// `writing`, `written` or `failed`; its post says whether it waits or is published.
+  status    String            @default("writing")
+  /// The day and the place in it the plan asked for it; none when a person did.
+  day       DateTime?         @db.Date
+  slot      Int?
+  /// `asked`, `link`, `topics` or `site`.
+  origin    String?
+  sourceId  String?           @map("source_id") @db.Uuid
+  source    CmsArticleSource? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  /// What it is about, one article each.
+  ideaKey   String?           @unique @map("idea_key")
+  ideaTitle String?           @map("idea_title") @db.Text
+  ideaUrl   String?           @map("idea_url") @db.Text
+  /// What a person asked it to be about.
+  topic     String?           @db.Text
+  /// What they asked to be changed in it.
+  note      String?           @db.Text
+  /// What its checks found (`FoundIssue`).
+  issues    Json              @default("[]")
+  /// Why it was not written.
+  problem   String?
+  postId    String?           @unique @map("post_id") @db.Uuid
+  post      CmsPost?          @relation(fields: [postId], references: [id], onDelete: SetNull)
+  askedAt   DateTime          @map("asked_at") @db.Timestamptz(3)
+  /// The times it was asked for.
+  asks      Int               @default(1)
+  /// A job is writing it since.
+  claimedAt DateTime?         @map("claimed_at") @db.Timestamptz(3)
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([day, slot])
+  @@index([createdAt])
+  @@index([sourceId])
+  @@map("cms_articles")
+}
+
+// rawasi:end articles

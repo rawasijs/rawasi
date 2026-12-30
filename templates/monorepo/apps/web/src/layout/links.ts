@@ -64,6 +64,9 @@ export const GROUPS: NavGroup[] = [
     links: [
       { to: '/cms/pages', key: 'cmsPages', icon: 'page', permission: 'cms-pages:view' },
       { to: '/cms/posts', key: 'cmsPosts', icon: 'post', permission: 'cms-posts:view' },
+      // rawasi:feature articles
+      { to: '/cms/articles', key: 'articles', icon: 'spark', permission: 'cms-articles:view' },
+      // rawasi:end articles
       {
         to: '/cms/categories',
         key: 'cmsCategories',

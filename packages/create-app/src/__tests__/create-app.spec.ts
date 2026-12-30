@@ -777,6 +777,7 @@ describe('the features kept', () => {
       'notifications',
       'assistant',
       'visitor-chat',
+      'articles',
       'whatsapp',
     ]);
     expect(parseFeatures(' cms , billing,organizations,accounts ')).toEqual([
@@ -789,6 +790,7 @@ describe('the features kept', () => {
     expect(() => parseFeatures('organizations')).toThrow(/organizations needs accounts/);
     expect(() => parseFeatures('accounts,marketing')).toThrow(/marketing needs cms/);
     expect(() => parseFeatures('accounts,visitor-chat')).toThrow(/visitor-chat needs cms/);
+    expect(() => parseFeatures('accounts,articles')).toThrow(/articles needs cms/);
     expect(parseFeatures('none')).toEqual([]);
     expect(() => parseFeatures('none,cms')).toThrow(/alone/);
     expect(() => parseFeatures('shop')).toThrow(/not a feature/);

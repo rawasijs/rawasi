@@ -59,7 +59,7 @@ in a terminal and it asks.
   --features   the features to keep: all (default), none (the structure only: the apps and the
                API, no accounts), or some of
                accounts,organizations,billing,cms,marketing,follow-ups,places,audit,
-               attachments,spreadsheets,invoicing,notifications,assistant,visitor-chat,whatsapp (accounts:
+               attachments,spreadsheets,invoicing,notifications,assistant,visitor-chat,articles,whatsapp (accounts:
                sign-in, people, staff roles and permissions; organizations: each customer an
                organization with its members, roles, invitations and teams; billing: plans and
                subscriptions paid on the gateway's page; cms: the site's pages, posts and media,
@@ -71,10 +71,11 @@ in a terminal and it asks.
                Excel and CSV files; invoicing: tax invoices, credit notes and ZATCA;
                notifications: the bell, preferences and the log of messages sent; assistant: the
                AI assistant; visitor-chat: the site's chat with its visitors, answered by the AI
-               model from what it publishes; whatsapp: each organization's number and its
+               model from what it publishes; articles: posts the AI model writes for the site on
+               the days the team picks, checked; whatsapp: each organization's number and its
                conversations).
-               Every other one needs accounts, billing and whatsapp need organizations, marketing
-               and visitor-chat need cms
+               Every other one needs accounts, billing and whatsapp need organizations, marketing,
+               visitor-chat and articles need cms
   --ai         the AI coding tools to write the rules and skills for, once installed: some of
                ${AI_AGENT_NAMES.join(',')} (default ${DEFAULT_AI_AGENTS.join(',')}), or none; later:
                pnpm rawasi ai:install
@@ -105,7 +106,7 @@ Needs Node.js 22.12 or newer, and pnpm (it offers to install pnpm when it is mis
 create-rawasi add <feature...> [--dir <project>]
 
 Adds features to a project made without them (accounts, organizations, billing, cms, marketing,
-follow-ups, places, audit, attachments, spreadsheets, invoicing, notifications, assistant, visitor-chat, whatsapp;
+follow-ups, places, audit, attachments, spreadsheets, invoicing, notifications, assistant, visitor-chat, articles, whatsapp;
 the ones they need come with them): the starter is made twice the way the project was, and what they
 change between the two is merged into its files, its own changes kept (git merge-file; lines both
 changed are marked <<<<<<< for you). New migrations run after the project's own, its .env gets the
@@ -461,6 +462,10 @@ const FEATURE_CHOICES: Record<FeatureName, { label: string; hint: string }> = {
     label: 'Chat for the site’s visitors',
     hint: 'the AI model answers from what the site publishes; a name and a mobile become a message',
   },
+  articles: {
+    label: 'Articles that write themselves',
+    hint: 'the AI model drafts posts from the site’s pages, links and topics; checked, then published by a person',
+  },
   whatsapp: {
     label: 'WhatsApp',
     hint: 'each organization’s own number: its customers’ conversations and the replies',
@@ -473,7 +478,7 @@ const LEVELS: { value: Level; label: string; hint: string }[] = [
   {
     value: 'all',
     label: 'Everything',
-    hint: 'accounts, organizations, subscriptions, the site’s content, marketing, follow-ups, countries and cities, the log, attachments, Excel and CSV, invoices, notifications, the assistant, the site’s chat, WhatsApp',
+    hint: 'accounts, organizations, subscriptions, the site’s content, marketing, follow-ups, countries and cities, the log, attachments, Excel and CSV, invoices, notifications, the assistant, the site’s chat, its articles, WhatsApp',
   },
   {
     value: 'accounts',

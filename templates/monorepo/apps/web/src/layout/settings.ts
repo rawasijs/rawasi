@@ -83,7 +83,7 @@ export const SETTINGS: SettingsGroup[] = [
     ],
   },
   // rawasi:end cms
-  // rawasi:feature assistant|visitor-chat
+  // rawasi:feature assistant|visitor-chat|articles
   {
     key: 'ai',
     items: [
@@ -99,7 +99,7 @@ export const SETTINGS: SettingsGroup[] = [
       // rawasi:end visitor-chat
     ],
   },
-  // rawasi:end assistant|visitor-chat
+  // rawasi:end assistant|visitor-chat|articles
   // For the people who run the app.
   {
     key: 'system',

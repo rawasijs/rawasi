@@ -220,14 +220,14 @@ import type {
   NotificationsQuery,
   SetNotificationPreference,
   // rawasi:end notifications
-  // rawasi:feature assistant|visitor-chat
+  // rawasi:feature assistant|visitor-chat|articles
   AiModels,
   AiSettings,
   AiUsage,
   ListAiModels,
   UpdateAiLimits,
   UpdateAiSettings,
-  // rawasi:end assistant|visitor-chat
+  // rawasi:end assistant|visitor-chat|articles
   // rawasi:feature visitor-chat
   AskChat,
   ChatAnswer,
@@ -240,6 +240,18 @@ import type {
   VisitorChatsQuery,
   VisitorChatSummary,
   // rawasi:end visitor-chat
+  // rawasi:feature articles
+  Article,
+  ArticleDetail,
+  ArticlePlan,
+  ArticlesQuery,
+  ArticleSource,
+  CreateArticleSource,
+  RewriteArticle,
+  SaveArticlePlan,
+  UpdateArticleSource,
+  WriteArticle,
+  // rawasi:end articles
   // rawasi:feature assistant
   AssistantConversation,
   AssistantConversationSummary,
@@ -568,7 +580,7 @@ export function createApi(http: HttpClient) {
         http.get<Page<NotificationDelivery>>('notifications/deliveries', { query }),
     },
     // rawasi:end notifications
-    // rawasi:feature assistant|visitor-chat
+    // rawasi:feature assistant|visitor-chat|articles
     /** The app's AI model, tried and priced; what it cost this month, and its limits. */
     ai: {
       settings: () => http.get<AiSettings>('ai/settings'),
@@ -578,7 +590,7 @@ export function createApi(http: HttpClient) {
       usage: () => http.get<AiUsage>('ai/usage'),
       saveLimits: (body: UpdateAiLimits) => http.put<AiUsage>('ai/usage/limits', body),
     },
-    // rawasi:end assistant|visitor-chat
+    // rawasi:end assistant|visitor-chat|articles
     // rawasi:feature visitor-chat
     /** What visitors asked the site's chat, and how it is set. */
     visitorChat: {
@@ -591,6 +603,28 @@ export function createApi(http: HttpClient) {
         http.put<ChatSettings>('visitor-chat/settings', body),
     },
     // rawasi:end visitor-chat
+    // rawasi:feature articles
+    /** The articles that write themselves: what was written, the plan and its sources. */
+    articles: {
+      list: (query: ArticlesQuery) => http.get<Page<Article>>('cms/articles', { query }),
+      get: (id: string) => http.get<ArticleDetail>(`cms/articles/${id}`),
+      write: (body: WriteArticle) => http.post<Article>('cms/articles/write', body),
+      rewrite: (id: string, body: RewriteArticle) =>
+        http.post<Article>(`cms/articles/${id}/rewrite`, body),
+      publish: (id: string) => http.post<Article>(`cms/articles/${id}/publish`),
+      reject: (id: string) => http.post<Article>(`cms/articles/${id}/reject`),
+      plan: () => http.get<ArticlePlan>('cms/articles/plan'),
+      savePlan: (body: SaveArticlePlan) => http.put<ArticlePlan>('cms/articles/plan', body),
+      sources: (query: { page?: number; limit?: number }) =>
+        http.get<Page<ArticleSource>>('cms/articles/sources', { query }),
+      addSource: (body: CreateArticleSource) =>
+        http.post<ArticleSource>('cms/articles/sources', body),
+      updateSource: (id: string, body: UpdateArticleSource) =>
+        http.patch<ArticleSource>(`cms/articles/sources/${id}`, body),
+      removeSource: (id: string) => http.delete<void>(`cms/articles/sources/${id}`),
+      readSource: (id: string) => http.post<ArticleSource>(`cms/articles/sources/${id}/read`),
+    },
+    // rawasi:end articles
     // rawasi:feature assistant
     /** The assistant: ask, read the conversation, say Yes or No to a proposed change. */
     assistant: {

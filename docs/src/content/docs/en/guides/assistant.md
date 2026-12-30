@@ -36,6 +36,9 @@ setting.
 
 ## Turning it on
 
+Choose the model from the admin, [with its key and its limits](/rawasi/en/guides/ai-model/), or in the
+server's settings, which are used until one is chosen there:
+
 ```bash
 # apps/api/.env
 AI_PROVIDER=anthropic
@@ -52,7 +55,7 @@ AI_BASE_URL=https://api.openai.com/v1
 AI_MODEL=gpt-…
 ```
 
-Without `AI_PROVIDER` the page says the assistant is off (`ASSISTANT_DISABLED`). Using it takes
+Without a model the page says the assistant is off (`ASSISTANT_DISABLED`). Using it takes
 `assistant:use`, a key for people only, never for API keys. An organization's owner gives it to its
 roles.
 

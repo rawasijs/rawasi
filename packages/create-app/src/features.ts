@@ -437,7 +437,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
     needs: ['accounts'],
   },
   // The assistant: it reads through the API's routes as the person (@rawasi/mcp's tools), answers
-  // with the model in AI_PROVIDER (@rawasi/ai), and proposes changes the person confirms.
+  // with the app's AI model (@rawasi/ai), and proposes changes the person confirms.
   assistant: {
     paths: [
       'apps/api/src/modules/assistant',
@@ -446,9 +446,14 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/web/src/features/assistant',
       'apps/mobile/src/app/assistant.tsx',
       'apps/mobile/src/hooks/useAssistantData*',
+      // The AI model, its cost and its limits.
+      'apps/api/src/modules/ai',
+      'apps/api/test/e2e/ai.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_ai_',
+      'apps/web/src/features/ai',
     ],
     dependencies: { 'apps/api/package.json': ['@rawasi/ai', '@rawasi/mcp'] },
-    routes: ['/api/v1/assistant'],
+    routes: ['/api/v1/assistant', '/api/v1/ai'],
     needs: ['accounts'],
   },
   // WhatsApp: each organization's own Business number (its token sealed), the conversations with

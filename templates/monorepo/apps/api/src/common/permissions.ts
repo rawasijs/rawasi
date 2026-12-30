@@ -278,6 +278,23 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     platform: ['view', 'update'],
   },
   // rawasi:end follow-ups
+  // rawasi:feature assistant
+  // The AI model the whole app uses and its key, and what it costs (modules/ai).
+  {
+    resource: 'ai-settings',
+    label: { ar: 'نموذج الذكاء الاصطناعي', en: 'AI model' },
+    actions: ['view', 'update'],
+    peopleOnly: ['update'],
+    platform: ['view', 'update'],
+  },
+  {
+    resource: 'ai-usage',
+    label: { ar: 'تكلفة الذكاء الاصطناعي', en: 'AI cost' },
+    actions: ['view', 'update'],
+    peopleOnly: ['update'],
+    platform: ['view', 'update'],
+  },
+  // rawasi:end assistant
 ];
 
 /** A part of the app the resources belong to, as its menu groups them. */
@@ -324,6 +341,19 @@ export const PERMISSION_SECTIONS: readonly PermissionSection[] = [
     resources: ['marketing', 'marketing-spends', 'marketing-connections'],
   },
   // rawasi:end marketing
+  // rawasi:feature assistant
+  {
+    key: 'ai',
+    label: { ar: 'الذكاء الاصطناعي', en: 'AI' },
+    resources: [
+      // rawasi:feature assistant
+      'assistant',
+      // rawasi:end assistant
+      'ai-settings',
+      'ai-usage',
+    ],
+  },
+  // rawasi:end assistant
   {
     key: 'team',
     label: { ar: 'الفريق والإدارة', en: 'People and administration' },
@@ -413,6 +443,10 @@ export const PERMISSIONS = {
   // rawasi:feature notifications
   notificationLog: { view: 'notification-log:view' },
   // rawasi:end notifications
+  // rawasi:feature assistant
+  aiSettings: { view: 'ai-settings:view', update: 'ai-settings:update' },
+  aiUsage: { view: 'ai-usage:view', update: 'ai-usage:update' },
+  // rawasi:end assistant
   // rawasi:feature assistant
   assistant: { use: 'assistant:use' },
   // rawasi:end assistant

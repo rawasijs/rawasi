@@ -10,9 +10,10 @@ import {
   type OpenApiDoc,
 } from '@rawasi/mcp';
 
-/** The routes never offered to the assistant: its own (and those that answer with whole files). */
+/** The routes never offered to the assistant: its own, its model's and its key's (and those that answer with whole files). */
 const EXCLUDED = [
   /\/assistant(\/|$)/,
+  /\/ai(\/|$)/,
   // rawasi:feature spreadsheets
   /\/spreadsheets(\/|$)/,
   /\/export$/,

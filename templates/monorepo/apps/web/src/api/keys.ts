@@ -68,6 +68,9 @@ export const keys = {
   notifications: ['notifications'] as const,
   // rawasi:end notifications
   // rawasi:feature assistant
+  ai: ['ai'] as const,
+  // rawasi:end assistant
+  // rawasi:feature assistant
   assistant: ['assistant'] as const,
   // rawasi:end assistant
   // rawasi:feature whatsapp

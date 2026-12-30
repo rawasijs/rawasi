@@ -101,6 +101,11 @@ const pages: RouteObject[] = [
   },
   // rawasi:end notifications
   // rawasi:feature assistant
+  // The AI model the app uses, and what it costs.
+  { path: 'ai/model', lazy: page(() => import('@/features/ai/AiModelPage'), 'AiModelPage') },
+  { path: 'ai/usage', lazy: page(() => import('@/features/ai/AiUsagePage'), 'AiUsagePage') },
+  // rawasi:end assistant
+  // rawasi:feature assistant
   {
     path: 'assistant',
     lazy: page(() => import('@/features/assistant/AssistantPage'), 'AssistantPage'),

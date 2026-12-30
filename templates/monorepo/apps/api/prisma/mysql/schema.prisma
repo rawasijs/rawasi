@@ -1413,3 +1413,63 @@ model FollowUpEntry {
 }
 
 // rawasi:end follow-ups
+// rawasi:feature assistant
+
+/// The AI model the app uses, one row once it is chosen in the admin (modules/ai): until then, the
+/// environment's (AI_*). The key is sealed.
+model AiSettings {
+  id          String   @id @db.VarChar(255)
+  /// `anthropic`, `openai` (and what speaks its format) or `none`.
+  provider    String   @db.LongText
+  model       String   @db.LongText
+  baseUrl     String?  @map("base_url") @db.LongText
+  sealedKey   String?  @map("sealed_key") @db.LongText
+  /// The key's end, to know it by.
+  keyHint     String?  @map("key_hint") @db.LongText
+  /// US cents a million tokens read and written; 0: none written.
+  priceInput  Int      @default(0) @map("price_input")
+  priceOutput Int      @default(0) @map("price_output")
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@map("ai_settings")
+}
+
+/// What each part of the app spent on the AI model, a row a day (Riyadh's).
+model AiUsage {
+  feature         String   @db.VarChar(255)
+  day             DateTime @db.Date
+  requests        Int      @default(0)
+  inputTokens     BigInt   @default(0) @map("input_tokens")
+  outputTokens    BigInt   @default(0) @map("output_tokens")
+  /// Millionths of a dollar, at the model's price.
+  costMicros      BigInt   @default(0) @map("cost_micros")
+  /// The same for a model whose price nobody gave: taken at a dear model's.
+  estimatedMicros BigInt   @default(0) @map("estimated_micros")
+
+  @@id([feature, day])
+  @@index([day])
+  @@map("ai_usage")
+}
+
+/// The most a part of the app may cost a month, in halalas (`total`: all of it); null for no limit.
+model AiLimit {
+  feature      String   @id @db.VarChar(255)
+  monthlyLimit Int?     @map("monthly_limit")
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@map("ai_limits")
+}
+
+/// What a call not answered yet may cost, kept aside from the limits until it is.
+model AiHold {
+  id      String   @id @default(uuid()) @db.Char(36)
+  feature String   @db.LongText
+  micros  BigInt
+  /// Past this, the server that made the call stopped before it was answered.
+  until   DateTime @map("until_at") @db.DateTime(3)
+
+  @@index([until])
+  @@map("ai_holds")
+}
+
+// rawasi:end assistant

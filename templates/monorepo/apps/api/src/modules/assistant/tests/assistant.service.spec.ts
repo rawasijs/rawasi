@@ -3,6 +3,7 @@ import { AiProviderError, type AiModel } from '@rawasi/ai';
 import type { ApiTool } from '@rawasi/mcp';
 import type { Principal } from '@rawasi/nest-auth';
 import type { Env } from '../../../config/env';
+import { callsOver } from '../../ai/tests/fixtures';
 import { AssistantService, billedInput, systemPrompt } from '../assistant.service';
 import type { AssistantTools } from '../assistant-tools';
 import type { IAssistantRepository } from '../interfaces/assistant.repository.interface';
@@ -46,7 +47,7 @@ function serviceWith(model: AiModel | null, repo: Partial<IAssistantRepository> 
     call: vi.fn().mockResolvedValue({ text: '{"id":"t1"}', isError: false, status: 201 }),
   } as unknown as AssistantTools;
   return {
-    service: new AssistantService(store, model, tools, env, () => NOW),
+    service: new AssistantService(store, callsOver(model).calls, tools, env, () => NOW),
     store,
     tools,
   };

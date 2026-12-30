@@ -14168,6 +14168,249 @@
         }
       }
     },
+    "/api/v1/ai/settings": {
+      "get": {
+        "operationId": "Ai_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The AI model the app uses (its key is never shown)",
+        "tags": [
+          "ai"
+        ],
+        "x-permissions": {
+          "all": [
+            "ai-settings:view"
+          ]
+        }
+      },
+      "put": {
+        "operationId": "Ai_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAiSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Choose the AI model, its key and its price",
+        "tags": [
+          "ai"
+        ],
+        "x-permissions": {
+          "all": [
+            "ai-settings:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/ai/settings/models": {
+      "post": {
+        "operationId": "Ai_models",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListAiModelsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiModelsDto"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "AI_PROVIDER_ERROR (`meta.status`: the provider’s)"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The models a provider offers this key, to choose one",
+        "tags": [
+          "ai"
+        ],
+        "x-permissions": {
+          "all": [
+            "ai-settings:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/ai/settings/test": {
+      "post": {
+        "operationId": "Ai_test",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "429": {
+            "description": "AI_LIMIT_REACHED"
+          },
+          "502": {
+            "description": "AI_PROVIDER_ERROR (`meta.status`: the provider’s)"
+          },
+          "503": {
+            "description": "AI_DISABLED"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Ask the model for one word, to know that it answers",
+        "tags": [
+          "ai"
+        ],
+        "x-permissions": {
+          "all": [
+            "ai-settings:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/ai/usage": {
+      "get": {
+        "operationId": "Ai_spent",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiUsageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "What the AI cost this month: by feature, by day, against the limits",
+        "tags": [
+          "ai"
+        ],
+        "x-permissions": {
+          "all": [
+            "ai-usage:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/ai/usage/limits": {
+      "put": {
+        "operationId": "Ai_limits",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAiLimitsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiUsageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The most the AI may cost a month: all of it, and each feature",
+        "tags": [
+          "ai"
+        ],
+        "x-permissions": {
+          "all": [
+            "ai-usage:update"
+          ]
+        }
+      }
+    },
     "/api/v1/assistant": {
       "get": {
         "operationId": "Assistant_status",
@@ -14323,7 +14566,7 @@
             }
           },
           "429": {
-            "description": "ASSISTANT_BUDGET_EXCEEDED"
+            "description": "ASSISTANT_BUDGET_EXCEEDED, AI_LIMIT_REACHED"
           },
           "502": {
             "description": "AI_PROVIDER_ERROR"
@@ -14471,7 +14714,7 @@
             }
           },
           "429": {
-            "description": "ASSISTANT_BUDGET_EXCEEDED"
+            "description": "ASSISTANT_BUDGET_EXCEEDED, AI_LIMIT_REACHED"
           },
           "502": {
             "description": "AI_PROVIDER_ERROR"
@@ -27480,12 +27723,313 @@
           "at"
         ]
       },
+      "AiKnownPriceDto": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string"
+          },
+          "input": {
+            "type": "number"
+          },
+          "output": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "model",
+          "input",
+          "output"
+        ]
+      },
+      "AiSettingsDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "none",
+              "anthropic",
+              "openai"
+            ]
+          },
+          "model": {
+            "type": "string"
+          },
+          "baseUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "keyHint": {
+            "type": "string",
+            "nullable": true,
+            "description": "The end of the key kept"
+          },
+          "priceInput": {
+            "type": "number",
+            "description": "US cents a million tokens read; 0: none written"
+          },
+          "priceOutput": {
+            "type": "number",
+            "description": "US cents a million tokens written"
+          },
+          "prices": {
+            "description": "The prices known here",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiKnownPriceDto"
+            }
+          },
+          "fromServer": {
+            "type": "boolean",
+            "description": "Not set here yet: the server’s own settings (AI_*) are used"
+          }
+        },
+        "required": [
+          "provider",
+          "model",
+          "baseUrl",
+          "keyHint",
+          "priceInput",
+          "priceOutput",
+          "prices",
+          "fromServer"
+        ]
+      },
+      "UpdateAiSettingsDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "none",
+              "anthropic",
+              "openai"
+            ],
+            "description": "`anthropic`: Claude; `openai`: OpenAI and what speaks its format (Gemini…)"
+          },
+          "model": {
+            "type": "string",
+            "example": "claude-opus-5-6",
+            "description": "The model’s id at the provider"
+          },
+          "baseUrl": {
+            "type": "string",
+            "nullable": true,
+            "example": "https://api.openai.com/v1",
+            "description": "The provider’s address; needed for `openai`"
+          },
+          "apiKey": {
+            "type": "string",
+            "description": "Left out: the one kept, while the provider and its address stay the same"
+          },
+          "priceInput": {
+            "type": "number",
+            "example": 400,
+            "description": "US cents a million tokens read; 0 or left out: as known here, else estimated at a dear model’s"
+          },
+          "priceOutput": {
+            "type": "number",
+            "example": 2000,
+            "description": "US cents a million tokens written"
+          }
+        },
+        "required": [
+          "provider",
+          "model"
+        ]
+      },
+      "ListAiModelsDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "none",
+              "anthropic",
+              "openai"
+            ],
+            "description": "`anthropic`: Claude; `openai`: OpenAI and what speaks its format (Gemini…)"
+          },
+          "baseUrl": {
+            "type": "string",
+            "nullable": true,
+            "example": "https://api.openai.com/v1",
+            "description": "The provider’s address; needed for `openai`"
+          },
+          "apiKey": {
+            "type": "string",
+            "description": "Left out: the one kept, while the provider and its address stay the same"
+          }
+        },
+        "required": [
+          "provider"
+        ]
+      },
+      "AiModelsDto": {
+        "type": "object",
+        "properties": {
+          "models": {
+            "example": [
+              "claude-opus-5-6",
+              "claude-sonnet-5-6"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "models"
+        ]
+      },
+      "AiFeatureUsageDto": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "type": "string",
+            "example": "trial",
+            "description": "One of those `GET /ai/usage` lists"
+          },
+          "limit": {
+            "type": "number",
+            "nullable": true,
+            "description": "Halalas a month; 0 stops it; null: only the whole app’s limit"
+          },
+          "requests": {
+            "type": "number",
+            "description": "The times it called the model this month"
+          },
+          "tokens": {
+            "type": "number",
+            "description": "Tokens in and out"
+          },
+          "cost": {
+            "type": "number",
+            "description": "What it cost, about, in halalas, the estimate included"
+          },
+          "estimated": {
+            "type": "number",
+            "description": "Of `cost`, the part of a model whose price nobody wrote, taken at a dear model’s"
+          }
+        },
+        "required": [
+          "feature",
+          "limit",
+          "requests",
+          "tokens",
+          "cost",
+          "estimated"
+        ]
+      },
+      "AiUsageDayDto": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "example": "2027-01-15"
+          },
+          "cost": {
+            "type": "number",
+            "description": "Halalas"
+          }
+        },
+        "required": [
+          "day",
+          "cost"
+        ]
+      },
+      "AiUsageDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2027-01"
+          },
+          "total": {
+            "type": "number",
+            "nullable": true,
+            "description": "Halalas a month; null for none"
+          },
+          "cost": {
+            "type": "number",
+            "description": "What this month cost, about, in halalas, the estimate included"
+          },
+          "estimated": {
+            "type": "number",
+            "description": "Of `cost`, the part of a model whose price nobody wrote"
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiFeatureUsageDto"
+            }
+          },
+          "days": {
+            "description": "The last thirty days, today the last",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiUsageDayDto"
+            }
+          }
+        },
+        "required": [
+          "month",
+          "total",
+          "cost",
+          "estimated",
+          "features",
+          "days"
+        ]
+      },
+      "AiFeatureLimitDto": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "type": "string",
+            "example": "trial",
+            "description": "One of those `GET /ai/usage` lists"
+          },
+          "limit": {
+            "type": "number",
+            "nullable": true,
+            "description": "Halalas a month; 0 stops it; null: only the whole app’s limit"
+          }
+        },
+        "required": [
+          "feature",
+          "limit"
+        ]
+      },
+      "UpdateAiLimitsDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "nullable": true,
+            "example": 30000,
+            "description": "The whole app’s, halalas a month; null for none"
+          },
+          "features": {
+            "description": "One left out stays as it is",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiFeatureLimitDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "features"
+        ]
+      },
       "AssistantStatusDto": {
         "type": "object",
         "properties": {
           "enabled": {
             "type": "boolean",
-            "description": "The assistant is on (AI_PROVIDER is set)"
+            "description": "The assistant is on (an AI model is set)"
           },
           "model": {
             "type": "string",

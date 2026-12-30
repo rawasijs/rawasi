@@ -290,10 +290,21 @@ after 180.
 
 <!-- rawasi:feature assistant -->
 
-`assistant` is the AI assistant (`/assistant`, `assistant:use`, people only). Its model is
-`AI_PROVIDER` (`anthropic` or any OpenAI-compatible API, `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL`;
-`none` turns it off), behind @rawasi/ai's `AiModel` (`AI_MODEL` provider; the e2e test scripts
-one). Its tools are this API's own routes that name a permission (`AssistantTools`, loaded from
+`ai` is the AI model the whole app uses (`/ai/settings`: the provider, the model, its key sealed and
+its price, set in the admin; until then `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL` and `AI_BASE_URL`) and
+what it costs (`/ai/usage`: a row a feature a day in `ai_usage`, a limit a month for each feature and
+for all in `ai_limits`). **Every call goes through `AiCalls`** (`calls.ask('<feature>', request)`, or
+`calls.with` for several answers), never a model made by hand: that is what counts it and stops it at
+its limit (what a call may cost is kept aside in `ai_holds` until it is answered). A new feature gets a
+line in `ai-features.ts` and its name in `ai.features` in the strings. A model whose price nobody gave is
+counted at a dear one's, apart (`estimated`), never as free. In tests, `MODEL_FROM` gives the model:
+never the network.
+
+<!-- rawasi:end assistant -->
+<!-- rawasi:feature assistant -->
+
+`assistant` is the AI assistant (`/assistant`, `assistant:use`, people only), its model `ai`'s. Its
+tools are this API's own routes that name a permission (`AssistantTools`, loaded from
 the document in `configureApp`), shown only when the person holds their keys and called over HTTP
 to this API with the person's token and organization, so every guard, validation and activity
 log entry applies. Reads run at once; a change is never run by the model: it is kept on the

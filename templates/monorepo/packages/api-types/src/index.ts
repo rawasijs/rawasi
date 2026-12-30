@@ -302,6 +302,15 @@ export type NotificationDelivery = Schemas['NotificationDeliveryDto'];
 export type NotificationDeliveriesQuery = QueryOf<'/api/v1/notifications/deliveries'>;
 // rawasi:end notifications
 // rawasi:feature assistant
+/** The app's AI model, what it cost this month, and its limits. */
+export type AiSettings = Schemas['AiSettingsDto'];
+export type UpdateAiSettings = Schemas['UpdateAiSettingsDto'];
+export type ListAiModels = Schemas['ListAiModelsDto'];
+export type AiModels = Schemas['AiModelsDto'];
+export type AiUsage = Schemas['AiUsageDto'];
+export type UpdateAiLimits = Schemas['UpdateAiLimitsDto'];
+// rawasi:end assistant
+// rawasi:feature assistant
 /** The assistant: my conversations, its answers, and the changes it proposes for my Yes. */
 export type AssistantStatus = Schemas['AssistantStatusDto'];
 export type AssistantConversation = Schemas['AssistantConversationDto'];

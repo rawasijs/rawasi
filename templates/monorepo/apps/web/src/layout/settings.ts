@@ -83,6 +83,15 @@ export const SETTINGS: SettingsGroup[] = [
     ],
   },
   // rawasi:end cms
+  // rawasi:feature assistant
+  {
+    key: 'ai',
+    items: [
+      { to: '/ai/model', key: 'aiModel', icon: 'spark', permission: 'ai-settings:view' },
+      { to: '/ai/usage', key: 'aiUsage', icon: 'wallet', permission: 'ai-usage:view' },
+    ],
+  },
+  // rawasi:end assistant
   // For the people who run the app.
   {
     key: 'system',

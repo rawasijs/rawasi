@@ -221,6 +221,14 @@ import type {
   SetNotificationPreference,
   // rawasi:end notifications
   // rawasi:feature assistant
+  AiModels,
+  AiSettings,
+  AiUsage,
+  ListAiModels,
+  UpdateAiLimits,
+  UpdateAiSettings,
+  // rawasi:end assistant
+  // rawasi:feature assistant
   AssistantConversation,
   AssistantConversationSummary,
   AssistantProposalResult,
@@ -548,6 +556,17 @@ export function createApi(http: HttpClient) {
         http.get<Page<NotificationDelivery>>('notifications/deliveries', { query }),
     },
     // rawasi:end notifications
+    // rawasi:feature assistant
+    /** The app's AI model, tried and priced; what it cost this month, and its limits. */
+    ai: {
+      settings: () => http.get<AiSettings>('ai/settings'),
+      saveSettings: (body: UpdateAiSettings) => http.put<AiSettings>('ai/settings', body),
+      models: (body: ListAiModels) => http.post<AiModels>('ai/settings/models', body),
+      test: () => http.post<void>('ai/settings/test'),
+      usage: () => http.get<AiUsage>('ai/usage'),
+      saveLimits: (body: UpdateAiLimits) => http.put<AiUsage>('ai/usage/limits', body),
+    },
+    // rawasi:end assistant
     // rawasi:feature assistant
     /** The assistant: ask, read the conversation, say Yes or No to a proposed change. */
     assistant: {

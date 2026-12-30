@@ -214,6 +214,9 @@ export const ar = {
       // rawasi:feature cms
       site: 'الموقع',
       // rawasi:end cms
+      // rawasi:feature assistant
+      ai: 'الذكاء الاصطناعي',
+      // rawasi:end assistant
       system: 'الفريق والنظام',
     },
     items: {
@@ -268,6 +271,10 @@ export const ar = {
         about: 'إبلاغ Meta وتيك توك وسناب شات بكل طلب من التطبيق مباشرة.',
       },
       // rawasi:end marketing
+      // rawasi:feature assistant
+      aiModel: { name: 'نموذج الذكاء الاصطناعي', about: 'الشركة والنموذج ومفتاحه وسعره.' },
+      aiUsage: { name: 'استهلاك الذكاء الاصطناعي', about: 'تكلفة كل ميزة هذا الشهر، وحدّها.' },
+      // rawasi:end assistant
       users: { name: 'الحسابات', about: 'من يدخل التطبيق، ودور كل واحد في فريقه.' },
       roles: { name: 'أدوار الفريق', about: 'ما يراه كل دور في فريق التطبيق وما يعدّله.' },
       // rawasi:feature notifications
@@ -1109,9 +1116,13 @@ export const ar = {
     NOTIFICATION_NOT_OPTIONAL: 'هذا الإشعار يصل دائمًا، ولا يمكن إيقافه.',
     // rawasi:end notifications
     // rawasi:feature assistant
+    AI_DISABLED: 'لم يُختر نموذج للذكاء الاصطناعي بعد.',
+    AI_LIMIT_REACHED: 'بلغ الذكاء الاصطناعي حده لهذا الشهر.',
+    AI_PROVIDER_ERROR: 'لم يرد نموذج الذكاء الاصطناعي. أعد المحاولة بعد قليل.',
+    // rawasi:end assistant
+    // rawasi:feature assistant
     ASSISTANT_DISABLED: 'المساعد غير مفعّل في هذا التطبيق.',
     ASSISTANT_BUDGET_EXCEEDED: 'انتهى رصيد المساعد لهذا الشهر.',
-    AI_PROVIDER_ERROR: 'لم يرد نموذج المساعد. أعد المحاولة بعد قليل.',
     ASSISTANT_NO_PROPOSAL: 'لا يوجد تغيير بانتظار موافقتك.',
     // rawasi:end assistant
     // rawasi:feature whatsapp
@@ -2731,11 +2742,96 @@ export const ar = {
   },
   // rawasi:end notifications
   // rawasi:feature assistant
+  // The AI model the app uses, what it costs and its limits.
+  ai: {
+    // What calls it (`AI_FEATURES` in the API).
+    features: {
+      // rawasi:feature assistant
+      assistant: 'المساعد',
+      // rawasi:end assistant
+      trial: 'تجربة النموذج',
+    },
+    model: {
+      title: 'نموذج الذكاء الاصطناعي',
+      subtitle: 'النموذج الذي تعمل به كل ميزات الذكاء الاصطناعي في التطبيق، ومفتاحه وسعره.',
+      provider: 'الشركة',
+      providerText: 'تحتاج مفتاحًا من حسابك لدى الشركة، وتدفع لها مباشرة حسب استخدامك.',
+      providers: {
+        none: 'غير مفعّل',
+        claude: 'Claude',
+        gpt: 'ChatGPT',
+        gemini: 'Gemini',
+        other: 'أخرى',
+      },
+      makers: {
+        none: 'تتوقف كل ميزات الذكاء الاصطناعي',
+        claude: 'Anthropic',
+        gpt: 'OpenAI',
+        gemini: 'Google',
+        other: 'أي خدمة تتحدث بصيغة OpenAI',
+      },
+      setup: 'النموذج والمفتاح',
+      setupText: 'المفتاح يُحفظ مشفّرًا، ولا يظهر لأحد بعد حفظه.',
+      model: 'النموذج',
+      modelHint: 'اسمه كما تكتبه الشركة في صفحة نماذجها.',
+      loadModels: 'اعرض النماذج المتاحة',
+      noModels: 'لم تذكر الشركة نماذج. اكتب اسم النموذج.',
+      baseUrl: 'عنوان الخدمة',
+      baseUrlHint: 'يبدأ بـ https وينتهي غالبًا بـ ‎/v1',
+      key: 'المفتاح',
+      keyKept: 'محفوظ وينتهي بـ {{hint}}. اتركه فارغًا ليبقى كما هو.',
+      keyFrom: 'أنشئ المفتاح من هنا',
+      price: 'السعر',
+      priceText: 'بالدولار لكل مليون رمز (Token)، كما في صفحة أسعار الشركة. به نحسب التكلفة.',
+      priceInput: 'سعر القراءة (Input)',
+      priceOutput: 'سعر الكتابة (Output)',
+      priceKnown: 'سعر هذا النموذج معروف لدينا، وعدّله إن اختلف.',
+      priceUnknown:
+        'سعر هذا النموذج غير معروف لدينا. اكتب السعرين، وإلا قدّرنا تكلفته بسعر نموذج غالٍ حتى لا يتجاوز الحد.',
+      usageLink: 'الاستهلاك والحدود',
+      fromServer: 'يعمل الآن بالنموذج المضبوط في الخادم. ما تختاره هنا يحل محله.',
+      saved: 'حُفظ النموذج.',
+      test: 'جرّب الاتصال',
+      works: 'النموذج يرد، وكل شيء جاهز.',
+      refused: 'رفضت الشركة هذا المفتاح. تأكد أنك نسخته كاملًا.',
+      unreachable: 'لم نصل إلى هذه الخدمة. تأكد من عنوانها ثم جرّب.',
+    },
+    usage: {
+      title: 'استهلاك الذكاء الاصطناعي',
+      subtitle: 'كم كلّفك الذكاء الاصطناعي، وأين صُرف، وأين يتوقف.',
+      month: 'هذا الشهر',
+      note: 'محسوبة من عدد الرموز وسعر النموذج. الفاتورة النهائية من الشركة.',
+      estimated:
+        'منها {{amount}} ريال تقديرًا: استُخدم نموذج لا نعرف سعره، فقُدّرت تكلفته بسعر نموذج غالٍ.',
+      writePrice: 'اكتب سعره',
+      about: 'فيها تقدير',
+      sar: '{{amount}} ريال',
+      of: '{{used}} من {{limit}} ريال',
+      total: 'الحد العام في الشهر (ريال)',
+      totalHint: 'عنده تتوقف كل الميزات إلى أول الشهر التالي. فارغ: بلا حد.',
+      byFeature: 'حسب الميزة',
+      feature: 'الميزة',
+      requests: 'الطلبات',
+      tokens: 'الرموز',
+      cost: 'التكلفة',
+      limit: 'حدها (ريال)',
+      limitOf: 'حد {{name}} في الشهر (ريال)',
+      limitText: 'فارغ: يكفيها الحد العام. صفر: متوقفة.',
+      reached: 'توقفت',
+      days: 'آخر 30 يومًا',
+      daysSummary: 'مجموع آخر 30 يومًا {{total}} ريال',
+      none: 'لم يُستخدم الذكاء الاصطناعي بعد.',
+      wrong: 'اكتب مبلغًا مثل 300 أو اتركه فارغًا.',
+      saved: 'حُفظت الحدود.',
+    },
+  },
+  // rawasi:end assistant
+  // rawasi:feature assistant
   assistant: {
     title: 'المساعد',
     subtitle: 'اسأله عن بياناتك بلغتك. يقرأ بصلاحياتك، ولا يغيّر شيئًا إلا بموافقتك.',
     new: 'محادثة جديدة',
-    off: 'المساعد غير مفعّل. يفعّله فريق التشغيل بضبط AI_PROVIDER وAI_API_KEY.',
+    off: 'المساعد غير مفعّل. يفعّله فريق التشغيل من «نموذج الذكاء الاصطناعي» في الإعدادات.',
     conversations: 'المحادثات',
     noConversations: 'لا محادثات بعد.',
     empty: 'اسأل مثلًا: كم فاتورة صدرت هذا الشهر؟',

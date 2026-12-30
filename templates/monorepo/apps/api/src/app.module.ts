@@ -18,6 +18,9 @@ import { PaymentsModule } from './payments/payments.module';
 import { ENV, type Env } from './config/env';
 import { SCHEDULES } from './jobs/schedules';
 // rawasi:feature assistant
+import { AiModule } from './modules/ai/ai.module';
+// rawasi:end assistant
+// rawasi:feature assistant
 import { AssistantModule } from './modules/assistant/assistant.module';
 // rawasi:end assistant
 // rawasi:feature whatsapp
@@ -169,6 +172,10 @@ import { TeamsModule } from './modules/teams/teams.module';
     // A person's bell and the notifications they choose; the staff's log of what was sent.
     NotificationsModule,
     // rawasi:end notifications
+    // rawasi:feature assistant
+    // The AI model everything speaks to, set in the admin, and what it costs.
+    AiModule,
+    // rawasi:end assistant
     // rawasi:feature assistant
     // The assistant: it reads through the API's routes as the person, and proposes changes.
     AssistantModule,

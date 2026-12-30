@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
-import { ENV, type Env } from '../../config/env';
-import { AI_MODEL, aiModel } from './ai-model';
+import { AiModule } from '../ai/ai.module';
 import { AssistantController } from './assistant.controller';
 import { AssistantRepository } from './assistant.repository';
 import { AssistantService } from './assistant.service';
@@ -9,11 +8,11 @@ import { ASSISTANT_REPOSITORY } from './interfaces/assistant.repository.interfac
 import { ASSISTANT_SERVICE } from './interfaces/assistant.service.interface';
 
 @Module({
+  imports: [AiModule],
   controllers: [AssistantController],
   providers: [
     { provide: ASSISTANT_REPOSITORY, useClass: AssistantRepository },
     { provide: ASSISTANT_SERVICE, useClass: AssistantService },
-    { provide: AI_MODEL, inject: [ENV], useFactory: (env: Env) => aiModel(env) },
     AssistantTools,
   ],
   exports: [AssistantTools],

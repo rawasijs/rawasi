@@ -135,12 +135,18 @@ export const ERROR_CODES = {
   NOTIFICATION_NOT_OPTIONAL: 'NOTIFICATION_NOT_OPTIONAL',
   // rawasi:end notifications
   // rawasi:feature assistant
-  /** The assistant is off: AI_PROVIDER is `none`. */
+  /** No AI model is set: in the admin, or AI_PROVIDER. */
+  AI_DISABLED: 'AI_DISABLED',
+  /** What the AI may cost this month is spent: this feature's limit, or the whole app's. */
+  AI_LIMIT_REACHED: 'AI_LIMIT_REACHED',
+  /** The model's provider refused or did not answer (`meta.status` is its own): try again. */
+  AI_PROVIDER_ERROR: 'AI_PROVIDER_ERROR',
+  // rawasi:end assistant
+  // rawasi:feature assistant
+  /** The assistant is off: no AI model is set. */
   ASSISTANT_DISABLED: 'ASSISTANT_DISABLED',
   /** The organization spent its tokens for this month (AI_MONTHLY_TOKENS). */
   ASSISTANT_BUDGET_EXCEEDED: 'ASSISTANT_BUDGET_EXCEEDED',
-  /** The model's provider refused or did not answer: try again. */
-  AI_PROVIDER_ERROR: 'AI_PROVIDER_ERROR',
   /** No change waits for a Yes, or another one does (`meta.pending`). */
   ASSISTANT_NO_PROPOSAL: 'ASSISTANT_NO_PROPOSAL',
   // rawasi:end assistant

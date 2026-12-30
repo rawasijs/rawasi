@@ -3012,6 +3012,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The AI model the app uses (its key is never shown) */
+        get: operations["Ai_get"];
+        /** Choose the AI model, its key and its price */
+        put: operations["Ai_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/settings/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The models a provider offers this key, to choose one */
+        post: operations["Ai_models"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/settings/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask the model for one word, to know that it answers */
+        post: operations["Ai_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the AI cost this month: by feature, by day, against the limits */
+        get: operations["Ai_spent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/usage/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** The most the AI may cost a month: all of it, and each feature */
+        put: operations["Ai_limits"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assistant": {
         parameters: {
             query?: never;
@@ -7144,8 +7230,135 @@ export interface components {
             /** Format: date-time */
             at: string;
         };
+        AiKnownPriceDto: {
+            model: string;
+            input: number;
+            output: number;
+        };
+        AiSettingsDto: {
+            /** @enum {string} */
+            provider: "none" | "anthropic" | "openai";
+            model: string;
+            baseUrl: string | null;
+            /** @description The end of the key kept */
+            keyHint: string | null;
+            /** @description US cents a million tokens read; 0: none written */
+            priceInput: number;
+            /** @description US cents a million tokens written */
+            priceOutput: number;
+            /** @description The prices known here */
+            prices: components["schemas"]["AiKnownPriceDto"][];
+            /** @description Not set here yet: the server’s own settings (AI_*) are used */
+            fromServer: boolean;
+        };
+        UpdateAiSettingsDto: {
+            /**
+             * @description `anthropic`: Claude; `openai`: OpenAI and what speaks its format (Gemini…)
+             * @enum {string}
+             */
+            provider: "none" | "anthropic" | "openai";
+            /**
+             * @description The model’s id at the provider
+             * @example claude-opus-5-6
+             */
+            model: string;
+            /**
+             * @description The provider’s address; needed for `openai`
+             * @example https://api.openai.com/v1
+             */
+            baseUrl?: string | null;
+            /** @description Left out: the one kept, while the provider and its address stay the same */
+            apiKey?: string;
+            /**
+             * @description US cents a million tokens read; 0 or left out: as known here, else estimated at a dear model’s
+             * @example 400
+             */
+            priceInput?: number;
+            /**
+             * @description US cents a million tokens written
+             * @example 2000
+             */
+            priceOutput?: number;
+        };
+        ListAiModelsDto: {
+            /**
+             * @description `anthropic`: Claude; `openai`: OpenAI and what speaks its format (Gemini…)
+             * @enum {string}
+             */
+            provider: "none" | "anthropic" | "openai";
+            /**
+             * @description The provider’s address; needed for `openai`
+             * @example https://api.openai.com/v1
+             */
+            baseUrl?: string | null;
+            /** @description Left out: the one kept, while the provider and its address stay the same */
+            apiKey?: string;
+        };
+        AiModelsDto: {
+            /**
+             * @example [
+             *       "claude-opus-5-6",
+             *       "claude-sonnet-5-6"
+             *     ]
+             */
+            models: string[];
+        };
+        AiFeatureUsageDto: {
+            /**
+             * @description One of those `GET /ai/usage` lists
+             * @example trial
+             */
+            feature: string;
+            /** @description Halalas a month; 0 stops it; null: only the whole app’s limit */
+            limit: number | null;
+            /** @description The times it called the model this month */
+            requests: number;
+            /** @description Tokens in and out */
+            tokens: number;
+            /** @description What it cost, about, in halalas, the estimate included */
+            cost: number;
+            /** @description Of `cost`, the part of a model whose price nobody wrote, taken at a dear model’s */
+            estimated: number;
+        };
+        AiUsageDayDto: {
+            /** @example 2027-01-15 */
+            day: string;
+            /** @description Halalas */
+            cost: number;
+        };
+        AiUsageDto: {
+            /** @example 2027-01 */
+            month: string;
+            /** @description Halalas a month; null for none */
+            total: number | null;
+            /** @description What this month cost, about, in halalas, the estimate included */
+            cost: number;
+            /** @description Of `cost`, the part of a model whose price nobody wrote */
+            estimated: number;
+            features: components["schemas"]["AiFeatureUsageDto"][];
+            /** @description The last thirty days, today the last */
+            days: components["schemas"]["AiUsageDayDto"][];
+        };
+        AiFeatureLimitDto: {
+            /**
+             * @description One of those `GET /ai/usage` lists
+             * @example trial
+             */
+            feature: string;
+            /** @description Halalas a month; 0 stops it; null: only the whole app’s limit */
+            limit: number | null;
+        };
+        UpdateAiLimitsDto: {
+            /**
+             * @description The whole app’s, halalas a month; null for none
+             * @example 30000
+             */
+            total: number | null;
+            /** @description One left out stays as it is */
+            features: components["schemas"]["AiFeatureLimitDto"][];
+        };
         AssistantStatusDto: {
-            /** @description The assistant is on (AI_PROVIDER is set) */
+            /** @description The assistant is on (an AI model is set) */
             enabled: boolean;
             /** @example claude-opus-5-5 */
             model: string | null;
@@ -14403,6 +14616,158 @@ export interface operations {
             };
         };
     };
+    Ai_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsDto"];
+                };
+            };
+        };
+    };
+    Ai_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAiSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsDto"];
+                };
+            };
+        };
+    };
+    Ai_models: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListAiModelsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiModelsDto"];
+                };
+            };
+            /** @description AI_PROVIDER_ERROR (`meta.status`: the provider’s) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Ai_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI_LIMIT_REACHED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI_PROVIDER_ERROR (`meta.status`: the provider’s) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI_DISABLED */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Ai_spent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiUsageDto"];
+                };
+            };
+        };
+    };
+    Ai_limits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAiLimitsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiUsageDto"];
+                };
+            };
+        };
+    };
     Assistant_status: {
         parameters: {
             query?: never;
@@ -14473,7 +14838,7 @@ export interface operations {
                     "application/json": components["schemas"]["AssistantReplyDto"];
                 };
             };
-            /** @description ASSISTANT_BUDGET_EXCEEDED */
+            /** @description ASSISTANT_BUDGET_EXCEEDED, AI_LIMIT_REACHED */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -14559,7 +14924,7 @@ export interface operations {
                     "application/json": components["schemas"]["AssistantReplyDto"];
                 };
             };
-            /** @description ASSISTANT_BUDGET_EXCEEDED */
+            /** @description ASSISTANT_BUDGET_EXCEEDED, AI_LIMIT_REACHED */
             429: {
                 headers: {
                     [name: string]: unknown;

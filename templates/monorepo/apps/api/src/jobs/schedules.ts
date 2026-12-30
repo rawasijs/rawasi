@@ -14,6 +14,9 @@ import { PRUNE_AD_SIGNALS } from '../modules/marketing/connections/jobs/conversi
 // rawasi:feature follow-ups
 import { FOLLOW_UPS_DUE } from '../modules/follow-ups/jobs/follow-up.jobs';
 // rawasi:end follow-ups
+// rawasi:feature connections
+import { TIDY_CONNECTIONS } from '../modules/connections/jobs/tidy-connections.job';
+// rawasi:end connections
 // rawasi:schedule-imports — `pnpm rawasi make:job --cron` adds imports above this line
 
 /**
@@ -41,5 +44,9 @@ export const SCHEDULES: JobSchedule[] = [
   // Every morning, before work: each person told how many wait for them that day.
   { job: FOLLOW_UPS_DUE, cron: '20 7 * * *' },
   // rawasi:end follow-ups
+  // rawasi:feature connections
+  // Every night: programs' spent tokens, apps nobody let in, and what was asked 90 days ago, forgotten.
+  { job: TIDY_CONNECTIONS, cron: '5 4 * * *' },
+  // rawasi:end connections
   // rawasi:schedules — `pnpm rawasi make:job --cron` adds schedules above this line
 ];

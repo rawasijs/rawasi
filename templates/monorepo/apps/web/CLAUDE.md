@@ -167,6 +167,16 @@ carry `followUp`. What a kind of record is called, its icon and its list are a l
 
 <!-- rawasi:end follow-ups -->
 
+<!-- rawasi:feature connections -->
+
+**Connected programs** are `features/connections`: those that work here, a page for each, how to connect
+one (`ConnectPage`: a program's steps are a line in it), the API's documentation and what they asked for;
+`kinds.ts` says whose they are. `/connect` (`ConsentPage`, outside the shell) is where a program sends the
+person for their yes: it never opens inside a frame. How far one may go is `access.ts`: a module's keys
+fall into its levels by their actions; one whose records are people's own words is named in `PERSONAL`.
+
+<!-- rawasi:end connections -->
+
 ## Commands
 
 ```bash

@@ -76,6 +76,11 @@ const STARTER: Readonly<Record<string, string>> = {
   MarketingPage: 'campaign audience',
   MarketingSpend: 'channel campaign',
   FollowUpEntry: 'kind',
+  Connection: 'heldBy name kind hint',
+  ConnectionToken: 'kind',
+  ConnectionCall: 'method path:500',
+  OauthClient: 'name secretHash',
+  OauthCode: 'scopeId heldBy redirectUri:1000 codeChallenge',
 };
 
 /** How long each of those texts is: `User.name` → 255. */

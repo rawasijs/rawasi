@@ -120,6 +120,16 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     peopleOnly: ['update'],
   },
   // rawasi:end whatsapp
+  // rawasi:feature connections
+  // Outside programs (modules/connections): Claude, ChatGPT, Gemini, the company's other systems.
+  // Only a person connects one, says what it may do, or ends it.
+  {
+    resource: 'connections',
+    label: { ar: 'ربط البرامج', en: 'Connected programs' },
+    actions: CRUD_ACTIONS,
+    peopleOnly: CRUD_ACTIONS,
+  },
+  // rawasi:end connections
   // The app's own features: `pnpm rawasi make:module` adds them here.
   // rawasi:catalog — `pnpm rawasi make:module` adds resources above this line
 
@@ -140,6 +150,17 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     peopleOnly: ['create', 'update', 'delete'],
     platform: CRUD_ACTIONS,
   },
+  // rawasi:feature connections
+  // rawasi:feature organizations
+  {
+    resource: 'platform-connections',
+    label: { ar: 'برامج فريق التشغيل', en: 'The staff’s programs' },
+    actions: CRUD_ACTIONS,
+    peopleOnly: CRUD_ACTIONS,
+    platform: CRUD_ACTIONS,
+  },
+  // rawasi:end organizations
+  // rawasi:end connections
   // rawasi:feature notifications
   {
     resource: 'notification-log',
@@ -340,6 +361,12 @@ export const PERMISSION_SECTIONS: readonly PermissionSection[] = [
       // rawasi:end billing
       'users',
       'staff-roles',
+      // rawasi:feature connections
+      'connections',
+      // rawasi:feature organizations
+      'platform-connections',
+      // rawasi:end organizations
+      // rawasi:end connections
       // rawasi:feature notifications
       'notification-log',
       // rawasi:end notifications
@@ -410,6 +437,22 @@ export const PERMISSIONS = {
   // rawasi:feature spreadsheets
   spreadsheets: { import: 'spreadsheets:import', export: 'spreadsheets:export' },
   // rawasi:end spreadsheets
+  // rawasi:feature connections
+  connections: {
+    view: 'connections:view',
+    create: 'connections:create',
+    update: 'connections:update',
+    delete: 'connections:delete',
+  },
+  // rawasi:feature organizations
+  platformConnections: {
+    view: 'platform-connections:view',
+    create: 'platform-connections:create',
+    update: 'platform-connections:update',
+    delete: 'platform-connections:delete',
+  },
+  // rawasi:end organizations
+  // rawasi:end connections
   // rawasi:feature notifications
   notificationLog: { view: 'notification-log:view' },
   // rawasi:end notifications

@@ -136,6 +136,7 @@ export const ar = {
     noMatch: 'لا نتائج لهذا البحث.',
     created: 'تمت الإضافة.',
     saved: 'حُفظت التغييرات.',
+    copy: 'انسخ',
     copied: 'نُسخ.',
     undo: 'تراجع',
     required: 'هذا الحقل مطلوب.',
@@ -208,9 +209,9 @@ export const ar = {
     title: 'الإعدادات',
     subtitle: 'كل ما يُضبط مرة ويُترك، في مكان واحد.',
     groups: {
-      // rawasi:feature organizations|invoicing
+      // rawasi:feature organizations|invoicing|connections
       workspace: 'العمل',
-      // rawasi:end organizations|invoicing
+      // rawasi:end organizations|invoicing|connections
       // rawasi:feature cms
       site: 'الموقع',
       // rawasi:end cms
@@ -235,6 +236,18 @@ export const ar = {
       // rawasi:feature whatsapp
       whatsapp: { name: 'ربط واتساب', about: 'رقم واتساب للأعمال الذي يصلكم منه العملاء.' },
       // rawasi:end whatsapp
+      // rawasi:feature connections
+      programs: {
+        name: 'ربط البرامج',
+        about: 'Claude وChatGPT وGemini وأنظمتك الأخرى: ما يُسمح لكل منها، وما فعله.',
+      },
+      // rawasi:feature organizations
+      staffPrograms: {
+        name: 'برامج فريق التشغيل',
+        about: 'برامج تعمل بصلاحيات فريق التطبيق، لا في منشأة بعينها.',
+      },
+      // rawasi:end organizations
+      // rawasi:end connections
       // rawasi:feature cms
       site: {
         name: 'بيانات الموقع',
@@ -1004,6 +1017,11 @@ export const ar = {
     USER_SELF_CHANGE: 'لا توقف حسابك ولا تحذفه ولا تغيّر دورك بنفسك؛ يفعلها لك مسؤول آخر.',
     USER_ABOVE_YOU: 'صلاحيات هذا الشخص أوسع من صلاحياتك، فلا تستطيع تغيير حسابه.',
     LAST_ADMIN: 'هذا آخر مسؤول للتطبيق. عيّن مسؤولًا آخر أولًا.',
+    // rawasi:feature connections
+    PERMISSION_NOT_GRANTABLE: 'اخترت صلاحية لا تملكها أنت، أو لا تُعطى لبرنامج. راجع اختيارك.',
+    CONNECTION_NOT_YOURS: 'لا يزيد صلاحيات البرنامج إلا من يعمل البرنامج باسمه.',
+    CONNECT_REQUEST_INVALID: 'طلب الربط غير صالح أو انتهى. ارجع إلى البرنامج وابدأ الربط من جديد.',
+    // rawasi:end connections
     PERMISSION_NOT_YOURS: 'لا تستطيع أن تمنح أو تسحب صلاحية لا تملكها.',
     ROLE_NAME_TAKEN: 'يوجد دور بهذا الاسم.',
     ROLE_IN_USE: 'هذا الدور يحمله أشخاص؛ انقلهم إلى دور آخر أولًا.',
@@ -2457,6 +2475,9 @@ export const ar = {
     record: 'السجل',
     changes: 'ما تغيّر',
     system: 'النظام',
+    // rawasi:feature connections
+    via: 'عبر {{name}}',
+    // rawasi:end connections
     empty: 'لا نشاط بعد.',
     noMatch: 'لا نشاط يطابق.',
     more: '+{{count}}',
@@ -2473,6 +2494,191 @@ export const ar = {
     },
   },
   // rawasi:end audit
+  // rawasi:feature connections
+  // The programs that work from outside: Claude, ChatGPT, Gemini, and the company's other systems.
+  connections: {
+    title: 'ربط البرامج',
+    subtitle:
+      'دع Claude أو ChatGPT أو Gemini، أو نظامًا آخر عندك، يعمل في التطبيق باسمك وبما تختاره أنت فقط.',
+    // rawasi:feature organizations
+    staffTitle: 'برامج فريق التشغيل',
+    staffSubtitle:
+      'برامج تعمل بما يملكه فريق التطبيق من صلاحيات. ما يخص منشأة بعينها يُربط من داخلها.',
+    // rawasi:end organizations
+    program: 'البرنامج',
+    person: 'يعمل باسم',
+    access: 'المسموح له',
+    used: 'آخر استخدام',
+    never: 'لم يُستخدم بعد',
+    ends: 'ينتهي',
+    endsNever: 'حتى توقفه',
+    kind: 'طريقة الدخول',
+    kinds: { key: 'مفتاح أُنشئ هنا', oauth: 'سجّل الدخول بنفسه' },
+    hint: 'آخر المفتاح',
+    stopped: 'متوقف',
+    stoppedText: 'صاحبه لم يعد يعمل هنا، فلا يُقبل من هذا البرنامج أي طلب.',
+    empty: 'لا برنامج مرتبط بعد. ابدأ من «اربط برنامجًا»، أو أنشئ مفتاحًا لنظام عندك.',
+    search: 'ابحث باسم البرنامج أو الشخص',
+    guide: 'اربط برنامجًا',
+    levels: {
+      read: 'قراءة فقط',
+      readText: 'يطّلع على سجلات العمل ولا يغيّر شيئًا. لا يرى رسائل العملاء ولا حسابات الفريق.',
+      write: 'قراءة وكتابة',
+      writeText: 'يضيف إلى السجلات ويعدّلها أيضًا، ولا يحذف منها.',
+      all: 'كل ما يمكن أن يُعطى',
+      allText: 'كل صلاحياتك هنا، عدا ما لا يفعله إلا شخص مثل الحسابات والأدوار.',
+      custom: 'اختيار مفصّل',
+      customText: 'اختر بنفسك ما يُسمح به في كل جزء.',
+    },
+    reaches:
+      'ما يقرؤه البرنامج يصل إلى الشركة التي تشغّله، ومنه أسماء العملاء وأرقامهم إن سمحت بها.',
+    changes: 'ما يعدّله يُحفظ فورًا، ويُكتب باسمك.',
+    nothing: 'لا تملك هنا صلاحية يمكن إعطاؤها لبرنامج.',
+    connect: {
+      title: 'اربط برنامجًا',
+      subtitle: 'اختر البرنامج واتبع خطواته. في آخرها تختار أنت ما تسمح به.',
+      url: 'عنوان الربط',
+      local:
+        'هذا العنوان على جهازك فقط. البرامج التي تعمل من الإنترنت مثل Claude وChatGPT تصل إليه بعد نشر التطبيق على نطاقه.',
+      choose: 'البرنامج',
+      paste: 'انسخ هذا',
+      after: 'ثم تُفتح صفحة من هذا التطبيق تختار فيها ما تسمح به للبرنامج.',
+      claude: {
+        step1: 'افتح إعدادات Claude ثم الموصلات (Connectors).',
+        step2: 'اضغط Add ثم Add custom connector، والصق عنوان الربط.',
+        step3: 'اضغط Add ثم Connect.',
+      },
+      chatgpt: {
+        step1:
+          'افتح إعدادات ChatGPT ثم Apps & Connectors، ثم Advanced settings، وفعّل Developer mode.',
+        step2: 'اضغط Create، واكتب اسمًا، والصق عنوان الربط، واختر OAuth.',
+        step3: 'اضغط Create ثم Connect. بعض باقات ChatGPT تسمح للبرامج بالقراءة فقط.',
+      },
+      gemini: {
+        step1: 'شغّل هذا الأمر في جهازك:',
+        step2: 'افتح Gemini CLI واكتب:',
+      },
+      geminiEnterprise: {
+        step1: 'أنشئ المعرّف والرمز السري أدناه، واترك هذه الصفحة مفتوحة.',
+        step2:
+          'في Google Cloud افتح تطبيق Gemini Enterprise، وأضف مصدرًا من نوع Custom MCP Server، والصق عنوان الربط والمعرّف والرمز وبقية الخانات.',
+        step3: 'سجّل الدخول حين يُطلب، ووافق على ما تسمح به.',
+      },
+      claudeCode: {
+        step1: 'شغّل هذا الأمر في جهازك:',
+        step2: 'افتح Claude Code واكتب هذا، ثم اختر التطبيق وسجّل الدخول:',
+      },
+      cursor: {
+        step1: 'أضف هذا إلى ملف ‎~/.cursor/mcp.json:',
+        step2: 'افتح إعدادات Cursor ثم MCP، واضغط Connect بجانب التطبيق.',
+      },
+      vscode: {
+        step1: 'شغّل هذا الأمر في جهازك:',
+        step2: 'ابدأ محادثة في وضع Agent، ووافق على تسجيل الدخول حين يُطلب.',
+      },
+      other: 'برنامج آخر',
+      otherSteps: {
+        step1:
+          'أي برنامج يدعم MCP يعمل: أعطه عنوان الربط، وإن لم يفتح صفحة الموافقة بنفسه فأنشئ له مفتاحًا.',
+        step2: 'يرسل البرنامج المفتاح مع كل طلب هكذا:',
+      },
+    },
+    client: {
+      title: 'معرّف ورمز سري',
+      make: 'أنشئ المعرّف والرمز',
+      name: 'اسم الخدمة',
+      once: 'انسخ الرمز السري الآن: لن يظهر مرة أخرى.',
+      id: 'المعرّف (Client ID)',
+      secret: 'الرمز السري (Client secret)',
+      authorize: 'رابط الموافقة (Authorization URL)',
+      token: 'رابط الرموز (Token URL)',
+      scope: 'النطاق (Scope)',
+      redirect: 'رابط العودة',
+      redirectHint: 'تعطيك إياه الخدمة. المكتوب هنا رابط Gemini Enterprise.',
+    },
+    calls: {
+      title: 'سجل الطلبات',
+      subtitle: 'كل ما طلبه برنامج مرتبط في آخر 90 يومًا: أين ومتى وهل تم، بلا محتواه.',
+      asked: 'الطلب',
+      kind: 'نوع الطلب',
+      changes: 'التعديلات',
+      reads: 'القراءة',
+      changed: 'تعديل في {{name}}',
+      read: 'قراءة من {{name}}',
+      other: 'مكان آخر',
+      outcome: 'النتيجة',
+      ok: 'تم',
+      failed: 'رُفض ({{status}})',
+      when: 'الوقت',
+      all: 'كل البرامج',
+      see: 'ماذا فعل؟',
+      empty: 'لا طلبات بعد. ما تفعله البرامج المرتبطة يظهر هنا.',
+    },
+    api: {
+      title: 'API لأنظمتك',
+      subtitle: 'اربط نظامًا آخر عندك بالتطبيق: يقرأ السجلات ويضيف إليها من برنامجك.',
+      start: 'ابدأ',
+      about:
+        'أنشئ مفتاحًا لكل نظام بالصلاحيات التي يحتاجها فقط، وأعطِ هذه الصفحة لمن يبرمجه. توقفه متى شئت من «ربط البرامج».',
+      url: 'عنوان الـ API',
+      header: 'يُرسل المفتاح مع كل طلب هكذا، ومفتاحك مكان mcp_…',
+      file: 'ملف OpenAPI',
+      rules: {
+        secret: 'احفظ المفتاح في خادمك، ولا تضعه في صفحة أو تطبيق يفتحه الناس.',
+        lists: 'القوائم مقسومة صفحات: استخدم page وlimit (100 كحد أعلى).',
+        errors: 'اعتمد على errors[].code في الردود، لا على نص الرسالة.',
+        logged: 'كل طلب يُكتب في «سجل الطلبات»، بلا محتواه.',
+      },
+      routes: 'كل ما يستطيعه المفتاح',
+      search: 'ابحث في المسارات',
+      noMatch: 'لا مسار بهذا الاسم.',
+      example: 'مثال',
+      needs: 'الصلاحية المطلوبة:',
+      required: 'مطلوب',
+    },
+    form: {
+      add: 'مفتاح جديد',
+      subtitle: 'لنظام عندك، أو لبرنامج لا يفتح صفحة الموافقة بنفسه.',
+      name: 'اسم البرنامج',
+      nameHint: 'ما يعرفه به فريقك، مثل: نظام المستودع.',
+      days: 'مدة العمل',
+      dayOptions: { d0: 'حتى توقفه', d30: '30 يومًا', d90: '90 يومًا', d365: 'سنة' },
+      submit: 'أنشئ المفتاح',
+      saved: 'حُفظ. يسري من الطلب التالي.',
+      made: 'انسخ المفتاح الآن',
+      madeText: 'لن يظهر مرة أخرى. من يملكه يعمل باسمك بالصلاحيات التي اخترتها.',
+      token: 'المفتاح',
+      shortName: 'اكتب اسمًا من حرفين فأكثر.',
+      noAccess: 'اختر ما يُسمح به.',
+      notMine: 'يعمل هذا البرنامج باسم {{name}}. لك أن تقلل صلاحياته أو توقفه، ولا يزيدها إلا هو.',
+    },
+    end: {
+      action: 'أوقف البرنامج',
+      title: 'توقف {{name}}؟',
+      text: 'يُرفض كل ما يطلبه من الآن. ما كتبه يبقى كما هو.',
+      confirm: 'أوقفه',
+      done: 'أُوقف البرنامج.',
+    },
+    consent: {
+      title: 'تسمح لـ {{name}} بالعمل باسمك؟',
+      as: 'سيعمل باسمك أنت، {{name}}، ولن يتجاوز ما تملكه من صلاحيات.',
+      // rawasi:feature organizations
+      where: 'أين يعمل؟',
+      staff: 'التطبيق كله، ضمن فريق التشغيل',
+      // rawasi:end organizations
+      back: 'بعد موافقتك تعود إلى',
+      device: 'برنامج على جهازك',
+      trust: 'الاسم يكتبه البرنامج عن نفسه. لا توافق إلا إن كنت أنت من بدأ هذا الربط الآن.',
+      allow: 'أسمح له',
+      refuse: 'لا أسمح',
+      choose: 'ما الذي تسمح به؟',
+      going: 'نعيدك إلى البرنامج…',
+      invalid: 'طلب الربط غير مكتمل. ارجع إلى البرنامج وابدأ الربط من جديد.',
+      framed: 'افتح هذه الصفحة وحدها في المتصفح: لا يُسمح بالربط من داخل صفحة أخرى.',
+      forbidden: 'حسابك لا يسمح بربط البرامج. اطلب من المسؤول صلاحية «ربط البرامج».',
+    },
+  },
+  // rawasi:end connections
   // rawasi:feature attachments
   attachments: {
     title: 'المرفقات',

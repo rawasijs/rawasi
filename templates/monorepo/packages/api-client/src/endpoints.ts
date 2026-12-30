@@ -227,6 +227,23 @@ import type {
   AssistantReply,
   AssistantStatus,
   // rawasi:end assistant
+  // rawasi:feature connections
+  ApiReference,
+  ConnectInfo,
+  Connection,
+  ConnectionCall,
+  ConnectionCallsQuery,
+  ConnectionMade,
+  ConnectionOption,
+  CreateConnection,
+  CreateOauthClient,
+  OauthAllow,
+  OauthAllowed,
+  OauthClientMade,
+  OauthRequest,
+  OauthRequestInfo,
+  UpdateConnection,
+  // rawasi:end connections
   // rawasi:feature whatsapp
   ConnectWhatsAppNumber,
   SendWhatsAppMessage,
@@ -572,6 +589,14 @@ export function createApi(http: HttpClient) {
       remove: (id: string) => http.delete<void>(`assistant/conversations/${id}`),
     },
     // rawasi:end assistant
+    // rawasi:feature connections
+    /** The programs connected from outside: with organizations, those of the one I act in. */
+    connections: createConnectionsApi(http, 'connections'),
+    // rawasi:feature organizations
+    /** The programs of the people who run the app. */
+    platformConnections: createConnectionsApi(http, 'platform/connections'),
+    // rawasi:end organizations
+    // rawasi:end connections
     // rawasi:feature whatsapp
     /** The organization's WhatsApp: its number, the conversations with customers, replies. */
     whatsapp: {
@@ -875,3 +900,31 @@ export function createFollowUpsApi(http: HttpClient) {
   };
 }
 // rawasi:end follow-ups
+// rawasi:feature connections
+
+/** Claude, ChatGPT, Gemini and other systems: how to connect one, what each may do and what it did. */
+export function createConnectionsApi(http: HttpClient, at: 'connections' | 'platform/connections') {
+  return {
+    info: () => http.get<ConnectInfo>(`${at}/info`),
+    list: (query: SearchQuery = {}) => http.get<Page<Connection>>(at, { query }),
+    lookup: (query: LookupQuery = {}) =>
+      http.get<Page<ConnectionOption>>(`${at}/lookup`, { query }),
+    get: (id: string) => http.get<Connection>(`${at}/${id}`),
+    /** With a key of its own, shown this once. */
+    create: (body: CreateConnection) => http.post<ConnectionMade>(at, body),
+    update: (id: string, body: UpdateConnection) => http.patch<Connection>(`${at}/${id}`, body),
+    end: (id: string) => http.delete<void>(`${at}/${id}`),
+    /** What the programs asked for in the last 90 days. */
+    calls: (query: ConnectionCallsQuery = {}) =>
+      http.get<Page<ConnectionCall>>(`${at}/calls`, { query }),
+    /** The API as documented for other systems; the same as an OpenAPI file. */
+    reference: () => http.get<ApiReference>(`${at}/api`),
+    openApi: () => http.get<Record<string, unknown>>(`${at}/openapi.json`),
+    /** A client id and secret, for a service that asks for them (Gemini Enterprise). */
+    createClient: (body: CreateOauthClient) => http.post<OauthClientMade>(`${at}/clients`, body),
+    /** An app that signs in by itself: who asks, then the person's yes. */
+    request: (query: OauthRequest) => http.get<OauthRequestInfo>('oauth/request', { query }),
+    allow: (body: OauthAllow) => http.post<OauthAllowed>(`${at}/authorize`, body),
+  };
+}
+// rawasi:end connections

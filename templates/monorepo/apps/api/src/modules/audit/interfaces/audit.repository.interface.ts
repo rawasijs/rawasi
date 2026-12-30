@@ -10,8 +10,12 @@ export interface AuditLogView {
   snapshot: unknown;
   actorType: string;
   actorId: string;
-  /** The person's name, when the actor is a person. */
+  /** The person's name: who did it, or whom a program did it for. */
   actorName: string | null;
+  // rawasi:feature connections
+  /** The program that did it for them. */
+  via: string | null;
+  // rawasi:end connections
   at: Date;
 }
 

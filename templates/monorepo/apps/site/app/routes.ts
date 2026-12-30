@@ -33,6 +33,9 @@ export default [
   // rawasi:feature marketing
   route('arrival', 'routes/arrival.ts', { id: 'arrival' }),
   // rawasi:end marketing
+  // rawasi:feature connections
+  route('.well-known/*', 'routes/well-known.ts', { id: 'well-known' }),
+  // rawasi:end connections
   // A CMS page: last, so the site's own addresses above come first.
   ...bothLanguages(':slug', 'routes/page.tsx', 'page'),
   // Anything else: the admin's redirects, else 404.

@@ -21,7 +21,8 @@ export type FeatureName =
   | 'invoicing'
   | 'notifications'
   | 'assistant'
-  | 'whatsapp';
+  | 'whatsapp'
+  | 'connections';
 export const FEATURE_NAMES: readonly FeatureName[] = [
   'accounts',
   'organizations',
@@ -37,6 +38,7 @@ export const FEATURE_NAMES: readonly FeatureName[] = [
   'notifications',
   'assistant',
   'whatsapp',
+  'connections',
 ];
 
 export interface Feature {
@@ -158,6 +160,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/api/src/modules/invitations',
       'apps/api/src/modules/teams',
       'apps/api/src/modules/platform/organizations',
+      'apps/api/src/modules/connections/platform-connections.controller.ts',
       'apps/api/src/common/organization.ts',
       'apps/api/src/common/plan-limits.ts',
       'apps/api/src/database/organization-lock.ts',
@@ -167,6 +170,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/api/test/e2e/roles.e2e-spec.ts',
       'apps/api/test/e2e/invitations.e2e-spec.ts',
       'apps/api/test/e2e/teams.e2e-spec.ts',
+      'apps/api/test/e2e/connections-organizations.e2e-spec.ts',
       'apps/api/prisma/migrations/*_organization*',
       'apps/api/prisma/migrations/*_memberships',
       'apps/api/prisma/migrations/*_teams',
@@ -203,6 +207,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       '/api/v1/invitations',
       '/api/v1/teams',
       '/api/v1/platform/organizations',
+      '/api/v1/platform/connections',
     ],
     needs: ['accounts'],
     document: {
@@ -441,6 +446,8 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
   assistant: {
     paths: [
       'apps/api/src/modules/assistant',
+      // Shared with the connections: kept while either is.
+      'apps/api/src/common/api-tools.ts',
       'apps/api/test/e2e/assistant.e2e-spec.ts',
       'apps/api/prisma/migrations/*_assistant',
       'apps/web/src/features/assistant',
@@ -463,6 +470,26 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
     dependencies: { 'apps/api/package.json': ['@rawasi/nest-whatsapp', '@rawasi/whatsapp'] },
     routes: ['/api/v1/whatsapp'],
     needs: ['organizations'],
+  },
+  // Outside programs (Claude, ChatGPT, Gemini, the company's other systems) working for a person:
+  // the MCP server over the API's own routes (@rawasi/mcp), signing in by OAuth, keys, the API
+  // documented for whoever writes to it, and the log of what each program asked for.
+  connections: {
+    paths: [
+      'apps/api/src/modules/connections',
+      'apps/api/src/common/api-tools.ts',
+      'apps/api/test/e2e/connections*',
+      'apps/api/test/e2e/programs.ts',
+      'apps/api/prisma/migrations/*_connections',
+      'apps/web/src/features/connections',
+      'apps/web/src/components/CopyField.tsx',
+      'apps/site/app/lib/well-known*',
+      'apps/site/app/routes/well-known.ts',
+    ],
+    dependencies: { 'apps/api/package.json': ['@rawasi/mcp'] },
+    routes: ['/api/v1/connections', '/api/v1/oauth', '/api/v1/platform/connections'],
+    needs: ['accounts'],
+    document: { properties: { AuditEntryDto: ['via'] } },
   },
 };
 

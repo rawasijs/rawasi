@@ -311,6 +311,25 @@ export type AssistantReply = Schemas['AssistantReplyDto'];
 export type AssistantProposal = Schemas['AssistantProposalDto'];
 export type AssistantProposalResult = Schemas['AssistantProposalResultDto'];
 // rawasi:end assistant
+// rawasi:feature connections
+/** The programs connected (Claude, ChatGPT, Gemini, other systems), and what each may do. */
+export type Connection = Schemas['ConnectionDto'];
+export type ConnectionOption = Schemas['ConnectionLookupDto'];
+export type ConnectionMade = Schemas['ConnectionMadeDto'];
+export type CreateConnection = Schemas['CreateConnectionDto'];
+export type UpdateConnection = Schemas['UpdateConnectionDto'];
+export type ConnectInfo = Schemas['ConnectInfoDto'];
+export type ConnectionCall = Schemas['ConnectionCallDto'];
+export type ConnectionCallsQuery = QueryOf<'/api/v1/connections/calls'>;
+export type ApiReference = Schemas['ApiReferenceDto'];
+export type ApiRoute = Schemas['ApiRouteDto'];
+export type CreateOauthClient = Schemas['CreateOauthClientDto'];
+export type OauthClientMade = Schemas['OauthClientMadeDto'];
+export type OauthRequest = QueryOf<'/api/v1/oauth/request'>;
+export type OauthRequestInfo = Schemas['OauthRequestInfoDto'];
+export type OauthAllow = Schemas['OauthAllowDto'];
+export type OauthAllowed = Schemas['OauthAllowedDto'];
+// rawasi:end connections
 // rawasi:feature whatsapp
 export type WhatsAppNumber = Schemas['WhatsAppNumberDto'];
 export type ConnectWhatsAppNumber = Schemas['ConnectWhatsAppNumberDto'];

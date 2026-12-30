@@ -35,7 +35,10 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
-      onClose={onClose}
+      // React passes `close` up to a dialog this one was opened from: each closes for itself only.
+      onClose={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       aria-labelledby={titleId}
       className={`m-auto w-[calc(100%-32px)] ${WIDTHS[size]} rounded-2xl border-0 bg-surface p-[22px] text-ink shadow-xl backdrop:bg-black/50`}
     >

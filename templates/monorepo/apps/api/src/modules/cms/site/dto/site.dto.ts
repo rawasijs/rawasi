@@ -8,6 +8,7 @@ import { CONSENT_MODES, type ConsentMode } from '@rawasi/marketing';
 import { PaginationQueryDto } from '@rawasi/nest-common';
 import { SUPPORTED_LOCALES, type Locale } from '@rawasi/shared';
 import { ApiBlocks, MediaRefDto, type BlockDto } from '../../common/content.dto';
+import { PublicFormDto } from '../../forms/dto/form.dto';
 import { MenuItemDto } from '../../menus/dto/menu.dto';
 import { CategoryRefDto } from '../../posts/dto/post.dto';
 import {
@@ -20,6 +21,7 @@ import {
   LookFooterDto,
   LookHeaderDto,
 } from '../../look/dto/look.dto';
+import { ContactOptionDto } from '../../options/dto/options.dto';
 import { CmsSeoSettingsDto } from '../../seo/dto/seo.dto';
 import { SocialLinksDto } from '../../settings/dto/settings.dto';
 import { TrackingCodesDto } from '../../tracking/dto/tracking.dto';
@@ -179,6 +181,7 @@ export class SiteOptionsDto {
   @ApiProperty({ type: [SitePageDto] }) pages: SitePageDto[];
   @ApiProperty({ type: SiteWhatsappDto }) whatsapp: SiteWhatsappDto;
   @ApiProperty({ type: SiteClosedSignDto }) closed: SiteClosedSignDto;
+  @ApiProperty({ type: ContactOptionDto }) contact: ContactOptionDto;
 }
 
 /** How visitors are asked before anything measures them, in one language. */
@@ -238,6 +241,8 @@ export class PublicPageDto {
   @ApiBlocks() blocks: BlockDto[];
   @ApiProperty({ type: [MediaRefDto], description: 'The images its blocks show' })
   media: MediaRefDto[];
+  @ApiProperty({ type: [PublicFormDto], description: 'The forms its blocks name' })
+  forms: PublicFormDto[];
   @ApiProperty({ type: MediaRefDto, nullable: true }) cover: MediaRefDto | null;
   @ApiProperty({ enum: [...PAGE_FRAMES], description: 'What of the site stands around it' })
   frame: PageFrame;

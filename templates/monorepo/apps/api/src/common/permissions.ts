@@ -237,6 +237,13 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     platform: CRUD_ACTIONS,
   },
   {
+    resource: 'cms-forms',
+    label: { ar: 'نماذج الموقع', en: 'Site forms' },
+    actions: CRUD_ACTIONS,
+    peopleOnly: ['delete'],
+    platform: CRUD_ACTIONS,
+  },
+  {
     resource: 'cms-messages',
     label: { ar: 'رسائل الموقع', en: 'Site messages' },
     actions: ['view', 'update', 'delete'],
@@ -301,7 +308,14 @@ export const PERMISSION_SECTIONS: readonly PermissionSection[] = [
   {
     key: 'content',
     label: { ar: 'محتوى الموقع', en: 'The site’s content' },
-    resources: ['cms-pages', 'cms-posts', 'cms-categories', 'cms-media', 'cms-messages'],
+    resources: [
+      'cms-pages',
+      'cms-posts',
+      'cms-categories',
+      'cms-media',
+      'cms-forms',
+      'cms-messages',
+    ],
   },
   {
     key: 'site',
@@ -487,6 +501,12 @@ export const PERMISSIONS = {
     create: 'cms-redirects:create',
     update: 'cms-redirects:update',
     delete: 'cms-redirects:delete',
+  },
+  cmsForms: {
+    view: 'cms-forms:view',
+    create: 'cms-forms:create',
+    update: 'cms-forms:update',
+    delete: 'cms-forms:delete',
   },
   cmsMessages: {
     view: 'cms-messages:view',

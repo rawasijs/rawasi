@@ -113,6 +113,8 @@ export const SECTIONS: SectionCatalog = sectionCatalog(
       points,
       picture,
       { name: 'formTitle', kind: 'text', max: 100 },
+      // One the staff built (`/cms/forms`), in place of the site's own three.
+      { name: 'form', kind: 'pick', from: 'forms' },
       // The less a form asks for, the more people send it.
       { name: 'asks', kind: 'choice', options: ['short', 'message', 'full'], default: 'short' },
       { name: 'button', kind: 'text', max: 60 },

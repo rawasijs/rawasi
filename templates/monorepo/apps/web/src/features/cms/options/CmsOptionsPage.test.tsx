@@ -9,7 +9,13 @@ import { CmsOptionsPage } from './CmsOptionsPage';
 
 vi.mock('@/api/client', async (original) => ({
   ...(await original<typeof Client>()),
-  api: { cms: { options: { get: vi.fn(), save: vi.fn() }, settings: { get: vi.fn() } } },
+  api: {
+    cms: {
+      options: { get: vi.fn(), save: vi.fn() },
+      settings: { get: vi.fn() },
+      forms: { lookup: vi.fn() },
+    },
+  },
 }));
 
 const options: CmsOptions = {
@@ -20,6 +26,7 @@ const options: CmsOptions = {
   ],
   buttons: { whatsapp: { enabled: true, label: null, message: null } },
   closed: { enabled: false, title: null, text: null },
+  contact: { formId: null },
 };
 const settings: CmsSettings = {
   name: { ar: 'رواسي', en: null },
@@ -123,5 +130,22 @@ describe('the site’s options', () => {
 
     renderScreen(<CmsOptionsPage />, { permissions: ['cms-options:view'] });
     for (const toggle of await screen.findAllByRole('switch')) expect(toggle).toBeDisabled();
+  });
+
+  it('puts a form of the staff’s on the contact page', async () => {
+    const { api } = await import('@/api/client');
+    vi.mocked(api.cms.forms.lookup).mockResolvedValue({
+      data: [{ id: 'f1', name: 'طلب صيانة' }],
+      meta: { total: 1, page: 1, limit: 15, totalPages: 1 },
+    });
+    renderScreen(<CmsOptionsPage />, { path: '/cms/options' });
+    const pages = await screen.findByRole('region', { name: 'الصفحات الجاهزة' });
+    await userEvent.click(within(pages).getAllByRole('button', { name: 'النصوص' })[1]!);
+    await userEvent.click(within(pages).getByRole('button', { name: 'النموذج نموذج الموقع' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'طلب صيانة' }));
+    await userEvent.click(screen.getByRole('button', { name: 'احفظ' }));
+    await waitFor(() =>
+      expect(api.cms.options.save).toHaveBeenCalledWith({ ...options, contact: { formId: 'f1' } }),
+    );
   });
 });

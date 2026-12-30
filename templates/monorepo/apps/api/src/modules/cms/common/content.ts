@@ -4,7 +4,9 @@ import {
   excerptOf,
   isSlug,
   linksOf,
+  picksOf,
   readingMinutes,
+  sectionItems,
   safeHref,
   sitePathsOf,
   slugify,
@@ -14,6 +16,8 @@ import {
   type BlockErrorCode,
   type MenuError,
   type MenuItem,
+  type SectionData,
+  type SectionField,
 } from '@rawasi/cms';
 import { searchKey } from '@rawasi/shared';
 import type { Prisma } from '../../../generated/prisma';
@@ -38,6 +42,7 @@ const BLOCK_MESSAGES: Record<BlockErrorCode, string> = {
   BLOCK_VIDEO_INVALID: 'Only YouTube and Vimeo videos can be embedded',
   BLOCK_MEDIA_INVALID: 'Choose a file from the media library',
   BLOCK_DATE_INVALID: 'Not a date, or it ends before it starts',
+  BLOCK_PICK_INVALID: 'Choose one from the list',
 };
 
 const MENU_MESSAGES: Record<MenuError['code'], string> = {
@@ -140,13 +145,35 @@ export function soundLink(value: string, field: string): string {
 export const missing = (field: string, what: string) =>
   AppError.of(HttpStatus.BAD_REQUEST, ERROR_CODES.NOT_FOUND, `${what} not found`, { field });
 
+/** Something the site still shows: what does, so people know where to take it out first. */
+export const inUse = (message: string, uses: readonly { kind: string; title: string | null }[]) =>
+  AppError.of(HttpStatus.CONFLICT, ERROR_CODES.CMS_IN_USE, message, { meta: { uses } });
+
 /** The links a body has, wherever they are: its buttons, its texts, its sections. */
 export const hrefsOf = (blocks: readonly Block[]): string[] =>
   linksOf(blocks, SECTIONS).map((link) => link.href);
 
+/** A record a body names, as it is kept beside it (`uses`): its list, and its id. */
+export const useOf = (from: string, id: string) => `${from}:${id}`;
+
+/** The same data without the records that are gone: their fields name none. */
+export function withoutPicks(
+  data: SectionData,
+  fields: readonly SectionField[],
+  isGone: (from: string, id: unknown) => boolean,
+): SectionData {
+  const out = { ...data };
+  for (const f of fields) {
+    if (f.kind === 'pick' && isGone(f.from ?? f.name, data[f.name])) out[f.name] = '';
+    if (f.kind === 'items' && Array.isArray(data[f.name]))
+      out[f.name] = sectionItems(data, f.name).map((d) => withoutPicks(d, f.fields ?? [], isGone));
+  }
+  return out;
+}
+
 /**
- * What is kept beside a body so lists and search never read it: summary, search text, minutes, and
- * the pages of the site it leads to.
+ * What is kept beside a body so lists and search never read it: summary, search text, minutes, the
+ * pages of the site it leads to, and the records it names.
  */
 export function derivedOf(
   title: string,
@@ -161,6 +188,7 @@ export function derivedOf(
     ),
     readingMinutes: readingMinutes(blocks, undefined, SECTIONS),
     links: sitePathsOf(hrefsOf(blocks)),
+    uses: [...new Set(picksOf(blocks, SECTIONS).map((p) => useOf(p.from, p.id)))],
   };
 }
 

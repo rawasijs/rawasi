@@ -8,6 +8,7 @@ import {
   Inject,
   NotFoundException,
   Param,
+  ParseUUIDPipe,
   Post,
   Query,
   Req,
@@ -16,6 +17,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiAcceptedResponse,
+  ApiBadRequestResponse,
   ApiExtraModels,
   ApiExcludeEndpoint,
   ApiNoContentResponse,
@@ -38,6 +40,11 @@ import { contentDisposition } from '@rawasi/storage';
 import { ENV, type Env } from '../../../config/env';
 // rawasi:end marketing
 import { BLOCK_DTOS } from '../common/content.dto';
+import { PublicFormDto, SendCmsFormDto } from '../forms/dto/form.dto';
+import {
+  CMS_FORMS_SERVICE,
+  type ICmsFormsService,
+} from '../forms/interfaces/forms.service.interface';
 import { CmsMessageReceivedDto, CreateCmsMessageDto } from '../messages/dto/message.dto';
 import {
   CMS_MESSAGES_SERVICE,
@@ -92,6 +99,7 @@ export class IndexNowKeyDto {
 export class CmsSiteController {
   constructor(
     @Inject(CMS_SITE_SERVICE) private readonly site: ICmsSiteService,
+    @Inject(CMS_FORMS_SERVICE) private readonly forms: ICmsFormsService,
     @Inject(CMS_MESSAGES_SERVICE) private readonly messages: ICmsMessagesService,
     @Inject(CMS_REDIRECTS_SERVICE) private readonly redirects: ICmsRedirectsService,
     @Inject(CMS_VISITS_SERVICE) private readonly visits: ICmsVisitsService,
@@ -215,6 +223,39 @@ export class CmsSiteController {
     // rawasi:end marketing
   ) {
     return this.messages.receive(
+      dto,
+      // rawasi:feature marketing
+      namedVisitor(req, this.env.SITE_API_KEY),
+      // rawasi:end marketing
+    );
+  }
+
+  @Get('forms/:id')
+  @ApiOperation({ summary: 'A form the staff built, in a language: for the contact page' })
+  @ApiOkResponse({ type: PublicFormDto })
+  @ApiNotFoundResponse()
+  form(@Param('id', ParseUUIDPipe) id: string, @Query() q: SiteLocaleQueryDto) {
+    return this.site.form(id, q.locale);
+  }
+
+  @Post('forms/:id')
+  @SkipThrottle({ default: false })
+  @Throttle(CONTACT_LIMIT)
+  @HttpCode(HttpStatus.ACCEPTED)
+  @ApiOperation({ summary: 'Send the answers of a form the staff built' })
+  @ApiAcceptedResponse({ type: CmsMessageReceivedDto })
+  @ApiBadRequestResponse({ description: 'CMS_ANSWER_INVALID on answers.<id>, why in meta.reason' })
+  @ApiNotFoundResponse()
+  @ApiTooManyRequestsResponse()
+  answer(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SendCmsFormDto,
+    // rawasi:feature marketing
+    @Req() req: IncomingRequest,
+    // rawasi:end marketing
+  ) {
+    return this.forms.receive(
+      id,
       dto,
       // rawasi:feature marketing
       namedVisitor(req, this.env.SITE_API_KEY),

@@ -1,4 +1,4 @@
-import type { CmsMessage } from '../../../../generated/prisma';
+import type { CmsMessage, Prisma } from '../../../../generated/prisma';
 import type { Db } from '../../../../database/prisma.service';
 // rawasi:feature marketing
 import type { SourceDto } from '../../../marketing/conversions/dto/source.dto';
@@ -9,9 +9,10 @@ import type { FollowUpStateRow } from '../../../follow-ups/state';
 
 export const CMS_MESSAGES_REPOSITORY = Symbol('CMS_MESSAGES_REPOSITORY');
 
-/** A message with its page by name, without what the database keeps beside it to search by. */
-export type CmsMessageRow = Omit<CmsMessage, 'searchText' | 'soundText' | 'pageId'> & {
+/** A message with its page and its form by name, without what the database keeps beside it to search by. */
+export type CmsMessageRow = Omit<CmsMessage, 'searchText' | 'soundText' | 'pageId' | 'formId'> & {
   page: { id: string; title: string } | null;
+  form: { id: string; name: string } | null;
   // rawasi:feature marketing
   source: SourceDto | null;
   // rawasi:end marketing
@@ -22,8 +23,8 @@ export type CmsMessageRow = Omit<CmsMessage, 'searchText' | 'soundText' | 'pageI
 
 export type NewCmsMessage = Pick<
   CmsMessage,
-  'name' | 'email' | 'mobile' | 'subject' | 'body' | 'locale' | 'pageId'
->;
+  'name' | 'email' | 'mobile' | 'subject' | 'body' | 'locale' | 'pageId' | 'formId'
+> & { answers: Prisma.InputJsonValue };
 
 export interface ICmsMessagesRepository {
   findPage(
@@ -32,6 +33,8 @@ export interface ICmsMessagesRepository {
       status?: 'new' | 'read';
       /** Those sent from this page's own form. */
       pageId?: string;
+      /** Those that answer this form. */
+      formId?: string;
       // rawasi:feature marketing
       /** Those who came by this channel. */
       channel?: string;
@@ -46,6 +49,6 @@ export interface ICmsMessagesRepository {
   create(data: NewCmsMessage, db?: Db): Promise<CmsMessageRow>;
   setReadAt(id: string, readAt: Date | null, db?: Db): Promise<CmsMessageRow>;
   delete(id: string, db?: Db): Promise<void>;
-  /** Where the site's messages are emailed (its settings), if anywhere. */
-  notifyEmail(db?: Db): Promise<string | null>;
+  /** Who is emailed a message: those its form names, else the site's own address, if it has one. */
+  notifyEmails(id: string, db?: Db): Promise<string[]>;
 }

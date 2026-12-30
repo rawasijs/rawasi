@@ -482,6 +482,8 @@ model CmsPage {
   mediaIds        Json          @default("[]") @map("media_ids")
   /// Every page of the site its body leads to (`sitePathOf`): what leads to a page is known.
   links           Json          @default("[]")
+  /// Every record its body names (`forms:<id>`, `picksOf`): what is in use is never deleted.
+  uses            Json          @default("[]")
   /// What of the site stands around it: `site`, `minimal` (a bar and the rights) or `none`.
   frame           String        @default("site")
   /// The summary, or the body's first words when there is none: search results, descriptions.
@@ -542,6 +544,8 @@ model CmsPost {
   mediaIds        Json         @default("[]") @map("media_ids")
   /// Every page of the site its body leads to (`sitePathOf`): what leads to a page is known.
   links           Json         @default("[]")
+  /// Every record its body names (`forms:<id>`, `picksOf`): what is in use is never deleted.
+  uses            Json         @default("[]")
   /// The summary, or the body's first words when there is none: the blog's cards, descriptions.
   excerpt         String       @default("")
   /// Minutes to read the body.
@@ -702,6 +706,11 @@ model CmsMessage {
   /// The page whose own form it was sent from; null from the contact page, or once that page is gone.
   pageId    String?   @map("page_id") @db.Uuid
   page      CmsPage?  @relation(fields: [pageId], references: [id], onDelete: SetNull)
+  /// The form it answers (`/cms/forms`); null from the site's own, or once that form is gone.
+  formId    String?   @map("form_id") @db.Uuid
+  form      CmsForm?  @relation(fields: [formId], references: [id], onDelete: SetNull)
+  /// Each answer as it was asked: `[{ field, kind, label, value }]`.
+  answers   Json      @default("[]")
   /// The language of the site it was sent from.
   locale    String    @default("ar")
   /// When someone in the team read it; null while it is new.
@@ -718,7 +727,30 @@ model CmsMessage {
 
   @@index([createdAt])
   @@index([pageId, createdAt])
+  @@index([formId, createdAt])
   @@map("cms_messages")
+}
+
+/// A form the staff build: its questions in both languages, on the pages that name it.
+model CmsForm {
+  /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
+  searchText   String?      @default(dbgenerated("rawasi_search_key(name)")) @map("search_text")
+  id           String       @id @default(uuid()) @db.Uuid
+  /// What the team calls it; visitors read `title`.
+  name         String
+  /// Texts are `{ ar, en }`: English falls back to Arabic.
+  title        Json?
+  /// The questions, `FormField[]`, checked by `fieldProblems`.
+  fields       Json         @default("[]")
+  button       Json
+  thanks       Json
+  /// Who is emailed each answer; none: the site's own address.
+  notifyEmails Json         @default("[]") @map("notify_emails")
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  messages     CmsMessage[]
+
+  @@map("cms_forms")
 }
 
 /// An old address the site sends on to another (301): a previous site's pages, a moved section.

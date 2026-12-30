@@ -1,10 +1,13 @@
+import { isHttpError } from '@rawasi/http';
 import { mailHref, telHref, whatsappHref } from '@rawasi/cms';
-import type { Site } from '@starter/api-types';
+import type { Locale } from '@rawasi/shared';
+import type { PublicForm, Site } from '@starter/api-types';
 import { sitePaths, splitLocale } from '@starter/shared';
 import { useId } from 'react';
 import type { Route } from './+types/contact';
 import { MessageForm } from '../components/MessageForm';
 import { PageTitle } from '../components/PageTitle';
+import { StaffForm } from '../components/StaffForm';
 import { siteApi } from '../lib/api.server';
 import { privateHeaders } from '../lib/cache';
 import { CONTACT_FIELDS } from '../lib/contact';
@@ -18,8 +21,23 @@ import { COLUMN } from '../lib/ui';
 
 export async function loader({ url, context }: Route.LoaderArgs) {
   const { locale } = splitLocale(url.pathname);
-  await openPage('contact', { url, context });
-  return { locale, languages: everyLanguage(sitePaths.contact) };
+  const { options } = await openPage('contact', { url, context });
+  const { formId } = options.contact;
+  return {
+    locale,
+    languages: everyLanguage(sitePaths.contact),
+    form: formId ? await formAt(formId, locale) : null,
+  };
+}
+
+/** The staff's form for this page; one that is gone leaves the site's own. */
+async function formAt(id: string, locale: Locale): Promise<PublicForm | null> {
+  try {
+    return await siteApi(locale).form(id, { locale });
+  } catch (error) {
+    if (isHttpError(error) && error.status === 404) return null;
+    throw error;
+  }
 }
 
 /** The form's message to the API, while the page is open. */
@@ -96,22 +114,27 @@ function Reach({ site }: { site: Site }) {
   );
 }
 
-export default function Contact({ matches }: Route.ComponentProps) {
+export default function Contact({ loaderData, matches }: Route.ComponentProps) {
   const words = useStrings();
   const { site } = matches[0].loaderData;
+  const { form } = loaderData;
   return (
     <>
       <PageTitle {...pageWords(site.options, 'contact', words.contact)} />
       <div className={`${COLUMN} grid gap-10 py-12 lg:grid-cols-[1fr_20rem]`}>
         <div className="max-w-2xl">
-          <MessageForm
-            at="form"
-            asks={CONTACT_FIELDS}
-            required={['name', 'body']}
-            button={words.contact.send}
-            thanks={words.contact.sent}
-            wide
-          />
+          {form ? (
+            <StaffForm at="form" form={form} />
+          ) : (
+            <MessageForm
+              at="form"
+              asks={CONTACT_FIELDS}
+              required={['name', 'body']}
+              button={words.contact.send}
+              thanks={words.contact.sent}
+              wide
+            />
+          )}
         </div>
         <Reach site={site} />
       </div>

@@ -7,7 +7,8 @@ description: Change this project's public website or what its manager builds pag
 
 **First, is it content?** Words, pictures, pages, menus, colours, fonts and the header's button are the
 manager's: they are changed in the admin («الموقع»), never written into the code. Code is for a new
-_kind_ of thing. The rules in full are in `apps/site/CLAUDE.md`.
+_kind_ of thing. The rules in full are in `apps/site/CLAUDE.md`. A form that only asks questions and is
+answered by the team is content too: the manager builds it in «النماذج».
 
 **A new section** (a map of branches, a team, a timetable). The admin's form is drawn from its
 description: there is nothing to write in `apps/web`.

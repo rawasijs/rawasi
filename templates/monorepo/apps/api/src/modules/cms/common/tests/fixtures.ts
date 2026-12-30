@@ -46,6 +46,7 @@ export const pageRow = (over: Partial<CmsPage> = {}): CmsPage => ({
   blocks: [],
   mediaIds: [],
   links: [],
+  uses: [],
   frame: 'site',
   excerpt: '',
   searchText: '',
@@ -76,6 +77,8 @@ export function contentRepo(): Mocked<ICmsContentRepository> {
     revisions: vi.fn().mockResolvedValue({ rows: [], total: 0 }),
     revision: vi.fn().mockResolvedValue(null),
     deleteRevisions: vi.fn(),
+    listed: vi.fn((_from: string, ids: readonly string[]) => Promise.resolve([...ids])),
+    usedIn: vi.fn().mockResolvedValue([]),
   };
 }
 

@@ -1,6 +1,6 @@
 import { createContext, useContext, type CSSProperties } from 'react';
 import { isMediaPoint, sectionItems, type MediaPoint } from '@rawasi/cms';
-import type { MediaRef, PostCard, SectionBlock } from '@starter/api-types';
+import type { MediaRef, PostCard, PublicForm, SectionBlock } from '@starter/api-types';
 
 export type Data = Record<string, unknown>;
 
@@ -32,6 +32,8 @@ interface Place {
   layer?: 'data' | 'phone';
   media: ReadonlyMap<string, MediaRef>;
   posts: readonly PostCard[];
+  /** The staff's forms the body names. */
+  forms?: readonly PublicForm[];
   /** The page it is part of: what is sent from the section says so. None while it is being written. */
   page?: { id?: string; title: string };
 }

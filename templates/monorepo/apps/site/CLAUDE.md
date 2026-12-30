@@ -28,7 +28,7 @@ app/
 | `/blog/:slug`                                     | `post.tsx`                          | `posts/:slug`                                     |
 | `/:slug`                                          | `page.tsx`                          | `pages/:slug`; its form: `POST messages`          |
 | `/search?q=`                                      | `search.tsx`                        | `search` (2 letters at least)                     |
-| `/contact`                                        | `contact.tsx`                       | `POST messages` (the route's `action`)            |
+| `/contact`                                        | `contact.tsx`                       | `POST messages`, `POST forms/:id` (its `action`)  |
 | `/whatsapp?text=`, `/call`, `/email`              | `reach.ts`                          | none: a redirect to the settings' number or email |
 | `/preview?token=`                                 | `preview.tsx`                       | `preview`                                         |
 | `/sitemap.xml`, `/rss.xml`, `/robots.txt`         | `sitemap.ts`, `rss.ts`, `robots.ts` | `sitemap`, `feed`                                 |
@@ -86,7 +86,9 @@ read from there would be answered in the wrong language.
   must read without script and with less motion (`pinned:` classes apply only when both allow it). One
   that opens a page with its title is in `opensWithTitle` (`sections/kinds.ts`), so the page adds no
   second `<h1>`.
-- **A form of the site** is `MessageForm`, on the contact page and in any page's own section, and every
+- **A form of the site** is `MessageForm`, or `StaffForm` for one the staff built (`/cms/forms`, its
+  questions asked by kind), on the contact page and in any page's own section. Both stand in
+  `FormFrame`, and every
   route that may hold one has `receiveMessage` (`lib/message.server.ts`) as its `action`: it answers in
   place with script, and by `?sent=<number>` without. What it asks for is `asksOf` in `lib/contact.ts`. A
   form or a price lies on a `ground-paper` card, readable on whatever ground the section has.

@@ -37,6 +37,13 @@ export function CmsMessagesPage() {
       all: t('cms.messages.allPages'),
       resource: 'cms/pages',
     });
+  filters.push({
+    kind: 'lookup',
+    key: 'formId',
+    label: t('cms.messages.form'),
+    all: t('cms.messages.allForms'),
+    resource: 'cms/forms',
+  });
   // rawasi:feature marketing
   filters.push({
     kind: 'select',
@@ -75,9 +82,11 @@ export function CmsMessagesPage() {
           cell: (m) => (
             <div className="min-w-0">
               <span className="line-clamp-2">{m.subject ?? m.body}</span>
-              {m.page && (
+              {(m.form ?? m.page) && (
                 <span className="block text-[13px] text-faint">
-                  {t('cms.messages.fromPage', { page: m.page.title })}
+                  {[m.form?.name, m.page && t('cms.messages.fromPage', { page: m.page.title })]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </span>
               )}
             </div>

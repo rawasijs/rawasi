@@ -50,6 +50,8 @@ export function useSectionWords() {
     hint: (f: Pick<SectionField, 'name'>) => word(`cms.sections.hints.${f.name}`, '') || undefined,
     option: (f: Pick<SectionField, 'name'>, option: string) =>
       word(`cms.sections.options.${f.name}.${option}`, option),
+    /** What a `pick` with nothing chosen means. */
+    none: (f: Pick<SectionField, 'name'>) => word(`cms.sections.none.${f.name}`, t('common.none')),
     part: (block: Block) =>
       block.type === 'section'
         ? word(`cms.sections.types.${block.section}.name`, block.section)

@@ -9517,6 +9517,460 @@
         }
       }
     },
+    "/api/v1/cms/forms": {
+      "get": {
+        "operationId": "CmsForms_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CmsFormSummaryDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The site’s forms by name, with how many messages each brought",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-forms:view"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "CmsForms_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCmsFormDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsFormDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CMS_FORM_INVALID"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Make a form; one question at least requires an email or a mobile",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-forms:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/forms/lookup": {
+      "get": {
+        "operationId": "CmsForms_lookup",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 15,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeIds",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated ids to include first",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CmsFormLookupDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Pick a form: 15 per page, search, includeIds",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "any": [
+            "cms-forms:view",
+            "cms-pages:view",
+            "cms-posts:view",
+            "cms-options:view",
+            "cms-messages:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/forms/{id}": {
+      "get": {
+        "operationId": "CmsForms_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsFormDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "A form with its questions, and what shows it",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-forms:view"
+          ]
+        }
+      },
+      "patch": {
+        "operationId": "CmsForms_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCmsFormDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsFormDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CMS_FORM_INVALID"
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Change a form, wherever the site shows it, at once",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-forms:update"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "CmsForms_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "CMS_IN_USE, what shows it in meta.uses"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Delete a form nothing shows; the messages it brought stay",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-forms:delete"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/forms/{id}/duplicate": {
+      "post": {
+        "operationId": "CmsForms_duplicate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsFormDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Copy a form",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-forms:create"
+          ]
+        }
+      }
+    },
     "/api/v1/cms/messages": {
       "get": {
         "operationId": "CmsMessages_list",
@@ -9568,6 +10022,16 @@
             "required": false,
             "in": "query",
             "description": "Those sent from this page’s own form",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "formId",
+            "required": false,
+            "in": "query",
+            "description": "Those that answer this form",
             "schema": {
               "format": "uuid",
               "type": "string"
@@ -10459,6 +10923,101 @@
           }
         },
         "summary": "Send a message from the contact form (an email or a mobile to answer)",
+        "tags": [
+          "site"
+        ]
+      }
+    },
+    "/api/v1/site/forms/{id}": {
+      "get": {
+        "operationId": "CmsSite_form",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "ar",
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicFormDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "summary": "A form the staff built, in a language: for the contact page",
+        "tags": [
+          "site"
+        ]
+      },
+      "post": {
+        "operationId": "CmsSite_answer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendCmsFormDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsMessageReceivedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CMS_ANSWER_INVALID on answers.<id>, why in meta.reason"
+          },
+          "404": {
+            "description": ""
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "summary": "Send the answers of a form the staff built",
         "tags": [
           "site"
         ]
@@ -22001,6 +22560,20 @@
           "text"
         ]
       },
+      "ContactOptionDto": {
+        "type": "object",
+        "properties": {
+          "formId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The form of the staff’s the contact page shows; null: the site’s own"
+          }
+        },
+        "required": [
+          "formId"
+        ]
+      },
       "CmsOptionsDto": {
         "type": "object",
         "properties": {
@@ -22015,12 +22588,16 @@
           },
           "closed": {
             "$ref": "#/components/schemas/SiteClosedDto"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/ContactOptionDto"
           }
         },
         "required": [
           "pages",
           "buttons",
-          "closed"
+          "closed",
+          "contact"
         ]
       },
       "TrackingCodesDto": {
@@ -22567,6 +23144,7 @@
               "link",
               "date",
               "icon",
+              "pick",
               "items"
             ]
           },
@@ -22603,6 +23181,11 @@
               "film",
               "any"
             ]
+          },
+          "from": {
+            "type": "string",
+            "example": "forms",
+            "description": "The list a `pick` chooses from"
           },
           "fields": {
             "description": "Of each entry of `items`",
@@ -22743,6 +23326,391 @@
           }
         }
       },
+      "CmsFormSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "fieldsCount": {
+            "type": "number"
+          },
+          "messagesCount": {
+            "type": "number",
+            "description": "The messages it brought"
+          },
+          "isContact": {
+            "type": "boolean",
+            "description": "The contact page shows it"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "fieldsCount",
+          "messagesCount",
+          "isContact",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CmsFormLookupDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "FormOptionDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "example": "riyadh",
+            "description": "What is sent when it is chosen"
+          },
+          "label": {
+            "description": "What the visitor reads",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ]
+      },
+      "FormFieldDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "city",
+            "description": "Its answer is sent as `answers.<id>`"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "email",
+              "mobile",
+              "textarea",
+              "number",
+              "date",
+              "select",
+              "radio",
+              "checkboxes",
+              "consent"
+            ]
+          },
+          "label": {
+            "description": "The question; a consent’s [words in brackets] lead to the site’s privacy page",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "hint": {
+            "nullable": true,
+            "description": "A line under it",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "placeholder": {
+            "nullable": true,
+            "description": "An example inside the field",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "width": {
+            "type": "string",
+            "enum": [
+              "full",
+              "half"
+            ],
+            "default": "full"
+          },
+          "options": {
+            "description": "What a choice is made from",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FormOptionDto"
+            }
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "name",
+              "subject"
+            ],
+            "nullable": true,
+            "description": "A text question that is the sender’s name, or what the message is about"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "required"
+        ]
+      },
+      "CmsUseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "contact",
+              "page",
+              "post"
+            ],
+            "description": "`contact`: the site’s contact page"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "locale"
+        ]
+      },
+      "CmsFormDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "fieldsCount": {
+            "type": "number"
+          },
+          "messagesCount": {
+            "type": "number",
+            "description": "The messages it brought"
+          },
+          "isContact": {
+            "type": "boolean",
+            "description": "The contact page shows it"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "title": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FormFieldDto"
+            }
+          },
+          "button": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "thanks": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "notifyEmails": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "uses": {
+            "description": "What shows it: the first 20",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmsUseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "fieldsCount",
+          "messagesCount",
+          "isContact",
+          "createdAt",
+          "updatedAt",
+          "title",
+          "fields",
+          "button",
+          "thanks",
+          "notifyEmails",
+          "uses"
+        ]
+      },
+      "CreateCmsFormDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "What the team calls it"
+          },
+          "title": {
+            "nullable": true,
+            "description": "Over it, where a page gives it no title of its own",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FormFieldDto"
+            }
+          },
+          "button": {
+            "description": "Its button’s words",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "thanks": {
+            "description": "Read once it is sent",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "notifyEmails": {
+            "description": "Who is emailed each answer; none: the site’s own address",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "fields",
+          "button",
+          "thanks"
+        ]
+      },
+      "UpdateCmsFormDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "What the team calls it"
+          },
+          "title": {
+            "nullable": true,
+            "description": "Over it, where a page gives it no title of its own",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FormFieldDto"
+            }
+          },
+          "button": {
+            "description": "Its button’s words",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "thanks": {
+            "description": "Read once it is sent",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "notifyEmails": {
+            "description": "Who is emailed each answer; none: the site’s own address",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "CmsMessagePageDto": {
         "type": "object",
         "properties": {
@@ -22757,6 +23725,59 @@
         "required": [
           "id",
           "title"
+        ]
+      },
+      "CmsMessageFormDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "CmsMessageAnswerDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "example": "city"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "email",
+              "mobile",
+              "textarea",
+              "number",
+              "date",
+              "select",
+              "radio",
+              "checkboxes",
+              "consent"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "description": "As it was asked"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "kind",
+          "label",
+          "value"
         ]
       },
       "SourceDto": {
@@ -22931,6 +23952,23 @@
               }
             ]
           },
+          "form": {
+            "nullable": true,
+            "description": "The form of the staff’s it answers; null from the site’s own",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CmsMessageFormDto"
+              }
+            ]
+          },
+          "answers": {
+            "description": "Its form’s answers, in their order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmsMessageAnswerDto"
+            }
+          },
           "source": {
             "nullable": true,
             "description": "Where whoever sent it came from; null when it was not kept",
@@ -22971,6 +24009,8 @@
           "body",
           "locale",
           "page",
+          "form",
+          "answers",
           "source",
           "followUp",
           "readAt",
@@ -23640,12 +24680,16 @@
           },
           "closed": {
             "$ref": "#/components/schemas/SiteClosedSignDto"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/ContactOptionDto"
           }
         },
         "required": [
           "pages",
           "whatsapp",
-          "closed"
+          "closed",
+          "contact"
         ]
       },
       "SiteConsentDto": {
@@ -23774,6 +24818,122 @@
           "tracking"
         ]
       },
+      "PublicFormOptionDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ]
+      },
+      "PublicFormFieldDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "email",
+              "mobile",
+              "textarea",
+              "number",
+              "date",
+              "select",
+              "radio",
+              "checkboxes",
+              "consent"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "hint": {
+            "type": "string",
+            "nullable": true
+          },
+          "placeholder": {
+            "type": "string",
+            "nullable": true
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "width": {
+            "type": "string",
+            "enum": [
+              "full",
+              "half"
+            ]
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicFormOptionDto"
+            }
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "name",
+              "subject"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "hint",
+          "placeholder",
+          "required",
+          "width",
+          "options",
+          "role"
+        ]
+      },
+      "PublicFormDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicFormFieldDto"
+            }
+          },
+          "button": {
+            "type": "string"
+          },
+          "thanks": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "fields",
+          "button",
+          "thanks"
+        ]
+      },
       "AlternateDto": {
         "type": "object",
         "properties": {
@@ -23865,6 +25025,13 @@
               "$ref": "#/components/schemas/MediaRefDto"
             }
           },
+          "forms": {
+            "description": "The forms its blocks name",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicFormDto"
+            }
+          },
           "cover": {
             "nullable": true,
             "type": "object",
@@ -23926,6 +25093,7 @@
           "excerpt",
           "blocks",
           "media",
+          "forms",
           "cover",
           "frame",
           "seoTitle",
@@ -24135,6 +25303,13 @@
               "$ref": "#/components/schemas/MediaRefDto"
             }
           },
+          "forms": {
+            "description": "The forms its blocks name",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicFormDto"
+            }
+          },
           "cover": {
             "nullable": true,
             "type": "object",
@@ -24230,6 +25405,7 @@
           "excerpt",
           "blocks",
           "media",
+          "forms",
           "cover",
           "frame",
           "seoTitle",
@@ -24632,6 +25808,52 @@
         },
         "required": [
           "id"
+        ]
+      },
+      "SendCmsFormDto": {
+        "type": "object",
+        "properties": {
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "example": {
+              "name": "سارة",
+              "email": "sara@example.com",
+              "days": [
+                "sat",
+                "sun"
+              ]
+            },
+            "description": "Each answer by its question’s id: a text, or a list where many may be chosen"
+          },
+          "pageId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The page it is sent from"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "default": "ar"
+          },
+          "website": {
+            "type": "string",
+            "description": "Leave empty: a field only robots fill"
+          },
+          "source": {
+            "description": "Where the visitor came from",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SentSourceDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "answers"
         ]
       },
       "RecordSiteVisitDto": {

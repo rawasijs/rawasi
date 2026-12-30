@@ -36,6 +36,7 @@ describe('readOptions', () => {
 describe('CmsOptionsService', () => {
   it('stores the options as they read, each page once', async () => {
     let stored: unknown = {};
+    const content = { listed: vi.fn().mockResolvedValue(['f1']) };
     const settings = {
       find: vi.fn(() => Promise.resolve({ options: stored })),
       saveOptions: vi.fn((options: unknown) => {
@@ -43,7 +44,7 @@ describe('CmsOptionsService', () => {
         return Promise.resolve();
       }),
     };
-    const service = new CmsOptionsService(settings as unknown as ICmsSettingsRepository);
+    const service = new CmsOptionsService(settings as unknown as ICmsSettingsRepository, content);
     const saved = await service.update({
       ...DEFAULT_OPTIONS,
       pages: [
@@ -54,5 +55,15 @@ describe('CmsOptionsService', () => {
     expect((stored as typeof saved).pages).toHaveLength(3);
     expect(pageIsOpen(saved, 'search')).toBe(false);
     expect(await service.get()).toEqual(saved);
+
+    // The contact page's form: one that is there, kept by whoever does not say it.
+    const shown = await service.update({ ...saved, contact: { formId: 'f1' } });
+    expect(shown.contact).toEqual({ formId: 'f1' });
+    const { contact: _, ...rest } = saved;
+    expect((await service.update(rest as typeof saved)).contact).toEqual({ formId: 'f1' });
+    content.listed.mockResolvedValue([]);
+    await expect(service.update({ ...saved, contact: { formId: 'f2' } })).rejects.toMatchObject({
+      items: [expect.objectContaining({ code: 'NOT_FOUND', field: 'contact.formId' })],
+    });
   });
 });

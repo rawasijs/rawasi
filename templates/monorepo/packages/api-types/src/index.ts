@@ -132,6 +132,15 @@ export type CmsMessage = Schemas['CmsMessageDto'];
 export type CreateCmsMessage = Schemas['CreateCmsMessageDto'];
 export type CmsMessageReceived = Schemas['CmsMessageReceivedDto'];
 export type UpdateCmsMessage = Schemas['UpdateCmsMessageDto'];
+/** A form the staff build: its questions in both languages, and what shows it. */
+export type CmsForm = Schemas['CmsFormDto'];
+export type CmsFormSummary = Schemas['CmsFormSummaryDto'];
+export type CmsFormOption = Schemas['CmsFormLookupDto'];
+export type CreateCmsForm = Schemas['CreateCmsFormDto'];
+export type UpdateCmsForm = Schemas['UpdateCmsFormDto'];
+export type FormField = Schemas['FormFieldDto'];
+/** Something the site shows a record in: a page, a post, the contact page. */
+export type CmsUse = Schemas['CmsUseDto'];
 export type CmsVisits = Schemas['CmsVisitsDto'];
 export type CmsLook = Schemas['CmsLookDto'];
 export type UpdateCmsLook = Schemas['UpdateCmsLookDto'];
@@ -154,6 +163,10 @@ export type PublicPage = Schemas['PublicPageDto'];
 export type PublicPost = Schemas['PublicPostDto'];
 export type PostCard = Schemas['PostCardDto'];
 export type PublicCategory = Schemas['PublicCategoryDto'];
+/** A form as visitors are asked it, in one language. */
+export type PublicForm = Schemas['PublicFormDto'];
+export type PublicFormField = Schemas['PublicFormFieldDto'];
+export type SendCmsForm = Schemas['SendCmsFormDto'];
 export type SearchHit = Schemas['SearchHitDto'];
 export type SitemapEntry = Schemas['SitemapEntryDto'];
 export type FeedItem = Schemas['FeedItemDto'];
@@ -229,6 +242,8 @@ export type CmsMediaQuery = QueryOf<'/api/v1/cms/media'>;
 export type CmsLinkQuery = QueryOf<'/api/v1/cms/links'>;
 export type CmsLinkSourcesQuery = QueryOf<'/api/v1/cms/links/sources'>;
 export type CmsMessageQuery = QueryOf<'/api/v1/cms/messages'>;
+export type CmsFormQuery = QueryOf<'/api/v1/cms/forms'>;
+export type CmsFormLookupQuery = QueryOf<'/api/v1/cms/forms/lookup'>;
 export type CmsRedirectQuery = QueryOf<'/api/v1/cms/redirects'>;
 export type CmsVisitsQuery = QueryOf<'/api/v1/cms/visits'>;
 export type CmsSeoHealthQuery = QueryOf<'/api/v1/cms/seo/health'>;

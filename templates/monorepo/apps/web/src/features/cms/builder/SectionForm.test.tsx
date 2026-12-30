@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { SectionField } from '@starter/api-types';
+import { api } from '@/api/client';
 import { renderScreen } from '@/test/render';
 import type { LinkField } from '../links/LinkField';
 import { SectionForm } from './SectionForm';
@@ -50,5 +51,20 @@ describe('a section’s form', () => {
     expect(changed()).toEqual({ button: 'احجز الآن', button2: 'من نحن', href2: '/من-نحن' });
     fireEvent.click(screen.getByRole('button', { name: /^الرابط/ }));
     expect(changed()).toEqual({ button: 'احجز الآن', href: '/من-نحن' });
+  });
+
+  it('finds the record a part names by its name, or none for the usual', async () => {
+    const lookup = vi.spyOn(api.cms.forms, 'lookup').mockResolvedValue({
+      data: [{ id: 'f1', name: 'طلب صيانة' }],
+      meta: { total: 1, page: 1, limit: 15, totalPages: 1 },
+    });
+    const changed = form([{ name: 'form', kind: 'pick', from: 'forms' }], { form: 'f1' });
+    fireEvent.click(await screen.findByRole('button', { name: /^النموذج.*طلب صيانة/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'نموذج الموقع' }));
+    expect(changed()).toEqual({ form: '' });
+    fireEvent.click(screen.getByRole('button', { name: /^النموذج/ }));
+    fireEvent.click(await screen.findByRole('option', { name: 'طلب صيانة' }));
+    expect(changed()).toEqual({ form: 'f1' });
+    lookup.mockRestore();
   });
 });

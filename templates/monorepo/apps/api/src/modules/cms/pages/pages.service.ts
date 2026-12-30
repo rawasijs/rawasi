@@ -106,11 +106,11 @@ export class CmsPagesService implements ICmsPagesService {
   async create(dto: CreateCmsPageDto, userId: string): Promise<CmsPageDto> {
     const locale = dto.locale ?? 'ar';
     const blocks = checkBlocks(dto.blocks ?? []);
-    await this.entries.checkMedia(blocks, dto.coverId);
+    await this.entries.checkRefs(blocks, dto.coverId);
     await this.entries.checkTranslation(this.pages, dto.translationOfId, locale);
     const slug = await this.entries.slug(this.pages, 'page', locale, dto.slug, dto.title);
     const summary = dto.summary ?? null;
-    const { excerpt, searchText, links } = derivedOf(dto.title, summary, blocks);
+    const { excerpt, searchText, links, uses } = derivedOf(dto.title, summary, blocks);
     const data: PageData = {
       locale,
       slug,
@@ -119,6 +119,7 @@ export class CmsPagesService implements ICmsPagesService {
       blocks: asJson(blocks),
       mediaIds: this.entries.mediaIdsOf(blocks, dto.coverId),
       links,
+      uses,
       frame: dto.frame ?? 'site',
       excerpt,
       searchText,
@@ -146,7 +147,7 @@ export class CmsPagesService implements ICmsPagesService {
     const blocks = dto.blocks !== undefined ? checkBlocks(dto.blocks) : blocksOf(page.blocks);
     const coverId = dto.coverId !== undefined ? dto.coverId : page.coverId;
     if (dto.blocks !== undefined || dto.coverId !== undefined)
-      await this.entries.checkMedia(blocks, coverId);
+      await this.entries.checkRefs(blocks, coverId);
     if (dto.translationOfId !== undefined && dto.translationOfId !== page.translationOfId)
       await this.entries.checkTranslation(this.pages, dto.translationOfId, page.locale, {
         id,
@@ -157,7 +158,7 @@ export class CmsPagesService implements ICmsPagesService {
         ? await this.entries.slug(this.pages, 'page', page.locale, dto.slug, title, id)
         : page.slug;
     const summary = dto.summary !== undefined ? dto.summary : page.summary;
-    const { excerpt, searchText, links } = derivedOf(title, summary, blocks);
+    const { excerpt, searchText, links, uses } = derivedOf(title, summary, blocks);
     const data = {
       title,
       slug,
@@ -165,6 +166,7 @@ export class CmsPagesService implements ICmsPagesService {
       blocks: asJson(blocks),
       mediaIds: this.entries.mediaIdsOf(blocks, coverId),
       links,
+      uses,
       frame: dto.frame ?? page.frame,
       excerpt,
       searchText,
@@ -268,7 +270,7 @@ export class CmsPagesService implements ICmsPagesService {
     const page = await this.row(id);
     if (version !== page.version) throw editConflict(page.version);
     const s = await this.entries.snapshot('page', id, revisionId);
-    const { excerpt, searchText, links } = derivedOf(s.title, s.summary, s.blocks);
+    const { excerpt, searchText, links, uses } = derivedOf(s.title, s.summary, s.blocks);
     await this.prisma.$transaction(async (tx) => {
       const saved = await this.pages.updateIfVersion(
         id,
@@ -279,6 +281,7 @@ export class CmsPagesService implements ICmsPagesService {
           blocks: asJson(s.blocks),
           mediaIds: this.entries.mediaIdsOf(s.blocks, s.coverId),
           links,
+          uses,
           frame: s.frame ?? 'site',
           excerpt,
           searchText,

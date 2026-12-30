@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { Block, MediaRef, PublicPage, Site } from '@starter/api-types';
+import type { Block, MediaRef, PublicForm, PublicPage, Site } from '@starter/api-types';
 import type { StudioAct } from '@starter/shared';
 import { useLinkTo } from '../lib/links';
 
@@ -13,6 +13,8 @@ export interface StudioDraft {
   summary: string | null;
   blocks: Block[];
   media: MediaRef[];
+  /** The staff's forms its sections name. */
+  forms?: PublicForm[];
   /** What stands around the page; the whole site around a post. */
   frame?: PublicPage['frame'];
   /** Only to be looked at (the identity being tried on it), not changed. */

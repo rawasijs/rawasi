@@ -81,6 +81,7 @@ describe('content rules', () => {
       searchText: 'اطلاق رويه اهلا بكم',
       readingMinutes: 1,
       links: [],
+      uses: [],
     });
     const linked = derivedOf('t', null, [
       { type: 'paragraph', text: '[عنّا](/about) و[موقع](https://a.sa)' },
@@ -218,16 +219,16 @@ describe('CmsEntries', () => {
     const entries = entriesWith(content);
     content.media.mockResolvedValue([mediaRow(), mediaRow({ id: 'pdf', mime: 'application/pdf' })]);
     await expect(
-      entries.checkMedia([{ type: 'image', mediaId: 'm1' }], 'm1'),
+      entries.checkRefs([{ type: 'image', mediaId: 'm1' }], 'm1'),
     ).resolves.toBeUndefined();
-    await expect(entries.checkMedia([], 'pdf')).rejects.toMatchObject({
+    await expect(entries.checkRefs([], 'pdf')).rejects.toMatchObject({
       items: [expect.objectContaining({ code: 'FILE_TYPE_NOT_ALLOWED', field: 'coverId' })],
     });
-    await expect(entries.checkMedia([], 'gone')).rejects.toMatchObject({
+    await expect(entries.checkRefs([], 'gone')).rejects.toMatchObject({
       items: [expect.objectContaining({ code: 'NOT_FOUND', field: 'coverId' })],
     });
     await expect(
-      entries.checkMedia(
+      entries.checkRefs(
         [
           { type: 'paragraph', text: 'x' },
           { type: 'image', mediaId: 'pdf' },
@@ -238,6 +239,30 @@ describe('CmsEntries', () => {
       items: [expect.objectContaining({ code: 'CMS_BLOCK_INVALID', field: 'blocks.1.mediaId' })],
     });
     expect(entries.mediaIdsOf([{ type: 'image', mediaId: 'm1' }], 'c1')).toEqual(['c1', 'm1']);
+  });
+
+  it('checks that the records a body names are there, and leaves out of a version those gone', async () => {
+    const [FORM, GONE] = [
+      'b6c6cc24-20bd-4d0b-a7f9-3889b0d9cbe1',
+      'c6c6cc24-20bd-4d0b-a7f9-3889b0d9cbe2',
+    ];
+    const content = contentRepo();
+    content.listed.mockResolvedValue([FORM]);
+    const entries = entriesWith(content);
+    const naming = (form: string) =>
+      checkBlocks([{ type: 'section', section: 'form', data: { title: 'اطلب', form } }]);
+    await expect(entries.checkRefs(naming(FORM), null)).resolves.toBeUndefined();
+    expect(content.listed).toHaveBeenCalledWith('forms', [FORM]);
+    await expect(entries.checkRefs(naming(GONE), null)).rejects.toMatchObject({
+      items: [expect.objectContaining({ code: 'CMS_BLOCK_INVALID', field: 'blocks.0.data.form' })],
+    });
+    expect(derivedOf('t', null, naming(FORM)).uses).toEqual([`forms:${FORM}`]);
+
+    const snapshot = { title: 't', blocks: [...naming(FORM), ...naming(GONE)], coverId: null };
+    content.revision.mockResolvedValue({ snapshot });
+    const { blocks } = await entries.snapshot('page', 'p1', 'r1');
+    expect(blocks.map((b) => b.type === 'section' && b.data.form)).toEqual([FORM, '']);
+    expect(blocks[1]).toMatchObject({ data: { title: 'اطلب' } });
   });
 
   it('keeps an old address only when the entry was public', async () => {

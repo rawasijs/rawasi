@@ -84,6 +84,12 @@ export const ERROR_CODES = {
   CMS_REDIRECT_TAKEN: 'CMS_REDIRECT_TAKEN',
   /** The home page is an Arabic page: the English home shows its translation. */
   CMS_HOME_NOT_ARABIC: 'CMS_HOME_NOT_ARABIC',
+  /** A form's question is wrong: `field` says which (`fields.2.options`), `meta.reason` why. */
+  CMS_FORM_INVALID: 'CMS_FORM_INVALID',
+  /** A visitor's answer to correct: `field` is `answers.<question>`, `meta.reason` why. */
+  CMS_ANSWER_INVALID: 'CMS_ANSWER_INVALID',
+  /** Something the site still shows (`meta.uses`: the first of what does). */
+  CMS_IN_USE: 'CMS_IN_USE',
   /** A contact message with neither an email nor a mobile to answer it on. */
   CMS_MESSAGE_CONTACT_REQUIRED: 'CMS_MESSAGE_CONTACT_REQUIRED',
   // rawasi:end cms

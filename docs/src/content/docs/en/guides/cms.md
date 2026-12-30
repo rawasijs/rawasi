@@ -71,7 +71,8 @@ request form**. Give it the «مختصر» (minimal) frame, so that nobody wande
   left by itself (“6 days left”, “the last day”); after that day it says the offer has ended and takes
   its button away, even on a page a CDN keeps.
 - **The request form** arrives in «رسائل الموقع» (messages) with the page's name. You choose what it asks for
-  (the name and mobile only, a message with them, or every field), the button's words, and what the
+  (the name and mobile only, a message with them, or every field) or
+  [a form you build](#forms-you-build-yourself), the button's words, and what the
   visitor reads once it is sent. Beside it stand what you promise and a WhatsApp button for those who
   prefer it. Any section's button leads to it: “a part of this page” in the link picker.
 
@@ -307,6 +308,23 @@ code (`+971…`). The form works without script in the browser; with it, the ans
 other page opens. A hidden field only robots fill makes a message be dropped. A visitor may send 10
 messages a minute.
 
+### Forms you build yourself
+
+«النماذج» (forms) under «الموقع» is for what a name and a mobile are not enough for: a repair, an
+appointment, a job application. A new form starts with a name, a mobile and a message, and then:
+
+- **The questions**, in Arabic and English, dragged into order: a line, a long text, a mobile, an email,
+  a drop-down, one or many choices, a number, a date, and a consent that opens the privacy page. Each is
+  required or may be left, and has a line under it, an example inside it and a width. One of them has to
+  require an email or a mobile: nobody could be answered otherwise.
+- **What the visitor reads** once it is sent, and the button's words.
+- **Who is emailed** each answer: the form's own addresses, or the site's when there are none.
+
+Put it on any page with a request form section (its «النموذج» field), or on the contact page from «خيارات
+الموقع». A change of it shows at once wherever it stands. Answers arrive in «رسائل الموقع», each under
+its question, and the list is filtered by form. A form is not deleted while a page shows it, and its own
+page says where it is; the messages of one that is deleted stay.
+
 The site's server speaks to the API for its visitors, and says whose each request is with a key the
 two share: `SITE_API_KEY`, the same value on both. Without it all the site's visitors share one
 limit, so in production the API does not start without it.
@@ -323,7 +341,7 @@ consent, since it knows nobody, and does not replace
 ## Permissions
 
 `cms-pages` and `cms-posts` (view, create, update, delete, publish); `cms-categories`,
-`cms-media` and `cms-redirects` (view, create, update, delete); `cms-menus`, `cms-look`, `cms-options`, `cms-seo`,
+`cms-media`, `cms-forms` and `cms-redirects` (view, create, update, delete); `cms-menus`, `cms-look`, `cms-options`, `cms-seo`,
 `cms-tracking` and `cms-settings`
 (view, update); `cms-messages` (view, update, delete). Given in roles like any other. The public
 site's routes (`/api/v1/site`) need no sign-in and show only what is published.

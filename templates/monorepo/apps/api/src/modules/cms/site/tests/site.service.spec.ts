@@ -19,6 +19,7 @@ const page = (over: Partial<PublicPageRow> = {}): PublicPageRow => ({
 
 describe('CmsSiteService', () => {
   let repo: Mocked<ICmsSiteRepository>;
+  const forms = { shown: vi.fn() };
   let storage: MemoryStorageDriver;
   let previews: PreviewTokens;
   let service: CmsSiteService;
@@ -47,12 +48,14 @@ describe('CmsSiteService', () => {
       media: vi.fn().mockResolvedValue([mediaRow()]),
       mediaByKey: vi.fn().mockResolvedValue(null),
     };
+    forms.shown.mockReset().mockResolvedValue([]);
     storage = new MemoryStorageDriver();
     const env = testEnv();
     previews = new PreviewTokens(env, () => NOW);
     service = new CmsSiteService(
       repo as unknown as ICmsSiteRepository,
       links,
+      forms,
       storage,
       new MediaUrls(env),
       previews,

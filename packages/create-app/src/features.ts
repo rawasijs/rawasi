@@ -296,7 +296,11 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
     routes: ['/api/v1/marketing', '/api/v1/site/marketing'],
     needs: ['cms'],
     document: {
-      properties: { CreateCmsMessageDto: ['source'], CmsMessageDto: ['source'] },
+      properties: {
+        CreateCmsMessageDto: ['source'],
+        SendCmsFormDto: ['source'],
+        CmsMessageDto: ['source'],
+      },
       parameters: { CmsMessages_list: ['channel'], CmsPages_list: ['campaign'] },
     },
   },

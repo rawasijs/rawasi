@@ -17,6 +17,7 @@ import { refreshEntries } from '../entries/kinds';
 import { OpenAgain } from '../entries/OpenAgain';
 import { seoOf } from '../entries/seo';
 import { useEntry } from '../entries/useEntry';
+import { useFormsIn } from '../forms/useFormsIn';
 import { LinksOf } from '../links/LinksOf';
 import { useSections, useSite } from '../useSite';
 import { changePart, duplicatePart, insertPart, orderParts, removePart, setText } from './body';
@@ -82,6 +83,7 @@ export function PageBuilder({ kind, initial, reread, back }: EntryEditorProps) {
     () => sections.data && Object.fromEntries(sections.data.sections.map((s) => [s.type, s])),
     [sections.data],
   );
+  const forms = useFormsIn(draft.blocks, catalog, draft.locale);
   /** The tools in sight, on what is asked for. */
   const show = (next: Pane) => {
     setPane(next);
@@ -209,6 +211,7 @@ export function PageBuilder({ kind, initial, reread, back }: EntryEditorProps) {
           summary: draft.summary || null,
           blocks: draft.blocks,
           media: Object.values(media),
+          forms,
           frame: draft.frame,
         },
       },
@@ -221,6 +224,7 @@ export function PageBuilder({ kind, initial, reread, back }: EntryEditorProps) {
       draft.blocks,
       draft.frame,
       media,
+      forms,
       at,
       chosen?.scroll,
       bench.alone,

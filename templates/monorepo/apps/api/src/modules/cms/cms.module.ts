@@ -13,6 +13,11 @@ import { MediaUrls } from './common/media-urls';
 import { CmsChecklistController } from './checklist/checklist.controller';
 import { CMS_CHECKLIST_REPOSITORY, CmsChecklistRepository } from './checklist/checklist.repository';
 import { CMS_CHECKLIST_SERVICE, CmsChecklistService } from './checklist/checklist.service';
+import { CmsFormsController } from './forms/forms.controller';
+import { CmsFormsRepository } from './forms/forms.repository';
+import { CmsFormsService } from './forms/forms.service';
+import { CMS_FORMS_REPOSITORY } from './forms/interfaces/forms.repository.interface';
+import { CMS_FORMS_SERVICE } from './forms/interfaces/forms.service.interface';
 import { CMS_LINKS_REPOSITORY } from './links/interfaces/links.repository.interface';
 import { CMS_LINKS_SERVICE } from './links/interfaces/links.service.interface';
 import { CmsLinksController } from './links/links.controller';
@@ -119,6 +124,7 @@ import { CmsVisitsService } from './visits/visits.service';
     CmsSeoController,
     CmsSectionsController,
     CmsRedirectsController,
+    CmsFormsController,
     CmsMessagesController,
     CmsVisitsController,
     CmsSiteController,
@@ -154,6 +160,8 @@ import { CmsVisitsService } from './visits/visits.service';
     IndexNowHandler,
     { provide: CMS_REDIRECTS_REPOSITORY, useClass: CmsRedirectsRepository },
     { provide: CMS_REDIRECTS_SERVICE, useClass: CmsRedirectsService },
+    { provide: CMS_FORMS_REPOSITORY, useClass: CmsFormsRepository },
+    { provide: CMS_FORMS_SERVICE, useClass: CmsFormsService },
     { provide: CMS_MESSAGES_REPOSITORY, useClass: CmsMessagesRepository },
     { provide: CMS_MESSAGES_SERVICE, useClass: CmsMessagesService },
     MessageReceivedHandler,

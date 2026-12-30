@@ -1,7 +1,15 @@
 import type { ListQuery } from '@rawasi/nest-common';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { blocksToHtml, isLive, liveBlocks, mapIn, mediaIdsOf, type MenuItem } from '@rawasi/cms';
-import { paginated, pickLocalized, type Locale, type Localized } from '@rawasi/shared';
+import {
+  blocksToHtml,
+  isLive,
+  liveBlocks,
+  mapIn,
+  mediaIdsOf,
+  picksOf,
+  type MenuItem,
+} from '@rawasi/cms';
+import { paginated, pickLocalized, type Locale } from '@rawasi/shared';
 import type { StorageDriver } from '@rawasi/storage';
 import { CLOCK, type Clock } from '../../../common/clock';
 import { ENV, type Env } from '../../../config/env';
@@ -10,7 +18,13 @@ import { textList } from '../../../database/engine';
 import type { Prisma } from '../../../generated/prisma';
 import { FEED_POSTS, HOME_POSTS, RELATED_POSTS, SITEMAP_MAX } from '../common/cms.constants';
 import { blocksOf, searchKey } from '../common/content';
+import { localized } from '../common/localized';
 import { SECTIONS } from '../common/sections';
+import type { PublicFormDto } from '../forms/dto/form.dto';
+import {
+  CMS_FORMS_SERVICE,
+  type ICmsFormsService,
+} from '../forms/interfaces/forms.service.interface';
 import {
   CMS_LINKS_SERVICE,
   type ICmsLinksService,
@@ -56,11 +70,6 @@ import {
 } from './interfaces/site.repository.interface';
 import type { ICmsSiteService, MediaFile } from './interfaces/site.service.interface';
 
-const localized = (value: Prisma.JsonValue | null | undefined): Localized | null =>
-  value && typeof value === 'object' && !Array.isArray(value) && typeof value.ar === 'string'
-    ? { ar: value.ar, en: typeof value.en === 'string' ? value.en : null }
-    : null;
-
 /** The staff's words in a language; null for the site's own: never Arabic ones in English. */
 const ownWords = (words: LocalizedTextDto | null | undefined, locale: Locale) =>
   words?.[locale] || null;
@@ -74,6 +83,7 @@ export class CmsSiteService implements ICmsSiteService {
   constructor(
     @Inject(CMS_SITE_REPOSITORY) private readonly site: ICmsSiteRepository,
     @Inject(CMS_LINKS_SERVICE) private readonly links: Pick<ICmsLinksService, 'visitorLinks'>,
+    @Inject(CMS_FORMS_SERVICE) private readonly forms: Pick<ICmsFormsService, 'shown'>,
     @Inject(CMS_STORAGE) private readonly storage: StorageDriver,
     private readonly urls: MediaUrls,
     private readonly previews: PreviewTokens,
@@ -129,7 +139,7 @@ export class CmsSiteService implements ICmsSiteService {
   }
 
   private options(settings: SiteSettingsRow | null, locale: Locale): SiteOptionsDto {
-    const { pages, buttons, closed } = readOptions(settings?.options);
+    const { pages, buttons, closed, contact } = readOptions(settings?.options);
     const own = (words: LocalizedTextDto | null) => ownWords(words, locale);
     return {
       pages: pages.map((p) => ({ ...p, title: own(p.title), intro: own(p.intro) })),
@@ -139,6 +149,7 @@ export class CmsSiteService implements ICmsSiteService {
         message: own(buttons.whatsapp.message),
       },
       closed: { enabled: closed.enabled, title: own(closed.title), text: own(closed.text) },
+      contact,
     };
   }
 
@@ -238,6 +249,12 @@ export class CmsSiteService implements ICmsSiteService {
     const page = await this.site.page(locale, slug);
     if (page && isLive(page, this.now())) return this.publicPage(page);
     throw await this.notFound('page', locale, slug);
+  }
+
+  async form(id: string, locale: Locale): Promise<PublicFormDto> {
+    const [form] = await this.forms.shown([id], locale);
+    if (!form) throw AppError.notFound(ERROR_CODES.NOT_FOUND, 'Not found');
+    return form;
   }
 
   async posts(q: ListQuery<SitePostsQueryDto>) {
@@ -422,7 +439,11 @@ export class CmsSiteService implements ICmsSiteService {
   private async publicPage(page: PublicPageRow): Promise<PublicPageDto> {
     // A draft's preview shows it as it will be: a hidden section, or one out of its dates, is not.
     const blocks = liveBlocks(blocksOf(page.blocks), this.now());
-    const media = await this.site.media(mediaIdsOf(blocks));
+    const formIds = picksOf(blocks, SECTIONS).flatMap((p) => (p.from === 'forms' ? [p.id] : []));
+    const [media, forms] = await Promise.all([
+      this.site.media(mediaIdsOf(blocks)),
+      this.forms.shown(formIds, page.locale as Locale),
+    ]);
     return {
       id: page.id,
       locale: page.locale,
@@ -432,6 +453,7 @@ export class CmsSiteService implements ICmsSiteService {
       excerpt: page.excerpt,
       blocks,
       media: media.map((m) => this.urls.ref(m)),
+      forms,
       cover: this.urls.refOrNull(page.cover),
       frame: page.frame as PageFrame,
       seoTitle: page.seoTitle,

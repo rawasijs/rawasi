@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../../generated/prisma';
 import { upserting } from '../../../database/engine';
 import { PrismaService, type Db } from '../../../database/prisma.service';
-import type { ContentKind } from './content';
+import { useOf, type ContentKind } from './content';
 import type { MediaRow } from './media-urls';
 
 export const CMS_CONTENT_REPOSITORY = Symbol('CMS_CONTENT_REPOSITORY');
@@ -56,7 +56,27 @@ export interface ICmsContentRepository {
   ): Promise<{ rows: RevisionRow[]; total: number }>;
   revision(kind: ContentKind, entryId: string, id: string): Promise<RevisionRow | null>;
   deleteRevisions(kind: ContentKind, entryId: string, db?: Db): Promise<void>;
+  /** Those of a list's records that are there, of these ids (`LISTS`). */
+  listed(from: string, ids: readonly string[], db?: Db): Promise<string[]>;
+  /** The pages and posts whose body names a record of a list: the first 20. */
+  usedIn(from: string, id: string, db?: Db): Promise<UsedInRow[]>;
 }
+
+/** An entry that shows a record, as people are told of it. */
+export interface UsedInRow {
+  kind: ContentKind;
+  id: string;
+  title: string;
+  locale: string;
+}
+
+/**
+ * The lists a section's `pick` field chooses from, by the name in its `from`: how to know that a
+ * record is there. A list of the project's own is a line here, and one in the web app's `PICKS`.
+ */
+const LISTS: Record<string, (db: Db, ids: string[]) => Promise<{ id: string }[]>> = {
+  forms: (db, ids) => db.cmsForm.findMany({ where: { id: { in: ids } }, select: { id: true } }),
+};
 
 const revisionSelect = {
   id: true,
@@ -146,5 +166,27 @@ export class CmsContentRepository implements ICmsContentRepository {
 
   async deleteRevisions(kind: ContentKind, entryId: string, db: Db = this.prisma) {
     await db.cmsRevision.deleteMany({ where: { kind, entryId } });
+  }
+
+  async listed(from: string, ids: readonly string[], db: Db = this.prisma) {
+    const list = Object.hasOwn(LISTS, from) ? LISTS[from] : undefined;
+    return list && ids.length > 0 ? (await list(db, [...ids])).map((r) => r.id) : [];
+  }
+
+  async usedIn(from: string, id: string, db: Db = this.prisma) {
+    const query = {
+      where: { uses: { array_contains: [useOf(from, id)] } },
+      select: { id: true, title: true, locale: true },
+      orderBy: [{ updatedAt: 'desc' as const }, { id: 'desc' as const }],
+      take: 20,
+    };
+    const [pages, posts] = await Promise.all([
+      db.cmsPage.findMany(query),
+      db.cmsPost.findMany(query),
+    ]);
+    return [
+      ...pages.map((p) => ({ kind: 'page' as const, ...p })),
+      ...posts.map((p) => ({ kind: 'post' as const, ...p })),
+    ].slice(0, 20);
   }
 }

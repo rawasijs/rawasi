@@ -1943,6 +1943,77 @@ export interface paths {
         patch: operations["CmsRedirects_update"];
         trace?: never;
     };
+    "/api/v1/cms/forms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The site’s forms by name, with how many messages each brought */
+        get: operations["CmsForms_list"];
+        put?: never;
+        /** Make a form; one question at least requires an email or a mobile */
+        post: operations["CmsForms_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/forms/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pick a form: 15 per page, search, includeIds */
+        get: operations["CmsForms_lookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/forms/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A form with its questions, and what shows it */
+        get: operations["CmsForms_get"];
+        put?: never;
+        post?: never;
+        /** Delete a form nothing shows; the messages it brought stay */
+        delete: operations["CmsForms_remove"];
+        options?: never;
+        head?: never;
+        /** Change a form, wherever the site shows it, at once */
+        patch: operations["CmsForms_update"];
+        trace?: never;
+    };
+    "/api/v1/cms/forms/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy a form */
+        post: operations["CmsForms_duplicate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cms/messages": {
         parameters: {
             query?: never;
@@ -2211,6 +2282,24 @@ export interface paths {
         put?: never;
         /** Send a message from the contact form (an email or a mobile to answer) */
         post: operations["CmsSite_message"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/forms/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A form the staff built, in a language: for the contact page */
+        get: operations["CmsSite_form"];
+        put?: never;
+        /** Send the answers of a form the staff built */
+        post: operations["CmsSite_answer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5399,10 +5488,18 @@ export interface components {
             /** @description What it says under it */
             text: components["schemas"]["LocalizedTextDto"] | null;
         };
+        ContactOptionDto: {
+            /**
+             * Format: uuid
+             * @description The form of the staff’s the contact page shows; null: the site’s own
+             */
+            formId: string | null;
+        };
         CmsOptionsDto: {
             pages: components["schemas"]["SitePageOptionDto"][];
             buttons: components["schemas"]["SiteButtonsDto"];
             closed: components["schemas"]["SiteClosedDto"];
+            contact: components["schemas"]["ContactOptionDto"];
         };
         TrackingCodesDto: {
             /** @example G-AB12CD34EF */
@@ -5587,7 +5684,7 @@ export interface components {
         SectionFieldDto: {
             name: string;
             /** @enum {string} */
-            kind: "text" | "longText" | "lines" | "media" | "choice" | "toggle" | "link" | "date" | "icon" | "items";
+            kind: "text" | "longText" | "lines" | "media" | "choice" | "toggle" | "link" | "date" | "icon" | "pick" | "items";
             required?: boolean;
             /** @description Characters, or entries */
             max?: number;
@@ -5596,6 +5693,11 @@ export interface components {
             default?: string | boolean;
             /** @enum {string} */
             accept?: "image" | "film" | "any";
+            /**
+             * @description The list a `pick` chooses from
+             * @example forms
+             */
+            from?: string;
             /** @description Of each entry of `items` */
             fields?: components["schemas"]["SectionFieldDto"][];
         };
@@ -5649,10 +5751,139 @@ export interface components {
              */
             toPath?: string;
         };
+        CmsFormSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            fieldsCount: number;
+            /** @description The messages it brought */
+            messagesCount: number;
+            /** @description The contact page shows it */
+            isContact: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CmsFormLookupDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        FormOptionDto: {
+            /**
+             * @description What is sent when it is chosen
+             * @example riyadh
+             */
+            value: string;
+            /** @description What the visitor reads */
+            label: components["schemas"]["LocalizedTextDto"];
+        };
+        FormFieldDto: {
+            /**
+             * @description Its answer is sent as `answers.<id>`
+             * @example city
+             */
+            id: string;
+            /** @enum {string} */
+            kind: "text" | "email" | "mobile" | "textarea" | "number" | "date" | "select" | "radio" | "checkboxes" | "consent";
+            /** @description The question; a consent’s [words in brackets] lead to the site’s privacy page */
+            label: components["schemas"]["LocalizedTextDto"];
+            /** @description A line under it */
+            hint?: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description An example inside the field */
+            placeholder?: components["schemas"]["LocalizedTextDto"] | null;
+            required: boolean;
+            /**
+             * @default full
+             * @enum {string}
+             */
+            width?: "full" | "half";
+            /** @description What a choice is made from */
+            options?: components["schemas"]["FormOptionDto"][];
+            /**
+             * @description A text question that is the sender’s name, or what the message is about
+             * @enum {string|null}
+             */
+            role?: "name" | "subject" | null;
+        };
+        CmsUseDto: {
+            /**
+             * @description `contact`: the site’s contact page
+             * @enum {string}
+             */
+            kind: "contact" | "page" | "post";
+            /** Format: uuid */
+            id: string | null;
+            title: string | null;
+            /** @enum {string|null} */
+            locale: "ar" | "en" | null;
+        };
+        CmsFormDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            fieldsCount: number;
+            /** @description The messages it brought */
+            messagesCount: number;
+            /** @description The contact page shows it */
+            isContact: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            title: components["schemas"]["LocalizedTextDto"] | null;
+            fields: components["schemas"]["FormFieldDto"][];
+            button: components["schemas"]["LocalizedTextDto"];
+            thanks: components["schemas"]["LocalizedTextDto"];
+            notifyEmails: string[];
+            /** @description What shows it: the first 20 */
+            uses: components["schemas"]["CmsUseDto"][];
+        };
+        CreateCmsFormDto: {
+            /** @description What the team calls it */
+            name: string;
+            /** @description Over it, where a page gives it no title of its own */
+            title?: components["schemas"]["LocalizedTextDto"] | null;
+            fields: components["schemas"]["FormFieldDto"][];
+            /** @description Its button’s words */
+            button: components["schemas"]["LocalizedTextDto"];
+            /** @description Read once it is sent */
+            thanks: components["schemas"]["LocalizedTextDto"];
+            /** @description Who is emailed each answer; none: the site’s own address */
+            notifyEmails?: string[];
+        };
+        UpdateCmsFormDto: {
+            /** @description What the team calls it */
+            name?: string;
+            /** @description Over it, where a page gives it no title of its own */
+            title?: components["schemas"]["LocalizedTextDto"] | null;
+            fields?: components["schemas"]["FormFieldDto"][];
+            /** @description Its button’s words */
+            button?: components["schemas"]["LocalizedTextDto"];
+            /** @description Read once it is sent */
+            thanks?: components["schemas"]["LocalizedTextDto"];
+            /** @description Who is emailed each answer; none: the site’s own address */
+            notifyEmails?: string[];
+        };
         CmsMessagePageDto: {
             /** Format: uuid */
             id: string;
             title: string;
+        };
+        CmsMessageFormDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        CmsMessageAnswerDto: {
+            /** @example city */
+            field: string;
+            /** @enum {string} */
+            kind: "text" | "email" | "mobile" | "textarea" | "number" | "date" | "select" | "radio" | "checkboxes" | "consent";
+            /** @description As it was asked */
+            label: string;
+            value: string;
         };
         SourceDto: {
             /**
@@ -5709,6 +5940,10 @@ export interface components {
             locale: "ar" | "en";
             /** @description The page whose own form it was sent from; null from the contact page */
             page: components["schemas"]["CmsMessagePageDto"] | null;
+            /** @description The form of the staff’s it answers; null from the site’s own */
+            form: components["schemas"]["CmsMessageFormDto"] | null;
+            /** @description Its form’s answers, in their order */
+            answers: components["schemas"]["CmsMessageAnswerDto"][];
             /** @description Where whoever sent it came from; null when it was not kept */
             source: components["schemas"]["SourceDto"] | null;
             /** @description Who goes back to it, and when; null for one nobody has done anything about */
@@ -5897,6 +6132,7 @@ export interface components {
             pages: components["schemas"]["SitePageDto"][];
             whatsapp: components["schemas"]["SiteWhatsappDto"];
             closed: components["schemas"]["SiteClosedSignDto"];
+            contact: components["schemas"]["ContactOptionDto"];
         };
         SiteConsentDto: {
             /** @enum {string} */
@@ -5928,6 +6164,32 @@ export interface components {
             seo: components["schemas"]["CmsSeoSettingsDto"];
             tracking: components["schemas"]["SiteTrackingDto"];
         };
+        PublicFormOptionDto: {
+            value: string;
+            label: string;
+        };
+        PublicFormFieldDto: {
+            id: string;
+            /** @enum {string} */
+            kind: "text" | "email" | "mobile" | "textarea" | "number" | "date" | "select" | "radio" | "checkboxes" | "consent";
+            label: string;
+            hint: string | null;
+            placeholder: string | null;
+            required: boolean;
+            /** @enum {string} */
+            width: "full" | "half";
+            options: components["schemas"]["PublicFormOptionDto"][];
+            /** @enum {string|null} */
+            role: "name" | "subject" | null;
+        };
+        PublicFormDto: {
+            /** Format: uuid */
+            id: string;
+            title: string | null;
+            fields: components["schemas"]["PublicFormFieldDto"][];
+            button: string;
+            thanks: string;
+        };
         AlternateDto: {
             /** @enum {string} */
             locale: "ar" | "en";
@@ -5946,6 +6208,8 @@ export interface components {
             blocks: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"] | components["schemas"]["SectionBlockDto"])[];
             /** @description The images its blocks show */
             media: components["schemas"]["MediaRefDto"][];
+            /** @description The forms its blocks name */
+            forms: components["schemas"]["PublicFormDto"][];
             cover: components["schemas"]["MediaRefDto"] | null;
             /**
              * @description What of the site stands around it
@@ -6008,6 +6272,8 @@ export interface components {
             blocks: (components["schemas"]["HeadingBlockDto"] | components["schemas"]["ParagraphBlockDto"] | components["schemas"]["ListBlockDto"] | components["schemas"]["QuoteBlockDto"] | components["schemas"]["ImageBlockDto"] | components["schemas"]["VideoBlockDto"] | components["schemas"]["ButtonBlockDto"] | components["schemas"]["DividerBlockDto"] | components["schemas"]["FaqBlockDto"] | components["schemas"]["SectionBlockDto"])[];
             /** @description The images its blocks show */
             media: components["schemas"]["MediaRefDto"][];
+            /** @description The forms its blocks name */
+            forms: components["schemas"]["PublicFormDto"][];
             cover: components["schemas"]["MediaRefDto"] | null;
             /**
              * @description What of the site stands around it
@@ -6159,6 +6425,36 @@ export interface components {
         CmsMessageReceivedDto: {
             /** Format: uuid */
             id: string;
+        };
+        SendCmsFormDto: {
+            /**
+             * @description Each answer by its question’s id: a text, or a list where many may be chosen
+             * @example {
+             *       "name": "سارة",
+             *       "email": "sara@example.com",
+             *       "days": [
+             *         "sat",
+             *         "sun"
+             *       ]
+             *     }
+             */
+            answers: {
+                [key: string]: unknown;
+            };
+            /**
+             * Format: uuid
+             * @description The page it is sent from
+             */
+            pageId?: string;
+            /**
+             * @default ar
+             * @enum {string}
+             */
+            locale?: "ar" | "en";
+            /** @description Leave empty: a field only robots fill */
+            website?: string;
+            /** @description Where the visitor came from */
+            source?: components["schemas"]["SentSourceDto"];
         };
         RecordSiteVisitDto: {
             /** @description Whether this is the first page of the visit */
@@ -12225,6 +12521,224 @@ export interface operations {
             };
         };
     };
+    CmsForms_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CmsFormSummaryDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    CmsForms_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCmsFormDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsFormDto"];
+                };
+            };
+            /** @description CMS_FORM_INVALID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsForms_lookup: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Comma-separated ids to include first */
+                includeIds?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CmsFormLookupDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    CmsForms_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsFormDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsForms_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CMS_IN_USE, what shows it in meta.uses */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsForms_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCmsFormDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsFormDto"];
+                };
+            };
+            /** @description CMS_FORM_INVALID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsForms_duplicate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsFormDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     CmsMessages_list: {
         parameters: {
             query?: {
@@ -12234,6 +12748,8 @@ export interface operations {
                 status?: "new" | "read";
                 /** @description Those sent from this page’s own form */
                 pageId?: string;
+                /** @description Those that answer this form */
+                formId?: string;
                 /** @description Those who came by it */
                 channel?: "google_ads" | "google" | "meta" | "snapchat" | "tiktok" | "x" | "linkedin" | "youtube" | "whatsapp" | "influencer" | "email" | "sms" | "offline" | "referral" | "direct" | "other";
             };
@@ -12689,6 +13205,79 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CmsMessageReceivedDto"];
                 };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsSite_form: {
+        parameters: {
+            query?: {
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicFormDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsSite_answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendCmsFormDto"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsMessageReceivedDto"];
+                };
+            };
+            /** @description CMS_ANSWER_INVALID on answers.<id>, why in meta.reason */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             429: {
                 headers: {

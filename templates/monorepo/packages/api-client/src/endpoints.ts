@@ -78,6 +78,11 @@ import type {
   BrokenLink,
   CmsCategory,
   CmsChecklist,
+  CmsForm,
+  CmsFormLookupQuery,
+  CmsFormOption,
+  CmsFormQuery,
+  CmsFormSummary,
   CmsLinkQuery,
   CmsLinkSourcesQuery,
   CmsOptions,
@@ -115,6 +120,7 @@ import type {
   CmsVisits,
   CmsVisitsQuery,
   CmsMessageReceived,
+  CreateCmsForm,
   CreateCmsMessage,
   RecordSiteVisit,
   CreateCmsPage,
@@ -127,17 +133,20 @@ import type {
   Preview,
   PreviewLink,
   PublicCategory,
+  PublicForm,
   PublicPage,
   PublicPost,
   Publish,
   Revision,
   SearchHit,
+  SendCmsForm,
   Site,
   SitemapEntry,
   SiteLocaleQuery,
   SitePostsQuery,
   SiteSearchQuery,
   UpdateCmsCategory,
+  UpdateCmsForm,
   UpdateCmsMedia,
   UpdateCmsMessage,
   UpdateCmsPage,
@@ -721,6 +730,18 @@ export function createCmsApi(http: HttpClient) {
         http.patch<CmsRedirect>(`cms/redirects/${id(redirectId)}`, body),
       remove: (redirectId: string) => http.delete<void>(`cms/redirects/${id(redirectId)}`),
     },
+    /** The forms the staff build, for a page or the contact page to show. */
+    forms: {
+      list: (query: CmsFormQuery = {}) => http.get<Page<CmsFormSummary>>('cms/forms', { query }),
+      lookup: (query: CmsFormLookupQuery = {}) =>
+        http.get<Page<CmsFormOption>>('cms/forms/lookup', { query }),
+      get: (formId: string) => http.get<CmsForm>(`cms/forms/${id(formId)}`),
+      create: (body: CreateCmsForm) => http.post<CmsForm>('cms/forms', body),
+      update: (formId: string, body: UpdateCmsForm) =>
+        http.patch<CmsForm>(`cms/forms/${id(formId)}`, body),
+      duplicate: (formId: string) => http.post<CmsForm>(`cms/forms/${id(formId)}/duplicate`),
+      remove: (formId: string) => http.delete<void>(`cms/forms/${id(formId)}`),
+    },
     messages: {
       list: (query: CmsMessageQuery = {}) => http.get<Page<CmsMessage>>('cms/messages', { query }),
       get: (messageId: string) => http.get<CmsMessage>(`cms/messages/${id(messageId)}`),
@@ -779,6 +800,11 @@ export function createSiteApi(http: HttpClient) {
     visited: (body: RecordSiteVisit) => http.post<void>('site/visits', body, open),
     sendMessage: (body: CreateCmsMessage) =>
       http.post<CmsMessageReceived>('site/messages', body, open),
+    /** A form the staff built, and its answers. */
+    form: (formId: string, query: SiteLocaleQuery = {}) =>
+      http.get<PublicForm>(`site/forms/${id(formId)}`, { ...open, query }),
+    sendForm: (formId: string, body: SendCmsForm) =>
+      http.post<CmsMessageReceived>(`site/forms/${id(formId)}`, body, open),
     // rawasi:feature marketing
     /** What brought a visit, and what it came to: counted, never who it was. */
     marketing: {

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { mobileSearchDigits } from '@rawasi/shared';
 import type { Prisma } from '../../../generated/prisma';
+import { textList } from '../../../database/engine';
 import { nameSearch } from '../../../database/name-search';
 import { PrismaService, type Db } from '../../../database/prisma.service';
 // rawasi:feature follow-ups
@@ -25,11 +26,12 @@ const source = {
 } as const;
 // rawasi:end marketing
 
-/** What is read of a message: its page by name, and nothing of what is kept only to search by. */
+/** What is read of a message: its page and its form by name, and nothing of what is kept only to search by. */
 const read = {
-  omit: { searchText: true, soundText: true, pageId: true },
+  omit: { searchText: true, soundText: true, pageId: true, formId: true },
   include: {
     page: { select: { id: true, title: true } },
+    form: { select: { id: true, name: true } },
     // rawasi:feature marketing
     source: { select: source },
     // rawasi:end marketing
@@ -54,6 +56,7 @@ export class CmsMessagesRepository implements ICmsMessagesRepository {
       ...(q.status === 'new' ? { readAt: null } : {}),
       ...(q.status === 'read' ? { readAt: { not: null } } : {}),
       ...(q.pageId ? { pageId: q.pageId } : {}),
+      ...(q.formId ? { formId: q.formId } : {}),
       // rawasi:feature marketing
       ...(q.channel ? { source: { channel: q.channel } } : {}),
       // rawasi:end marketing
@@ -91,7 +94,14 @@ export class CmsMessagesRepository implements ICmsMessagesRepository {
     await db.cmsMessage.delete({ where: { id } });
   }
 
-  async notifyEmail(db: Db = this.prisma) {
-    return (await db.cmsSettings.findFirst({ select: { email: true } }))?.email ?? null;
+  async notifyEmails(id: string, db: Db = this.prisma) {
+    const message = await db.cmsMessage.findUnique({
+      where: { id },
+      select: { form: { select: { notifyEmails: true } } },
+    });
+    const own = textList(message?.form?.notifyEmails);
+    if (own.length > 0) return own;
+    const site = await db.cmsSettings.findFirst({ select: { email: true } });
+    return site?.email ? [site.email] : [];
   }
 }

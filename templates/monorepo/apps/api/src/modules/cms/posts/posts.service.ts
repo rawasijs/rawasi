@@ -99,7 +99,7 @@ export class CmsPostsService implements ICmsPostsService {
     return this.dto(await this.row(id));
   }
 
-  async create(dto: CreateCmsPostDto, userId: string): Promise<CmsPostDto> {
+  async create(dto: CreateCmsPostDto, userId: string | null, id?: string): Promise<CmsPostDto> {
     const locale = dto.locale ?? 'ar';
     const blocks = checkBlocks(dto.blocks ?? []);
     await this.entries.checkRefs(blocks, dto.coverId);
@@ -127,17 +127,17 @@ export class CmsPostsService implements ICmsPostsService {
       translationOfId: dto.translationOfId ?? null,
       updatedById: userId,
     };
-    const { id } = await this.write(() =>
+    const made = await this.write(() =>
       this.prisma.$transaction(async (tx) => {
-        const created = await this.posts.create(data, tx);
+        const created = await this.posts.create(id ? { ...data, id } : data, tx);
         await this.entries.claimSlug('post', locale, slug, tx);
         return created;
       }),
     );
-    return this.get(id);
+    return this.get(made.id);
   }
 
-  async update(id: string, dto: UpdateCmsPostDto, userId: string): Promise<CmsPostDto> {
+  async update(id: string, dto: UpdateCmsPostDto, userId: string | null): Promise<CmsPostDto> {
     const post = await this.row(id);
     if (dto.version !== post.version) throw editConflict(post.version);
     const title = dto.title ?? post.title;

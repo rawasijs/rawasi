@@ -329,6 +329,51 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     platform: ['view', 'update'],
   },
   // rawasi:end follow-ups
+  // rawasi:feature assistant|visitor-chat|articles
+  // The AI model the whole app uses and its key, and what it costs (modules/ai).
+  {
+    resource: 'ai-settings',
+    label: { ar: 'نموذج الذكاء الاصطناعي', en: 'AI model' },
+    actions: ['view', 'update'],
+    peopleOnly: ['update'],
+    platform: ['view', 'update'],
+  },
+  {
+    resource: 'ai-usage',
+    label: { ar: 'تكلفة الذكاء الاصطناعي', en: 'AI cost' },
+    actions: ['view', 'update'],
+    peopleOnly: ['update'],
+    platform: ['view', 'update'],
+  },
+  // rawasi:end assistant|visitor-chat|articles
+  // rawasi:feature visitor-chat
+  // The site's chat with its visitors (modules/visitor-chat): what they asked, and how it is set.
+  {
+    resource: 'visitor-chat',
+    label: { ar: 'محادثات زوار الموقع', en: 'Chats with the site’s visitors' },
+    actions: ['view', 'delete'],
+    peopleOnly: ['delete'],
+    platform: ['view', 'delete'],
+  },
+  {
+    resource: 'visitor-chat-settings',
+    label: { ar: 'إعدادات محادثة الزوار', en: 'Visitor chat settings' },
+    actions: ['view', 'update'],
+    peopleOnly: ['update'],
+    platform: ['view', 'update'],
+  },
+  // rawasi:end visitor-chat
+  // rawasi:feature articles
+  // The articles the model writes for the site (modules/articles): the plan and its sources, and
+  // asking for one. Publishing one is publishing a post.
+  {
+    resource: 'cms-articles',
+    label: { ar: 'المقالات الآلية', en: 'Articles written by AI' },
+    actions: ['view', 'update', 'write'],
+    peopleOnly: ['update', 'write'],
+    platform: ['view', 'update', 'write'],
+  },
+  // rawasi:end articles
 ];
 
 /** A part of the app the resources belong to, as its menu groups them. */
@@ -384,6 +429,26 @@ export const PERMISSION_SECTIONS: readonly PermissionSection[] = [
     resources: ['marketing', 'marketing-spends', 'marketing-connections'],
   },
   // rawasi:end marketing
+  // rawasi:feature assistant|visitor-chat|articles
+  {
+    key: 'ai',
+    label: { ar: 'الذكاء الاصطناعي', en: 'AI' },
+    resources: [
+      // rawasi:feature assistant
+      'assistant',
+      // rawasi:end assistant
+      'ai-settings',
+      'ai-usage',
+      // rawasi:feature visitor-chat
+      'visitor-chat',
+      'visitor-chat-settings',
+      // rawasi:end visitor-chat
+      // rawasi:feature articles
+      'cms-articles',
+      // rawasi:end articles
+    ],
+  },
+  // rawasi:end assistant|visitor-chat|articles
   {
     key: 'team',
     label: { ar: 'الفريق والإدارة', en: 'People and administration' },
@@ -496,6 +561,24 @@ export const PERMISSIONS = {
   // rawasi:feature notifications
   notificationLog: { view: 'notification-log:view' },
   // rawasi:end notifications
+  // rawasi:feature assistant|visitor-chat|articles
+  aiSettings: { view: 'ai-settings:view', update: 'ai-settings:update' },
+  aiUsage: { view: 'ai-usage:view', update: 'ai-usage:update' },
+  // rawasi:end assistant|visitor-chat|articles
+  // rawasi:feature visitor-chat
+  visitorChat: { view: 'visitor-chat:view', delete: 'visitor-chat:delete' },
+  visitorChatSettings: {
+    view: 'visitor-chat-settings:view',
+    update: 'visitor-chat-settings:update',
+  },
+  // rawasi:end visitor-chat
+  // rawasi:feature articles
+  cmsArticles: {
+    view: 'cms-articles:view',
+    update: 'cms-articles:update',
+    write: 'cms-articles:write',
+  },
+  // rawasi:end articles
   // rawasi:feature assistant
   assistant: { use: 'assistant:use' },
   // rawasi:end assistant

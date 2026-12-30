@@ -51,6 +51,12 @@ export const ar = {
     // rawasi:feature notifications
     notifications: 'الإشعارات',
     // rawasi:end notifications
+    // rawasi:feature visitor-chat
+    visitorChat: 'محادثات الزوار',
+    // rawasi:end visitor-chat
+    // rawasi:feature articles
+    articles: 'المقالات الآلية',
+    // rawasi:end articles
     // rawasi:feature assistant
     assistant: 'المساعد',
     // rawasi:end assistant
@@ -217,6 +223,9 @@ export const ar = {
       // rawasi:feature cms
       site: 'الموقع',
       // rawasi:end cms
+      // rawasi:feature assistant|visitor-chat|articles
+      ai: 'الذكاء الاصطناعي',
+      // rawasi:end assistant|visitor-chat|articles
       system: 'الفريق والنظام',
     },
     items: {
@@ -287,6 +296,16 @@ export const ar = {
         about: 'إبلاغ Meta وتيك توك وسناب شات بكل طلب من التطبيق مباشرة.',
       },
       // rawasi:end marketing
+      // rawasi:feature assistant|visitor-chat|articles
+      aiModel: { name: 'نموذج الذكاء الاصطناعي', about: 'الشركة والنموذج ومفتاحه وسعره.' },
+      aiUsage: { name: 'استهلاك الذكاء الاصطناعي', about: 'تكلفة كل ميزة هذا الشهر، وحدّها.' },
+      // rawasi:feature visitor-chat
+      visitorChat: {
+        name: 'محادثة الزوار',
+        about: 'مساعد في الموقع يجيب الزوار مما نشرته: تشغيله وكلامه وحدوده.',
+      },
+      // rawasi:end visitor-chat
+      // rawasi:end assistant|visitor-chat|articles
       users: { name: 'الحسابات', about: 'من يدخل التطبيق، ودور كل واحد في فريقه.' },
       integrations: {
         name: 'الربط',
@@ -881,6 +900,9 @@ export const ar = {
         // rawasi:feature whatsapp
         send: 'إرسال',
         // rawasi:end whatsapp
+        // rawasi:feature articles
+        write: 'كتابة',
+        // rawasi:end articles
       },
       find: 'ابحث في الصلاحيات',
       noneFound: 'لا صلاحية بهذا الاسم.',
@@ -1242,10 +1264,24 @@ export const ar = {
     // rawasi:feature notifications
     NOTIFICATION_NOT_OPTIONAL: 'هذا الإشعار يصل دائمًا، ولا يمكن إيقافه.',
     // rawasi:end notifications
+    // rawasi:feature assistant|visitor-chat|articles
+    AI_DISABLED: 'لم يُختر نموذج للذكاء الاصطناعي بعد.',
+    AI_LIMIT_REACHED: 'بلغ الذكاء الاصطناعي حده لهذا الشهر.',
+    AI_PROVIDER_ERROR: 'لم يرد نموذج الذكاء الاصطناعي. أعد المحاولة بعد قليل.',
+    // rawasi:end assistant|visitor-chat|articles
+    // rawasi:feature visitor-chat
+    CHAT_OFF: 'محادثة الزوار متوقفة.',
+    CHAT_ENOUGH: 'بلغت المحادثة حد الأسئلة.',
+    // rawasi:end visitor-chat
+    // rawasi:feature articles
+    ARTICLE_NOT_WAITING: 'هذه المقالة لا تنتظر قرارًا.',
+    ARTICLE_BEING_WRITTEN: 'المقالة تُكتب الآن. ارجع بعد دقائق.',
+    ARTICLES_ENOUGH: 'طلبتم ما يكفي من المقالات اليوم. أكملوا غدًا.',
+    ADDRESS_NOT_ALLOWED: 'الرابط يجب أن يكون لصفحة عامة تبدأ بـ https.',
+    // rawasi:end articles
     // rawasi:feature assistant
     ASSISTANT_DISABLED: 'المساعد غير مفعّل في هذا التطبيق.',
     ASSISTANT_BUDGET_EXCEEDED: 'انتهى رصيد المساعد لهذا الشهر.',
-    AI_PROVIDER_ERROR: 'لم يرد نموذج المساعد. أعد المحاولة بعد قليل.',
     ASSISTANT_NO_PROPOSAL: 'لا يوجد تغيير بانتظار موافقتك.',
     // rawasi:end assistant
     // rawasi:feature whatsapp
@@ -2181,6 +2217,9 @@ export const ar = {
         blog: 'المدونة',
         search: 'البحث',
         contact: 'التواصل والنماذج',
+        // rawasi:feature visitor-chat
+        chat: 'محادثة الزوار',
+        // rawasi:end visitor-chat
         consent: 'الخصوصية',
         footer: 'أسفل الموقع',
         social: 'حسابات التواصل',
@@ -3231,12 +3270,374 @@ export const ar = {
     },
   },
   // rawasi:end notifications
+  // rawasi:feature assistant|visitor-chat|articles
+  // The AI model the app uses, what it costs and its limits.
+  ai: {
+    // What calls it (`AI_FEATURES` in the API).
+    features: {
+      // rawasi:feature assistant
+      assistant: 'المساعد',
+      // rawasi:end assistant
+      // rawasi:feature visitor-chat
+      'visitor-chat': 'محادثة الزوار',
+      // rawasi:end visitor-chat
+      // rawasi:feature articles
+      articles: 'المقالات الآلية',
+      // rawasi:end articles
+      trial: 'تجربة النموذج',
+    },
+    model: {
+      title: 'نموذج الذكاء الاصطناعي',
+      subtitle: 'النموذج الذي تعمل به كل ميزات الذكاء الاصطناعي في التطبيق، ومفتاحه وسعره.',
+      provider: 'الشركة',
+      providerText: 'تحتاج مفتاحًا من حسابك لدى الشركة، وتدفع لها مباشرة حسب استخدامك.',
+      providers: {
+        none: 'غير مفعّل',
+        claude: 'Claude',
+        gpt: 'ChatGPT',
+        gemini: 'Gemini',
+        other: 'أخرى',
+      },
+      makers: {
+        none: 'تتوقف كل ميزات الذكاء الاصطناعي',
+        claude: 'Anthropic',
+        gpt: 'OpenAI',
+        gemini: 'Google',
+        other: 'أي خدمة تتحدث بصيغة OpenAI',
+      },
+      setup: 'النموذج والمفتاح',
+      setupText: 'المفتاح يُحفظ مشفّرًا، ولا يظهر لأحد بعد حفظه.',
+      model: 'النموذج',
+      modelHint: 'اسمه كما تكتبه الشركة في صفحة نماذجها.',
+      loadModels: 'اعرض النماذج المتاحة',
+      noModels: 'لم تذكر الشركة نماذج. اكتب اسم النموذج.',
+      baseUrl: 'عنوان الخدمة',
+      baseUrlHint: 'يبدأ بـ https وينتهي غالبًا بـ ‎/v1',
+      key: 'المفتاح',
+      keyKept: 'محفوظ وينتهي بـ {{hint}}. اتركه فارغًا ليبقى كما هو.',
+      keyFrom: 'أنشئ المفتاح من هنا',
+      price: 'السعر',
+      priceText: 'بالدولار لكل مليون رمز (Token)، كما في صفحة أسعار الشركة. به نحسب التكلفة.',
+      priceInput: 'سعر القراءة (Input)',
+      priceOutput: 'سعر الكتابة (Output)',
+      priceKnown: 'سعر هذا النموذج معروف لدينا، وعدّله إن اختلف.',
+      priceUnknown:
+        'سعر هذا النموذج غير معروف لدينا. اكتب السعرين، وإلا قدّرنا تكلفته بسعر نموذج غالٍ حتى لا يتجاوز الحد.',
+      usageLink: 'الاستهلاك والحدود',
+      fromServer: 'يعمل الآن بالنموذج المضبوط في الخادم. ما تختاره هنا يحل محله.',
+      saved: 'حُفظ النموذج.',
+      test: 'جرّب الاتصال',
+      works: 'النموذج يرد، وكل شيء جاهز.',
+      refused: 'رفضت الشركة هذا المفتاح. تأكد أنك نسخته كاملًا.',
+      unreachable: 'لم نصل إلى هذه الخدمة. تأكد من عنوانها ثم جرّب.',
+    },
+    usage: {
+      title: 'استهلاك الذكاء الاصطناعي',
+      subtitle: 'كم كلّفك الذكاء الاصطناعي، وأين صُرف، وأين يتوقف.',
+      month: 'هذا الشهر',
+      note: 'محسوبة من عدد الرموز وسعر النموذج. الفاتورة النهائية من الشركة.',
+      estimated:
+        'منها {{amount}} ريال تقديرًا: استُخدم نموذج لا نعرف سعره، فقُدّرت تكلفته بسعر نموذج غالٍ.',
+      writePrice: 'اكتب سعره',
+      about: 'فيها تقدير',
+      sar: '{{amount}} ريال',
+      of: '{{used}} من {{limit}} ريال',
+      total: 'الحد العام في الشهر (ريال)',
+      totalHint: 'عنده تتوقف كل الميزات إلى أول الشهر التالي. فارغ: بلا حد.',
+      byFeature: 'حسب الميزة',
+      feature: 'الميزة',
+      requests: 'الطلبات',
+      tokens: 'الرموز',
+      cost: 'التكلفة',
+      limit: 'حدها (ريال)',
+      limitOf: 'حد {{name}} في الشهر (ريال)',
+      limitText: 'فارغ: يكفيها الحد العام. صفر: متوقفة.',
+      reached: 'توقفت',
+      days: 'آخر 30 يومًا',
+      daysSummary: 'مجموع آخر 30 يومًا {{total}} ريال',
+      none: 'لم يُستخدم الذكاء الاصطناعي بعد.',
+      wrong: 'اكتب مبلغًا مثل 300 أو اتركه فارغًا.',
+      saved: 'حُفظت الحدود.',
+    },
+  },
+  // rawasi:end assistant|visitor-chat|articles
+  // rawasi:feature visitor-chat
+  visitorChat: {
+    title: 'محادثات الزوار',
+    subtitle:
+      'ما سأله زوار الموقع، وما أجابهم به المساعد. تُحذف المحادثة بعد 90 يومًا، ولا يُحفظ فيها رقم جوال.',
+    empty: 'لا محادثات بعد. تظهر هنا حين يسأل الزوار.',
+    searchPlaceholder: 'ابحث في الأسئلة والأجوبة',
+    kind: 'المحادثات',
+    kinds: { requested: 'تركوا رقمهم', handedOver: 'حُوّلت إلى الفريق' },
+    first: 'أول سؤال',
+    asked: 'الأسئلة',
+    questions_zero: 'بلا أسئلة',
+    questions_one: 'سؤال واحد',
+    questions_two: 'سؤالان',
+    questions_few: '{{count}} أسئلة',
+    questions_many: '{{count}} سؤالًا',
+    questions_other: '{{count}} سؤال',
+    page: 'الصفحة',
+    last: 'آخر كلام',
+    began: 'بدأت',
+    language: 'اللغة',
+    visitor: 'الزائر',
+    assistant: 'المساعد',
+    said: 'ما قيل فيها',
+    about: 'عن المحادثة',
+    request: 'رسالة من {{name}}',
+    openRequest: 'افتح رسالته',
+    remove: {
+      title: 'حذف هذه المحادثة؟',
+      text: 'لا رجعة في الحذف. وإن ترك الزائر رقمه تبقى رسالته في «الرسائل».',
+      done: 'حُذفت المحادثة.',
+    },
+    settings: {
+      title: 'محادثة الزوار',
+      subtitle: 'مساعد في موقعك يجيب الزوار مما نشرته فقط، ويرسل لك من يريد التواصل.',
+      saved: 'حُفظت إعدادات المحادثة.',
+      noModel: 'لا نموذج يجيب الزوار بعد. اختر النموذج أولًا، ثم شغّل المحادثة.',
+      setModel: 'اختر النموذج',
+      show: 'الظهور',
+      showText: 'يظهر زر المحادثة في كل صفحات الموقع حين تشغّلها.',
+      enabled: 'شغّل المحادثة في الموقع',
+      name: 'اسم المساعد',
+      greeting: 'الترحيب',
+      suggestionsAr: 'أسئلة مقترحة',
+      suggestionsEn: 'أسئلة مقترحة (بالإنجليزية)',
+      suggestionsHint: 'سؤال في كل سطر، خمسة على الأكثر.',
+      answers: 'الإجابة',
+      answersText:
+        'يجيب من الصفحات والمقالات المنشورة فقط. إن لم يجد الجواب قال ذلك وعرض التواصل معكم.',
+      instructions: 'تعليماتك له',
+      instructionsHint:
+        'أسلوبه، وما يركز عليه، وما لا يتحدث عنه. لا تكتب فيها سرًا: قد يصل إلى زائر.',
+      handover: 'متى يحوّل الزائر إلى الفريق؟',
+      contact: 'طلبات التواصل',
+      contactText: 'من يترك اسمه ورقمه في المحادثة تصلك رسالته في «الرسائل».',
+      askAfter: 'يعرض الاتصال بعد كم سؤال؟',
+      askAfterHint: '0: عند الحاجة فقط.',
+      thanks: 'ما يقرؤه بعد ترك رقمه',
+      offerWhatsapp: 'اعرض واتساب أيضًا',
+      limits: 'الحدود',
+      limitsText: 'تحميك من الاستهلاك الزائد، ومعها حد للتكلفة في الشهر.',
+      questionsPerChat: 'أسئلة المحادثة الواحدة',
+      questionsPerVisitor: 'أسئلة الزائر في اليوم',
+      questionsPerDay: 'أسئلة كل الزوار في اليوم',
+      costLink: 'حد تكلفتها في الشهر',
+    },
+  },
+  // rawasi:end visitor-chat
+  // rawasi:feature articles
+  articles: {
+    title: 'المقالات الآلية',
+    subtitle: 'يكتب الذكاء الاصطناعي مقالات موقعك من مصادرك وتعليماتك، وأنت تقرر ما يُنشر.',
+    part: 'أقسام الصفحة',
+    tabs: { list: 'المقالات', sources: 'المصادر', plan: 'الخطة والتعليمات' },
+    status: {
+      off: 'لم يُختر نموذج للذكاء الاصطناعي بعد، فلا يُكتب شيء.',
+      choose: 'اختر النموذج',
+      limit: 'بلغ الإنفاق حد هذا الشهر، فتوقفت الكتابة.',
+      raise: 'غيّر الحد',
+      next: 'المقالة التالية: {{when}}.',
+      never: 'لا أيام في خطتك: يكتب فقط حين تضغط «اكتب مقالة الآن».',
+      approve: 'كل مقالة تنتظر موافقتك.',
+      automatic: 'تُنشر وحدها إن اجتازت الفحص، وإلا انتظرت موافقتك.',
+    },
+    write: {
+      open: 'اكتب مقالة الآن',
+      topic: 'عن ماذا؟',
+      topicHint: 'اتركه فارغًا ليختار الموضوع التالي من مصادرك.',
+      placeholder: 'مثال: كيف تختار مقاس الستائر لغرفتك',
+      submit: 'اكتبها',
+      started: 'بدأت الكتابة. تأخذ دقائق، ونخبرك في الجرس حين تجهز.',
+    },
+    list: {
+      filter: 'الحالة',
+      search: 'ابحث في المقالات',
+      empty: 'لا مقالات بعد. اضغط «اكتب مقالة الآن» لترى أول واحدة.',
+      noMatch: 'لا مقالة تطابق.',
+      untitled: 'مقالة جديدة',
+    },
+    states: {
+      all: 'الكل',
+      waiting: 'تنتظر موافقتك',
+      writing: 'تُكتب الآن',
+      published: 'منشورة',
+      rejected: 'مرفوضة',
+      failed: 'لم تُكتب',
+    },
+    origins: {
+      asked: 'موضوع كتبته',
+      link: 'من {{name}}',
+      topics: 'من {{name}}',
+      site: 'من صفحات موقعكم',
+      gone: 'من مصدر حُذف',
+    },
+    issues: {
+      title: 'راجع هذا قبل النشر',
+      count_one: 'ملاحظة واحدة',
+      count_two: 'ملاحظتان',
+      count_few: '{{count}} ملاحظات',
+      count_many: '{{count}} ملاحظة',
+      count_other: '{{count}} ملاحظة',
+      english: '(في النسخة الإنجليزية)',
+      codes: {
+        BLOCKS_INVALID: 'حُذف جزء منها لأنه كُتب بشكل غير صحيح.',
+        TOO_SHORT: 'قصيرة: {{detail}} كلمة فقط.',
+        TOO_SIMILAR: 'تشبه مقالة موجودة: «{{detail}}».',
+        COPIED_SOURCE: 'فيها جمل منقولة كما هي من المصدر.',
+        FIGURES_UNKNOWN: 'أرقام لم نجدها في المصدر ولا في موقعكم: {{detail}}. تأكد منها أو احذفها.',
+        FORBIDDEN_WORDS: 'فيها عبارات منعتها: {{detail}}.',
+        NO_LINKS: 'ليس فيها رابط إلى صفحات موقعكم.',
+        WEAK_SEO: 'عنوانها أو وصفها في البحث ضعيف.',
+        TRANSLATION_FAILED: 'لم تكتمل ترجمتها الإنجليزية.',
+      },
+    },
+    problems: {
+      title: 'لم تُكتب',
+      again: 'لم تُكتب من جديد، وبقيت كما كانت',
+      AI_OFF: 'لم يُختر نموذج للذكاء الاصطناعي.',
+      AI_LIMIT_REACHED: 'بلغ الإنفاق حد هذا الشهر.',
+      AI_KEY_REFUSED: 'رفضت الشركة مفتاح النموذج. راجعه في «نموذج الذكاء الاصطناعي».',
+      AI_PROVIDER_ERROR: 'لم يرد النموذج بعد عدة محاولات. جرّب بعد قليل.',
+      NO_IDEAS: 'انتهت الموضوعات الجديدة في مصادرك. أضف مصدرًا أو موضوعات أو صفحات.',
+      SOURCE_UNREADABLE: 'تعذّرت قراءة صفحة المصدر.',
+      NOT_WRITTEN: 'لم يسلّم النموذج مقالة مكتملة.',
+      STOPPED: 'توقفت الكتابة قبل أن تكتمل.',
+    },
+    one: {
+      back: 'المقالات الآلية',
+      decide: 'قرارك في المقالة',
+      writing: 'تُكتب الآن. تأخذ دقائق، ولا حاجة أن تنتظر هنا.',
+      source: 'المصدر:',
+      note: 'طلبت آخر مرة: {{note}}',
+      language: 'اللغة',
+      noCover: 'بلا صورة: لم نجد في مكتبتكم صورة لموضوعها. تضيفها من المحرر.',
+      search: 'كما تظهر في البحث',
+      gone: 'حُذفت مقالتها من الموقع.',
+      publish: 'انشر',
+      published: 'نُشرت المقالة.',
+      edit: 'عدّلها في المحرر',
+      again: 'اكتبها من جديد',
+      retry: 'جرّب مرة أخرى',
+      noteLabel: 'ماذا تغيّر فيها؟',
+      notePlaceholder: 'مثال: اختصرها، وركّز على خطوات البداية',
+      send: 'أعد كتابتها',
+      sent: 'تُكتب من جديد. نخبرك في الجرس حين تجهز.',
+      reject: 'ارفض',
+      rejected: 'رُفضت المقالة، ولن تُنشر.',
+      onSite: 'افتحها في الموقع',
+    },
+    sources: {
+      about: 'من هنا يأخذ أفكاره ومعلوماته. يكتب بأسلوبه ولا ينسخ، ويذكر المصدر آخر المقالة.',
+      pages: {
+        title: 'صفحات موقعكم',
+        about:
+          'مقالة عن كل صفحة تختارها، من كلامها المنشور. اختر صفحات خدماتكم أو منتجاتكم، وهي تكفي وحدها للبداية.',
+        add: 'أضف صفحة',
+        pick: 'اختر صفحة',
+        search: 'ابحث في الصفحات',
+        remove: 'لا تأخذ من «{{name}}»',
+      },
+      add: 'أضف مصدرًا',
+      new: 'مصدر جديد',
+      edit: 'تعديل {{name}}',
+      kind: 'النوع',
+      kinds: { link: 'رابط', topics: 'قائمة موضوعات' },
+      name: 'الاسم',
+      nameHint: 'يظهر لكم، ويُذكر آخر المقالة إن كان رابطًا.',
+      url: 'الرابط',
+      urlHint: 'صفحة أخبار أو مدونة أو خلاصة RSS أو صفحة واحدة. نعرف نوعه بأنفسنا.',
+      topics: 'الموضوعات',
+      topicsHint: 'موضوع في كل سطر. يُكتب عن كل واحد مرة.',
+      topicsPlaceholder: 'كيف أقيس النافذة قبل الطلب\nالفرق بين القماش القطني والكتان',
+      topicShort: 'كل موضوع من 3 إلى 200 حرف، و300 موضوع على الأكثر.',
+      switch: 'تشغيل {{name}}',
+      reading: 'يُقرأ الآن…',
+      read: 'اقرأه الآن',
+      readAt: 'قُرئ {{when}}',
+      ideas_zero: 'لا موضوعات جديدة',
+      ideas_one: 'موضوع جديد واحد',
+      ideas_two: 'موضوعان جديدان',
+      ideas_few: '{{count}} موضوعات جديدة',
+      ideas_many: '{{count}} موضوعًا جديدًا',
+      ideas_other: '{{count}} موضوع جديد',
+      empty: 'لا مصادر أخرى بعد. أضف رابطًا تثق به، أو موضوعات تهم عملاءك.',
+      problems: {
+        ADDRESS_NOT_ALLOWED: 'الرابط غير مسموح: يجب أن يكون صفحة عامة تبدأ بـ https.',
+        NOT_ANSWERING: 'الموقع لا يستجيب. نجرّب مرة أخرى في الموعد القادم.',
+        REFUSED: 'الموقع رفض القراءة، أو الصفحة غير موجودة.',
+        TOO_BIG: 'الصفحة أكبر من أن تُقرأ.',
+        NOT_READABLE: 'لم نجد فيه نصًا يكفي. جرّب رابط صفحة الأخبار أو خلاصة RSS.',
+        NOTHING_NEW: 'لا جديد فيه الآن: كُتب عن كل ما فيه.',
+      },
+      remove: {
+        title: 'حذف «{{name}}»؟',
+        text: 'لن تُؤخذ منه أفكار جديدة. ما كُتب منه يبقى.',
+      },
+    },
+    plan: {
+      mode: 'من يقرر النشر؟',
+      modes: {
+        approve: { name: 'أنا أوافق', about: 'تنتظر كل مقالة ضغطة منك. الأفضل للبداية.' },
+        automatic: {
+          name: 'تُنشر وحدها',
+          about: 'ما اجتاز الفحص يُنشر مباشرة، وما لم يجتزه ينتظرك ومعه السبب.',
+        },
+      },
+      when: 'متى يكتب؟',
+      days: 'الأيام',
+      dayNames: {
+        su: 'الأحد',
+        mo: 'الاثنين',
+        tu: 'الثلاثاء',
+        we: 'الأربعاء',
+        th: 'الخميس',
+        fr: 'الجمعة',
+        sa: 'السبت',
+      },
+      noDays: 'بلا أيام: يكتب فقط حين تضغط الزر.',
+      hour: 'الساعة (بتوقيت الرياض)',
+      perDay: 'كم مقالة في اليوم؟',
+      honest:
+        'مقالة جيدة خير من ثلاث ضعيفة: كثرة المقالات الآلية الخفيفة قد تضر ترتيب موقعك في Google.',
+      how: 'كيف يكتب؟',
+      language: 'اللغة',
+      languages: { ar: 'العربية', en: 'الإنجليزية', both: 'العربية مع ترجمتها' },
+      length: 'الطول',
+      lengths: { short: 'قصيرة', medium: 'متوسطة', long: 'طويلة' },
+      lengthWords: {
+        short: 'نحو 400 إلى 550 كلمة.',
+        medium: 'نحو 700 إلى 900 كلمة.',
+        long: 'نحو 1100 إلى 1400 كلمة.',
+      },
+      instructions: 'تعليماتك له',
+      instructionsHint: 'أسلوبه، ولمن يكتب، وما يركّز عليه.',
+      instructionsPlaceholder:
+        'مثال: اكتب لمن يؤثث بيته لأول مرة. أسلوب مباشر وعملي، وخطوات واضحة.',
+      never: 'كلمات لا يكتبها أبدًا',
+      neverHint: 'كلمة أو عبارة في كل سطر. مقالة فيها واحدة منها لا تُنشر وحدها.',
+      neverPlaceholder: 'الأرخص\nضمان مدى الحياة',
+      neverShort: 'كل عبارة من حرفين إلى 80 حرفًا، و40 عبارة على الأكثر.',
+      where: 'أين تُنشر؟',
+      category: 'التصنيف',
+      categoryEn: 'تصنيف النسخة الإنجليزية',
+      noCategory: 'بلا تصنيف',
+      tags: 'وسوم تُضاف لكل مقالة',
+      author: 'اسم الكاتب',
+      noAuthor: 'بلا اسم',
+      saved: 'حُفظت الخطة.',
+    },
+  },
+  // rawasi:end articles
   // rawasi:feature assistant
   assistant: {
     title: 'المساعد',
     subtitle: 'اسأله عن بياناتك بلغتك. يقرأ بصلاحياتك، ولا يغيّر شيئًا إلا بموافقتك.',
     new: 'محادثة جديدة',
-    off: 'المساعد غير مفعّل. يفعّله فريق التشغيل بضبط AI_PROVIDER وAI_API_KEY.',
+    off: 'المساعد غير مفعّل. يفعّله فريق التشغيل من «نموذج الذكاء الاصطناعي» في الإعدادات.',
     conversations: 'المحادثات',
     noConversations: 'لا محادثات بعد.',
     empty: 'اسأل مثلًا: كم فاتورة صدرت هذا الشهر؟',

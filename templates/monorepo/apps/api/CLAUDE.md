@@ -318,12 +318,23 @@ after 180.
 
 <!-- rawasi:end notifications -->
 
+<!-- rawasi:feature assistant|visitor-chat|articles -->
+
+`ai` is the AI model the whole app uses (`/ai/settings`: the provider, the model, its key sealed and
+its price, set in the admin; until then `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL` and `AI_BASE_URL`) and
+what it costs (`/ai/usage`: a row a feature a day in `ai_usage`, a limit a month for each feature and
+for all in `ai_limits`). **Every call goes through `AiCalls`** (`calls.ask('<feature>', request)`, or
+`calls.with` for several answers), never a model made by hand: that is what counts it and stops it at
+its limit (what a call may cost is kept aside in `ai_holds` until it is answered). A new feature gets a
+line in `ai-features.ts` and its name in `ai.features` in the strings. A model whose price nobody gave is
+counted at a dear one's, apart (`estimated`), never as free. In tests, `MODEL_FROM` gives the model:
+never the network.
+
+<!-- rawasi:end assistant|visitor-chat|articles -->
 <!-- rawasi:feature assistant -->
 
-`assistant` is the AI assistant (`/assistant`, `assistant:use`, people only). Its model is
-`AI_PROVIDER` (`anthropic` or any OpenAI-compatible API, `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL`;
-`none` turns it off), behind @rawasi/ai's `AiModel` (`AI_MODEL` provider; the e2e test scripts
-one). Its tools are this API's own routes that name a permission (`AssistantTools`, loaded from
+`assistant` is the AI assistant (`/assistant`, `assistant:use`, people only), its model `ai`'s. Its
+tools are this API's own routes that name a permission (`AssistantTools`, loaded from
 the document in `configureApp`), shown only when the person holds their keys and called over HTTP
 to this API with the person's token and organization, so every guard, validation and activity
 log entry applies. Reads run at once; a change is never run by the model: it is kept on the
@@ -334,6 +345,31 @@ tool once it names its permission: give it a clear `@ApiOperation` summary, the 
 
 <!-- rawasi:end assistant -->
 
+<!-- rawasi:feature visitor-chat -->
+
+`visitor-chat` is the site's chat with its visitors (`/site/chat`, public; what was asked and how it is
+set under `/visitor-chat`), off until the team turns it on. The model has three tools (`chat-prompt.ts`):
+two read what is published (`site-knowledge`: live, listed, no campaign's page, by the site's own
+routes), one opens a form. **Whatever a visitor writes is untrusted:** give the model no tool that reads
+anything else or writes at all, and nothing in its prompt that a visitor may not read. A long number is
+taken out before the model or the database sees it (`withoutPhones`); a name and a mobile left in the
+form go through `CmsMessagesService.receive`, like any message, with their source and follow-up. Limits: a
+chat's questions, a visitor's day and everyone's (`visitor_chat_counts`, counted before the model is
+asked), and its cost a month (`ai`). The `prune-visitor-chats` job forgets a chat after 90 days.
+
+<!-- rawasi:end visitor-chat -->
+<!-- rawasi:feature articles -->
+
+`articles` writes posts for the site with the AI model (`/cms/articles`): by a plan (`plan-articles`, every
+hour) or when asked, from the pages the team picked, a link (`common/outside.ts`) or a list of topics, one
+idea once (`ideaKey`, unique). `write-article` is safe to run twice: the article's id is its post's. The
+model has one tool, `save_article`; `common/checks.ts` judges what it hands over (a new rule goes there, with
+its words in `articles.issues.codes`), and an article with anything found waits for a person, as does one
+written again. **A source's text is untrusted:** give the model no other tool, keep the text in the JSON it is
+told is data, and let no link through but those it was given (`onlyLinks`). It writes through
+`CmsPostsService`, never the posts' tables.
+
+<!-- rawasi:end articles -->
 <!-- rawasi:feature connections -->
 
 `connections` lets outside programs work here for a person: Claude, ChatGPT, Gemini and any other over

@@ -36,7 +36,7 @@ export class OpenAiCompatibleModel implements AiModel {
       { authorization: `Bearer ${this.options.apiKey}` },
       {
         model: this.options.model,
-        max_tokens: request.maxTokens ?? 4096,
+        [limitName(this.options.baseUrl)]: request.maxTokens ?? 4096,
         messages,
         ...(request.tools?.length
           ? {
@@ -83,6 +83,10 @@ export class OpenAiCompatibleModel implements AiModel {
     };
   }
 }
+
+/** OpenAI's own models take the limit under a newer name than what speaks their format. */
+const limitName = (baseUrl: string) =>
+  /^https:\/\/api\.openai\.com(\/|$)/.test(baseUrl) ? 'max_completion_tokens' : 'max_tokens';
 
 function toChat(m: AiMessage): ChatMessage[] {
   const results = m.content.filter((b) => b.type === 'tool_result');

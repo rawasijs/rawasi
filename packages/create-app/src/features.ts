@@ -21,6 +21,8 @@ export type FeatureName =
   | 'invoicing'
   | 'notifications'
   | 'assistant'
+  | 'visitor-chat'
+  | 'articles'
   | 'whatsapp'
   | 'connections';
 export const FEATURE_NAMES: readonly FeatureName[] = [
@@ -37,6 +39,8 @@ export const FEATURE_NAMES: readonly FeatureName[] = [
   'invoicing',
   'notifications',
   'assistant',
+  'visitor-chat',
+  'articles',
   'whatsapp',
   'connections',
 ];
@@ -315,6 +319,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
         CreateCmsMessageDto: ['source'],
         SendCmsFormDto: ['source'],
         CmsMessageDto: ['source'],
+        ChatRequestDto: ['source'],
       },
       parameters: { CmsMessages_list: ['channel'], CmsPages_list: ['campaign'] },
     },
@@ -456,7 +461,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
     needs: ['accounts'],
   },
   // The assistant: it reads through the API's routes as the person (@rawasi/mcp's tools), answers
-  // with the model in AI_PROVIDER (@rawasi/ai), and proposes changes the person confirms.
+  // with the app's AI model (@rawasi/ai), and proposes changes the person confirms.
   assistant: {
     paths: [
       'apps/api/src/modules/assistant',
@@ -467,10 +472,58 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/web/src/features/assistant',
       'apps/mobile/src/app/assistant.tsx',
       'apps/mobile/src/hooks/useAssistantData*',
+      // The AI model, its cost and its limits: shared by what calls it, kept while any does.
+      'apps/api/src/modules/ai',
+      'apps/api/test/e2e/ai.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_ai_',
+      'apps/web/src/features/ai',
     ],
     dependencies: { 'apps/api/package.json': ['@rawasi/ai', '@rawasi/mcp'] },
-    routes: ['/api/v1/assistant'],
+    routes: ['/api/v1/assistant', '/api/v1/ai'],
     needs: ['accounts'],
+  },
+  // The site's chat with its visitors: answered by the app's AI model from what the site publishes, a
+  // name and a mobile left in it a message like a form's; what was asked, for the team, 90 days.
+  'visitor-chat': {
+    paths: [
+      'apps/api/src/modules/visitor-chat',
+      // What the site publishes, as the model reads it: shared with the articles.
+      'apps/api/src/modules/site-knowledge',
+      'apps/api/test/e2e/visitor-chat.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_visitor_chat',
+      'apps/web/src/features/visitor-chat',
+      'apps/site/app/components/chat',
+      'apps/site/app/lib/chat*',
+      'apps/site/app/lib/overlay.ts',
+      'apps/site/app/routes/chat*',
+      // The AI model, its cost and its limits: shared by what calls it, kept while any does.
+      'apps/api/src/modules/ai',
+      'apps/api/test/e2e/ai.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_ai_',
+      'apps/web/src/features/ai',
+    ],
+    dependencies: { 'apps/api/package.json': ['@rawasi/ai'] },
+    routes: ['/api/v1/visitor-chat', '/api/v1/site/chat', '/api/v1/ai'],
+    needs: ['cms'],
+  },
+  // The articles that write themselves: a plan, the pages, links and topics they come from, each a
+  // post the app's AI model wrote and the API checked, for a person to publish (or by itself).
+  articles: {
+    paths: [
+      'apps/api/src/modules/articles',
+      'apps/api/src/modules/site-knowledge',
+      'apps/api/test/e2e/articles.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_articles',
+      'apps/web/src/features/articles',
+      // The AI model, its cost and its limits: shared by what calls it, kept while any does.
+      'apps/api/src/modules/ai',
+      'apps/api/test/e2e/ai.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_ai_',
+      'apps/web/src/features/ai',
+    ],
+    dependencies: { 'apps/api/package.json': ['@rawasi/ai'] },
+    routes: ['/api/v1/cms/articles', '/api/v1/ai'],
+    needs: ['cms'],
   },
   // WhatsApp: each organization's own Business number (its token sealed), the conversations with
   // its customers and the replies (@rawasi/nest-whatsapp), and Meta's signed webhook.
@@ -896,7 +949,9 @@ export function settleProject(
     if (settled !== undefined) writeFileSync(file, settled);
   }
 
-  const routes = off.flatMap((f) => FEATURES[f].routes);
+  // Routes several features serve (the AI model's) stay while any of them is kept.
+  const keptRoutes = new Set(features.flatMap((f) => FEATURES[f].routes));
+  const routes = off.flatMap((f) => FEATURES[f].routes).filter((r) => !keptRoutes.has(r));
   const openapi = join(target, 'apps/api/openapi.json');
   if (off.length === 0 || !existsSync(openapi)) return;
   const cut = cutOpenApi(

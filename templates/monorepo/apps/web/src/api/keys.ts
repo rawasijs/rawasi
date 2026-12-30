@@ -72,6 +72,15 @@ export const keys = {
   // rawasi:feature notifications
   notifications: ['notifications'] as const,
   // rawasi:end notifications
+  // rawasi:feature assistant|visitor-chat|articles
+  ai: ['ai'] as const,
+  // rawasi:end assistant|visitor-chat|articles
+  // rawasi:feature visitor-chat
+  visitorChat: ['visitor-chat'] as const,
+  // rawasi:end visitor-chat
+  // rawasi:feature articles
+  articles: ['articles'] as const,
+  // rawasi:end articles
   // rawasi:feature assistant
   assistant: ['assistant'] as const,
   // rawasi:end assistant

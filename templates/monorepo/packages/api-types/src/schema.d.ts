@@ -2847,6 +2847,353 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/site/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The chat as the team set it; none while it is off */
+        get: operations["SiteChat_status"];
+        put?: never;
+        /** Ask the site’s assistant, in a new chat or one gone on with */
+        post: operations["SiteChat_ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/chat/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Leave a name and a mobile in the chat: a message, and its number */
+        post: operations["SiteChat_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visitor-chat/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How the site’s chat with visitors is set */
+        get: operations["VisitorChat_settings"];
+        /** Turn the site’s chat on or off, its words, instructions and limits */
+        put: operations["VisitorChat_saveSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visitor-chat/chats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Visitors’ chats, the latest first (search in what was said) */
+        get: operations["VisitorChat_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visitor-chat/chats/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A visitor’s chat, all of it */
+        get: operations["VisitorChat_get"];
+        put?: never;
+        post?: never;
+        /** Delete a visitor’s chat for good */
+        delete: operations["VisitorChat_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The AI model the app uses (its key is never shown) */
+        get: operations["Ai_get"];
+        /** Choose the AI model, its key and its price */
+        put: operations["Ai_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/settings/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The models a provider offers this key, to choose one */
+        post: operations["Ai_models"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/settings/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask the model for one word, to know that it answers */
+        post: operations["Ai_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the AI cost this month: by feature, by day, against the limits */
+        get: operations["Ai_spent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/usage/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** The most the AI may cost a month: all of it, and each feature */
+        put: operations["Ai_limits"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/articles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The articles the model wrote, by state, the newest first */
+        get: operations["Articles_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/articles/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** When and how they are written, and what stops them */
+        get: operations["Articles_plan"];
+        /** Set the days, the instructions, and whether each waits for approval */
+        put: operations["Articles_savePlan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/articles/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where ideas come from besides the site’s own data */
+        get: operations["Articles_sources"];
+        put?: never;
+        /** Add a link or a list of topics; it is read in the background */
+        post: operations["Articles_addSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/articles/sources/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a source; what was written from it stays */
+        delete: operations["Articles_removeSource"];
+        options?: never;
+        head?: never;
+        /** Change a source, or switch it on or off */
+        patch: operations["Articles_updateSource"];
+        trace?: never;
+    };
+    "/api/v1/cms/articles/sources/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read a source again now, in the background */
+        post: operations["Articles_readSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/articles/write": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write one now, on a topic or on the next idea */
+        post: operations["Articles_write"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/articles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An article whole, with its translation */
+        get: operations["Articles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/articles/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve an article: it and its translation are published */
+        post: operations["Articles_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/articles/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject an article: its post is archived, never published */
+        post: operations["Articles_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/articles/{id}/rewrite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write it again, with a note on what to change */
+        post: operations["Articles_rewrite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/marketing/report": {
         parameters: {
             query?: never;
@@ -7480,6 +7827,542 @@ export interface components {
             /** @description Whether this is the first page of the visit */
             isNew: boolean;
         };
+        ChatConfigDto: {
+            name: string;
+            greeting: string;
+            suggestions: string[];
+            /** @description The number to offer */
+            whatsapp: string | null;
+            /** @description What is said once a name and a mobile are left */
+            thanks: string;
+        };
+        ChatStatusDto: {
+            /** @description Null while the chat is off (or has no model, or spent its month): show nothing */
+            chat: components["schemas"]["ChatConfigDto"] | null;
+        };
+        AskChatDto: {
+            /**
+             * @default ar
+             * @enum {string}
+             */
+            locale?: "ar" | "en";
+            /**
+             * @description The page it is written on
+             * @example /about
+             */
+            page?: string;
+            /**
+             * Format: uuid
+             * @description To go on with a chat, with its `token`
+             */
+            chatId?: string;
+            /** @description What the first answer gave */
+            token?: string;
+            text: string;
+        };
+        ChatContactDto: {
+            name: string | null;
+            /** @description The number they wrote */
+            phone: string | null;
+            /** @description What they want, in a line */
+            about: string | null;
+        };
+        ChatAnswerDto: {
+            /** Format: uuid */
+            chatId: string;
+            token: string;
+            /** @description Words with `**bold**` and `[link](/path)`, never HTML */
+            text: string;
+            /** @description What may be pressed instead of typing */
+            replies: string[];
+            /** @description Show the ways to reach a person */
+            handover: boolean;
+            /** @description Ask for a name and a mobile under the answer */
+            contact: components["schemas"]["ChatContactDto"] | null;
+            /** @description How many more questions this chat takes */
+            left: number;
+        };
+        ChatRequestDto: {
+            /**
+             * @default ar
+             * @enum {string}
+             */
+            locale?: "ar" | "en";
+            /**
+             * @description The page it is written on
+             * @example /about
+             */
+            page?: string;
+            /**
+             * Format: uuid
+             * @description To go on with a chat, with its `token`
+             */
+            chatId?: string;
+            /** @description What the first answer gave */
+            token?: string;
+            /** @example سارة */
+            name: string;
+            /** @example 0551234567 */
+            phone: string;
+            /** @description What they want, in a line */
+            about?: string;
+            /** @description Leave empty: a field only robots fill */
+            website?: string;
+            /** @description Where the visitor came from */
+            source?: components["schemas"]["SentSourceDto"];
+        };
+        ChatRequestedDto: {
+            /**
+             * Format: uuid
+             * @description The message it became
+             */
+            id: string;
+        };
+        ChatTextDto: {
+            ar: string;
+            en?: string | null;
+        };
+        ChatSuggestionsDto: {
+            ar: string[];
+            en: string[];
+        };
+        ChatSettingsDto: {
+            enabled: boolean;
+            name: components["schemas"]["ChatTextDto"];
+            greeting: components["schemas"]["ChatTextDto"];
+            suggestions: components["schemas"]["ChatSuggestionsDto"];
+            /** @description Its tone, what to stress, what to leave */
+            instructions: string;
+            /** @description When it sends a visitor to a person */
+            handover: string;
+            /** @description After how many questions it offers a call; 0: only when a person is needed */
+            askAfter: number;
+            thanks: components["schemas"]["ChatTextDto"];
+            offerWhatsapp: boolean;
+            questionsPerChat: number;
+            /** @description One visitor’s, a day */
+            questionsPerVisitor: number;
+            /** @description All visitors’ together, a day */
+            questionsPerDay: number;
+            /** @description A model is set for it to answer with */
+            hasModel: boolean;
+        };
+        UpdateChatSettingsDto: {
+            enabled: boolean;
+            name: components["schemas"]["ChatTextDto"];
+            greeting: components["schemas"]["ChatTextDto"];
+            suggestions: components["schemas"]["ChatSuggestionsDto"];
+            /** @description Its tone, what to stress, what to leave */
+            instructions: string;
+            /** @description When it sends a visitor to a person */
+            handover: string;
+            /** @description After how many questions it offers a call; 0: only when a person is needed */
+            askAfter: number;
+            thanks: components["schemas"]["ChatTextDto"];
+            offerWhatsapp: boolean;
+            questionsPerChat: number;
+            /** @description One visitor’s, a day */
+            questionsPerVisitor: number;
+            /** @description All visitors’ together, a day */
+            questionsPerDay: number;
+        };
+        ChatRequestRefDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        VisitorChatSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description What was asked first */
+            title: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            page: string | null;
+            questions: number;
+            handedOver: boolean;
+            /** @description The message it became */
+            message: components["schemas"]["ChatRequestRefDto"] | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastAt: string;
+        };
+        VisitorChatMessageDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            role: "visitor" | "assistant";
+            text: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        VisitorChatDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description What was asked first */
+            title: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            page: string | null;
+            questions: number;
+            handedOver: boolean;
+            /** @description The message it became */
+            message: components["schemas"]["ChatRequestRefDto"] | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastAt: string;
+            messages: components["schemas"]["VisitorChatMessageDto"][];
+        };
+        AiKnownPriceDto: {
+            model: string;
+            input: number;
+            output: number;
+        };
+        AiSettingsDto: {
+            /** @enum {string} */
+            provider: "none" | "anthropic" | "openai";
+            model: string;
+            baseUrl: string | null;
+            /** @description The end of the key kept */
+            keyHint: string | null;
+            /** @description US cents a million tokens read; 0: none written */
+            priceInput: number;
+            /** @description US cents a million tokens written */
+            priceOutput: number;
+            /** @description The prices known here */
+            prices: components["schemas"]["AiKnownPriceDto"][];
+            /** @description Not set here yet: the server’s own settings (AI_*) are used */
+            fromServer: boolean;
+        };
+        UpdateAiSettingsDto: {
+            /**
+             * @description `anthropic`: Claude; `openai`: OpenAI and what speaks its format (Gemini…)
+             * @enum {string}
+             */
+            provider: "none" | "anthropic" | "openai";
+            /**
+             * @description The model’s id at the provider
+             * @example claude-opus-5-6
+             */
+            model: string;
+            /**
+             * @description The provider’s address; needed for `openai`
+             * @example https://api.openai.com/v1
+             */
+            baseUrl?: string | null;
+            /** @description Left out: the one kept, while the provider and its address stay the same */
+            apiKey?: string;
+            /**
+             * @description US cents a million tokens read; 0 or left out: as known here, else estimated at a dear model’s
+             * @example 400
+             */
+            priceInput?: number;
+            /**
+             * @description US cents a million tokens written
+             * @example 2000
+             */
+            priceOutput?: number;
+        };
+        ListAiModelsDto: {
+            /**
+             * @description `anthropic`: Claude; `openai`: OpenAI and what speaks its format (Gemini…)
+             * @enum {string}
+             */
+            provider: "none" | "anthropic" | "openai";
+            /**
+             * @description The provider’s address; needed for `openai`
+             * @example https://api.openai.com/v1
+             */
+            baseUrl?: string | null;
+            /** @description Left out: the one kept, while the provider and its address stay the same */
+            apiKey?: string;
+        };
+        AiModelsDto: {
+            /**
+             * @example [
+             *       "claude-opus-5-6",
+             *       "claude-sonnet-5-6"
+             *     ]
+             */
+            models: string[];
+        };
+        AiFeatureUsageDto: {
+            /**
+             * @description One of those `GET /ai/usage` lists
+             * @example trial
+             */
+            feature: string;
+            /** @description Halalas a month; 0 stops it; null: only the whole app’s limit */
+            limit: number | null;
+            /** @description The times it called the model this month */
+            requests: number;
+            /** @description Tokens in and out */
+            tokens: number;
+            /** @description What it cost, about, in halalas, the estimate included */
+            cost: number;
+            /** @description Of `cost`, the part of a model whose price nobody wrote, taken at a dear model’s */
+            estimated: number;
+        };
+        AiUsageDayDto: {
+            /** @example 2027-01-15 */
+            day: string;
+            /** @description Halalas */
+            cost: number;
+        };
+        AiUsageDto: {
+            /** @example 2027-01 */
+            month: string;
+            /** @description Halalas a month; null for none */
+            total: number | null;
+            /** @description What this month cost, about, in halalas, the estimate included */
+            cost: number;
+            /** @description Of `cost`, the part of a model whose price nobody wrote */
+            estimated: number;
+            features: components["schemas"]["AiFeatureUsageDto"][];
+            /** @description The last thirty days, today the last */
+            days: components["schemas"]["AiUsageDayDto"][];
+        };
+        AiFeatureLimitDto: {
+            /**
+             * @description One of those `GET /ai/usage` lists
+             * @example trial
+             */
+            feature: string;
+            /** @description Halalas a month; 0 stops it; null: only the whole app’s limit */
+            limit: number | null;
+        };
+        UpdateAiLimitsDto: {
+            /**
+             * @description The whole app’s, halalas a month; null for none
+             * @example 30000
+             */
+            total: number | null;
+            /** @description One left out stays as it is */
+            features: components["schemas"]["AiFeatureLimitDto"][];
+        };
+        ArticleIssueDto: {
+            /** @enum {string} */
+            code: "BLOCKS_INVALID" | "TOO_SHORT" | "TOO_SIMILAR" | "COPIED_SOURCE" | "FIGURES_UNKNOWN" | "FORBIDDEN_WORDS" | "NO_LINKS" | "WEAK_SEO" | "TRANSLATION_FAILED";
+            /** @description Which figures, words or article */
+            detail: string | null;
+            /**
+             * @description In which of its languages
+             * @enum {string}
+             */
+            locale: "ar" | "en";
+        };
+        ArticleDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            state: "waiting" | "writing" | "published" | "rejected" | "failed";
+            /** @description Its post’s; what it is about before */
+            title: string | null;
+            /** @enum {string|null} */
+            origin: "asked" | "link" | "topics" | "site" | null;
+            /** @description The source it came from */
+            sourceName: string | null;
+            /** @description The outside page it is from */
+            sourceUrl: string | null;
+            /** @description Asked for by the plan, not by the button */
+            planned: boolean;
+            /** @description What was asked to be changed last */
+            note: string | null;
+            /** @description What its checks found */
+            issues: components["schemas"]["ArticleIssueDto"][];
+            /**
+             * @description Why it was not written, or not written again
+             * @enum {string|null}
+             */
+            problem: "AI_OFF" | "AI_LIMIT_REACHED" | "AI_KEY_REFUSED" | "AI_PROVIDER_ERROR" | "NO_IDEAS" | "SOURCE_UNREADABLE" | "NOT_WRITTEN" | "STOPPED" | null;
+            /** Format: uuid */
+            postId: string | null;
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** Format: date-time */
+            askedAt: string;
+        };
+        ArticlePageDto: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+        };
+        ArticlePlanDto: {
+            /**
+             * @description Wait for approval, or publish by itself
+             * @enum {string}
+             */
+            mode: "approve" | "automatic";
+            /** @description Days of the week, 0 for Sunday; none: only when asked */
+            days: number[];
+            /** @description In Riyadh */
+            hour: number;
+            perDay: number;
+            /**
+             * @description `both`: Arabic, and its English translation linked to it
+             * @enum {string}
+             */
+            language: "ar" | "en" | "both";
+            /** @enum {string} */
+            length: "short" | "medium" | "long";
+            instructions: string;
+            /** @description Words and phrases an article never holds */
+            never: string[];
+            /** @description Put on every article, beside its own */
+            tags: string[];
+            /** @description The site’s pages ideas are taken from, an article each */
+            pageIds: string[];
+            /** Format: uuid */
+            categoryId: string | null;
+            /**
+             * Format: uuid
+             * @description The English ones’
+             */
+            categoryEnId: string | null;
+            /**
+             * Format: uuid
+             * @description Whose name they carry
+             */
+            authorId: string | null;
+            category: components["schemas"]["PersonRefDto"] | null;
+            categoryEn: components["schemas"]["PersonRefDto"] | null;
+            author: components["schemas"]["PersonRefDto"] | null;
+            /** @description The pages picked, by name */
+            pages: components["schemas"]["ArticlePageDto"][];
+            /**
+             * @description Why nothing is written: no model is chosen, or the month’s limit is spent
+             * @enum {string|null}
+             */
+            blocked: "off" | "limit" | null;
+            /**
+             * Format: date-time
+             * @description When it writes next
+             */
+            nextAt: string | null;
+            /** @description The most articles in a day */
+            mostPerDay: number;
+        };
+        SaveArticlePlanDto: {
+            /**
+             * @description Wait for approval, or publish by itself
+             * @enum {string}
+             */
+            mode: "approve" | "automatic";
+            /** @description Days of the week, 0 for Sunday; none: only when asked */
+            days: number[];
+            /** @description In Riyadh */
+            hour: number;
+            perDay: number;
+            /**
+             * @description `both`: Arabic, and its English translation linked to it
+             * @enum {string}
+             */
+            language: "ar" | "en" | "both";
+            /** @enum {string} */
+            length: "short" | "medium" | "long";
+            instructions: string;
+            /** @description Words and phrases an article never holds */
+            never: string[];
+            /** @description Put on every article, beside its own */
+            tags: string[];
+            /** @description The site’s pages ideas are taken from, an article each */
+            pageIds: string[];
+            /** Format: uuid */
+            categoryId: string | null;
+            /**
+             * Format: uuid
+             * @description The English ones’
+             */
+            categoryEnId: string | null;
+            /**
+             * Format: uuid
+             * @description Whose name they carry
+             */
+            authorId: string | null;
+        };
+        ArticleSourceDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "link" | "topics";
+            name: string;
+            url: string | null;
+            topics: string[];
+            isActive: boolean;
+            /**
+             * Format: date-time
+             * @description null: not read yet
+             */
+            lastReadAt: string | null;
+            /** @description New ideas in it, when last read */
+            ideas: number | null;
+            /** @enum {string|null} */
+            problem: "ADDRESS_NOT_ALLOWED" | "NOT_ANSWERING" | "REFUSED" | "TOO_BIG" | "NOT_READABLE" | "NOTHING_NEW" | null;
+        };
+        CreateArticleSourceDto: {
+            /**
+             * @description `link`: a feed (RSS, Atom), a page, or a page that lists others
+             * @enum {string}
+             */
+            kind: "link" | "topics";
+            name: string;
+            /** @description Of a link: public, https */
+            url?: string;
+            /** @description Of topics: one each */
+            topics?: string[];
+        };
+        UpdateArticleSourceDto: {
+            name?: string;
+            url?: string;
+            topics?: string[];
+            isActive?: boolean;
+        };
+        WriteArticleDto: {
+            /** @description None: the next idea of the sources */
+            topic?: string;
+        };
+        ArticleDetailDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            state: "waiting" | "writing" | "published" | "rejected" | "failed";
+            /** @description Its post’s; what it is about before */
+            title: string | null;
+            /** @enum {string|null} */
+            origin: "asked" | "link" | "topics" | "site" | null;
+            /** @description The source it came from */
+            sourceName: string | null;
+            /** @description The outside page it is from */
+            sourceUrl: string | null;
+            /** @description Asked for by the plan, not by the button */
+            planned: boolean;
+            /** @description What was asked to be changed last */
+            note: string | null;
+            /** @description What its checks found */
+            issues: components["schemas"]["ArticleIssueDto"][];
+            /**
+             * @description Why it was not written, or not written again
+             * @enum {string|null}
+             */
+            problem: "AI_OFF" | "AI_LIMIT_REACHED" | "AI_KEY_REFUSED" | "AI_PROVIDER_ERROR" | "NO_IDEAS" | "SOURCE_UNREADABLE" | "NOT_WRITTEN" | "STOPPED" | null;
+            /** Format: uuid */
+            postId: string | null;
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** Format: date-time */
+            askedAt: string;
+            post: components["schemas"]["CmsPostDto"] | null;
+            /** @description In the other language */
+            translation: components["schemas"]["CmsPostDto"] | null;
+        };
+        RewriteArticleDto: {
+            /** @description What to change in it */
+            note?: string;
+        };
         MarketingResultsDto: {
             visits: number;
             /** @description WhatsApp or a call pressed on the site */
@@ -8469,7 +9352,7 @@ export interface components {
             at: string;
         };
         AssistantStatusDto: {
-            /** @description The assistant is on (AI_PROVIDER is set) */
+            /** @description The assistant is on (an AI model is set) */
             enabled: boolean;
             /** @example claude-opus-5-5 */
             model: string | null;
@@ -15492,6 +16375,794 @@ export interface operations {
             };
         };
     };
+    SiteChat_status: {
+        parameters: {
+            query?: {
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatStatusDto"];
+                };
+            };
+        };
+    };
+    SiteChat_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskChatDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatAnswerDto"];
+                };
+            };
+            /** @description CHAT_ENOUGH, AI_LIMIT_REACHED, RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI_PROVIDER_ERROR */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CHAT_OFF, AI_DISABLED */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SiteChat_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatRequestedDto"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VisitorChat_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatSettingsDto"];
+                };
+            };
+        };
+    };
+    VisitorChat_saveSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateChatSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatSettingsDto"];
+                };
+            };
+        };
+    };
+    VisitorChat_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description `requested`: a mobile was left in it; `handedOver`: it was sent to a person */
+                kind?: "requested" | "handedOver";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["VisitorChatSummaryDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    VisitorChat_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitorChatDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VisitorChat_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Ai_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsDto"];
+                };
+            };
+        };
+    };
+    Ai_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAiSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsDto"];
+                };
+            };
+        };
+    };
+    Ai_models: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListAiModelsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiModelsDto"];
+                };
+            };
+            /** @description AI_PROVIDER_ERROR (`meta.status`: the provider’s) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Ai_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI_LIMIT_REACHED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI_PROVIDER_ERROR (`meta.status`: the provider’s) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI_DISABLED */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Ai_spent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiUsageDto"];
+                };
+            };
+        };
+    };
+    Ai_limits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAiLimitsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiUsageDto"];
+                };
+            };
+        };
+    };
+    Articles_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                state?: "waiting" | "writing" | "published" | "rejected" | "failed";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ArticleDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    Articles_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticlePlanDto"];
+                };
+            };
+        };
+    };
+    Articles_savePlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveArticlePlanDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticlePlanDto"];
+                };
+            };
+            /** @description NOT_FOUND (categoryId, categoryEnId, authorId) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Articles_sources: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ArticleSourceDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    Articles_addSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateArticleSourceDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleSourceDto"];
+                };
+            };
+            /** @description ADDRESS_NOT_ALLOWED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Articles_removeSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Articles_updateSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateArticleSourceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleSourceDto"];
+                };
+            };
+            /** @description ADDRESS_NOT_ALLOWED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Articles_readSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleSourceDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Articles_write: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WriteArticleDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleDto"];
+                };
+            };
+            /** @description ARTICLES_ENOUGH, AI_LIMIT_REACHED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI_DISABLED */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Articles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleDetailDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Articles_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARTICLE_NOT_WAITING, ARTICLE_BEING_WRITTEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Articles_reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARTICLE_NOT_WAITING, ARTICLE_BEING_WRITTEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Articles_rewrite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewriteArticleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARTICLE_NOT_WAITING, ARTICLE_BEING_WRITTEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARTICLES_ENOUGH, AI_LIMIT_REACHED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI_DISABLED */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     MarketingReport_report: {
         parameters: {
             query: {
@@ -17246,7 +18917,7 @@ export interface operations {
                     "application/json": components["schemas"]["AssistantReplyDto"];
                 };
             };
-            /** @description ASSISTANT_BUDGET_EXCEEDED */
+            /** @description ASSISTANT_BUDGET_EXCEEDED, AI_LIMIT_REACHED */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -17332,7 +19003,7 @@ export interface operations {
                     "application/json": components["schemas"]["AssistantReplyDto"];
                 };
             };
-            /** @description ASSISTANT_BUDGET_EXCEEDED */
+            /** @description ASSISTANT_BUDGET_EXCEEDED, AI_LIMIT_REACHED */
             429: {
                 headers: {
                     [name: string]: unknown;

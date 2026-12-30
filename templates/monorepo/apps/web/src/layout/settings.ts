@@ -87,6 +87,23 @@ export const SETTINGS: SettingsGroup[] = [
     ],
   },
   // rawasi:end cms
+  // rawasi:feature assistant|visitor-chat|articles
+  {
+    key: 'ai',
+    items: [
+      { to: '/ai/model', key: 'aiModel', icon: 'spark', permission: 'ai-settings:view' },
+      { to: '/ai/usage', key: 'aiUsage', icon: 'wallet', permission: 'ai-usage:view' },
+      // rawasi:feature visitor-chat
+      {
+        to: '/ai/visitor-chat',
+        key: 'visitorChat',
+        icon: 'message',
+        permission: 'visitor-chat-settings:view',
+      },
+      // rawasi:end visitor-chat
+    ],
+  },
+  // rawasi:end assistant|visitor-chat|articles
   // For the people who run the app.
   {
     key: 'system',

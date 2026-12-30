@@ -8,12 +8,13 @@ export type { SiteApi };
 /**
  * The API's public site routes, asked in a language: every call this server makes. With the
  * visitor's own `request` (what they send: a form, a visit), the API counts it against them alone.
+ * `timeoutMs`: longer, for what takes longer than reading a table.
  */
-export function siteApi(locale: Locale, request?: Request): SiteApi {
+export function siteApi(locale: Locale, request?: Request, timeoutMs = 10_000): SiteApi {
   return createSiteClient({
     baseUrl: env.API_URL,
     locale,
-    timeoutMs: 10_000,
+    timeoutMs,
     headers: () =>
       request ? visitorHeaders(request, env.SITE_API_KEY, { proxyHops: env.TRUST_PROXY_HOPS }) : {},
   });

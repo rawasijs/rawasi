@@ -248,10 +248,13 @@ export function mysqlSchema(
     .replace(/^model (\w+) \{\n[\s\S]*?\n\}/gm, (block, name: string) => {
       const model = models.get(name)!;
       const keyed = keyLengths(model, lengths, problems);
-      return block
-        .split('\n')
-        .map((text) => line(model, keyed, text))
-        .join('\n');
+      return (
+        block
+          .split('\n')
+          // The first opens the model: no field, even where one is called `model`.
+          .map((text, i) => (i === 0 ? text : line(model, keyed, text)))
+          .join('\n')
+      );
     });
   if (problems.size)
     throw new MakeError(

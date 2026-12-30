@@ -31,6 +31,11 @@ export default [
   route('llms.txt', 'routes/llms.ts', { id: 'llms' }),
   route('indexnow.txt', 'routes/indexnow.ts', { id: 'indexnow' }),
   route('visit', 'routes/visit.ts', { id: 'visit' }),
+  // rawasi:feature visitor-chat
+  // The chat with the site's assistant, while the staff have it on: asked by the page's script.
+  route('chat/live', 'routes/chat.ts', { id: 'chat' }),
+  route('chat/request', 'routes/chat-request.ts', { id: 'chat-request' }),
+  // rawasi:end visitor-chat
   // rawasi:feature marketing
   route('arrival', 'routes/arrival.ts', { id: 'arrival' }),
   // rawasi:end marketing

@@ -362,12 +362,12 @@ export class Env {
   @IsString()
   PDF_CHROMIUM_PATH?: string;
   // rawasi:end invoicing
-  // rawasi:feature assistant
+  // rawasi:feature assistant|visitor-chat|articles
 
   /**
-   * The assistant's model: `anthropic` (Claude), `openai` (any OpenAI-compatible API: OpenAI,
-   * Gemini, DeepSeek, OpenRouter, a local Ollama with AI_BASE_URL), or `none` (the assistant is
-   * off).
+   * The AI model until one is chosen in the admin («نموذج الذكاء الاصطناعي»): `anthropic` (Claude),
+   * `openai` (any OpenAI-compatible API: OpenAI, Gemini, DeepSeek, OpenRouter, a local Ollama with
+   * AI_BASE_URL), or `none`.
    */
   @IsIn(['none', 'anthropic', 'openai'])
   AI_PROVIDER: 'none' | 'anthropic' | 'openai' = 'none';
@@ -386,8 +386,10 @@ export class Env {
   @ValidateIf((e: Env) => e.AI_PROVIDER === 'openai')
   @IsUrl({ require_tld: false, protocols: ['http', 'https'] })
   AI_BASE_URL?: string;
+  // rawasi:end assistant|visitor-chat|articles
+  // rawasi:feature assistant
 
-  /** The most tokens (in and out) one organization spends a month; 0 for no limit. */
+  /** The most tokens (in and out) one organization's assistant spends a month; 0 for no limit. */
   @Type(() => Number)
   @IsInt()
   @Min(0)

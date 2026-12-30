@@ -13495,6 +13495,1382 @@
         ]
       }
     },
+    "/api/v1/site/chat": {
+      "get": {
+        "operationId": "SiteChat_status",
+        "parameters": [
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "ar",
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatStatusDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The chat as the team set it; none while it is off",
+        "tags": [
+          "site"
+        ]
+      },
+      "post": {
+        "operationId": "SiteChat_ask",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskChatDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatAnswerDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CHAT_ENOUGH, AI_LIMIT_REACHED, RATE_LIMITED"
+          },
+          "502": {
+            "description": "AI_PROVIDER_ERROR"
+          },
+          "503": {
+            "description": "CHAT_OFF, AI_DISABLED"
+          }
+        },
+        "summary": "Ask the site’s assistant, in a new chat or one gone on with",
+        "tags": [
+          "site"
+        ]
+      }
+    },
+    "/api/v1/site/chat/request": {
+      "post": {
+        "operationId": "SiteChat_request",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatRequestedDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "summary": "Leave a name and a mobile in the chat: a message, and its number",
+        "tags": [
+          "site"
+        ]
+      }
+    },
+    "/api/v1/visitor-chat/settings": {
+      "get": {
+        "operationId": "VisitorChat_settings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "How the site’s chat with visitors is set",
+        "tags": [
+          "visitor-chat"
+        ],
+        "x-permissions": {
+          "all": [
+            "visitor-chat-settings:view"
+          ]
+        }
+      },
+      "put": {
+        "operationId": "VisitorChat_saveSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateChatSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Turn the site’s chat on or off, its words, instructions and limits",
+        "tags": [
+          "visitor-chat"
+        ],
+        "x-permissions": {
+          "all": [
+            "visitor-chat-settings:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/visitor-chat/chats": {
+      "get": {
+        "operationId": "VisitorChat_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "description": "`requested`: a mobile was left in it; `handedOver`: it was sent to a person",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "requested",
+                "handedOver"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/VisitorChatSummaryDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Visitors’ chats, the latest first (search in what was said)",
+        "tags": [
+          "visitor-chat"
+        ],
+        "x-permissions": {
+          "all": [
+            "visitor-chat:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/visitor-chat/chats/{id}": {
+      "get": {
+        "operationId": "VisitorChat_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitorChatDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "A visitor’s chat, all of it",
+        "tags": [
+          "visitor-chat"
+        ],
+        "x-permissions": {
+          "all": [
+            "visitor-chat:view"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "VisitorChat_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Delete a visitor’s chat for good",
+        "tags": [
+          "visitor-chat"
+        ],
+        "x-permissions": {
+          "all": [
+            "visitor-chat:delete"
+          ]
+        }
+      }
+    },
+    "/api/v1/ai/settings": {
+      "get": {
+        "operationId": "Ai_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The AI model the app uses (its key is never shown)",
+        "tags": [
+          "ai"
+        ],
+        "x-permissions": {
+          "all": [
+            "ai-settings:view"
+          ]
+        }
+      },
+      "put": {
+        "operationId": "Ai_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAiSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Choose the AI model, its key and its price",
+        "tags": [
+          "ai"
+        ],
+        "x-permissions": {
+          "all": [
+            "ai-settings:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/ai/settings/models": {
+      "post": {
+        "operationId": "Ai_models",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListAiModelsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiModelsDto"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "AI_PROVIDER_ERROR (`meta.status`: the provider’s)"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The models a provider offers this key, to choose one",
+        "tags": [
+          "ai"
+        ],
+        "x-permissions": {
+          "all": [
+            "ai-settings:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/ai/settings/test": {
+      "post": {
+        "operationId": "Ai_test",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "429": {
+            "description": "AI_LIMIT_REACHED"
+          },
+          "502": {
+            "description": "AI_PROVIDER_ERROR (`meta.status`: the provider’s)"
+          },
+          "503": {
+            "description": "AI_DISABLED"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Ask the model for one word, to know that it answers",
+        "tags": [
+          "ai"
+        ],
+        "x-permissions": {
+          "all": [
+            "ai-settings:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/ai/usage": {
+      "get": {
+        "operationId": "Ai_spent",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiUsageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "What the AI cost this month: by feature, by day, against the limits",
+        "tags": [
+          "ai"
+        ],
+        "x-permissions": {
+          "all": [
+            "ai-usage:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/ai/usage/limits": {
+      "put": {
+        "operationId": "Ai_limits",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAiLimitsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiUsageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The most the AI may cost a month: all of it, and each feature",
+        "tags": [
+          "ai"
+        ],
+        "x-permissions": {
+          "all": [
+            "ai-usage:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/articles": {
+      "get": {
+        "operationId": "Articles_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "waiting",
+                "writing",
+                "published",
+                "rejected",
+                "failed"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ArticleDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The articles the model wrote, by state, the newest first",
+        "tags": [
+          "articles"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-articles:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/articles/plan": {
+      "get": {
+        "operationId": "Articles_plan",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlePlanDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "When and how they are written, and what stops them",
+        "tags": [
+          "articles"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-articles:view"
+          ]
+        }
+      },
+      "put": {
+        "operationId": "Articles_savePlan",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveArticlePlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlePlanDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "NOT_FOUND (categoryId, categoryEnId, authorId)"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Set the days, the instructions, and whether each waits for approval",
+        "tags": [
+          "articles"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-articles:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/articles/sources": {
+      "get": {
+        "operationId": "Articles_sources",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ArticleSourceDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Where ideas come from besides the site’s own data",
+        "tags": [
+          "articles"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-articles:view"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "Articles_addSource",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateArticleSourceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleSourceDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ADDRESS_NOT_ALLOWED"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Add a link or a list of topics; it is read in the background",
+        "tags": [
+          "articles"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-articles:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/articles/sources/{id}": {
+      "patch": {
+        "operationId": "Articles_updateSource",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateArticleSourceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleSourceDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ADDRESS_NOT_ALLOWED"
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Change a source, or switch it on or off",
+        "tags": [
+          "articles"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-articles:update"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "Articles_removeSource",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Remove a source; what was written from it stays",
+        "tags": [
+          "articles"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-articles:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/articles/sources/{id}/read": {
+      "post": {
+        "operationId": "Articles_readSource",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleSourceDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Read a source again now, in the background",
+        "tags": [
+          "articles"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-articles:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/articles/write": {
+      "post": {
+        "operationId": "Articles_write",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteArticleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "ARTICLES_ENOUGH, AI_LIMIT_REACHED"
+          },
+          "503": {
+            "description": "AI_DISABLED"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Write one now, on a topic or on the next idea",
+        "tags": [
+          "articles"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-articles:write"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/articles/{id}": {
+      "get": {
+        "operationId": "Articles_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "An article whole, with its translation",
+        "tags": [
+          "articles"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-articles:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/articles/{id}/publish": {
+      "post": {
+        "operationId": "Articles_publish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "ARTICLE_NOT_WAITING, ARTICLE_BEING_WRITTEN"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Approve an article: it and its translation are published",
+        "tags": [
+          "articles"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-articles:view",
+            "cms-posts:publish"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/articles/{id}/reject": {
+      "post": {
+        "operationId": "Articles_reject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "ARTICLE_NOT_WAITING, ARTICLE_BEING_WRITTEN"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Reject an article: its post is archived, never published",
+        "tags": [
+          "articles"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-articles:view",
+            "cms-posts:publish"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/articles/{id}/rewrite": {
+      "post": {
+        "operationId": "Articles_rewrite",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RewriteArticleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "ARTICLE_NOT_WAITING, ARTICLE_BEING_WRITTEN"
+          },
+          "429": {
+            "description": "ARTICLES_ENOUGH, AI_LIMIT_REACHED"
+          },
+          "503": {
+            "description": "AI_DISABLED"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Write it again, with a note on what to change",
+        "tags": [
+          "articles"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-articles:write"
+          ]
+        }
+      }
+    },
     "/api/v1/marketing/report": {
       "get": {
         "operationId": "MarketingReport_report",
@@ -17329,7 +18705,7 @@
             }
           },
           "429": {
-            "description": "ASSISTANT_BUDGET_EXCEEDED"
+            "description": "ASSISTANT_BUDGET_EXCEEDED, AI_LIMIT_REACHED"
           },
           "502": {
             "description": "AI_PROVIDER_ERROR"
@@ -17477,7 +18853,7 @@
             }
           },
           "429": {
-            "description": "ASSISTANT_BUDGET_EXCEEDED"
+            "description": "ASSISTANT_BUDGET_EXCEEDED, AI_LIMIT_REACHED"
           },
           "502": {
             "description": "AI_PROVIDER_ERROR"
@@ -29700,6 +31076,1595 @@
           "isNew"
         ]
       },
+      "ChatConfigDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "greeting": {
+            "type": "string"
+          },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "whatsapp": {
+            "type": "string",
+            "nullable": true,
+            "description": "The number to offer"
+          },
+          "thanks": {
+            "type": "string",
+            "description": "What is said once a name and a mobile are left"
+          }
+        },
+        "required": [
+          "name",
+          "greeting",
+          "suggestions",
+          "whatsapp",
+          "thanks"
+        ]
+      },
+      "ChatStatusDto": {
+        "type": "object",
+        "properties": {
+          "chat": {
+            "nullable": true,
+            "description": "Null while the chat is off (or has no model, or spent its month): show nothing",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatConfigDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "chat"
+        ]
+      },
+      "AskChatDto": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "default": "ar"
+          },
+          "page": {
+            "type": "string",
+            "description": "The page it is written on",
+            "example": "/about"
+          },
+          "chatId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "To go on with a chat, with its `token`"
+          },
+          "token": {
+            "type": "string",
+            "description": "What the first answer gave"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "ChatContactDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "description": "The number they wrote"
+          },
+          "about": {
+            "type": "string",
+            "nullable": true,
+            "description": "What they want, in a line"
+          }
+        },
+        "required": [
+          "name",
+          "phone",
+          "about"
+        ]
+      },
+      "ChatAnswerDto": {
+        "type": "object",
+        "properties": {
+          "chatId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "token": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "description": "Words with `**bold**` and `[link](/path)`, never HTML"
+          },
+          "replies": {
+            "description": "What may be pressed instead of typing",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handover": {
+            "type": "boolean",
+            "description": "Show the ways to reach a person"
+          },
+          "contact": {
+            "nullable": true,
+            "description": "Ask for a name and a mobile under the answer",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatContactDto"
+              }
+            ]
+          },
+          "left": {
+            "type": "number",
+            "description": "How many more questions this chat takes"
+          }
+        },
+        "required": [
+          "chatId",
+          "token",
+          "text",
+          "replies",
+          "handover",
+          "contact",
+          "left"
+        ]
+      },
+      "ChatRequestDto": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "default": "ar"
+          },
+          "page": {
+            "type": "string",
+            "description": "The page it is written on",
+            "example": "/about"
+          },
+          "chatId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "To go on with a chat, with its `token`"
+          },
+          "token": {
+            "type": "string",
+            "description": "What the first answer gave"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "example": "سارة"
+          },
+          "phone": {
+            "type": "string",
+            "example": "0551234567"
+          },
+          "about": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "What they want, in a line"
+          },
+          "website": {
+            "type": "string",
+            "description": "Leave empty: a field only robots fill"
+          },
+          "source": {
+            "description": "Where the visitor came from",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SentSourceDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "phone"
+        ]
+      },
+      "ChatRequestedDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The message it became"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "ChatTextDto": {
+        "type": "object",
+        "properties": {
+          "ar": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "en": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "ar"
+        ]
+      },
+      "ChatSuggestionsDto": {
+        "type": "object",
+        "properties": {
+          "ar": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "en": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "ar",
+          "en"
+        ]
+      },
+      "ChatSettingsDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "name": {
+            "$ref": "#/components/schemas/ChatTextDto"
+          },
+          "greeting": {
+            "$ref": "#/components/schemas/ChatTextDto"
+          },
+          "suggestions": {
+            "$ref": "#/components/schemas/ChatSuggestionsDto"
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "Its tone, what to stress, what to leave"
+          },
+          "handover": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "When it sends a visitor to a person"
+          },
+          "askAfter": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20,
+            "description": "After how many questions it offers a call; 0: only when a person is needed"
+          },
+          "thanks": {
+            "$ref": "#/components/schemas/ChatTextDto"
+          },
+          "offerWhatsapp": {
+            "type": "boolean"
+          },
+          "questionsPerChat": {
+            "type": "number",
+            "minimum": 3,
+            "maximum": 100
+          },
+          "questionsPerVisitor": {
+            "type": "number",
+            "minimum": 3,
+            "maximum": 500,
+            "description": "One visitor’s, a day"
+          },
+          "questionsPerDay": {
+            "type": "number",
+            "minimum": 10,
+            "maximum": 100000,
+            "description": "All visitors’ together, a day"
+          },
+          "hasModel": {
+            "type": "boolean",
+            "description": "A model is set for it to answer with"
+          }
+        },
+        "required": [
+          "enabled",
+          "name",
+          "greeting",
+          "suggestions",
+          "instructions",
+          "handover",
+          "askAfter",
+          "thanks",
+          "offerWhatsapp",
+          "questionsPerChat",
+          "questionsPerVisitor",
+          "questionsPerDay",
+          "hasModel"
+        ]
+      },
+      "UpdateChatSettingsDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "name": {
+            "$ref": "#/components/schemas/ChatTextDto"
+          },
+          "greeting": {
+            "$ref": "#/components/schemas/ChatTextDto"
+          },
+          "suggestions": {
+            "$ref": "#/components/schemas/ChatSuggestionsDto"
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "Its tone, what to stress, what to leave"
+          },
+          "handover": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "When it sends a visitor to a person"
+          },
+          "askAfter": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20,
+            "description": "After how many questions it offers a call; 0: only when a person is needed"
+          },
+          "thanks": {
+            "$ref": "#/components/schemas/ChatTextDto"
+          },
+          "offerWhatsapp": {
+            "type": "boolean"
+          },
+          "questionsPerChat": {
+            "type": "number",
+            "minimum": 3,
+            "maximum": 100
+          },
+          "questionsPerVisitor": {
+            "type": "number",
+            "minimum": 3,
+            "maximum": 500,
+            "description": "One visitor’s, a day"
+          },
+          "questionsPerDay": {
+            "type": "number",
+            "minimum": 10,
+            "maximum": 100000,
+            "description": "All visitors’ together, a day"
+          }
+        },
+        "required": [
+          "enabled",
+          "name",
+          "greeting",
+          "suggestions",
+          "instructions",
+          "handover",
+          "askAfter",
+          "thanks",
+          "offerWhatsapp",
+          "questionsPerChat",
+          "questionsPerVisitor",
+          "questionsPerDay"
+        ]
+      },
+      "ChatRequestRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "VisitorChatSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "What was asked first"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "page": {
+            "type": "string",
+            "nullable": true
+          },
+          "questions": {
+            "type": "number"
+          },
+          "handedOver": {
+            "type": "boolean"
+          },
+          "message": {
+            "nullable": true,
+            "description": "The message it became",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatRequestRefDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "locale",
+          "page",
+          "questions",
+          "handedOver",
+          "message",
+          "createdAt",
+          "lastAt"
+        ]
+      },
+      "VisitorChatMessageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "visitor",
+              "assistant"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "text",
+          "createdAt"
+        ]
+      },
+      "VisitorChatDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "What was asked first"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "page": {
+            "type": "string",
+            "nullable": true
+          },
+          "questions": {
+            "type": "number"
+          },
+          "handedOver": {
+            "type": "boolean"
+          },
+          "message": {
+            "nullable": true,
+            "description": "The message it became",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatRequestRefDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitorChatMessageDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "locale",
+          "page",
+          "questions",
+          "handedOver",
+          "message",
+          "createdAt",
+          "lastAt",
+          "messages"
+        ]
+      },
+      "AiKnownPriceDto": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string"
+          },
+          "input": {
+            "type": "number"
+          },
+          "output": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "model",
+          "input",
+          "output"
+        ]
+      },
+      "AiSettingsDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "none",
+              "anthropic",
+              "openai"
+            ]
+          },
+          "model": {
+            "type": "string"
+          },
+          "baseUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "keyHint": {
+            "type": "string",
+            "nullable": true,
+            "description": "The end of the key kept"
+          },
+          "priceInput": {
+            "type": "number",
+            "description": "US cents a million tokens read; 0: none written"
+          },
+          "priceOutput": {
+            "type": "number",
+            "description": "US cents a million tokens written"
+          },
+          "prices": {
+            "description": "The prices known here",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiKnownPriceDto"
+            }
+          },
+          "fromServer": {
+            "type": "boolean",
+            "description": "Not set here yet: the server’s own settings (AI_*) are used"
+          }
+        },
+        "required": [
+          "provider",
+          "model",
+          "baseUrl",
+          "keyHint",
+          "priceInput",
+          "priceOutput",
+          "prices",
+          "fromServer"
+        ]
+      },
+      "UpdateAiSettingsDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "none",
+              "anthropic",
+              "openai"
+            ],
+            "description": "`anthropic`: Claude; `openai`: OpenAI and what speaks its format (Gemini…)"
+          },
+          "model": {
+            "type": "string",
+            "example": "claude-opus-5-6",
+            "description": "The model’s id at the provider"
+          },
+          "baseUrl": {
+            "type": "string",
+            "nullable": true,
+            "example": "https://api.openai.com/v1",
+            "description": "The provider’s address; needed for `openai`"
+          },
+          "apiKey": {
+            "type": "string",
+            "description": "Left out: the one kept, while the provider and its address stay the same"
+          },
+          "priceInput": {
+            "type": "number",
+            "example": 400,
+            "description": "US cents a million tokens read; 0 or left out: as known here, else estimated at a dear model’s"
+          },
+          "priceOutput": {
+            "type": "number",
+            "example": 2000,
+            "description": "US cents a million tokens written"
+          }
+        },
+        "required": [
+          "provider",
+          "model"
+        ]
+      },
+      "ListAiModelsDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "none",
+              "anthropic",
+              "openai"
+            ],
+            "description": "`anthropic`: Claude; `openai`: OpenAI and what speaks its format (Gemini…)"
+          },
+          "baseUrl": {
+            "type": "string",
+            "nullable": true,
+            "example": "https://api.openai.com/v1",
+            "description": "The provider’s address; needed for `openai`"
+          },
+          "apiKey": {
+            "type": "string",
+            "description": "Left out: the one kept, while the provider and its address stay the same"
+          }
+        },
+        "required": [
+          "provider"
+        ]
+      },
+      "AiModelsDto": {
+        "type": "object",
+        "properties": {
+          "models": {
+            "example": [
+              "claude-opus-5-6",
+              "claude-sonnet-5-6"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "models"
+        ]
+      },
+      "AiFeatureUsageDto": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "type": "string",
+            "example": "trial",
+            "description": "One of those `GET /ai/usage` lists"
+          },
+          "limit": {
+            "type": "number",
+            "nullable": true,
+            "description": "Halalas a month; 0 stops it; null: only the whole app’s limit"
+          },
+          "requests": {
+            "type": "number",
+            "description": "The times it called the model this month"
+          },
+          "tokens": {
+            "type": "number",
+            "description": "Tokens in and out"
+          },
+          "cost": {
+            "type": "number",
+            "description": "What it cost, about, in halalas, the estimate included"
+          },
+          "estimated": {
+            "type": "number",
+            "description": "Of `cost`, the part of a model whose price nobody wrote, taken at a dear model’s"
+          }
+        },
+        "required": [
+          "feature",
+          "limit",
+          "requests",
+          "tokens",
+          "cost",
+          "estimated"
+        ]
+      },
+      "AiUsageDayDto": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "example": "2027-01-15"
+          },
+          "cost": {
+            "type": "number",
+            "description": "Halalas"
+          }
+        },
+        "required": [
+          "day",
+          "cost"
+        ]
+      },
+      "AiUsageDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2027-01"
+          },
+          "total": {
+            "type": "number",
+            "nullable": true,
+            "description": "Halalas a month; null for none"
+          },
+          "cost": {
+            "type": "number",
+            "description": "What this month cost, about, in halalas, the estimate included"
+          },
+          "estimated": {
+            "type": "number",
+            "description": "Of `cost`, the part of a model whose price nobody wrote"
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiFeatureUsageDto"
+            }
+          },
+          "days": {
+            "description": "The last thirty days, today the last",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiUsageDayDto"
+            }
+          }
+        },
+        "required": [
+          "month",
+          "total",
+          "cost",
+          "estimated",
+          "features",
+          "days"
+        ]
+      },
+      "AiFeatureLimitDto": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "type": "string",
+            "example": "trial",
+            "description": "One of those `GET /ai/usage` lists"
+          },
+          "limit": {
+            "type": "number",
+            "nullable": true,
+            "description": "Halalas a month; 0 stops it; null: only the whole app’s limit"
+          }
+        },
+        "required": [
+          "feature",
+          "limit"
+        ]
+      },
+      "UpdateAiLimitsDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "nullable": true,
+            "example": 30000,
+            "description": "The whole app’s, halalas a month; null for none"
+          },
+          "features": {
+            "description": "One left out stays as it is",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiFeatureLimitDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "features"
+        ]
+      },
+      "ArticleIssueDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "BLOCKS_INVALID",
+              "TOO_SHORT",
+              "TOO_SIMILAR",
+              "COPIED_SOURCE",
+              "FIGURES_UNKNOWN",
+              "FORBIDDEN_WORDS",
+              "NO_LINKS",
+              "WEAK_SEO",
+              "TRANSLATION_FAILED"
+            ]
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true,
+            "description": "Which figures, words or article"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "description": "In which of its languages"
+          }
+        },
+        "required": [
+          "code",
+          "detail",
+          "locale"
+        ]
+      },
+      "ArticleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "writing",
+              "published",
+              "rejected",
+              "failed"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "nullable": true,
+            "description": "Its post’s; what it is about before"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "asked",
+              "link",
+              "topics",
+              "site"
+            ],
+            "nullable": true
+          },
+          "sourceName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The source it came from"
+          },
+          "sourceUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "The outside page it is from"
+          },
+          "planned": {
+            "type": "boolean",
+            "description": "Asked for by the plan, not by the button"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "description": "What was asked to be changed last"
+          },
+          "issues": {
+            "description": "What its checks found",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArticleIssueDto"
+            }
+          },
+          "problem": {
+            "type": "string",
+            "enum": [
+              "AI_OFF",
+              "AI_LIMIT_REACHED",
+              "AI_KEY_REFUSED",
+              "AI_PROVIDER_ERROR",
+              "NO_IDEAS",
+              "SOURCE_UNREADABLE",
+              "NOT_WRITTEN",
+              "STOPPED"
+            ],
+            "nullable": true,
+            "description": "Why it was not written, or not written again"
+          },
+          "postId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "askedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "title",
+          "origin",
+          "sourceName",
+          "sourceUrl",
+          "planned",
+          "note",
+          "issues",
+          "problem",
+          "postId",
+          "publishedAt",
+          "askedAt"
+        ]
+      },
+      "ArticlePageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "locale"
+        ]
+      },
+      "ArticlePlanDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "automatic"
+            ],
+            "description": "Wait for approval, or publish by itself"
+          },
+          "days": {
+            "description": "Days of the week, 0 for Sunday; none: only when asked",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "hour": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 23,
+            "description": "In Riyadh"
+          },
+          "perDay": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en",
+              "both"
+            ],
+            "description": "`both`: Arabic, and its English translation linked to it"
+          },
+          "length": {
+            "type": "string",
+            "enum": [
+              "short",
+              "medium",
+              "long"
+            ]
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "never": {
+            "description": "Words and phrases an article never holds",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tags": {
+            "description": "Put on every article, beside its own",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pageIds": {
+            "description": "The site’s pages ideas are taken from, an article each",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "categoryEnId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The English ones’"
+          },
+          "authorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Whose name they carry"
+          },
+          "category": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonRefDto"
+              }
+            ]
+          },
+          "categoryEn": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonRefDto"
+              }
+            ]
+          },
+          "author": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonRefDto"
+              }
+            ]
+          },
+          "pages": {
+            "description": "The pages picked, by name",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArticlePageDto"
+            }
+          },
+          "blocked": {
+            "type": "string",
+            "enum": [
+              "off",
+              "limit"
+            ],
+            "nullable": true,
+            "description": "Why nothing is written: no model is chosen, or the month’s limit is spent"
+          },
+          "nextAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "When it writes next"
+          },
+          "mostPerDay": {
+            "type": "integer",
+            "description": "The most articles in a day"
+          }
+        },
+        "required": [
+          "mode",
+          "days",
+          "hour",
+          "perDay",
+          "language",
+          "length",
+          "instructions",
+          "never",
+          "tags",
+          "pageIds",
+          "categoryId",
+          "categoryEnId",
+          "authorId",
+          "category",
+          "categoryEn",
+          "author",
+          "pages",
+          "blocked",
+          "nextAt",
+          "mostPerDay"
+        ]
+      },
+      "SaveArticlePlanDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "automatic"
+            ],
+            "description": "Wait for approval, or publish by itself"
+          },
+          "days": {
+            "description": "Days of the week, 0 for Sunday; none: only when asked",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "hour": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 23,
+            "description": "In Riyadh"
+          },
+          "perDay": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en",
+              "both"
+            ],
+            "description": "`both`: Arabic, and its English translation linked to it"
+          },
+          "length": {
+            "type": "string",
+            "enum": [
+              "short",
+              "medium",
+              "long"
+            ]
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "never": {
+            "description": "Words and phrases an article never holds",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tags": {
+            "description": "Put on every article, beside its own",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pageIds": {
+            "description": "The site’s pages ideas are taken from, an article each",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "categoryEnId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The English ones’"
+          },
+          "authorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Whose name they carry"
+          }
+        },
+        "required": [
+          "mode",
+          "days",
+          "hour",
+          "perDay",
+          "language",
+          "length",
+          "instructions",
+          "never",
+          "tags",
+          "pageIds",
+          "categoryId",
+          "categoryEnId",
+          "authorId"
+        ]
+      },
+      "ArticleSourceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "link",
+              "topics"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "nullable": true
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "lastReadAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "null: not read yet"
+          },
+          "ideas": {
+            "type": "integer",
+            "nullable": true,
+            "description": "New ideas in it, when last read"
+          },
+          "problem": {
+            "type": "string",
+            "enum": [
+              "ADDRESS_NOT_ALLOWED",
+              "NOT_ANSWERING",
+              "REFUSED",
+              "TOO_BIG",
+              "NOT_READABLE",
+              "NOTHING_NEW"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "url",
+          "topics",
+          "isActive",
+          "lastReadAt",
+          "ideas",
+          "problem"
+        ]
+      },
+      "CreateArticleSourceDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "link",
+              "topics"
+            ],
+            "description": "`link`: a feed (RSS, Atom), a page, or a page that lists others"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Of a link: public, https"
+          },
+          "topics": {
+            "description": "Of topics: one each",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ]
+      },
+      "UpdateArticleSourceDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "WriteArticleDto": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "None: the next idea of the sources"
+          }
+        }
+      },
+      "ArticleDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "writing",
+              "published",
+              "rejected",
+              "failed"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "nullable": true,
+            "description": "Its post’s; what it is about before"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "asked",
+              "link",
+              "topics",
+              "site"
+            ],
+            "nullable": true
+          },
+          "sourceName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The source it came from"
+          },
+          "sourceUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "The outside page it is from"
+          },
+          "planned": {
+            "type": "boolean",
+            "description": "Asked for by the plan, not by the button"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "description": "What was asked to be changed last"
+          },
+          "issues": {
+            "description": "What its checks found",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArticleIssueDto"
+            }
+          },
+          "problem": {
+            "type": "string",
+            "enum": [
+              "AI_OFF",
+              "AI_LIMIT_REACHED",
+              "AI_KEY_REFUSED",
+              "AI_PROVIDER_ERROR",
+              "NO_IDEAS",
+              "SOURCE_UNREADABLE",
+              "NOT_WRITTEN",
+              "STOPPED"
+            ],
+            "nullable": true,
+            "description": "Why it was not written, or not written again"
+          },
+          "postId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "askedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "post": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CmsPostDto"
+              }
+            ]
+          },
+          "translation": {
+            "nullable": true,
+            "description": "In the other language",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CmsPostDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "title",
+          "origin",
+          "sourceName",
+          "sourceUrl",
+          "planned",
+          "note",
+          "issues",
+          "problem",
+          "postId",
+          "publishedAt",
+          "askedAt",
+          "post",
+          "translation"
+        ]
+      },
+      "RewriteArticleDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "What to change in it"
+          }
+        }
+      },
       "MarketingResultsDto": {
         "type": "object",
         "properties": {
@@ -32561,7 +35526,7 @@
         "properties": {
           "enabled": {
             "type": "boolean",
-            "description": "The assistant is on (AI_PROVIDER is set)"
+            "description": "The assistant is on (an AI model is set)"
           },
           "model": {
             "type": "string",

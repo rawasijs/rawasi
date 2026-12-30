@@ -225,6 +225,10 @@ model User {
   followUpsGiven         FollowUpEntry[]         @relation("FollowUpEntryPerson")
   followUpsWritten       FollowUpEntry[]         @relation("FollowUpEntryAuthor")
   // rawasi:end follow-ups
+  // rawasi:feature articles
+  /// The articles' plan names them their author.
+  articlePlans           CmsArticlePlan[]
+  // rawasi:end articles
   // rawasi:feature accounts
 
   @@index([roleId])
@@ -488,17 +492,21 @@ model CmsMedia {
 /// A group of posts (أخبار، مقالات) in one language.
 model CmsCategory {
   /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
-  searchText  String?   @map("search_text") @db.LongText
-  id          String    @id @default(uuid()) @db.Char(36)
+  searchText     String?          @map("search_text") @db.LongText
+  id             String           @id @default(uuid()) @db.Char(36)
   /// `ar` or `en`.
-  locale      String    @default("ar") @db.VarChar(255)
+  locale         String           @default("ar") @db.VarChar(255)
   /// Unique per language: the category is at `/blog/category/<slug>`.
-  slug        String    @db.VarChar(255)
-  name        String    @db.VarChar(255)
-  description String?   @db.VarChar(500)
-  createdAt   DateTime  @default(now()) @map("created_at") @db.DateTime(3)
-  updatedAt   DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
-  posts       CmsPost[]
+  slug           String           @db.VarChar(255)
+  name           String           @db.VarChar(255)
+  description    String?          @db.VarChar(500)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.DateTime(3)
+  posts          CmsPost[]
+  // rawasi:feature articles
+  articlePlans   CmsArticlePlan[] @relation("ArticlePlanCategory")
+  articlePlansEn CmsArticlePlan[] @relation("ArticlePlanCategoryEn")
+  // rawasi:end articles
 
   @@unique([locale, slug])
   @@map("cms_categories")
@@ -622,6 +630,10 @@ model CmsPost {
   createdAt       DateTime     @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt       DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
   oldSlugs        CmsOldSlug[]
+  // rawasi:feature articles
+  /// The article the model wrote into it.
+  article         CmsArticle?
+  // rawasi:end articles
 
   @@unique([locale, slug])
   @@unique([translationOfId, locale])
@@ -795,6 +807,10 @@ model CmsMessage {
   /// Who goes back to its sender, and when.
   followUp   FollowUp?
   // rawasi:end follow-ups
+  // rawasi:feature visitor-chat
+  /// The chat it was left in.
+  chats      VisitorChat[]
+  // rawasi:end visitor-chat
 
   @@index([createdAt])
   @@index([pageId, createdAt])
@@ -1657,3 +1673,229 @@ model OauthCode {
 }
 
 // rawasi:end connections
+// rawasi:feature assistant|visitor-chat|articles
+
+/// The AI model the app uses, one row once it is chosen in the admin (modules/ai): until then, the
+/// environment's (AI_*). The key is sealed.
+model AiSettings {
+  id          String   @id @db.VarChar(255)
+  /// `anthropic`, `openai` (and what speaks its format) or `none`.
+  provider    String   @db.LongText
+  model       String   @db.LongText
+  baseUrl     String?  @map("base_url") @db.LongText
+  sealedKey   String?  @map("sealed_key") @db.LongText
+  /// The key's end, to know it by.
+  keyHint     String?  @map("key_hint") @db.LongText
+  /// US cents a million tokens read and written; 0: none written.
+  priceInput  Int      @default(0) @map("price_input")
+  priceOutput Int      @default(0) @map("price_output")
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@map("ai_settings")
+}
+
+/// What each part of the app spent on the AI model, a row a day (Riyadh's).
+model AiUsage {
+  feature         String   @db.VarChar(255)
+  day             DateTime @db.Date
+  requests        Int      @default(0)
+  inputTokens     BigInt   @default(0) @map("input_tokens")
+  outputTokens    BigInt   @default(0) @map("output_tokens")
+  /// Millionths of a dollar, at the model's price.
+  costMicros      BigInt   @default(0) @map("cost_micros")
+  /// The same for a model whose price nobody gave: taken at a dear model's.
+  estimatedMicros BigInt   @default(0) @map("estimated_micros")
+
+  @@id([feature, day])
+  @@index([day])
+  @@map("ai_usage")
+}
+
+/// The most a part of the app may cost a month, in halalas (`total`: all of it); null for no limit.
+model AiLimit {
+  feature      String   @id @db.VarChar(255)
+  monthlyLimit Int?     @map("monthly_limit")
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@map("ai_limits")
+}
+
+/// What a call not answered yet may cost, kept aside from the limits until it is.
+model AiHold {
+  id      String   @id @default(uuid()) @db.Char(36)
+  feature String   @db.LongText
+  micros  BigInt
+  /// Past this, the server that made the call stopped before it was answered.
+  until   DateTime @map("until_at") @db.DateTime(3)
+
+  @@index([until])
+  @@map("ai_holds")
+}
+
+// rawasi:end assistant|visitor-chat|articles
+// rawasi:feature visitor-chat
+
+/// The site's chat with its visitors as the team set it, one row (`readChatSettings`).
+model VisitorChatSettings {
+  id        String   @id @db.VarChar(255)
+  settings  Json     @default("{}")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@map("visitor_chat_settings")
+}
+
+/// One visitor's chat, kept 90 days, with no number and no address in it.
+model VisitorChat {
+  id         String               @id @default(uuid()) @db.Char(36)
+  /// Only who holds the token goes on with it.
+  tokenHash  String               @map("token_hash") @db.LongText
+  /// The visitor's address, hashed with the app's secret.
+  visitor    String               @db.LongText
+  locale     String               @default("ar") @db.VarChar(255)
+  /// The page it began on.
+  page       String?              @db.LongText
+  /// What was asked first.
+  title      String               @db.LongText
+  questions  Int                  @default(0)
+  /// It was sent to a person.
+  handedOver Boolean              @default(false) @map("handed_over")
+  /// The message a name and a mobile left in it became.
+  messageId  String?              @map("message_id") @db.Char(36)
+  message    CmsMessage?          @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  messages   VisitorChatMessage[]
+  createdAt  DateTime             @default(now()) @map("created_at") @db.DateTime(3)
+  lastAt     DateTime             @default(now()) @map("last_at") @db.DateTime(3)
+
+  @@index([lastAt])
+  @@index([messageId])
+  @@map("visitor_chats")
+}
+
+/// What a visitor asked, or what they were answered.
+model VisitorChatMessage {
+  id         String      @id @default(uuid()) @db.Char(36)
+  chatId     String      @map("chat_id") @db.Char(36)
+  chat       VisitorChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  /// `visitor` or `assistant`.
+  role       String      @db.LongText
+  text       String      @db.LongText
+  /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
+  searchText String?     @map("search_text") @db.LongText
+  createdAt  DateTime    @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@index([chatId, createdAt])
+  @@map("visitor_chat_messages")
+}
+
+/// The questions asked on a day (Riyadh's), by a visitor (their address hashed) and by `everyone`.
+model VisitorChatCount {
+  day       DateTime @db.Date
+  who       String   @db.VarChar(255)
+  questions Int      @default(0)
+
+  @@id([day, who])
+  @@map("visitor_chat_counts")
+}
+
+// rawasi:end visitor-chat
+// rawasi:feature articles
+
+/// When the site's articles are written, how, and who decides (one row, `plan`).
+model CmsArticlePlan {
+  id           String       @id @db.VarChar(255)
+  /// `approve` (each waits for a person) or `automatic` (what passes its checks is published).
+  mode         String       @db.LongText
+  /// Days of the week, 0 for Sunday.
+  days         Json         @default("[]")
+  /// Riyadh's.
+  hour         Int
+  perDay       Int          @map("per_day")
+  /// `ar`, `en` or `both`.
+  language     String       @db.LongText
+  /// `short`, `medium` or `long`.
+  length       String       @db.LongText
+  instructions String       @db.LongText
+  /// Words and phrases no article holds.
+  never        Json         @default("[]")
+  tags         Json         @default("[]")
+  /// The site's pages ideas are taken from.
+  pageIds      Json         @default("[]") @map("page_ids")
+  categoryId   String?      @map("category_id") @db.Char(36)
+  category     CmsCategory? @relation("ArticlePlanCategory", fields: [categoryId], references: [id], onDelete: SetNull)
+  categoryEnId String?      @map("category_en_id") @db.Char(36)
+  categoryEn   CmsCategory? @relation("ArticlePlanCategoryEn", fields: [categoryEnId], references: [id], onDelete: SetNull)
+  /// Whose name they carry.
+  authorId     String?      @map("author_id") @db.Char(36)
+  author       User?        @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@index([categoryId])
+  @@index([categoryEnId])
+  @@index([authorId])
+  @@map("cms_article_plan")
+}
+
+/// Where the articles' ideas come from: a link of the open web, or a list of topics.
+model CmsArticleSource {
+  id         String       @id @default(uuid()) @db.Char(36)
+  /// `link` or `topics`.
+  kind       String       @db.LongText
+  name       String       @db.LongText
+  url        String?      @db.LongText
+  topics     Json         @default("[]")
+  isActive   Boolean      @default(true) @map("is_active")
+  lastReadAt DateTime?    @map("last_read_at") @db.DateTime(3)
+  /// The new ones it had when last read.
+  ideas      Int?
+  problem    String?      @db.LongText
+  /// Ideas looked into and found to say too little.
+  skipped    Json         @default("[]")
+  articles   CmsArticle[]
+  createdAt  DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt  DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@index([createdAt])
+  @@map("cms_article_sources")
+}
+
+/// An article asked of the model, and the post it became.
+model CmsArticle {
+  id        String            @id @default(uuid()) @db.Char(36)
+  /// `writing`, `written` or `failed`; its post says whether it waits or is published.
+  status    String            @default("writing") @db.VarChar(255)
+  /// The day and the place in it the plan asked for it; none when a person did.
+  day       DateTime?         @db.Date
+  slot      Int?
+  /// `asked`, `link`, `topics` or `site`.
+  origin    String?           @db.LongText
+  sourceId  String?           @map("source_id") @db.Char(36)
+  source    CmsArticleSource? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  /// What it is about, one article each.
+  ideaKey   String?           @unique @map("idea_key") @db.VarChar(255)
+  ideaTitle String?           @map("idea_title") @db.LongText
+  ideaUrl   String?           @map("idea_url") @db.LongText
+  /// What a person asked it to be about.
+  topic     String?           @db.LongText
+  /// What they asked to be changed in it.
+  note      String?           @db.LongText
+  /// What its checks found (`FoundIssue`).
+  issues    Json              @default("[]")
+  /// Why it was not written.
+  problem   String?           @db.LongText
+  postId    String?           @unique @map("post_id") @db.Char(36)
+  post      CmsPost?          @relation(fields: [postId], references: [id], onDelete: SetNull)
+  askedAt   DateTime          @map("asked_at") @db.DateTime(3)
+  /// The times it was asked for.
+  asks      Int               @default(1)
+  /// A job is writing it since.
+  claimedAt DateTime?         @map("claimed_at") @db.DateTime(3)
+  createdAt DateTime          @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime          @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@unique([day, slot])
+  @@index([createdAt])
+  @@index([sourceId])
+  @@map("cms_articles")
+}
+
+// rawasi:end articles

@@ -70,6 +70,9 @@ export const GROUPS: NavGroup[] = [
         permission: 'cms-shared-sections:view',
       },
       { to: '/cms/posts', key: 'cmsPosts', icon: 'post', permission: 'cms-posts:view' },
+      // rawasi:feature articles
+      { to: '/cms/articles', key: 'articles', icon: 'spark', permission: 'cms-articles:view' },
+      // rawasi:end articles
       {
         to: '/cms/categories',
         key: 'cmsCategories',
@@ -78,6 +81,14 @@ export const GROUPS: NavGroup[] = [
       },
       { to: '/cms/media', key: 'cmsMedia', icon: 'image', permission: 'cms-media:view' },
       { to: '/cms/forms', key: 'cmsForms', icon: 'list', permission: 'cms-forms:view' },
+      // rawasi:feature visitor-chat
+      {
+        to: '/visitor-chat',
+        key: 'visitorChat',
+        icon: 'message',
+        permission: 'visitor-chat:view',
+      },
+      // rawasi:end visitor-chat
       { to: '/cms/menus', key: 'cmsMenus', icon: 'menu', permission: 'cms-menus:view' },
       { to: '/cms/look', key: 'cmsLook', icon: 'palette', permission: 'cms-look:view' },
     ],

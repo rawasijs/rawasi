@@ -148,13 +148,35 @@ export const ERROR_CODES = {
   /** A notification that always goes out on this channel: it cannot be turned off. */
   NOTIFICATION_NOT_OPTIONAL: 'NOTIFICATION_NOT_OPTIONAL',
   // rawasi:end notifications
+  // rawasi:feature assistant|visitor-chat|articles
+  /** No AI model is set: in the admin, or AI_PROVIDER. */
+  AI_DISABLED: 'AI_DISABLED',
+  /** What the AI may cost this month is spent: this feature's limit, or the whole app's. */
+  AI_LIMIT_REACHED: 'AI_LIMIT_REACHED',
+  /** The model's provider refused or did not answer (`meta.status` is its own): try again. */
+  AI_PROVIDER_ERROR: 'AI_PROVIDER_ERROR',
+  // rawasi:end assistant|visitor-chat|articles
+  // rawasi:feature visitor-chat
+  /** The site's chat with its visitors is off. */
+  CHAT_OFF: 'CHAT_OFF',
+  /** This chat, this visitor or the whole site has no more questions today: leave a number. */
+  CHAT_ENOUGH: 'CHAT_ENOUGH',
+  // rawasi:end visitor-chat
+  // rawasi:feature articles
+  /** The article is published, rejected or failed: nothing is to be decided. */
+  ARTICLE_NOT_WAITING: 'ARTICLE_NOT_WAITING',
+  /** The model is writing it now: look again in a few minutes. */
+  ARTICLE_BEING_WRITTEN: 'ARTICLE_BEING_WRITTEN',
+  /** As many articles as a day takes were asked for (`meta.most`). */
+  ARTICLES_ENOUGH: 'ARTICLES_ENOUGH',
+  /** A source's address is not one on the open web: `https`, and no private place. */
+  ADDRESS_NOT_ALLOWED: 'ADDRESS_NOT_ALLOWED',
+  // rawasi:end articles
   // rawasi:feature assistant
-  /** The assistant is off: AI_PROVIDER is `none`. */
+  /** The assistant is off: no AI model is set. */
   ASSISTANT_DISABLED: 'ASSISTANT_DISABLED',
   /** The organization spent its tokens for this month (AI_MONTHLY_TOKENS). */
   ASSISTANT_BUDGET_EXCEEDED: 'ASSISTANT_BUDGET_EXCEEDED',
-  /** The model's provider refused or did not answer: try again. */
-  AI_PROVIDER_ERROR: 'AI_PROVIDER_ERROR',
   /** No change waits for a Yes, or another one does (`meta.pending`). */
   ASSISTANT_NO_PROPOSAL: 'ASSISTANT_NO_PROPOSAL',
   // rawasi:end assistant

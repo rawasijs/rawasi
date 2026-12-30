@@ -1,5 +1,12 @@
 import { postJson, type ProviderHttpOptions } from './http';
-import type { AiModel, ContentBlock, ModelRequest, ModelResponse } from './types';
+import {
+  AiProviderError,
+  type AiMessage,
+  type AiModel,
+  type ContentBlock,
+  type ModelRequest,
+  type ModelResponse,
+} from './types';
 
 type AnthropicBlock =
   | { type: 'text'; text: string }
@@ -36,7 +43,21 @@ export class AnthropicModel implements AiModel {
     },
   ) {}
 
+  /**
+   * Claude reads its own thinking back only in the conversation that made it: a history cut short,
+   * another day in `system` or another tool, and newer models refuse it. It is asked again then
+   * without that thinking, which only it reads.
+   */
   async complete(request: ModelRequest): Promise<ModelResponse> {
+    try {
+      return await this.ask(request);
+    } catch (e) {
+      if (!isForeignThinking(e)) throw e;
+      return this.ask({ ...request, messages: request.messages.flatMap(withoutThinking) });
+    }
+  }
+
+  private async ask(request: ModelRequest): Promise<ModelResponse> {
     const body = {
       model: this.options.model,
       // Automatic caching: the breakpoint moves to the last cacheable block of every request.
@@ -81,6 +102,22 @@ export class AnthropicModel implements AiModel {
       usage: usageOf(res.usage),
     };
   }
+}
+
+const isForeignThinking = (e: unknown) =>
+  e instanceof AiProviderError &&
+  e.status === 400 &&
+  /invalid `signature` in `(redacted_)?thinking` block/i.test(e.detail);
+
+const isThinking = (b: ContentBlock) =>
+  b.type === 'provider' &&
+  b.provider === PROVIDER &&
+  (b.data.type === 'thinking' || b.data.type === 'redacted_thinking');
+
+/** A turn without Claude's thinking; one that was nothing else is left out. */
+function withoutThinking(m: AiMessage): AiMessage[] {
+  const content = m.content.filter((b) => !isThinking(b));
+  return content.length > 0 ? [{ ...m, content }] : [];
 }
 
 /** Claude's usage: `input_tokens` leaves out what was cached, so the total adds them back. */

@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsString, MaxLength, MinLength } from 'class-validator';
 
 export class AssistantStatusDto {
-  @ApiProperty({ description: 'The assistant is on (AI_PROVIDER is set)' }) enabled: boolean;
+  @ApiProperty({ description: 'The assistant is on (an AI model is set)' }) enabled: boolean;
   @ApiProperty({ nullable: true, type: String, example: 'claude-opus-5-5' }) model: string | null;
   @ApiProperty({ description: 'Tokens this organization spent this month' }) used: number;
   @ApiProperty({ nullable: true, type: Number, description: 'Its monthly limit; null for none' })

@@ -4,13 +4,14 @@ import type { AiTool } from '@rawasi/ai';
 import { callTool, type ApiTool } from '@rawasi/mcp';
 import { ApiTools } from '../../common/api-tools';
 
-/** The routes never offered to the assistant: its own (and those that answer with whole files). */
+/** The routes never offered to the assistant: its own, its model's and its key's (and those that answer with whole files). */
 const EXCLUDED = [
   /\/assistant(\/|$)/,
   // rawasi:feature connections
   // A program's key is shown to the person who made it, never kept in a conversation.
   /\/v1\/(platform\/)?connections(\/|$)/,
   // rawasi:end connections
+  /\/ai(\/|$)/,
   // rawasi:feature spreadsheets
   /\/spreadsheets(\/|$)/,
   /\/export$/,

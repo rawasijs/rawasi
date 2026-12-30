@@ -17,6 +17,12 @@ import { PRUNE_AD_SIGNALS } from '../modules/marketing/connections/jobs/conversi
 // rawasi:feature follow-ups
 import { FOLLOW_UPS_DUE } from '../modules/follow-ups/jobs/follow-up.jobs';
 // rawasi:end follow-ups
+// rawasi:feature visitor-chat
+import { PRUNE_VISITOR_CHATS } from '../modules/visitor-chat/jobs/prune-visitor-chats.job';
+// rawasi:end visitor-chat
+// rawasi:feature articles
+import { PLAN_ARTICLES } from '../modules/articles/jobs/articles.jobs';
+// rawasi:end articles
 // rawasi:feature connections
 import { TIDY_CONNECTIONS } from '../modules/connections/jobs/tidy-connections.job';
 // rawasi:end connections
@@ -51,6 +57,14 @@ export const SCHEDULES: JobSchedule[] = [
   // Every morning, before work: each person told how many wait for them that day.
   { job: FOLLOW_UPS_DUE, cron: '20 7 * * *' },
   // rawasi:end follow-ups
+  // rawasi:feature visitor-chat
+  // Every night: the visitors' chats of more than 90 days ago, forgotten.
+  { job: PRUNE_VISITOR_CHATS, cron: '30 3 * * *' },
+  // rawasi:end visitor-chat
+  // rawasi:feature articles
+  // Every hour: the articles due today are written, and those left halfway taken up again.
+  { job: PLAN_ARTICLES, cron: '4 * * * *' },
+  // rawasi:end articles
   // rawasi:feature connections
   // Every night: programs' spent tokens, apps nobody let in, and what was asked 90 days ago, forgotten.
   { job: TIDY_CONNECTIONS, cron: '5 4 * * *' },

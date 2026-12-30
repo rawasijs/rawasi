@@ -16,8 +16,9 @@ export interface ICmsPostsService {
   list(q: ListQuery<CmsPostFilterDto>): Promise<Paginated<CmsPostSummaryDto>>;
   lookup(q: ListQuery<CmsEntryLookupQueryDto>): Promise<Paginated<CmsEntryLookupDto>>;
   get(id: string): Promise<CmsPostDto>;
-  create(dto: CreateCmsPostDto, userId: string): Promise<CmsPostDto>;
-  update(id: string, dto: UpdateCmsPostDto, userId: string): Promise<CmsPostDto>;
+  /** `userId`: who wrote it, null for nobody; `id`: one its writer gives it, to find it by. */
+  create(dto: CreateCmsPostDto, userId: string | null, id?: string): Promise<CmsPostDto>;
+  update(id: string, dto: UpdateCmsPostDto, userId: string | null): Promise<CmsPostDto>;
   publish(id: string, dto: PublishDto): Promise<CmsPostDto>;
   unpublish(id: string): Promise<CmsPostDto>;
   archive(id: string): Promise<CmsPostDto>;

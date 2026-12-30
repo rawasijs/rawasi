@@ -43,7 +43,7 @@ export interface ICmsPostsRepository {
   translationOf(originalId: string, locale: string, exceptId?: string, db?: Db): Promise<boolean>;
   /** The category's language, or null when there is no such category. */
   categoryLocale(id: string, db?: Db): Promise<string | null>;
-  create(data: PostData, db?: Db): Promise<{ id: string }>;
+  create(data: PostData & { id?: string }, db?: Db): Promise<{ id: string }>;
   updateIfVersion(
     id: string,
     version: number,

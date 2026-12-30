@@ -82,7 +82,7 @@ export class AssistantController {
   @ApiOperation({ summary: 'Ask in a new conversation' })
   @ApiCreatedResponse({ type: AssistantReplyDto })
   @ApiServiceUnavailableResponse({ description: 'ASSISTANT_DISABLED' })
-  @ApiTooManyRequestsResponse({ description: 'ASSISTANT_BUDGET_EXCEEDED' })
+  @ApiTooManyRequestsResponse({ description: 'ASSISTANT_BUDGET_EXCEEDED, AI_LIMIT_REACHED' })
   @ApiBadGatewayResponse({ description: 'AI_PROVIDER_ERROR' })
   start(
     @CurrentPrincipal() me: Principal,
@@ -109,7 +109,7 @@ export class AssistantController {
   @ApiOperation({ summary: 'Ask again in a conversation (a change waiting is set aside)' })
   @ApiCreatedResponse({ type: AssistantReplyDto })
   @ApiServiceUnavailableResponse({ description: 'ASSISTANT_DISABLED' })
-  @ApiTooManyRequestsResponse({ description: 'ASSISTANT_BUDGET_EXCEEDED' })
+  @ApiTooManyRequestsResponse({ description: 'ASSISTANT_BUDGET_EXCEEDED, AI_LIMIT_REACHED' })
   @ApiBadGatewayResponse({ description: 'AI_PROVIDER_ERROR' })
   send(
     @CurrentPrincipal() me: Principal,

@@ -89,7 +89,7 @@ images an address visitors reach, and a limit is each visitor's, not the whole s
 ### Email, SMS and payments from the admin
 
 The email provider need not be ready on the day you deploy: start with `EMAIL_DRIVER=none` (and
-`SMS_DRIVER=none`), then set it in **Settings → Integrations** («الربط»), with the
+`SMS_DRIVER=none`), then set it in **Settings → App services** («خدمات التطبيق»), with the
 permission `integrations:update`. Until then invitations and password reset codes do not arrive, and each
 message is logged as not sent.
 

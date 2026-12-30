@@ -153,7 +153,10 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
   // Who sends the emails and the texts, and takes the payments: its keys are typed by a person, never a program.
   {
     resource: 'integrations',
-    label: { ar: 'ربط البريد والرسائل وبوابة الدفع', en: 'Email, SMS and payment setup' },
+    label: {
+      ar: 'خدمات التطبيق (البريد والرسائل والدفع)',
+      en: 'App services (email, SMS, payments)',
+    },
     actions: ['view', 'update'],
     peopleOnly: ['update'],
     platform: ['view', 'update'],

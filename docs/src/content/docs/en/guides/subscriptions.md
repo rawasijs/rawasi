@@ -44,7 +44,7 @@ Keep a plan you stopped selling: the subscriptions on it still renew.
 
 ## The gateway
 
-Pick the gateway in the admin (**Settings → Integrations**, «الربط»), or in `apps/api/.env`; the
+Pick the gateway in the admin (**Settings → App services**, «خدمات التطبيق»), or in `apps/api/.env`; the
 admin's comes first:
 
 | `PAYMENT_DRIVER` | Renewals                                                   | Keys                                                    |

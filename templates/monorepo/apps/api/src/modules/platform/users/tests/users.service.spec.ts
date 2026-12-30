@@ -208,6 +208,7 @@ describe('UsersService', () => {
 
   it('404s an unknown person', async () => {
     repo.findById.mockResolvedValue(null);
+    repo.findAccess.mockResolvedValue(null);
     await expect(service.get('x')).rejects.toMatchObject({ status: 404 });
     await expect(service.remove('x', boss)).rejects.toMatchObject({ status: 404 });
   });

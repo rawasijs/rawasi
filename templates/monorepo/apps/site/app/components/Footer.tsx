@@ -13,6 +13,7 @@ import { ConsentLink } from './Consent';
 import { ContentLink } from './ContentLink';
 import { FooterLicences, FooterMap, FooterPictures } from './FooterParts';
 import { Icon } from './Icon';
+import { Offices } from './Offices';
 
 /** The accounts a site can list, in the order the footer shows them. */
 const SOCIAL: (keyof SocialLinks)[] = [
@@ -141,7 +142,8 @@ export function Footer({
           </nav>
         );
       case 'contact':
-        if (!(site.email || site.phone || site.whatsapp || site.address)) return null;
+        if (!(site.email || site.phone || site.whatsapp || site.address || site.offices.length > 0))
+          return null;
         return (
           <div>
             <h2 className={HEADING}>{c.title ?? words.contact.info}</h2>
@@ -183,6 +185,7 @@ export function Footer({
                 </li>
               )}
             </ul>
+            <Offices offices={site.offices} className="mt-1" />
           </div>
         );
       case 'social':

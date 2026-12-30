@@ -707,6 +707,8 @@ model CmsSettings {
   whatsapp    String?   @db.VarChar(255)
   /// Links by network: `{ x, instagram, snapchat, tiktok, linkedin, youtube, facebook }`.
   social      Json      @default("{}")
+  /// The offices in order: `[{ name, address, mapUrl, phone }]` (`readOffices`).
+  offices     Json      @default("[]")
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
 
   @@index([logoId])

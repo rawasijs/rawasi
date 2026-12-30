@@ -195,6 +195,14 @@ export class SiteTrackingDto {
 }
 
 /** What every page of the site shows: the site's name, logo, contact, accounts and menus. */
+/** One of the offices, in the language asked. */
+export class SiteOfficeDto {
+  @ApiProperty() name: string;
+  @ApiProperty({ type: String, nullable: true }) address: string | null;
+  @ApiProperty({ description: 'Opens its place on Google Maps' }) mapUrl: string;
+  @ApiProperty({ type: String, nullable: true }) phone: string | null;
+}
+
 export class SiteDto {
   @ApiProperty({ enum: [...SUPPORTED_LOCALES] }) locale: string;
   @ApiProperty() name: string;
@@ -206,6 +214,7 @@ export class SiteDto {
   @ApiProperty({ type: String, nullable: true }) phone: string | null;
   @ApiProperty({ type: String, nullable: true }) whatsapp: string | null;
   @ApiProperty({ type: SocialLinksDto }) social: SocialLinksDto;
+  @ApiProperty({ type: [SiteOfficeDto] }) offices: SiteOfficeDto[];
   @ApiProperty({ type: SiteMenusDto }) menus: SiteMenusDto;
   @ApiProperty({ type: SiteLookDto }) look: SiteLookDto;
   @ApiProperty({ type: SiteOptionsDto }) options: SiteOptionsDto;

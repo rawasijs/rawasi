@@ -86,6 +86,7 @@ const settings: CmsSettings = {
   phone: null,
   whatsapp: null,
   social: { x: 'https://x.com/acme' },
+  offices: [],
   siteUrl: 'https://acme.sa',
   updatedAt: null,
 };

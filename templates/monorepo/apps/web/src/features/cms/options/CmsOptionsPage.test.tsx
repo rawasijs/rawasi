@@ -32,6 +32,7 @@ const settings: CmsSettings = {
   phone: null,
   whatsapp: null,
   social: {},
+  offices: [],
   siteUrl: 'https://acme.sa',
   updatedAt: null,
 };

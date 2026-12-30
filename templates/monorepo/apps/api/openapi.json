@@ -8526,7 +8526,7 @@
             "api-key": []
           }
         ],
-        "summary": "The site’s details: name, lines, logo, home page, contact, accounts",
+        "summary": "The site’s details: name, lines, logo, home page, contact, offices, accounts",
         "tags": [
           "cms"
         ],
@@ -8572,7 +8572,7 @@
             "api-key": []
           }
         ],
-        "summary": "Save the site’s details (all of them: what is left out is cleared)",
+        "summary": "Save the site’s details (all of them: what is left out is cleared, but for the logo and the offices)",
         "tags": [
           "cms"
         ],
@@ -21183,6 +21183,42 @@
           }
         }
       },
+      "CmsOfficeDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "description": "As people call it: «فرع الرياض»",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "address": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "mapUrl": {
+            "type": "string",
+            "description": "Its place on Google Maps: a link shared from it, or the code it gives under «Embed a map»",
+            "example": "https://maps.app.goo.gl/…"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "example": "0112345678"
+          }
+        },
+        "required": [
+          "name",
+          "mapUrl"
+        ]
+      },
       "CmsSettingsDto": {
         "type": "object",
         "properties": {
@@ -21249,6 +21285,12 @@
           "social": {
             "$ref": "#/components/schemas/SocialLinksDto"
           },
+          "offices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmsOfficeDto"
+            }
+          },
           "siteUrl": {
             "type": "string",
             "description": "The public site’s address (SITE_URL)"
@@ -21271,6 +21313,7 @@
           "phone",
           "whatsapp",
           "social",
+          "offices",
           "siteUrl",
           "updatedAt"
         ]
@@ -21345,6 +21388,14 @@
           },
           "social": {
             "$ref": "#/components/schemas/SocialLinksDto"
+          },
+          "offices": {
+            "maxItems": 10,
+            "description": "The offices, in the order shown; left out, they stay as they are",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmsOfficeDto"
+            }
           }
         },
         "required": [
@@ -23466,6 +23517,32 @@
           "previousVisits"
         ]
       },
+      "SiteOfficeDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "mapUrl": {
+            "type": "string",
+            "description": "Opens its place on Google Maps"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name",
+          "address",
+          "mapUrl",
+          "phone"
+        ]
+      },
       "SiteMenusDto": {
         "type": "object",
         "properties": {
@@ -24165,6 +24242,12 @@
           "social": {
             "$ref": "#/components/schemas/SocialLinksDto"
           },
+          "offices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteOfficeDto"
+            }
+          },
           "menus": {
             "$ref": "#/components/schemas/SiteMenusDto"
           },
@@ -24192,6 +24275,7 @@
           "phone",
           "whatsapp",
           "social",
+          "offices",
           "menus",
           "look",
           "options",

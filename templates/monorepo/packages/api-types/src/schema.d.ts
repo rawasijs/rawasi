@@ -1759,9 +1759,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The site’s details: name, lines, logo, home page, contact, accounts */
+        /** The site’s details: name, lines, logo, home page, contact, offices, accounts */
         get: operations["CmsSettings_get"];
-        /** Save the site’s details (all of them: what is left out is cleared) */
+        /** Save the site’s details (all of them: what is left out is cleared, but for the logo and the offices) */
         put: operations["CmsSettings_update"];
         post?: never;
         delete?: never;
@@ -5159,6 +5159,18 @@ export interface components {
             youtube?: string;
             facebook?: string;
         };
+        CmsOfficeDto: {
+            /** @description As people call it: «فرع الرياض» */
+            name: components["schemas"]["LocalizedTextDto"];
+            address?: components["schemas"]["LocalizedTextDto"] | null;
+            /**
+             * @description Its place on Google Maps: a link shared from it, or the code it gives under «Embed a map»
+             * @example https://maps.app.goo.gl/…
+             */
+            mapUrl: string;
+            /** @example 0112345678 */
+            phone?: string | null;
+        };
         CmsSettingsDto: {
             name: components["schemas"]["LocalizedTextDto"];
             tagline: components["schemas"]["LocalizedTextDto"] | null;
@@ -5170,6 +5182,7 @@ export interface components {
             phone: string | null;
             whatsapp: string | null;
             social: components["schemas"]["SocialLinksDto"];
+            offices: components["schemas"]["CmsOfficeDto"][];
             /** @description The public site’s address (SITE_URL) */
             siteUrl: string;
             /**
@@ -5206,6 +5219,8 @@ export interface components {
              */
             whatsapp?: string | null;
             social?: components["schemas"]["SocialLinksDto"];
+            /** @description The offices, in the order shown; left out, they stay as they are */
+            offices?: components["schemas"]["CmsOfficeDto"][];
         };
         LookLinkDto: {
             label: components["schemas"]["LocalizedTextDto"];
@@ -5868,6 +5883,13 @@ export interface components {
             /** @description Visits in as many days before them */
             previousVisits: number;
         };
+        SiteOfficeDto: {
+            name: string;
+            address: string | null;
+            /** @description Opens its place on Google Maps */
+            mapUrl: string;
+            phone: string | null;
+        };
         SiteMenusDto: {
             header: components["schemas"]["MenuItemDto"][];
             footer: components["schemas"]["MenuItemDto"][];
@@ -6045,6 +6067,7 @@ export interface components {
             phone: string | null;
             whatsapp: string | null;
             social: components["schemas"]["SocialLinksDto"];
+            offices: components["schemas"]["SiteOfficeDto"][];
             menus: components["schemas"]["SiteMenusDto"];
             look: components["schemas"]["SiteLookDto"];
             options: components["schemas"]["SiteOptionsDto"];

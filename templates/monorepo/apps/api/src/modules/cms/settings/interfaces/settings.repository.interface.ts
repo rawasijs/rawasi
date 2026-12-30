@@ -1,6 +1,7 @@
 import type { Localized } from '@rawasi/shared';
 import type { CmsMedia, CmsSettings, Prisma } from '../../../../generated/prisma';
 import type { Db } from '../../../../database/prisma.service';
+import type { Office } from '../offices';
 
 export const CMS_SETTINGS_REPOSITORY = Symbol('CMS_SETTINGS_REPOSITORY');
 
@@ -23,6 +24,8 @@ export interface SettingsData {
   phone: string | null;
   whatsapp: string | null;
   social: Record<string, string>;
+  /** Left out: as they are. */
+  offices?: Office[];
 }
 
 /** The identity: its pictures, and the rest as JSON. */

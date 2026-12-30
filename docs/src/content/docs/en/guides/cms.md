@@ -161,6 +161,11 @@ what is left.
   is flagged and not shown. On phones the parts stack, and any of them can be hidden there.
 - **The fonts and the corners.**
 
+**The offices** (ten at most) are written in the site's settings («إعدادات الموقع»): each its name and
+its place on Google Maps (paste its share link), its address and phone when you like, put in order by
+dragging. They show with the contact details in the footer and on the contact page, and pressing one
+opens its place on the map.
+
 Until a colour is chosen, it is the project's own: what `pnpm brand` writes in the code.
 
 ## Posts: blocks, never HTML

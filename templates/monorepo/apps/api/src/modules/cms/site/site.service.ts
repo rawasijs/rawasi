@@ -1,6 +1,14 @@
 import type { ListQuery } from '@rawasi/nest-common';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { blocksToHtml, isLive, liveBlocks, mapIn, mediaIdsOf, type MenuItem } from '@rawasi/cms';
+import {
+  blocksToHtml,
+  isLive,
+  liveBlocks,
+  mapIn,
+  mapOf,
+  mediaIdsOf,
+  type MenuItem,
+} from '@rawasi/cms';
 import { paginated, pickLocalized, type Locale, type Localized } from '@rawasi/shared';
 import type { StorageDriver } from '@rawasi/storage';
 import { CLOCK, type Clock } from '../../../common/clock';
@@ -26,6 +34,7 @@ import { MediaUrls } from '../common/media-urls';
 import { PreviewTokens } from '../common/preview-tokens';
 import { CMS_STORAGE } from '../common/storage';
 import type { LocalizedTextDto, SocialLinksDto } from '../settings/dto/settings.dto';
+import { readOffices } from '../settings/offices';
 import type {
   AlternateDto,
   FeedItemDto,
@@ -113,6 +122,12 @@ export class CmsSiteService implements ICmsSiteService {
       phone: settings?.phone ?? null,
       whatsapp: settings?.whatsapp ?? null,
       social: (settings?.social ?? {}) as SocialLinksDto,
+      offices: readOffices(settings?.offices).map((o) => ({
+        name: pickLocalized(o.name, locale),
+        address: o.address && pickLocalized(o.address, locale),
+        mapUrl: mapOf(o.mapUrl)!.url,
+        phone: o.phone,
+      })),
       menus: { header: shownItems(header, links), footer: shownItems(footer, links) },
       look: await this.look(settings, look, links, locale),
       options: this.options(settings, locale),

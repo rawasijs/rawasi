@@ -61,6 +61,7 @@ export const siteAr = {
   },
   contact: {
     title: 'تواصل معنا',
+    offices: 'فروعنا',
     subtitle: 'اكتب رسالتك، ونرد عليك في أقرب وقت.',
     name: 'الاسم',
     email: 'البريد الإلكتروني',
@@ -244,6 +245,7 @@ export const siteEn: SiteStrings = {
   },
   contact: {
     title: 'Contact us',
+    offices: 'Our offices',
     subtitle: 'Write to us, and we will answer soon.',
     name: 'Name',
     email: 'Email',

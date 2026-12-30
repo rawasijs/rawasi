@@ -23,6 +23,7 @@ const site: Site = {
     instagram: 'https://instagram.com/acme',
     tiktok: 'javascript:alert(1)',
   },
+  offices: [],
   look,
   options,
   seo,
@@ -214,6 +215,45 @@ describe('the footer', () => {
     expect(screen.getByRole('link', { name: /RSS/ })).toHaveAttribute('href', '/rss.xml');
     expect(screen.getByRole('link', { name: 'سياسة الخصوصية' })).toBeInTheDocument();
     expect(screen.getByText('© 2026 أكمي. جميع الحقوق محفوظة.')).toBeInTheDocument();
+  });
+
+  it('opens each office on the map from the contact details, and shows nothing with none', () => {
+    const show = (offices: Site['offices'], locale: 'ar' | 'en' = 'ar') =>
+      render(
+        <MemoryRouter initialEntries={[locale === 'en' ? '/en' : '/']}>
+          <Footer
+            // The offices alone are enough for the contact details to show.
+            site={{ ...site, email: null, phone: null, whatsapp: null, address: null, offices }}
+            locale={locale}
+            year="2026"
+          />
+        </MemoryRouter>,
+      );
+    const riyadh = {
+      name: 'فرع الرياض',
+      address: 'حي العليا',
+      mapUrl: 'https://maps.app.goo.gl/a1',
+      phone: '011 234 5678',
+    };
+    const jeddah = { ...riyadh, name: 'فرع جدة', address: null, phone: null };
+    const shown = show([riyadh, jeddah]);
+    const list = within(screen.getByRole('list', { name: 'فروعنا' }));
+    const link = list.getByRole('link', { name: /^فرع الرياض/ });
+    expect(link).toHaveAttribute('href', 'https://maps.app.goo.gl/a1');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(link).toHaveTextContent('حي العليا');
+    expect(list.getByRole('link', { name: /011 234 5678/ })).toHaveAttribute(
+      'href',
+      'tel:0112345678',
+    );
+    expect(list.getAllByRole('link')).toHaveLength(3);
+    shown.unmount();
+    const english = show([riyadh], 'en');
+    expect(screen.getByRole('list', { name: 'Our offices' })).toBeInTheDocument();
+    english.unmount();
+    show([]);
+    expect(screen.queryByRole('list', { name: 'فروعنا' })).toBeNull();
+    expect(screen.queryByText('وسائل التواصل')).toBeNull();
   });
 
   it('draws the rows chosen, split as they say, each cell’s items one under the other', () => {

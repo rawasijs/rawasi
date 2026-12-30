@@ -51,6 +51,7 @@ export class CmsSettingsRepository implements ICmsSettingsRepository {
       tagline: json(data.tagline),
       description: json(data.description),
       address: json(data.address),
+      offices: data.offices as Prisma.InputJsonValue | undefined,
     };
     await upserting(() =>
       db.cmsSettings.upsert({

@@ -108,6 +108,53 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
       .expect(400);
   });
 
+  it('lists the offices, each with its place on Google Maps, in the language asked', async () => {
+    const kept = (await http().get('/api/v1/cms/settings').set(bearer(admin)).expect(200))
+      .body as Record<string, unknown> & { homePage: { id: string } };
+    const { name, tagline, address, email, whatsapp, social, homePage } = kept;
+    const details = { name, tagline, address, email, whatsapp, social, homePageId: homePage.id };
+    const put = (offices?: unknown) =>
+      http()
+        .put('/api/v1/cms/settings')
+        .set(bearer(admin))
+        .send({ ...details, offices });
+    const pb = '!1m18!2d46.6753!3d24.7136';
+    const office = {
+      name: { ar: 'فرع الرياض', en: 'Riyadh' },
+      address: { ar: 'حي العليا' },
+      mapUrl: 'https://maps.app.goo.gl/a1',
+      phone: '0112345678',
+    };
+    const embed = {
+      name: { ar: 'فرع جدة' },
+      mapUrl: `<iframe src="https://www.google.com/maps/embed?pb=${pb}" width="600"></iframe>`,
+    };
+    expect((await put([office, embed]).expect(200)).body).toMatchObject({
+      offices: [
+        { ...office, address: { ar: 'حي العليا', en: null } },
+        { name: { ar: 'فرع جدة', en: null }, address: null, phone: null },
+      ],
+    });
+    const site = async (locale: string) =>
+      (await http().get(`/api/v1/site?locale=${locale}`).expect(200)).body as {
+        offices: { mapUrl: string }[];
+      };
+    const { offices } = await site('en');
+    expect(offices[0]).toEqual({ ...office, name: 'Riyadh', address: 'حي العليا' });
+    // The code of «Embed a map» opens only inside a page: the visitor gets a link to the place.
+    expect(offices[1]!.mapUrl).toMatch(
+      /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=24\.7136/,
+    );
+    // Saved without them (the identity's page does), they stay.
+    await put().expect(200);
+    expect((await site('ar')).offices).toHaveLength(2);
+    const wrong = await put([{ ...office, mapUrl: 'https://example.com/maps' }]).expect(400);
+    expect(errors(wrong)[0]).toMatchObject({ field: 'offices.0.mapUrl' });
+    await put(Array(11).fill(office)).expect(400);
+    await put([]).expect(200);
+    expect((await site('ar')).offices).toEqual([]);
+  });
+
   it('keeps a menu per language, two levels of checked links', async () => {
     const items = [
       { label: 'من نحن', href: '/about' },

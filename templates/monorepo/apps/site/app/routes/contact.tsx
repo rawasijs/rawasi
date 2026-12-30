@@ -4,6 +4,7 @@ import { sitePaths, splitLocale } from '@starter/shared';
 import { useId } from 'react';
 import type { Route } from './+types/contact';
 import { MessageForm } from '../components/MessageForm';
+import { Offices } from '../components/Offices';
 import { PageTitle } from '../components/PageTitle';
 import { siteApi } from '../lib/api.server';
 import { privateHeaders } from '../lib/cache';
@@ -60,7 +61,7 @@ function Reach({ site }: { site: Site }) {
       text: site.whatsapp,
       external: true,
     });
-  if (rows.length === 0 && !site.address) return null;
+  if (rows.length === 0 && !site.address && site.offices.length === 0) return null;
   return (
     <aside
       aria-labelledby={id}
@@ -92,6 +93,7 @@ function Reach({ site }: { site: Site }) {
           </div>
         )}
       </dl>
+      <Offices offices={site.offices} className="mt-3" />
     </aside>
   );
 }

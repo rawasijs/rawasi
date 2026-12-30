@@ -3684,6 +3684,7 @@ export const ar = {
     paramsHint: 'سطر لكل قيمة، بالترتيب.',
     sendTemplate: 'أرسل القالب',
     sentBy: 'أرسلها {{name}}',
+    you: 'أنت',
     customer: 'العميل',
     statuses: { sent: 'أُرسلت', delivered: 'وصلت', read: 'قُرئت', failed: 'لم تصل' },
     number: {

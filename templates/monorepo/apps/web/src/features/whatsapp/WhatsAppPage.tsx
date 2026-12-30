@@ -241,7 +241,7 @@ function Bubble({ message: m }: { message: WhatsAppMessage }) {
     <li
       className={`flex max-w-[85%] flex-col gap-1 rounded-xl px-3.5 py-2.5 ${mine ? 'ms-auto bg-brand-soft' : 'me-auto bg-sunken'}`}
     >
-      <span className="sr-only">{mine ? t('assistant.roles.user') : t('whatsapp.customer')}: </span>
+      <span className="sr-only">{mine ? t('whatsapp.you') : t('whatsapp.customer')}: </span>
       <span className="whitespace-pre-wrap">{m.text ?? `[${m.type}]`}</span>
       <span className="text-[12px] text-faint">
         {ago(m.at)}

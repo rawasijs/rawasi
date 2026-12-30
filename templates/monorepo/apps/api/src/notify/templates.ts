@@ -3,8 +3,8 @@ import type { NotificationTemplate } from '@rawasi/notify';
 /** Every message the app sends, in Arabic and English (`{{name}}` placeholders). */
 export const TEMPLATES = {
   // rawasi:feature accounts
-  sendingTest: {
-    key: 'sending.test',
+  integrationTest: {
+    key: 'integrations.test',
     email: {
       subject: { ar: 'تجربة البريد من {{app}}', en: 'A test email from {{app}}' },
       body: {

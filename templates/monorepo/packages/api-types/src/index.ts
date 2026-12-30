@@ -57,11 +57,11 @@ export type StaffPermissionGroup = Schemas['PermissionResourceDto'];
 export type PermissionGroup = Pick<StaffPermissionGroup, 'resource' | 'label' | 'section' | 'keys'>;
 
 // Who sends the emails and the text messages.
-export type SendingService = Schemas['SendingServiceDto'];
-export type SendingField = Schemas['SendingFieldDto'];
-export type SendingTest = Schemas['SendingTestDto'];
-export type SaveSending = Schemas['SaveSendingDto'];
-export type TrySending = Schemas['TestSendingDto'];
+export type IntegrationService = Schemas['IntegrationServiceDto'];
+export type IntegrationField = Schemas['IntegrationFieldDto'];
+export type IntegrationTest = Schemas['IntegrationTestDto'];
+export type SaveIntegration = Schemas['SaveIntegrationDto'];
+export type TryIntegration = Schemas['TestIntegrationDto'];
 
 export type ForgotPassword = Schemas['ForgotPasswordDto'];
 export type ResetPassword = Schemas['ResetPasswordDto'];

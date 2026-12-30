@@ -289,7 +289,7 @@ model RecoveryCode {
 }
 
 /// Who sends the emails and the text messages, as set in the admin; the server's `.env` without one.
-model SendingSetting {
+model IntegrationSetting {
   /// `email` or `sms`.
   service   String
   /// `smtp`, `resend`, `taqnyat`…; `none`: turned off.
@@ -304,11 +304,11 @@ model SendingSetting {
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@id([service, provider])
-  @@map("sending_settings")
+  @@map("integration_settings")
 }
 
 /// How the last try of what is in use went.
-model SendingTest {
+model IntegrationTest {
   service  String   @id
   provider String
   /// `ok`, `warn` or `fail`.
@@ -317,7 +317,7 @@ model SendingTest {
   meta     Json     @default("{}")
   testedAt DateTime @map("tested_at") @db.Timestamptz(3)
 
-  @@map("sending_tests")
+  @@map("integration_tests")
 }
 // rawasi:end accounts
 // rawasi:feature organizations

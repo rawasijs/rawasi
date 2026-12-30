@@ -504,15 +504,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/sending": {
+    "/api/v1/integrations": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Email and SMS: the provider in use, its settings, the last try */
-        get: operations["Sending_list"];
+        /** Email, SMS and payments: the provider in use, its settings, the last try */
+        get: operations["Integrations_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -521,7 +521,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/sending/{service}/test": {
+    "/api/v1/integrations/{service}/test": {
         parameters: {
             query?: never;
             header?: never;
@@ -531,17 +531,17 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Try email or SMS: what is in use, or what is typed and not saved yet
-         * @description A real message goes to whoever tries it.
+         * Try a service: what is in use, or what is typed and not saved yet
+         * @description Email and SMS: a real message goes to whoever tries it. Payments: the gateway is asked about a payment nobody made, to see that it takes the keys.
          */
-        post: operations["Sending_test"];
+        post: operations["Integrations_test"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/sending/{service}": {
+    "/api/v1/integrations/{service}": {
         parameters: {
             query?: never;
             header?: never;
@@ -549,11 +549,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set who sends email or SMS, in place of the server’s own settings */
-        put: operations["Sending_save"];
+        /** Set who sends email or SMS, or takes payments, in place of the server’s own settings */
+        put: operations["Integrations_save"];
         post?: never;
         /** Back to the server’s own settings (what was typed is kept, not used) */
-        delete: operations["Sending_release"];
+        delete: operations["Integrations_release"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3721,34 +3721,34 @@ export interface components {
             vatNumber?: string | null;
         };
         /** @enum {string} */
-        SendingServiceName: "email" | "sms";
+        IntegrationServiceName: "email" | "sms" | "payments";
         /**
          * @description `admin`: set here; `server`: in the server’s own settings; `none`: nowhere yet
          * @enum {string}
          */
-        SendingSource: "admin" | "server" | "none";
+        IntegrationSource: "admin" | "server" | "none";
         /** @enum {string} */
-        SendingFieldKind: "text" | "secret";
-        SendingFieldDto: {
+        IntegrationFieldKind: "text" | "secret";
+        IntegrationFieldDto: {
             /** @example host */
             key: string;
-            kind: components["schemas"]["SendingFieldKind"];
+            kind: components["schemas"]["IntegrationFieldKind"];
             required: boolean;
             /** @description A secret only as its last letters */
             value: string | null;
         };
-        SendingProviderDto: {
+        IntegrationProviderDto: {
             /** @example smtp */
             name: string;
-            fields: components["schemas"]["SendingFieldDto"][];
+            fields: components["schemas"]["IntegrationFieldDto"][];
         };
         /** @enum {string} */
-        SendingTestResult: "ok" | "warn" | "fail";
+        IntegrationTestResult: "ok" | "warn" | "fail";
         /** @enum {string} */
-        SendingCheckCode: "OFF" | "EMAIL_SENT" | "SMS_SENT" | "SEND_FAILED" | "PRETEND" | "MOBILE_MISSING";
-        SendingTestDto: {
-            result: components["schemas"]["SendingTestResult"];
-            code: components["schemas"]["SendingCheckCode"];
+        IntegrationCheckCode: "OFF" | "EMAIL_SENT" | "SMS_SENT" | "SEND_FAILED" | "PRETEND" | "MOBILE_MISSING" | "GATEWAY_OK" | "GATEWAY_TEST_KEYS" | "WEBHOOK_SECRET_MISSING" | "GATEWAY_KEYS_REFUSED" | "GATEWAY_UNREACHABLE";
+        IntegrationTestDto: {
+            result: components["schemas"]["IntegrationTestResult"];
+            code: components["schemas"]["IntegrationCheckCode"];
             /** @description What its words say: a masked address (`to`), what the provider answered (`said`) */
             meta: {
                 [key: string]: string;
@@ -3756,28 +3756,30 @@ export interface components {
             /** Format: date-time */
             testedAt: string;
         };
-        SendingServiceDto: {
-            service: components["schemas"]["SendingServiceName"];
+        IntegrationServiceDto: {
+            service: components["schemas"]["IntegrationServiceName"];
             /** @description `admin`: set here; `server`: in the server’s own settings; `none`: nowhere yet */
-            source: components["schemas"]["SendingSource"];
+            source: components["schemas"]["IntegrationSource"];
             /** @description In use; `none` when turned off here */
             provider: string | null;
             /** @description What the server falls back to */
             serverProvider: string | null;
             /** @description Email never may: invitations and lost passwords need it */
             mayBeOff: boolean;
-            providers: components["schemas"]["SendingProviderDto"][];
+            /** @description Where the payment gateway tells of a payment; null for the others, or without API_URL */
+            webhookUrl: string | null;
+            providers: components["schemas"]["IntegrationProviderDto"][];
             /** @description Of what is in use now */
-            lastTest: components["schemas"]["SendingTestDto"] | null;
+            lastTest: components["schemas"]["IntegrationTestDto"] | null;
         };
-        TestSendingDto: {
+        TestIntegrationDto: {
             /** @example smtp */
             provider?: string;
             values?: {
                 [key: string]: string;
             };
         };
-        SaveSendingDto: {
+        SaveIntegrationDto: {
             /**
              * @description One of the service’s providers; `none`: off
              * @example smtp
@@ -8590,7 +8592,7 @@ export interface operations {
             };
         };
     };
-    Sending_list: {
+    Integrations_list: {
         parameters: {
             query?: never;
             header?: never;
@@ -8604,23 +8606,23 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SendingServiceDto"][];
+                    "application/json": components["schemas"]["IntegrationServiceDto"][];
                 };
             };
         };
     };
-    Sending_test: {
+    Integrations_test: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                service: "email" | "sms";
+                service: "email" | "sms" | "payments";
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TestSendingDto"];
+                "application/json": components["schemas"]["TestIntegrationDto"];
             };
         };
         responses: {
@@ -8629,23 +8631,23 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SendingTestDto"];
+                    "application/json": components["schemas"]["IntegrationTestDto"];
                 };
             };
         };
     };
-    Sending_save: {
+    Integrations_save: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                service: "email" | "sms";
+                service: "email" | "sms" | "payments";
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SaveSendingDto"];
+                "application/json": components["schemas"]["SaveIntegrationDto"];
             };
         };
         responses: {
@@ -8654,7 +8656,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SendingServiceDto"];
+                    "application/json": components["schemas"]["IntegrationServiceDto"];
                 };
             };
             /** @description Each field that is missing or wrong */
@@ -8666,12 +8668,12 @@ export interface operations {
             };
         };
     };
-    Sending_release: {
+    Integrations_release: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                service: "email" | "sms";
+                service: "email" | "sms" | "payments";
             };
             cookie?: never;
         };
@@ -8682,7 +8684,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SendingServiceDto"];
+                    "application/json": components["schemas"]["IntegrationServiceDto"];
                 };
             };
         };

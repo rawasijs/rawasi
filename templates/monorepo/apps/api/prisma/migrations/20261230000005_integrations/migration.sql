@@ -1,5 +1,5 @@
 -- Email and text messages set in the admin, in place of the server's own settings.
-CREATE TABLE "sending_settings" (
+CREATE TABLE "integration_settings" (
     "service" TEXT NOT NULL,
     "provider" TEXT NOT NULL,
     "active_of" TEXT,
@@ -8,14 +8,14 @@ CREATE TABLE "sending_settings" (
     "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMPTZ(3) NOT NULL,
 
-    CONSTRAINT "sending_settings_pkey" PRIMARY KEY ("service", "provider")
+    CONSTRAINT "integration_settings_pkey" PRIMARY KEY ("service", "provider")
 );
 
 -- One provider at a time for each service.
-CREATE UNIQUE INDEX "sending_settings_active_of_key" ON "sending_settings"("active_of");
+CREATE UNIQUE INDEX "integration_settings_active_of_key" ON "integration_settings"("active_of");
 
 -- How the last try of what is in use went.
-CREATE TABLE "sending_tests" (
+CREATE TABLE "integration_tests" (
     "service" TEXT NOT NULL,
     "provider" TEXT NOT NULL,
     "result" TEXT NOT NULL,
@@ -23,5 +23,5 @@ CREATE TABLE "sending_tests" (
     "meta" JSONB NOT NULL DEFAULT '{}',
     "tested_at" TIMESTAMPTZ(3) NOT NULL,
 
-    CONSTRAINT "sending_tests_pkey" PRIMARY KEY ("service")
+    CONSTRAINT "integration_tests_pkey" PRIMARY KEY ("service")
 );

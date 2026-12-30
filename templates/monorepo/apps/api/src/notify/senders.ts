@@ -16,7 +16,7 @@ import {
 } from '@rawasi/notify';
 import type { Env } from '../config/env';
 // rawasi:feature accounts
-import type { SendingSettings } from '../modules/sending/sending-settings';
+import type { IntegrationSettings } from '../modules/integrations/integration-settings';
 // rawasi:end accounts
 
 /**
@@ -53,7 +53,7 @@ export class NoSender implements EmailSender, SmsSender {
 /** Email through the provider set in the admin; the server's own (`EMAIL_DRIVER`) without one. */
 export class ChosenEmail implements EmailSender {
   constructor(
-    private readonly settings: SendingSettings,
+    private readonly settings: IntegrationSettings,
     private readonly server: EmailSender,
   ) {}
 
@@ -70,7 +70,7 @@ export class ChosenEmail implements EmailSender {
 /** Text messages through the provider set in the admin; the server's own without one. */
 export class ChosenSms implements SmsSender {
   constructor(
-    private readonly settings: SendingSettings,
+    private readonly settings: IntegrationSettings,
     private readonly server: SmsSender,
   ) {}
 

@@ -3,7 +3,7 @@ import { LogSender } from '@rawasi/notify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Env } from '../config/env';
 // rawasi:feature accounts
-import type { SendingSettings } from '../modules/sending/sending-settings';
+import type { IntegrationSettings } from '../modules/integrations/integration-settings';
 import { ChosenEmail, ChosenSms, NoSender } from './senders';
 // rawasi:end accounts
 import { ConsoleSender, emailSender, smsSender } from './senders';
@@ -48,7 +48,7 @@ describe('what the admin sets', () => {
     ({
       chosen: vi.fn().mockResolvedValue(env),
       nameOf: () => name,
-    }) as unknown as SendingSettings;
+    }) as unknown as IntegrationSettings;
 
   it('sends through the server’s own until something is set, then through that', async () => {
     const server = new LogSender();

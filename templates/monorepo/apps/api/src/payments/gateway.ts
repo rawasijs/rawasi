@@ -11,7 +11,11 @@ import {
 import type { Env } from '../config/env';
 
 const notSet = () =>
-  new PaymentError('PAYMENT_NOT_CONFIGURED', 'none', 'no payment gateway is set (PAYMENT_DRIVER)');
+  new PaymentError(
+    'PAYMENT_NOT_CONFIGURED',
+    'none',
+    'no payment gateway is set (in the admin, or PAYMENT_DRIVER)',
+  );
 
 /** PAYMENT_DRIVER=none: every payment is refused, and no webhook is believed. */
 export const NO_GATEWAY: PaymentProvider = {
@@ -22,7 +26,7 @@ export const NO_GATEWAY: PaymentProvider = {
   verifyWebhook: () => Promise.resolve(null),
 };
 
-/** The gateway PAYMENT_DRIVER names, with its keys (@rawasi/payments). */
+/** The gateway some settings name, with its keys (@rawasi/payments). */
 export function gatewayFor(env: Env): PaymentProvider {
   const key = env.PAYMENT_SECRET_KEY ?? '';
   switch (env.PAYMENT_DRIVER) {

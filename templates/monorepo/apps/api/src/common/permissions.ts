@@ -140,10 +140,10 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     peopleOnly: ['create', 'update', 'delete'],
     platform: CRUD_ACTIONS,
   },
-  // Who sends the emails and the text messages: its keys are typed by a person, never a program.
+  // Who sends the emails and the texts, and takes the payments: its keys are typed by a person, never a program.
   {
-    resource: 'sending',
-    label: { ar: 'إعداد البريد والرسائل النصية', en: 'Email and SMS setup' },
+    resource: 'integrations',
+    label: { ar: 'ربط البريد والرسائل وبوابة الدفع', en: 'Email, SMS and payment setup' },
     actions: ['view', 'update'],
     peopleOnly: ['update'],
     platform: ['view', 'update'],
@@ -348,7 +348,7 @@ export const PERMISSION_SECTIONS: readonly PermissionSection[] = [
       // rawasi:end billing
       'users',
       'staff-roles',
-      'sending',
+      'integrations',
       // rawasi:feature notifications
       'notification-log',
       // rawasi:end notifications
@@ -452,7 +452,7 @@ export const PERMISSIONS = {
     update: 'users:update',
     delete: 'users:delete',
   },
-  sending: { view: 'sending:view', update: 'sending:update' },
+  integrations: { view: 'integrations:view', update: 'integrations:update' },
   staffRoles: {
     view: 'staff-roles:view',
     create: 'staff-roles:create',

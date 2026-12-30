@@ -1692,9 +1692,9 @@
         "x-person-only": true
       }
     },
-    "/api/v1/sending": {
+    "/api/v1/integrations": {
       "get": {
-        "operationId": "Sending_list",
+        "operationId": "Integrations_list",
         "parameters": [],
         "responses": {
           "200": {
@@ -1704,7 +1704,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/SendingServiceDto"
+                    "$ref": "#/components/schemas/IntegrationServiceDto"
                   }
                 }
               }
@@ -1719,21 +1719,21 @@
             "api-key": []
           }
         ],
-        "summary": "Email and SMS: the provider in use, its settings, the last try",
+        "summary": "Email, SMS and payments: the provider in use, its settings, the last try",
         "tags": [
-          "sending"
+          "integrations"
         ],
         "x-permissions": {
           "all": [
-            "sending:view"
+            "integrations:view"
           ]
         }
       }
     },
-    "/api/v1/sending/{service}/test": {
+    "/api/v1/integrations/{service}/test": {
       "post": {
-        "description": "A real message goes to whoever tries it.",
-        "operationId": "Sending_test",
+        "description": "Email and SMS: a real message goes to whoever tries it. Payments: the gateway is asked about a payment nobody made, to see that it takes the keys.",
+        "operationId": "Integrations_test",
         "parameters": [
           {
             "name": "service",
@@ -1742,7 +1742,8 @@
             "schema": {
               "enum": [
                 "email",
-                "sms"
+                "sms",
+                "payments"
               ],
               "type": "string"
             }
@@ -1753,7 +1754,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TestSendingDto"
+                "$ref": "#/components/schemas/TestIntegrationDto"
               }
             }
           }
@@ -1764,7 +1765,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SendingTestDto"
+                  "$ref": "#/components/schemas/IntegrationTestDto"
                 }
               }
             }
@@ -1778,20 +1779,20 @@
             "api-key": []
           }
         ],
-        "summary": "Try email or SMS: what is in use, or what is typed and not saved yet",
+        "summary": "Try a service: what is in use, or what is typed and not saved yet",
         "tags": [
-          "sending"
+          "integrations"
         ],
         "x-permissions": {
           "all": [
-            "sending:update"
+            "integrations:update"
           ]
         }
       }
     },
-    "/api/v1/sending/{service}": {
+    "/api/v1/integrations/{service}": {
       "put": {
-        "operationId": "Sending_save",
+        "operationId": "Integrations_save",
         "parameters": [
           {
             "name": "service",
@@ -1800,7 +1801,8 @@
             "schema": {
               "enum": [
                 "email",
-                "sms"
+                "sms",
+                "payments"
               ],
               "type": "string"
             }
@@ -1811,7 +1813,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SaveSendingDto"
+                "$ref": "#/components/schemas/SaveIntegrationDto"
               }
             }
           }
@@ -1822,7 +1824,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SendingServiceDto"
+                  "$ref": "#/components/schemas/IntegrationServiceDto"
                 }
               }
             }
@@ -1839,18 +1841,18 @@
             "api-key": []
           }
         ],
-        "summary": "Set who sends email or SMS, in place of the server’s own settings",
+        "summary": "Set who sends email or SMS, or takes payments, in place of the server’s own settings",
         "tags": [
-          "sending"
+          "integrations"
         ],
         "x-permissions": {
           "all": [
-            "sending:update"
+            "integrations:update"
           ]
         }
       },
       "delete": {
-        "operationId": "Sending_release",
+        "operationId": "Integrations_release",
         "parameters": [
           {
             "name": "service",
@@ -1859,7 +1861,8 @@
             "schema": {
               "enum": [
                 "email",
-                "sms"
+                "sms",
+                "payments"
               ],
               "type": "string"
             }
@@ -1871,7 +1874,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SendingServiceDto"
+                  "$ref": "#/components/schemas/IntegrationServiceDto"
                 }
               }
             }
@@ -1887,11 +1890,11 @@
         ],
         "summary": "Back to the server’s own settings (what was typed is kept, not used)",
         "tags": [
-          "sending"
+          "integrations"
         ],
         "x-permissions": {
           "all": [
-            "sending:update"
+            "integrations:update"
           ]
         }
       }
@@ -16809,14 +16812,15 @@
           "name"
         ]
       },
-      "SendingServiceName": {
+      "IntegrationServiceName": {
         "type": "string",
         "enum": [
           "email",
-          "sms"
+          "sms",
+          "payments"
         ]
       },
-      "SendingSource": {
+      "IntegrationSource": {
         "type": "string",
         "enum": [
           "admin",
@@ -16825,14 +16829,14 @@
         ],
         "description": "`admin`: set here; `server`: in the server’s own settings; `none`: nowhere yet"
       },
-      "SendingFieldKind": {
+      "IntegrationFieldKind": {
         "type": "string",
         "enum": [
           "text",
           "secret"
         ]
       },
-      "SendingFieldDto": {
+      "IntegrationFieldDto": {
         "type": "object",
         "properties": {
           "key": {
@@ -16842,7 +16846,7 @@
           "kind": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/SendingFieldKind"
+                "$ref": "#/components/schemas/IntegrationFieldKind"
               }
             ]
           },
@@ -16862,7 +16866,7 @@
           "value"
         ]
       },
-      "SendingProviderDto": {
+      "IntegrationProviderDto": {
         "type": "object",
         "properties": {
           "name": {
@@ -16872,7 +16876,7 @@
           "fields": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/SendingFieldDto"
+              "$ref": "#/components/schemas/IntegrationFieldDto"
             }
           }
         },
@@ -16881,7 +16885,7 @@
           "fields"
         ]
       },
-      "SendingTestResult": {
+      "IntegrationTestResult": {
         "type": "string",
         "enum": [
           "ok",
@@ -16889,7 +16893,7 @@
           "fail"
         ]
       },
-      "SendingCheckCode": {
+      "IntegrationCheckCode": {
         "type": "string",
         "enum": [
           "OFF",
@@ -16897,23 +16901,28 @@
           "SMS_SENT",
           "SEND_FAILED",
           "PRETEND",
-          "MOBILE_MISSING"
+          "MOBILE_MISSING",
+          "GATEWAY_OK",
+          "GATEWAY_TEST_KEYS",
+          "WEBHOOK_SECRET_MISSING",
+          "GATEWAY_KEYS_REFUSED",
+          "GATEWAY_UNREACHABLE"
         ]
       },
-      "SendingTestDto": {
+      "IntegrationTestDto": {
         "type": "object",
         "properties": {
           "result": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/SendingTestResult"
+                "$ref": "#/components/schemas/IntegrationTestResult"
               }
             ]
           },
           "code": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/SendingCheckCode"
+                "$ref": "#/components/schemas/IntegrationCheckCode"
               }
             ]
           },
@@ -16936,13 +16945,13 @@
           "testedAt"
         ]
       },
-      "SendingServiceDto": {
+      "IntegrationServiceDto": {
         "type": "object",
         "properties": {
           "service": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/SendingServiceName"
+                "$ref": "#/components/schemas/IntegrationServiceName"
               }
             ]
           },
@@ -16950,7 +16959,7 @@
             "description": "`admin`: set here; `server`: in the server’s own settings; `none`: nowhere yet",
             "allOf": [
               {
-                "$ref": "#/components/schemas/SendingSource"
+                "$ref": "#/components/schemas/IntegrationSource"
               }
             ]
           },
@@ -16968,10 +16977,15 @@
             "type": "boolean",
             "description": "Email never may: invitations and lost passwords need it"
           },
+          "webhookUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Where the payment gateway tells of a payment; null for the others, or without API_URL"
+          },
           "providers": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/SendingProviderDto"
+              "$ref": "#/components/schemas/IntegrationProviderDto"
             }
           },
           "lastTest": {
@@ -16980,7 +16994,7 @@
             "type": "object",
             "allOf": [
               {
-                "$ref": "#/components/schemas/SendingTestDto"
+                "$ref": "#/components/schemas/IntegrationTestDto"
               }
             ]
           }
@@ -16991,11 +17005,12 @@
           "provider",
           "serverProvider",
           "mayBeOff",
+          "webhookUrl",
           "providers",
           "lastTest"
         ]
       },
-      "TestSendingDto": {
+      "TestIntegrationDto": {
         "type": "object",
         "properties": {
           "provider": {
@@ -17010,7 +17025,7 @@
           }
         }
       },
-      "SaveSendingDto": {
+      "SaveIntegrationDto": {
         "type": "object",
         "properties": {
           "provider": {

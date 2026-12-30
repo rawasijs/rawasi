@@ -14,8 +14,8 @@ import {
 } from '../modules/notifications/notification-stores';
 // rawasi:end notifications
 // rawasi:feature accounts
-import { SendingSettings } from '../modules/sending/sending-settings';
-import { SendingSettingsModule } from '../modules/sending/sending-settings.module';
+import { IntegrationSettings } from '../modules/integrations/integration-settings';
+import { IntegrationSettingsModule } from '../modules/integrations/integration-settings.module';
 import { ChosenEmail, ChosenSms } from './senders';
 // rawasi:end accounts
 import { emailSender, smsSender } from './senders';
@@ -37,7 +37,7 @@ export const PUSH_SENDER = Symbol('PUSH_SENDER');
 @Module({
   // rawasi:feature accounts
   // The providers the staff set in the admin, before the server's own.
-  imports: [SendingSettingsModule],
+  imports: [IntegrationSettingsModule],
   // rawasi:end accounts
   providers: [
     { provide: EMAIL_SENDER, inject: [ENV], useFactory: emailSender },
@@ -64,7 +64,7 @@ export const PUSH_SENDER = Symbol('PUSH_SENDER');
         PUSH_SENDER,
         // rawasi:end notifications
         // rawasi:feature accounts
-        SendingSettings,
+        IntegrationSettings,
         // rawasi:end accounts
       ],
       useFactory: (
@@ -77,7 +77,7 @@ export const PUSH_SENDER = Symbol('PUSH_SENDER');
         push: PushSender,
         // rawasi:end notifications
         // rawasi:feature accounts
-        settings: SendingSettings,
+        settings: IntegrationSettings,
         // rawasi:end accounts
       ) => {
         // rawasi:feature accounts

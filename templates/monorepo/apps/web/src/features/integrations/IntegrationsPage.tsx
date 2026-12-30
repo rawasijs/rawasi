@@ -7,16 +7,16 @@ import { ErrorState, Skeleton } from '@/components/States';
 import { useBackToSettings } from '@/layout/settings';
 import { ServiceForm } from './ServiceForm';
 
-/** Who sends the app's emails and text messages: set here, and tried before anyone counts on it. */
-export function SendingPage() {
+/** Who sends the app's emails and texts, and takes its payments: set here, and tried before anyone counts on it. */
+export function IntegrationsPage() {
   const { t } = useTranslation();
-  const q = useQuery({ queryKey: keys.sending, queryFn: api.sending.list });
+  const q = useQuery({ queryKey: keys.integrations, queryFn: api.integrations.list });
   return (
     <>
       <PageHeader
         back={useBackToSettings()}
-        title={t('sending.title')}
-        subtitle={t('sending.subtitle')}
+        title={t('integrations.title')}
+        subtitle={t('integrations.subtitle')}
       />
       {q.isPending ? (
         <Skeleton rows={6} />

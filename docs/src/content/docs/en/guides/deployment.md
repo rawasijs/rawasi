@@ -86,15 +86,17 @@ the log), an `APP_URL`, `SITE_URL` or `MEDIA_BASE_URL` on `localhost`, `STORAGE_
 no `SITE_API_KEY`: invitations and password resets need real emails and working links, the site's
 images an address visitors reach, and a limit is each visitor's, not the whole site's.
 
-### Email and SMS from the admin
+### Email, SMS and payments from the admin
 
 The email provider need not be ready on the day you deploy: start with `EMAIL_DRIVER=none` (and
-`SMS_DRIVER=none`), then set it in **Settings → Email and messages** («البريد والرسائل»), with the
-permission `sending:update`. Until then invitations and password reset codes do not arrive, and each
+`SMS_DRIVER=none`), then set it in **Settings → Integrations** («الربط»), with the
+permission `integrations:update`. Until then invitations and password reset codes do not arrive, and each
 message is logged as not sent.
 
 - Choose the provider, type what it asks for, and press «أرسل رسالة تجريبية» (send a test message): a
   real message reaches your own email or mobile, before you save. When it fails, you see why.
+- The payment gateway (Tap, PayTabs or Moyasar) is on the same page, with «جرّب المفاتيح» (try the
+  keys): the gateway is asked whether it takes them.
 - Keys and passwords are kept encrypted with `ENCRYPTION_KEYS`, and are not shown once saved.
 - What you save is used at once, with no restart, in place of the server's variables. Remove it on the
   page and the app goes back to what the server has.

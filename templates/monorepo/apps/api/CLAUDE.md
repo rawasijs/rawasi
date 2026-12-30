@@ -81,8 +81,9 @@ sign-in route and its rate limit.
 
 `billing` is plans and subscriptions (@rawasi/nest-subscriptions): the plans in
 `modules/billing/plans.ts`, the routes under `/subscriptions` (my subscription and its invoices,
-everyone's for `subscriptions:manage`), payment on the gateway's page (`PAYMENT_DRIVER`: tap,
-paytabs or moyasar; `PAYMENT_GATEWAY` in `payments/`, a stand-in in the e2e tests), the gateway's
+everyone's for `subscriptions:manage`), payment on the gateway's page (tap,
+paytabs or moyasar, set in the admin or `PAYMENT_DRIVER`; `PAYMENT_GATEWAYS` in `payments/`, a
+stand-in in the e2e tests: `current()` at each use, `earlier()` for what began before a change), the gateway's
 webhook (the app is created with `rawBody`), renewals charged to the kept card by the daily
 `run-renewals` job, and the `send-invoice-due` email to the organization's owners.
 `@RequiresFeature('exports')` guards a route by what the plan opens; `PLAN_LIMITS` tells the rest of
@@ -270,13 +271,14 @@ portal: run it before releasing a change to how invoices are built.
 
 <!-- rawasi:feature accounts -->
 
-`sending` is who sends the app's emails and texts, set and tried by the staff at
-`/platform/sending` (`sending:view|update`, people only). A provider kept there
-(`sending_settings`, its keys sealed) is used from the next message; without one the server's
-`EMAIL_DRIVER`/`SMS_DRIVER` is (`none` until then, and each message logged as not sent). The
-Notifier sends through `ChosenEmail`/`ChosenSms` (`notify/senders.ts`): a feature never reads the
-drivers itself. Another provider is a case in `notify/senders.ts` and its fields in
-`sending/common/services.ts`. A mail server's name that leads inside the network is refused.
+`integrations` is who sends the app's emails and texts, and takes its payments, set and tried by the
+staff at `/platform/integrations` (`integrations:view|update`, changed by people only). A provider
+kept there (`integration_settings`, its keys sealed) is used from the next use; without one the
+server's `EMAIL_DRIVER`/`SMS_DRIVER`/`PAYMENT_DRIVER` is (`none` until then: each message logged as
+not sent). The Notifier sends through `ChosenEmail`/`ChosenSms` (`notify/senders.ts`), and payments
+go through `PAYMENT_GATEWAYS`: a feature never reads the drivers itself, nor keeps a gateway.
+Another provider is a case in `notify/senders.ts` or `payments/gateway.ts`, and its fields in
+`integrations/common/services.ts`. A mail server's name that leads inside the network is refused.
 
 <!-- rawasi:end accounts -->
 

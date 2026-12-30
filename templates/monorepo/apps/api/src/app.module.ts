@@ -61,7 +61,7 @@ import { OrganizationsModule } from './modules/organizations/organizations.modul
 // rawasi:end organizations
 // rawasi:feature accounts
 import { PlatformModule } from './modules/platform/platform.module';
-import { SendingModule } from './modules/sending/sending.module';
+import { IntegrationsModule } from './modules/integrations/integrations.module';
 // rawasi:end accounts
 // rawasi:feature places
 import { PlacesModule } from './modules/places/places.module';
@@ -125,7 +125,7 @@ import { TeamsModule } from './modules/teams/teams.module';
     // Sign-in, and who may call a route: its keys are the person's staff role's (an admin's: all).
     AuthModule,
     // Who sends the emails and the text messages, set and tried from the admin.
-    SendingModule,
+    IntegrationsModule,
     // rawasi:end accounts
     // rawasi:feature organizations
     // Who may act in which organization: a route naming an organization key acts in the one in

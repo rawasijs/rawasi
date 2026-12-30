@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { SecretBox } from '@rawasi/server';
 import { ENV, type Env } from '../../config/env';
-import type { SendingSetting } from '../../generated/prisma';
+import type { IntegrationSetting } from '../../generated/prisma';
 import {
   envWith,
   SERVICE_NAMES,
@@ -11,25 +11,25 @@ import {
   type ServiceValues,
 } from './common/services';
 import {
-  SENDING_REPOSITORY,
-  type ISendingRepository,
-} from './interfaces/sending.repository.interface';
+  INTEGRATIONS_REPOSITORY,
+  type IIntegrationsRepository,
+} from './interfaces/integrations.repository.interface';
 
 /** What its keys are sealed for: a value moved to another row does not open. */
 const contextOf = (service: string, provider: string) => `service:${service}:${provider}`;
 
 /**
- * Email and text messages as they are set now: in the admin, else in the
+ * Email, text messages and the payment gateway as they are set now: in the admin, else in the
  * server's `.env`. Read again at each use, so a change is felt at once on every instance.
  */
 @Injectable()
-export class SendingSettings implements OnModuleInit {
-  private readonly logger = new Logger(SendingSettings.name);
+export class IntegrationSettings implements OnModuleInit {
+  private readonly logger = new Logger(IntegrationSettings.name);
   /** The provider last seen in use, for a log line written before the next look. */
   private readonly seen = new Map<ServiceName, string>();
 
   constructor(
-    @Inject(SENDING_REPOSITORY) private readonly repo: ISendingRepository,
+    @Inject(INTEGRATIONS_REPOSITORY) private readonly repo: IIntegrationsRepository,
     private readonly box: SecretBox,
     @Inject(ENV) private readonly server: Env,
   ) {}
@@ -59,6 +59,20 @@ export class SendingSettings implements OnModuleInit {
     return (await this.chosen(service)) ?? this.server;
   }
 
+  /** The settings kept and not in use now, the server's own among them: what was used before. */
+  async others(service: ServiceName): Promise<Env[]> {
+    const rows = (await this.repo.all()).filter(
+      (r) => r.service === service && r.provider in SERVICES[service].providers,
+    );
+    const inAdmin = await this.repo.active(service);
+    return [
+      ...rows
+        .filter((r) => r.activeOf === null)
+        .map((r) => envWith(this.server, service, r.provider, this.valuesOf(r))),
+      ...(inAdmin && this.onServer(service) ? [this.server] : []),
+    ];
+  }
+
   /** Whether messages really go out: `console` and `log` only pretend. */
   async sends(service: ServiceName): Promise<boolean> {
     return serverProvider(await this.env(service), service) !== null;
@@ -70,7 +84,9 @@ export class SendingSettings implements OnModuleInit {
   }
 
   /** What is kept for a provider, its keys opened. */
-  valuesOf(row: Pick<SendingSetting, 'service' | 'provider' | 'values' | 'secret'>): ServiceValues {
+  valuesOf(
+    row: Pick<IntegrationSetting, 'service' | 'provider' | 'values' | 'secret'>,
+  ): ServiceValues {
     const secrets = row.secret
       ? (JSON.parse(this.box.open(row.secret, contextOf(row.service, row.provider))) as object)
       : {};

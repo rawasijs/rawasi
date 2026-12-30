@@ -289,7 +289,7 @@ model RecoveryCode {
 }
 
 /// Who sends the emails and the text messages, as set in the admin; the server's `.env` without one.
-model SendingSetting {
+model IntegrationSetting {
   /// `email` or `sms`.
   service   String   @db.VarChar(255)
   /// `smtp`, `resend`, `taqnyat`…; `none`: turned off.
@@ -304,11 +304,11 @@ model SendingSetting {
   updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
 
   @@id([service, provider])
-  @@map("sending_settings")
+  @@map("integration_settings")
 }
 
 /// How the last try of what is in use went.
-model SendingTest {
+model IntegrationTest {
   service  String   @id @db.VarChar(255)
   provider String   @db.LongText
   /// `ok`, `warn` or `fail`.
@@ -317,7 +317,7 @@ model SendingTest {
   meta     Json     @default("{}")
   testedAt DateTime @map("tested_at") @db.DateTime(3)
 
-  @@map("sending_tests")
+  @@map("integration_tests")
 }
 
 // rawasi:end accounts
@@ -419,6 +419,8 @@ model SubscriptionPayment {
   id        String              @id @db.VarChar(255)
   invoiceId String              @map("invoice_id") @db.Char(36)
   invoice   SubscriptionInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  /// The gateway it was made at (`moyasar`, `tap`, `paytabs`).
+  provider  String?             @db.LongText
   kind      String              @db.VarChar(255)
   outcome   String              @db.VarChar(255)
   reference Json?

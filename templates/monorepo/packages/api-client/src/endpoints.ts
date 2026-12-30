@@ -19,10 +19,10 @@ import type {
   SignUp,
   SignUpStatus,
   StaffPermissionGroup,
-  SaveSending,
-  SendingService,
-  SendingTest,
-  TrySending,
+  SaveIntegration,
+  IntegrationService,
+  IntegrationTest,
+  TryIntegration,
   StaffRole,
   StaffRoleOption,
   TwoFactorSetup,
@@ -369,15 +369,17 @@ export function createApi(http: HttpClient) {
     // rawasi:end organizations
     // rawasi:feature accounts
     /** For the people who run the app: every account, their staff roles (every organization). */
-    sending: {
-      list: () => http.get<SendingService[]>('sending'),
+    integrations: {
+      list: () => http.get<IntegrationService[]>('integrations'),
       /** A real message to whoever asks: through what is in use, or what is typed (`{}` for the first). */
-      test: (service: SendingService['service'], body: TrySending) =>
-        http.post<SendingTest>(`sending/${service}/test`, body, { timeoutMs: SENDING_TIMEOUT_MS }),
-      save: (service: SendingService['service'], body: SaveSending) =>
-        http.put<SendingService>(`sending/${service}`, body),
-      release: (service: SendingService['service']) =>
-        http.delete<SendingService>(`sending/${service}`),
+      test: (service: IntegrationService['service'], body: TryIntegration) =>
+        http.post<IntegrationTest>(`integrations/${service}/test`, body, {
+          timeoutMs: SENDING_TIMEOUT_MS,
+        }),
+      save: (service: IntegrationService['service'], body: SaveIntegration) =>
+        http.put<IntegrationService>(`integrations/${service}`, body),
+      release: (service: IntegrationService['service']) =>
+        http.delete<IntegrationService>(`integrations/${service}`),
     },
     platform: {
       // rawasi:feature organizations

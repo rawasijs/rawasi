@@ -1,26 +1,31 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsObject, IsOptional, IsString, MaxLength } from 'class-validator';
 import { CHECK_CODES, TEST_RESULTS, type CheckCode, type TestResult } from '../common/checks';
-import { FIELD_KINDS, SERVICE_NAMES, type FieldKind, type ServiceName } from '../common/services';
+import {
+  FIELD_KINDS,
+  SERVICES_DOCUMENTED,
+  type FieldKind,
+  type ServiceName,
+} from '../common/services';
 
 export const SOURCES = ['admin', 'server', 'none'] as const;
 
-export class SendingFieldDto {
+export class IntegrationFieldDto {
   @ApiProperty({ example: 'host' }) key: string;
-  @ApiProperty({ enum: FIELD_KINDS, enumName: 'SendingFieldKind' }) kind: FieldKind;
+  @ApiProperty({ enum: FIELD_KINDS, enumName: 'IntegrationFieldKind' }) kind: FieldKind;
   @ApiProperty() required: boolean;
   @ApiProperty({ type: String, nullable: true, description: 'A secret only as its last letters' })
   value: string | null;
 }
 
-export class SendingProviderDto {
+export class IntegrationProviderDto {
   @ApiProperty({ example: 'smtp' }) name: string;
-  @ApiProperty({ type: [SendingFieldDto] }) fields: SendingFieldDto[];
+  @ApiProperty({ type: [IntegrationFieldDto] }) fields: IntegrationFieldDto[];
 }
 
-export class SendingTestDto {
-  @ApiProperty({ enum: TEST_RESULTS, enumName: 'SendingTestResult' }) result: TestResult;
-  @ApiProperty({ enum: CHECK_CODES, enumName: 'SendingCheckCode' }) code: CheckCode;
+export class IntegrationTestDto {
+  @ApiProperty({ enum: TEST_RESULTS, enumName: 'IntegrationTestResult' }) result: TestResult;
+  @ApiProperty({ enum: CHECK_CODES, enumName: 'IntegrationCheckCode' }) code: CheckCode;
   @ApiProperty({
     type: 'object',
     additionalProperties: { type: 'string' },
@@ -30,11 +35,12 @@ export class SendingTestDto {
   @ApiProperty() testedAt: Date;
 }
 
-export class SendingServiceDto {
-  @ApiProperty({ enum: SERVICE_NAMES, enumName: 'SendingServiceName' }) service: ServiceName;
+export class IntegrationServiceDto {
+  @ApiProperty({ enum: SERVICES_DOCUMENTED, enumName: 'IntegrationServiceName' })
+  service: ServiceName;
   @ApiProperty({
     enum: SOURCES,
-    enumName: 'SendingSource',
+    enumName: 'IntegrationSource',
     description: '`admin`: set here; `server`: in the server’s own settings; `none`: nowhere yet',
   })
   source: (typeof SOURCES)[number];
@@ -44,13 +50,20 @@ export class SendingServiceDto {
   serverProvider: string | null;
   @ApiProperty({ description: 'Email never may: invitations and lost passwords need it' })
   mayBeOff: boolean;
-  @ApiProperty({ type: [SendingProviderDto] }) providers: SendingProviderDto[];
-  @ApiProperty({ type: SendingTestDto, nullable: true, description: 'Of what is in use now' })
-  lastTest: SendingTestDto | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'Where the payment gateway tells of a payment; null for the others, or without API_URL',
+  })
+  webhookUrl: string | null;
+  @ApiProperty({ type: [IntegrationProviderDto] }) providers: IntegrationProviderDto[];
+  @ApiProperty({ type: IntegrationTestDto, nullable: true, description: 'Of what is in use now' })
+  lastTest: IntegrationTestDto | null;
 }
 
 /** A provider and what it asks for, by the provider's own `fields`. */
-export class SaveSendingDto {
+export class SaveIntegrationDto {
   @ApiProperty({ example: 'smtp', description: 'One of the service’s providers; `none`: off' })
   @IsString()
   @MaxLength(30)
@@ -67,7 +80,7 @@ export class SaveSendingDto {
 }
 
 /** Nothing for what is in use; else a provider and its values, typed and not saved yet. */
-export class TestSendingDto {
+export class TestIntegrationDto {
   @ApiPropertyOptional({ example: 'smtp' })
   @IsOptional()
   @IsString()

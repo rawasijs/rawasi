@@ -4,7 +4,7 @@ import type { Actor } from '../../common/authority';
 import { CLOCK, type Clock } from '../../common/clock';
 import { AppError, ERROR_CODES } from '../../common/error-codes';
 import { ENV, type Env } from '../../config/env';
-import type { SendingSetting, SendingTest } from '../../generated/prisma';
+import type { IntegrationSetting, IntegrationTest } from '../../generated/prisma';
 // rawasi:feature audit
 import { AUDIT, type IAuditTrail } from '../audit/interfaces/audit-trail.interface';
 // rawasi:end audit
@@ -20,27 +20,27 @@ import {
   type ServiceValues,
 } from './common/services';
 import type {
-  SaveSendingDto,
-  SendingServiceDto,
-  SendingTestDto,
-  TestSendingDto,
-} from './dto/sending.dto';
+  SaveIntegrationDto,
+  IntegrationServiceDto,
+  IntegrationTestDto,
+  TestIntegrationDto,
+} from './dto/integrations.dto';
 import {
-  SENDING_REPOSITORY,
-  type ISendingRepository,
-} from './interfaces/sending.repository.interface';
-import type { ISendingService } from './interfaces/sending.service.interface';
+  INTEGRATIONS_REPOSITORY,
+  type IIntegrationsRepository,
+} from './interfaces/integrations.repository.interface';
+import type { IIntegrationsService } from './interfaces/integrations.service.interface';
 import { MAIL_HOST_CHECK, type MailHostCheck } from './mail-host';
-import { SendingSettings } from './sending-settings';
-import { SendingTester } from './sending.tester';
+import { IntegrationSettings } from './integration-settings';
+import { IntegrationTester } from './integrations.tester';
 
-/** Email and SMS set from the admin, and tried before anyone counts on them. */
+/** Email, SMS and payments set from the admin, and tried before anyone counts on them. */
 @Injectable()
-export class SendingService implements ISendingService {
+export class IntegrationsService implements IIntegrationsService {
   constructor(
-    @Inject(SENDING_REPOSITORY) private readonly repo: ISendingRepository,
-    private readonly settings: SendingSettings,
-    private readonly tester: SendingTester,
+    @Inject(INTEGRATIONS_REPOSITORY) private readonly repo: IIntegrationsRepository,
+    private readonly settings: IntegrationSettings,
+    private readonly tester: IntegrationTester,
     @Inject(MAIL_HOST_CHECK) private readonly mailHost: MailHostCheck,
     // rawasi:feature audit
     @Inject(AUDIT) private readonly audit: IAuditTrail,
@@ -49,12 +49,16 @@ export class SendingService implements ISendingService {
     @Inject(CLOCK) private readonly now: Clock,
   ) {}
 
-  async list(): Promise<SendingServiceDto[]> {
+  async list(): Promise<IntegrationServiceDto[]> {
     const [rows, tests] = await Promise.all([this.repo.all(), this.repo.tests()]);
     return SERVICE_NAMES.map((s) => this.shown(s, rows, tests));
   }
 
-  async test(service: ServiceName, dto: TestSendingDto, me: Actor): Promise<SendingTestDto> {
+  async test(
+    service: ServiceName,
+    dto: TestIntegrationDto,
+    me: Actor,
+  ): Promise<IntegrationTestDto> {
     const person = await this.repo.person(me.userId);
     if (!person) throw AppError.notFound(ERROR_CODES.NOT_FOUND, 'No such person');
     const to = { ...person, locale: person.locale === 'en' ? ('en' as const) : ('ar' as const) };
@@ -70,7 +74,7 @@ export class SendingService implements ISendingService {
     return { code: found.code, result: found.result, meta: found.meta ?? {}, testedAt };
   }
 
-  async save(service: ServiceName, dto: SaveSendingDto): Promise<SendingServiceDto> {
+  async save(service: ServiceName, dto: SaveIntegrationDto): Promise<IntegrationServiceDto> {
     const {
       values,
       // rawasi:feature audit
@@ -81,7 +85,7 @@ export class SendingService implements ISendingService {
     await this.repo.forgetTest(service);
     // rawasi:feature audit
     await this.audit.record({
-      entityType: 'sending',
+      entityType: 'integrations',
       entityId: service,
       action: 'updated',
       description: dto.provider,
@@ -92,14 +96,14 @@ export class SendingService implements ISendingService {
     return this.one(service);
   }
 
-  async release(service: ServiceName): Promise<SendingServiceDto> {
+  async release(service: ServiceName): Promise<IntegrationServiceDto> {
     const before = await this.repo.active(service);
     if (before) {
       await this.repo.release(service);
       await this.repo.forgetTest(service);
       // rawasi:feature audit
       await this.audit.record({
-        entityType: 'sending',
+        entityType: 'integrations',
         entityId: service,
         action: 'updated',
         before: { provider: before.provider },
@@ -110,7 +114,7 @@ export class SendingService implements ISendingService {
     return this.one(service);
   }
 
-  private async one(service: ServiceName): Promise<SendingServiceDto> {
+  private async one(service: ServiceName): Promise<IntegrationServiceDto> {
     return this.shown(service, await this.repo.all(), await this.repo.tests());
   }
 
@@ -173,9 +177,9 @@ export class SendingService implements ISendingService {
 
   private shown(
     service: ServiceName,
-    rows: readonly SendingSetting[],
-    tests: readonly SendingTest[],
-  ): SendingServiceDto {
+    rows: readonly IntegrationSetting[],
+    tests: readonly IntegrationTest[],
+  ): IntegrationServiceDto {
     const active = rows.find((r) => r.service === service && r.activeOf !== null);
     const onServer = this.settings.onServer(service);
     const test = tests.find((x) => x.service === service);
@@ -186,6 +190,13 @@ export class SendingService implements ISendingService {
       provider: active?.provider ?? onServer,
       serverProvider: onServer,
       mayBeOff: mayBeOff(service),
+      webhookUrl: null,
+      // rawasi:feature billing
+      // What a gateway's dashboard asks for, so a payment counts though its payer never came back.
+      ...(service === 'payments' && this.env.API_URL
+        ? { webhookUrl: `${this.env.API_URL}/api/v1/subscriptions/webhook` }
+        : {}),
+      // rawasi:end billing
       providers: Object.entries(SERVICES[service].providers).map(([name, fields]) => {
         const row = rows.find((r) => r.service === service && r.provider === name);
         const shown = this.shownValues(service, name, row ? this.settings.valuesOf(row) : {});

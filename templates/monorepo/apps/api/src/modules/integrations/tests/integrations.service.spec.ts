@@ -1,15 +1,24 @@
 import { LogSender, NotifyError } from '@rawasi/notify';
 import { SecretBox, UrlNotAllowedError } from '@rawasi/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  // rawasi:feature billing
+  afterEach,
+  // rawasi:end billing
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import type { Actor } from '../../../common/authority';
 import { AppError } from '../../../common/error-codes';
 import { loadEnv, type Env } from '../../../config/env';
-import type { SendingSetting, SendingTest } from '../../../generated/prisma';
+import type { IntegrationSetting, IntegrationTest } from '../../../generated/prisma';
 import { envWith, isMailHost, problemsOf } from '../common/services';
-import type { ISendingRepository } from '../interfaces/sending.repository.interface';
-import { SendingSettings } from '../sending-settings';
-import { SendingService } from '../sending.service';
-import { SendingTester } from '../sending.tester';
+import type { IIntegrationsRepository } from '../interfaces/integrations.repository.interface';
+import { IntegrationSettings } from '../integration-settings';
+import { IntegrationsService } from '../integrations.service';
+import { IntegrationTester } from '../integrations.tester';
 
 const NOW = new Date('2026-12-16T09:00:00Z');
 const env = loadEnv({
@@ -33,16 +42,16 @@ const fieldsOf = async (work: Promise<unknown>) =>
   );
 
 describe('email and SMS from the admin', () => {
-  let rows: SendingSetting[];
-  let tests: SendingTest[];
-  let repo: ISendingRepository;
-  let settings: SendingSettings;
+  let rows: IntegrationSetting[];
+  let tests: IntegrationTest[];
+  let repo: IIntegrationsRepository;
+  let settings: IntegrationSettings;
   let send: ReturnType<typeof vi.fn>;
   let mailHost: ReturnType<typeof vi.fn<(host: string) => Promise<void>>>;
   // rawasi:feature audit
   let audit: { record: ReturnType<typeof vi.fn> };
   // rawasi:end audit
-  let service: SendingService;
+  let service: IntegrationsService;
   const usedWith: Env[] = [];
 
   beforeEach(() => {
@@ -59,7 +68,7 @@ describe('email and SMS from the admin', () => {
             .map((r) => (r.service === s ? { ...r, activeOf: null } : r)),
           {
             ...{ service: s, provider, activeOf: s, secret: data.secret },
-            values: data.values as SendingSetting['values'],
+            values: data.values as IntegrationSetting['values'],
             ...{ createdAt: NOW, updatedAt: NOW },
           },
         ];
@@ -82,9 +91,9 @@ describe('email and SMS from the admin', () => {
         .fn()
         .mockResolvedValue({ email: 'sara@example.com', mobile: '+966551234567', locale: 'ar' }),
     };
-    settings = new SendingSettings(repo, box, env);
+    settings = new IntegrationSettings(repo, box, env);
     send = vi.fn().mockResolvedValue({});
-    const tester = new SendingTester();
+    const tester = new IntegrationTester();
     const sender = (used: Env) => {
       usedWith.push(used);
       return { provider: 'fake', send } as never;
@@ -94,7 +103,7 @@ describe('email and SMS from the admin', () => {
     // rawasi:feature audit
     audit = { record: vi.fn() };
     // rawasi:end audit
-    service = new SendingService(
+    service = new IntegrationsService(
       repo,
       settings,
       tester,
@@ -178,7 +187,7 @@ describe('email and SMS from the admin', () => {
   });
 
   it('says when nothing goes out, or there is no mobile to send to', async () => {
-    const tester = new SendingTester();
+    const tester = new IntegrationTester();
     tester.senders.email = () => new LogSender();
     const to = { email: 'a@example.com', mobile: null, locale: 'en' as const };
     expect(await tester.test('email', env, to)).toMatchObject({ code: 'PRETEND', result: 'warn' });
@@ -199,6 +208,45 @@ describe('email and SMS from the admin', () => {
   });
 });
 
+// rawasi:feature billing
+describe('the payment gateway from the admin', () => {
+  const tester = new IntegrationTester();
+  const to = { email: 'a@example.com', mobile: null, locale: 'ar' as const };
+  const tried = (values: Partial<Env>) => tester.test('payments', { ...env, ...values }, to);
+  const answers = (status: number, body: object = {}) =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response(JSON.stringify(body), { status }))),
+    );
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('says whether it takes the keys, and whether they are for trying', async () => {
+    expect(await tried({})).toMatchObject({ code: 'OFF' });
+    const tap = { PAYMENT_DRIVER: 'tap', PAYMENT_SECRET_KEY: 'sk_live_1' } as const;
+    answers(404, { errors: [{ code: '1', description: 'Charge not found' }] });
+    expect(await tried(tap)).toMatchObject({ result: 'ok', code: 'GATEWAY_OK' });
+    expect(await tried({ ...tap, PAYMENT_SECRET_KEY: 'sk_test_1' })).toMatchObject({
+      result: 'warn',
+      code: 'GATEWAY_TEST_KEYS',
+    });
+    answers(401, { errors: [{ description: 'Unauthorized' }] });
+    expect(await tried(tap)).toMatchObject({ result: 'fail', code: 'GATEWAY_KEYS_REFUSED' });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('fetch failed'))),
+    );
+    expect(await tried(tap)).toMatchObject({ code: 'GATEWAY_UNREACHABLE' });
+  });
+
+  it('warns that Moyasar’s webhooks are not believed without their secret', async () => {
+    answers(404, { message: 'not found' });
+    expect(
+      await tried({ PAYMENT_DRIVER: 'moyasar', PAYMENT_SECRET_KEY: 'sk_live_1' }),
+    ).toMatchObject({ result: 'warn', code: 'WEBHOOK_SECRET_MISSING' });
+  });
+});
+
+// rawasi:end billing
 describe('what a provider asks for', () => {
   it('is checked field by field: no header slips in with the sender', () => {
     const wrong = (values: Record<string, string>) =>

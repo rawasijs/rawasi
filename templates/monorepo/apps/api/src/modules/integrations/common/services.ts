@@ -2,8 +2,17 @@ import { isPrivateAddress } from '@rawasi/server';
 import type { Env } from '../../../config/env';
 
 /** The services set in the admin, or in the server's `.env` where the admin has set nothing. */
-export const SERVICE_NAMES = ['email', 'sms'] as const;
+export const SERVICE_NAMES = [
+  'email',
+  'sms',
+  // rawasi:feature billing
+  'payments',
+  // rawasi:end billing
+] as const;
 export type ServiceName = (typeof SERVICE_NAMES)[number];
+
+/** As the API's document names them: `payments` is there with the subscriptions. */
+export const SERVICES_DOCUMENTED = ['email', 'sms', 'payments'] as const;
 
 export const FIELD_KINDS = ['text', 'secret'] as const;
 export type FieldKind = (typeof FIELD_KINDS)[number];
@@ -20,7 +29,12 @@ export interface ServiceField {
 
 interface Service {
   /** The server's setting that names the provider. */
-  driver: 'EMAIL_DRIVER' | 'SMS_DRIVER';
+  driver:
+    | 'EMAIL_DRIVER'
+    // rawasi:feature billing
+    | 'PAYMENT_DRIVER'
+    // rawasi:end billing
+    | 'SMS_DRIVER';
   providers: Record<string, readonly ServiceField[]>;
 }
 
@@ -54,6 +68,9 @@ const secret = (
 const from = text('from', 'EMAIL_FROM', true, isSender);
 const smsKey = secret('apiKey', 'SMS_API_KEY');
 const sender = text('sender', 'SMS_SENDER');
+// rawasi:feature billing
+const secretKey = secret('secretKey', 'PAYMENT_SECRET_KEY');
+// rawasi:end billing
 
 /** What each provider asks for: the admin's form is drawn from it. */
 export const SERVICES: Record<ServiceName, Service> = {
@@ -79,6 +96,19 @@ export const SERVICES: Record<ServiceName, Service> = {
       msegat: [text('username', 'SMS_USERNAME'), smsKey, sender],
     },
   },
+  // rawasi:feature billing
+  payments: {
+    driver: 'PAYMENT_DRIVER',
+    providers: {
+      tap: [secretKey],
+      paytabs: [
+        text('profileId', 'PAYMENT_PROFILE_ID', true, (v) => /^\d+$/.test(v)),
+        secret('serverKey', 'PAYMENT_SECRET_KEY'),
+      ],
+      moyasar: [secretKey, secret('webhookSecret', 'PAYMENT_WEBHOOK_SECRET', false)],
+    },
+  },
+  // rawasi:end billing
 };
 
 /** Whether a service may be turned off: invitations and lost passwords always need email. */

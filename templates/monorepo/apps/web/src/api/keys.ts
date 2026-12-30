@@ -16,7 +16,7 @@ export const keys = {
   // rawasi:end organizations
   users: ['platform', 'users'] as const,
   staffRoles: ['platform', 'roles'] as const,
-  sending: ['sending'] as const,
+  integrations: ['integrations'] as const,
   staffPermissions: ['platform', 'roles', 'permissions'] as const,
   sessions: ['sessions'] as const,
   // rawasi:end accounts

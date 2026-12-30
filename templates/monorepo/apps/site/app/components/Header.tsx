@@ -292,7 +292,7 @@ export function Header({
   film?: boolean;
 }) {
   const look = site.look.header;
-  const words = stringsFor(locale);
+  const words = stringsFor(locale, site);
   const { pathname } = useLocation();
   const matches = useMatches();
   const other = otherLocale(locale);

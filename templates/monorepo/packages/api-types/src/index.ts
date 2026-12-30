@@ -156,6 +156,9 @@ export type CmsSeoHealth = Schemas['CmsSeoHealthDto'];
 /** What measures the site's visitors, and how they are asked. */
 export type CmsTracking = Schemas['CmsTrackingDto'];
 export type UpdateCmsTracking = Schemas['UpdateCmsTrackingDto'];
+/** A word the site says by itself, as the staff changed it. */
+export type CmsWord = Schemas['CmsWordDto'];
+export type ChangeCmsWord = Schemas['ChangeCmsWordDto'];
 export type IndexNowKey = Schemas['IndexNowKeyDto'];
 export type CmsSections = Schemas['CmsSectionsDto'];
 export type SectionDefinition = Schemas['SectionDefinitionDto'];

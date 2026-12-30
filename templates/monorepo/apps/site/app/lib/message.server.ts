@@ -4,7 +4,7 @@ import { browserSignals, readSource } from '@rawasi/marketing';
 import type { SiteApi } from '@starter/api-client';
 import type { SendCmsForm } from '@starter/api-types';
 import { splitLocale } from '@starter/shared';
-import { data, redirect } from 'react-router';
+import { data, redirect, type RouterContextProvider } from 'react-router';
 import { CACHE } from './cache';
 import {
   contactErrors,
@@ -16,6 +16,7 @@ import {
 } from './contact';
 import { FORM_ID, readAnswers } from './forms';
 import { stringsFor } from './i18n';
+import { siteOf } from './site.server';
 
 const NO_STORE = { 'Cache-Control': CACHE.none };
 
@@ -26,14 +27,17 @@ const NO_STORE = { 'Cache-Control': CACHE.none };
  * reload sends nothing twice), or to the form with what to correct.
  */
 export async function receiveMessage(
-  { request, url }: { request: Request; url: URL },
+  {
+    request,
+    url,
+    context,
+  }: { request: Request; url: URL; context?: Readonly<RouterContextProvider> },
   client: Pick<SiteApi, 'sendMessage' | 'sendForm'>,
 ) {
   const { locale } = splitLocale(url.pathname);
   const posted = await request.formData();
   const form = readContactForm(posted);
   const { at, inline, pageId, website } = form;
-  const words = stringsFor(locale).contact;
   // One the staff built says which it is, and its answers are its own.
   const staffForm = posted.get(FORM_ID);
   const built = typeof staffForm === 'string' ? messageId(staffForm) : null;
@@ -62,6 +66,8 @@ export async function receiveMessage(
     back.searchParams.set('sent', id);
     return redirect(`${back.pathname}${back.search}#${at}`, { status: 303, headers: NO_STORE });
   } catch (error) {
+    const site = context ? await siteOf({ url, context }).catch(() => null) : null;
+    const words = stringsFor(locale, site).contact;
     const errors = built ? formErrors(error, words) : contactErrors(error, form, words);
     return data<MessageAnswer>(
       { at, values, errors },

@@ -8619,6 +8619,90 @@
         }
       }
     },
+    "/api/v1/cms/words": {
+      "get": {
+        "operationId": "CmsWords_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CmsWordDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The words of the site’s own that were changed, in both languages",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-words:view"
+          ]
+        }
+      },
+      "patch": {
+        "operationId": "CmsWords_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCmsWordsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CmsWordDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Change some of the site’s own words, or put them back",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-words:update"
+          ]
+        }
+      }
+    },
     "/api/v1/cms/links": {
       "get": {
         "operationId": "CmsLinks_lookup",
@@ -23175,6 +23259,69 @@
           "consent"
         ]
       },
+      "CmsWordDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "blog.readMore",
+            "description": "Its place in the site’s words (`packages/strings/src/site.ts`)"
+          },
+          "ar": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null: the site’s own"
+          },
+          "en": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null: the site’s own"
+          }
+        },
+        "required": [
+          "key",
+          "ar",
+          "en"
+        ]
+      },
+      "ChangeCmsWordDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "blog.readMore"
+          },
+          "ar": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000,
+            "description": "Null: the site’s own again. What the site puts in, `{{name}}`, stays in it: one without is not used"
+          },
+          "en": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "key"
+        ]
+      },
+      "UpdateCmsWordsDto": {
+        "type": "object",
+        "properties": {
+          "words": {
+            "description": "Only the words to change",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChangeCmsWordDto"
+            }
+          }
+        },
+        "required": [
+          "words"
+        ]
+      },
       "LinkSourceDto": {
         "type": "object",
         "properties": {
@@ -25442,6 +25589,16 @@
           },
           "tracking": {
             "$ref": "#/components/schemas/SiteTrackingDto"
+          },
+          "words": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "example": {
+              "blog.readMore": "اقرأها كاملة"
+            },
+            "description": "The staff’s words in place of the site’s own, by key"
           }
         },
         "required": [
@@ -25459,7 +25616,8 @@
           "look",
           "options",
           "seo",
-          "tracking"
+          "tracking",
+          "words"
         ]
       },
       "PublicFormOptionDto": {

@@ -375,5 +375,26 @@ export const siteEn: SiteStrings = {
   },
 };
 
+/**
+ * Words the staff do not write in «كلمات الموقع»: those that have a place of their own in the admin
+ * (the site's options, how visitors are asked), what tells the page its language, and what only the
+ * staff's previews show. A section's name is all of it.
+ */
+export const SITE_WORDS_ELSEWHERE: readonly string[] = [
+  'dir',
+  'lang',
+  'otherLanguage',
+  'preview',
+  'blog.title',
+  'blog.subtitle',
+  'contact.title',
+  'contact.subtitle',
+  'search.title',
+  'consent.ask',
+  'consent.notice',
+  'whatsappButton',
+  'closed',
+];
+
 /** The site's words by language. */
 export const SITE_STRINGS = { ar: siteAr, en: siteEn } as const;

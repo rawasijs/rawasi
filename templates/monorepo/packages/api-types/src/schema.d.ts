@@ -1769,6 +1769,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cms/words": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The words of the site’s own that were changed, in both languages */
+        get: operations["CmsWords_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change some of the site’s own words, or put them back */
+        patch: operations["CmsWords_update"];
+        trace?: never;
+    };
     "/api/v1/cms/links": {
         parameters: {
             query?: never;
@@ -5604,6 +5622,28 @@ export interface components {
             codes: components["schemas"]["TrackingCodesDto"];
             consent: components["schemas"]["TrackingConsentDto"];
         };
+        CmsWordDto: {
+            /**
+             * @description Its place in the site’s words (`packages/strings/src/site.ts`)
+             * @example blog.readMore
+             */
+            key: string;
+            /** @description Null: the site’s own */
+            ar: string | null;
+            /** @description Null: the site’s own */
+            en: string | null;
+        };
+        ChangeCmsWordDto: {
+            /** @example blog.readMore */
+            key: string;
+            /** @description Null: the site’s own again. What the site puts in, `{{name}}`, stays in it: one without is not used */
+            ar?: string | null;
+            en?: string | null;
+        };
+        UpdateCmsWordsDto: {
+            /** @description Only the words to change */
+            words: components["schemas"]["ChangeCmsWordDto"][];
+        };
         LinkSourceDto: {
             /**
              * @description `home`: the home page shows it; `look`: a button of the header or the footer; `consent`: what the site asks its visitors; `shared`: a shared section
@@ -6287,6 +6327,15 @@ export interface components {
             options: components["schemas"]["SiteOptionsDto"];
             seo: components["schemas"]["CmsSeoSettingsDto"];
             tracking: components["schemas"]["SiteTrackingDto"];
+            /**
+             * @description The staff’s words in place of the site’s own, by key
+             * @example {
+             *       "blog.readMore": "اقرأها كاملة"
+             *     }
+             */
+            words: {
+                [key: string]: string;
+            };
         };
         PublicFormOptionDto: {
             value: string;
@@ -12251,6 +12300,48 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    CmsWords_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsWordDto"][];
+                };
+            };
+        };
+    };
+    CmsWords_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCmsWordsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsWordDto"][];
+                };
             };
         };
     };

@@ -691,6 +691,35 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
       expect((await site('ar')).logo.id).toBe(logoId);
     });
 
+    it('says the site’s own words as the staff changed them, in each language', async () => {
+      const patch = (words: object[]) =>
+        http().patch('/api/v1/cms/words').set(bearer(admin)).send({ words });
+      await http().get('/api/v1/cms/words').expect(401);
+      await http()
+        .patch('/api/v1/cms/words')
+        .set(bearer(viewer))
+        .send({ words: [{ key: 'nav.more' }] })
+        .expect(403);
+      const more = { key: 'nav.more', ar: 'أكثر', en: null };
+      expect(
+        (await patch([more, { key: 'blog.readMore', en: 'Read it' }]).expect(200)).body,
+      ).toEqual([{ key: 'blog.readMore', ar: null, en: 'Read it' }, more]);
+      expect(errors(await patch([{ key: '<b>', ar: 'x' }]).expect(400))[0]!.field).toBe(
+        'words.0.key',
+      );
+      await patch([]).expect(400);
+      const site = async (locale: string) =>
+        ((await http().get(`/api/v1/site?locale=${locale}`).expect(200)).body as { words: object })
+          .words;
+      expect(await site('ar')).toEqual({ 'nav.more': 'أكثر' });
+      expect(await site('en')).toEqual({ 'blog.readMore': 'Read it' });
+      const back = [
+        { key: 'nav.more', ar: ' ' },
+        { key: 'blog.readMore', en: null },
+      ];
+      expect((await patch(back).expect(200)).body).toEqual([]);
+    });
+
     it('keeps what measures the visitors, only codes in it, and how they are asked', async () => {
       const get = () => http().get('/api/v1/cms/tracking').set(bearer(admin)).expect(200);
       const put = (body: object) =>

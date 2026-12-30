@@ -63,7 +63,7 @@ const pagePath = (base: string, page: number) => (page > 1 ? `${base}?page=${pag
 
 /** What the page is called: a category, a tag, or the blog as the staff named it. */
 function wordsOf({ locale, category, tag }: Route.ComponentProps['loaderData'], site: Site | null) {
-  const words = stringsFor(locale).blog;
+  const words = stringsFor(locale, site).blog;
   if (category) return { title: category.name, subtitle: category.description };
   if (tag) return { title: t(words.tag, { tag }), subtitle: null };
   return pageWords(site?.options, 'blog', words);
@@ -78,7 +78,8 @@ export function meta({ loaderData, matches }: Route.MetaArgs) {
     locale: loaderData.locale,
     path: pagePath(loaderData.base, loaderData.posts.meta.page),
     title,
-    description: subtitle || pageWords(site.options, 'blog', stringsFor(site.locale).blog).subtitle,
+    description:
+      subtitle || pageWords(site.options, 'blog', stringsFor(site.locale, site).blog).subtitle,
     languages: loaderData.languages,
   });
 }

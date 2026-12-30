@@ -214,6 +214,12 @@ export class SiteDto {
   @ApiProperty({ type: SiteOptionsDto }) options: SiteOptionsDto;
   @ApiProperty({ type: CmsSeoSettingsDto }) seo: CmsSeoSettingsDto;
   @ApiProperty({ type: SiteTrackingDto }) tracking: SiteTrackingDto;
+  @ApiProperty({
+    ...{ type: 'object', additionalProperties: { type: 'string' } },
+    example: { 'blog.readMore': 'اقرأها كاملة' },
+    description: 'The staff’s words in place of the site’s own, by key',
+  })
+  words: Record<string, string>;
 }
 
 export class PostCardDto {

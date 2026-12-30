@@ -93,6 +93,9 @@ import { CMS_VISITS_SERVICE } from './visits/interfaces/visits.service.interface
 import { CmsVisitsController } from './visits/visits.controller';
 import { CmsVisitsRepository } from './visits/visits.repository';
 import { CmsVisitsService } from './visits/visits.service';
+import { CMS_WORDS_SERVICE } from './words/interfaces/words.service.interface';
+import { CmsWordsController } from './words/words.controller';
+import { CmsWordsService } from './words/words.service';
 
 /**
  * The site's content: the admin's routes under /cms (each with its permission, `publish` its
@@ -124,6 +127,7 @@ import { CmsVisitsService } from './visits/visits.service';
     CmsLookController,
     CmsOptionsController,
     CmsTrackingController,
+    CmsWordsController,
     CmsLinksController,
     CmsChecklistController,
     CmsSeoController,
@@ -155,6 +159,7 @@ import { CmsVisitsService } from './visits/visits.service';
     { provide: CMS_SETTINGS_SERVICE, useClass: CmsSettingsService },
     { provide: CMS_LOOK_SERVICE, useClass: CmsLookService },
     { provide: CMS_OPTIONS_SERVICE, useClass: CmsOptionsService },
+    { provide: CMS_WORDS_SERVICE, useClass: CmsWordsService },
     { provide: CMS_TRACKING_SERVICE, useClass: CmsTrackingService },
     { provide: CMS_LINKS_REPOSITORY, useClass: CmsLinksRepository },
     { provide: CMS_LINKS_SERVICE, useClass: CmsLinksService },

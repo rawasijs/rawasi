@@ -128,7 +128,9 @@ same two to its own route, which gives them to `marketing.happened(…)`.
 - **Content is never HTML:** `Blocks` draws each block as React elements, inline formatting from
   `parseInline`; links from the content go through `ContentLink` (`safeHref`: no `javascript:`).
 - **Words** from `@starter/strings` (`SITE_STRINGS`, both languages: add a word to `siteAr` and
-  `siteEn` together) through `lib/i18n.ts` (`useStrings`, `t`, `plural`); dates with `formatDate`
+  `siteEn` together) through `lib/i18n.ts` (`useStrings`, `t`, `plural`), the staff's in place of those they changed («كلمات الموقع»): a loader or an
+  action passes the site, `stringsFor(locale, await siteOf(…))`; a word that has its own field in the admin
+  goes in `SITE_WORDS_ELSEWHERE`. Dates with `formatDate`
   (Riyadh, Latin digits).
 - **RTL first:** logical classes only (`ms-`, `pe-`, `start-`, `text-start`); colours from the
   tokens (`bg-surface`, `text-ink`, `text-brand`, …); `forward`/`back` icons take `directional`.

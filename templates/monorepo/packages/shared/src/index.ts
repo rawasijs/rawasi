@@ -16,5 +16,6 @@ export * from './form';
 export * from './cms';
 export * from './site';
 export * from './studio';
+export * from './words';
 // rawasi:end cms
 // rawasi:forms — `pnpm rawasi make:page` adds each page's form above this line

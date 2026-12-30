@@ -16,6 +16,7 @@ type SettingsPart =
   | { seo: Prisma.InputJsonValue }
   | { options: Prisma.InputJsonValue }
   | { tracking: Prisma.InputJsonValue }
+  | { words: Prisma.InputJsonValue }
   | { homePageId: string | null };
 
 /** The one row's id. */
@@ -75,6 +76,10 @@ export class CmsSettingsRepository implements ICmsSettingsRepository {
 
   saveTracking(tracking: Prisma.InputJsonValue, db: Db = this.prisma) {
     return this.patch({ tracking }, db);
+  }
+
+  saveWords(words: Prisma.InputJsonValue, db: Db = this.prisma) {
+    return this.patch({ words }, db);
   }
 
   saveHome(homePageId: string | null, db: Db = this.prisma) {

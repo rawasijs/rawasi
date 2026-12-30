@@ -64,6 +64,7 @@ export const SETTINGS: SettingsGroup[] = [
       { to: '/cms/look', key: 'look', icon: 'palette', permission: 'cms-look:view' },
       { to: '/cms/menus', key: 'menus', icon: 'menu', permission: 'cms-menus:view' },
       { to: '/cms/options', key: 'options', icon: 'settings', permission: 'cms-options:view' },
+      { to: '/cms/words', key: 'words', icon: 'post', permission: 'cms-words:view' },
       { to: '/cms/seo', key: 'seo', icon: 'search', permission: 'cms-seo:view' },
       { to: '/cms/tracking', key: 'tracking', icon: 'chart', permission: 'cms-tracking:view' },
       // rawasi:feature marketing

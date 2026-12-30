@@ -1,12 +1,33 @@
 import type { Locale } from '@rawasi/shared';
-import { splitLocale } from '@starter/shared';
-import { SITE_STRINGS, type SiteStrings } from '@starter/strings';
+import type { Site } from '@starter/api-types';
+import { splitLocale, withWords } from '@starter/shared';
+import { SITE_STRINGS, SITE_WORDS_ELSEWHERE, type SiteStrings } from '@starter/strings';
 import { useLocation } from 'react-router';
+import { useSite } from './site';
 
 export type { SiteStrings };
 
-/** The site's words in a language. */
-export const stringsFor = (locale: Locale): SiteStrings => SITE_STRINGS[locale];
+/** The site's words with the staff's among them, put together once for as long as they are kept. */
+const together = new WeakMap<object, SiteStrings>();
+
+/**
+ * The site's words in a language, those the staff changed in place of its own (`site.words`, in the
+ * same language) wherever the site's details are at hand.
+ */
+export function stringsFor(locale: Locale, site?: Pick<Site, 'words'> | null): SiteStrings {
+  const changed = site?.words;
+  const own = SITE_STRINGS[locale];
+  if (!changed || Object.keys(changed).length === 0) return own;
+  let words = together.get(changed);
+  if (!words) {
+    const theirs = Object.entries(changed).filter(
+      ([key]) => !SITE_WORDS_ELSEWHERE.some((at) => key === at || key.startsWith(`${at}.`)),
+    );
+    words = withWords(own, Object.fromEntries(theirs));
+    together.set(changed, words);
+  }
+  return words;
+}
 
 /** The language of the page shown, from its address: Arabic at the root, English under /en. */
 export function useLocale(): Locale {
@@ -15,7 +36,7 @@ export function useLocale(): Locale {
 
 /** The site's words in the language of the page shown. */
 export function useStrings(): SiteStrings {
-  return stringsFor(useLocale());
+  return stringsFor(useLocale(), useSite());
 }
 
 /** A sentence with its `{{name}}` placeholders filled; one not given is left as it is. */

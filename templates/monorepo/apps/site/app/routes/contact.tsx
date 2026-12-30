@@ -43,14 +43,14 @@ async function formAt(id: string, locale: Locale): Promise<PublicForm | null> {
 /** The form's message to the API, while the page is open. */
 export async function action({ request, url, context }: Route.ActionArgs) {
   const { locale } = await openPage('contact', { url, context });
-  return receiveMessage({ request, url }, siteApi(locale, request));
+  return receiveMessage({ request, url, context }, siteApi(locale, request));
 }
 
 export const headers = privateHeaders;
 
 export function meta({ loaderData, matches }: Route.MetaArgs) {
   const { site, siteUrl } = matches[0].loaderData;
-  const words = pageWords(site.options, 'contact', stringsFor(loaderData.locale).contact);
+  const words = pageWords(site.options, 'contact', stringsFor(loaderData.locale, site).contact);
   return metaFor({
     site,
     siteUrl,

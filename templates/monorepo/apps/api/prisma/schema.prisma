@@ -700,6 +700,8 @@ model CmsSettings {
   options     Json      @default("{}")
   /// What measures its visitors, and how they are asked (`readTracking`).
   tracking    Json      @default("{}")
+  /// The words the staff put in place of the site's own, by language and key (`readWords`).
+  words       Json      @default("{}")
   homePage    CmsPage?  @relation("CmsSettingsHome", fields: [homePageId], references: [id], onDelete: SetNull)
   /// Where the contact form's messages are emailed, and the address the site shows.
   email       String?

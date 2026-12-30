@@ -150,6 +150,18 @@ your project builds in the site (a calculator, a map of branches) goes in `SITE_
 too when it is to be opened and closed from here; then `pnpm api:types`, and the type check names
 what is left.
 
+### The site's own words
+
+«كلمات الموقع» in the settings is for what the site says by itself on every page: “Read the post”,
+what a form answers, the consent buttons, the “not found” page. Write yours in Arabic or English in
+place of the usual one; an empty field keeps it. What the site puts a value in, like `{{name}}` in “By
+{{name}}”, stays in your words: they are not saved without it. What has a place of its own (the blog's
+title, the WhatsApp button's words, the closed sign, the consent bar's text) is written there alone.
+
+The usual words are in `packages/strings/src/site.ts`; one you add there shows here by itself. Only
+what was changed is kept (`GET` and `PATCH /cms/words`), and the site reads it with `useStrings()` or
+`stringsFor(locale, site)`.
+
 ## The identity, from the admin
 
 «الهوية» changes the look of the site and the admin together, tried on your own site before a save:
@@ -352,7 +364,7 @@ consent, since it knows nobody, and does not replace
 ## Permissions
 
 `cms-pages` and `cms-posts` (view, create, update, delete, publish); `cms-categories`,
-`cms-media`, `cms-shared-sections`, `cms-forms` and `cms-redirects` (view, create, update, delete); `cms-menus`, `cms-look`, `cms-options`, `cms-seo`,
+`cms-media`, `cms-shared-sections`, `cms-forms` and `cms-redirects` (view, create, update, delete); `cms-menus`, `cms-look`, `cms-options`, `cms-words`, `cms-seo`,
 `cms-tracking` and `cms-settings`
 (view, update); `cms-messages` (view, update, delete). Given in roles like any other. The public
 site's routes (`/api/v1/site`) need no sign-in and show only what is published.
@@ -362,7 +374,8 @@ site's routes (`/api/v1/site`) need no sign-in and show only what is published.
 The public site is a simple design to start from: its components are in
 `apps/site/app/components` (header, footer, post card, the sections in `sections/`), all Tailwind classes and the
 colours of `packages/tokens`. Change them freely: the data comes from the API as it is, and the
-site's words, in both languages, are in `packages/strings/src/site.ts`.
+site's words, in both languages, are in `packages/strings/src/site.ts`, and your team changes them in
+[«كلمات الموقع»](#the-sites-own-words).
 
 ## Other kinds of content
 

@@ -122,6 +122,8 @@ import type {
   CmsSeoSettings,
   UpdateCmsLook,
   CmsTracking,
+  CmsWord,
+  ChangeCmsWord,
   CmsVisits,
   CmsVisitsQuery,
   CmsMessageReceived,
@@ -784,6 +786,11 @@ export function createCmsApi(http: HttpClient) {
     tracking: {
       get: () => http.get<CmsTracking>('cms/tracking'),
       save: (body: UpdateCmsTracking) => http.put<CmsTracking>('cms/tracking', body),
+    },
+    /** The words the site says by itself: those the staff changed, and changing some. */
+    words: {
+      list: () => http.get<CmsWord[]>('cms/words'),
+      save: (words: ChangeCmsWord[]) => http.patch<CmsWord[]>('cms/words', { words }),
     },
     /** The section types a page is built from, each with its fields. */
     sections: () => http.get<CmsSections>('cms/sections'),

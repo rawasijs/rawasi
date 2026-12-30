@@ -40,6 +40,7 @@ export interface ICmsSettingsRepository {
   saveSeo(seo: Prisma.InputJsonValue, db?: Db): Promise<void>;
   saveOptions(options: Prisma.InputJsonValue, db?: Db): Promise<void>;
   saveTracking(tracking: Prisma.InputJsonValue, db?: Db): Promise<void>;
+  saveWords(words: Prisma.InputJsonValue, db?: Db): Promise<void>;
   /** The page the home page shows (an Arabic one), or none. */
   saveHome(homePageId: string | null, db?: Db): Promise<void>;
   /** The library's files with these ids. */

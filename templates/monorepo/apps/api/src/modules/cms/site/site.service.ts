@@ -37,6 +37,7 @@ import { footerMediaIds, lookLinks, readLook, type KeptLook } from '../look/look
 import { pageIsOpen, readOptions } from '../options/options';
 import { readSeo } from '../seo/seo';
 import { readTracking } from '../tracking/tracking';
+import { readWords } from '../words/words';
 import type { PageFrame } from '../common/cms.constants';
 import { MediaUrls } from '../common/media-urls';
 import { PreviewTokens } from '../common/preview-tokens';
@@ -129,6 +130,7 @@ export class CmsSiteService implements ICmsSiteService {
       look: await this.look(settings, look, links, locale),
       options: this.options(settings, locale),
       seo: readSeo(settings?.seo),
+      words: readWords(settings?.words)[locale],
       tracking: {
         codes,
         consent: {

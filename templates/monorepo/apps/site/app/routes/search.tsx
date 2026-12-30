@@ -36,7 +36,7 @@ export const headers = privateHeaders;
 
 export function meta({ loaderData, matches }: Route.MetaArgs) {
   const { site, siteUrl } = matches[0].loaderData;
-  const words = stringsFor(loaderData.locale);
+  const words = stringsFor(loaderData.locale, site);
   return metaFor({
     site,
     siteUrl,

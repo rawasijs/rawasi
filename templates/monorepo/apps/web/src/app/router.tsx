@@ -100,11 +100,26 @@ const pages: RouteObject[] = [
     lazy: page(() => import('@/features/notifications/DeliveriesPage'), 'DeliveriesPage'),
   },
   // rawasi:end notifications
-  // rawasi:feature assistant
+  // rawasi:feature assistant|visitor-chat
   // The AI model the app uses, and what it costs.
   { path: 'ai/model', lazy: page(() => import('@/features/ai/AiModelPage'), 'AiModelPage') },
   { path: 'ai/usage', lazy: page(() => import('@/features/ai/AiUsagePage'), 'AiUsagePage') },
-  // rawasi:end assistant
+  // rawasi:end assistant|visitor-chat
+  // rawasi:feature visitor-chat
+  // What visitors asked the site's chat, and how it is set.
+  {
+    path: 'visitor-chat',
+    lazy: page(() => import('@/features/visitor-chat/VisitorChatsPage'), 'VisitorChatsPage'),
+  },
+  {
+    path: 'visitor-chat/:id',
+    lazy: page(() => import('@/features/visitor-chat/VisitorChatPage'), 'VisitorChatPage'),
+  },
+  {
+    path: 'ai/visitor-chat',
+    lazy: page(() => import('@/features/visitor-chat/ChatSettingsPage'), 'ChatSettingsPage'),
+  },
+  // rawasi:end visitor-chat
   // rawasi:feature assistant
   {
     path: 'assistant',

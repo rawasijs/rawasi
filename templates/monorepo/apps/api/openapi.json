@@ -10489,6 +10489,636 @@
         ]
       }
     },
+    "/api/v1/site/chat": {
+      "get": {
+        "operationId": "SiteChat_status",
+        "parameters": [
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "ar",
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatStatusDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The chat as the team set it; none while it is off",
+        "tags": [
+          "site"
+        ]
+      },
+      "post": {
+        "operationId": "SiteChat_ask",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskChatDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatAnswerDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CHAT_ENOUGH, AI_LIMIT_REACHED, RATE_LIMITED"
+          },
+          "502": {
+            "description": "AI_PROVIDER_ERROR"
+          },
+          "503": {
+            "description": "CHAT_OFF, AI_DISABLED"
+          }
+        },
+        "summary": "Ask the site’s assistant, in a new chat or one gone on with",
+        "tags": [
+          "site"
+        ]
+      }
+    },
+    "/api/v1/site/chat/request": {
+      "post": {
+        "operationId": "SiteChat_request",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatRequestedDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "summary": "Leave a name and a mobile in the chat: a message, and its number",
+        "tags": [
+          "site"
+        ]
+      }
+    },
+    "/api/v1/visitor-chat/settings": {
+      "get": {
+        "operationId": "VisitorChat_settings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "How the site’s chat with visitors is set",
+        "tags": [
+          "visitor-chat"
+        ],
+        "x-permissions": {
+          "all": [
+            "visitor-chat-settings:view"
+          ]
+        }
+      },
+      "put": {
+        "operationId": "VisitorChat_saveSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateChatSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Turn the site’s chat on or off, its words, instructions and limits",
+        "tags": [
+          "visitor-chat"
+        ],
+        "x-permissions": {
+          "all": [
+            "visitor-chat-settings:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/visitor-chat/chats": {
+      "get": {
+        "operationId": "VisitorChat_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "description": "`requested`: a mobile was left in it; `handedOver`: it was sent to a person",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "requested",
+                "handedOver"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/VisitorChatSummaryDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Visitors’ chats, the latest first (search in what was said)",
+        "tags": [
+          "visitor-chat"
+        ],
+        "x-permissions": {
+          "all": [
+            "visitor-chat:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/visitor-chat/chats/{id}": {
+      "get": {
+        "operationId": "VisitorChat_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitorChatDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "A visitor’s chat, all of it",
+        "tags": [
+          "visitor-chat"
+        ],
+        "x-permissions": {
+          "all": [
+            "visitor-chat:view"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "VisitorChat_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Delete a visitor’s chat for good",
+        "tags": [
+          "visitor-chat"
+        ],
+        "x-permissions": {
+          "all": [
+            "visitor-chat:delete"
+          ]
+        }
+      }
+    },
+    "/api/v1/ai/settings": {
+      "get": {
+        "operationId": "Ai_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The AI model the app uses (its key is never shown)",
+        "tags": [
+          "ai"
+        ],
+        "x-permissions": {
+          "all": [
+            "ai-settings:view"
+          ]
+        }
+      },
+      "put": {
+        "operationId": "Ai_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAiSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Choose the AI model, its key and its price",
+        "tags": [
+          "ai"
+        ],
+        "x-permissions": {
+          "all": [
+            "ai-settings:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/ai/settings/models": {
+      "post": {
+        "operationId": "Ai_models",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListAiModelsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiModelsDto"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "AI_PROVIDER_ERROR (`meta.status`: the provider’s)"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The models a provider offers this key, to choose one",
+        "tags": [
+          "ai"
+        ],
+        "x-permissions": {
+          "all": [
+            "ai-settings:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/ai/settings/test": {
+      "post": {
+        "operationId": "Ai_test",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "429": {
+            "description": "AI_LIMIT_REACHED"
+          },
+          "502": {
+            "description": "AI_PROVIDER_ERROR (`meta.status`: the provider’s)"
+          },
+          "503": {
+            "description": "AI_DISABLED"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Ask the model for one word, to know that it answers",
+        "tags": [
+          "ai"
+        ],
+        "x-permissions": {
+          "all": [
+            "ai-settings:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/ai/usage": {
+      "get": {
+        "operationId": "Ai_spent",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiUsageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "What the AI cost this month: by feature, by day, against the limits",
+        "tags": [
+          "ai"
+        ],
+        "x-permissions": {
+          "all": [
+            "ai-usage:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/ai/usage/limits": {
+      "put": {
+        "operationId": "Ai_limits",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAiLimitsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiUsageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The most the AI may cost a month: all of it, and each feature",
+        "tags": [
+          "ai"
+        ],
+        "x-permissions": {
+          "all": [
+            "ai-usage:update"
+          ]
+        }
+      }
+    },
     "/api/v1/marketing/report": {
       "get": {
         "operationId": "MarketingReport_report",
@@ -14164,249 +14794,6 @@
         "x-permissions": {
           "all": [
             "notification-log:view"
-          ]
-        }
-      }
-    },
-    "/api/v1/ai/settings": {
-      "get": {
-        "operationId": "Ai_get",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AiSettingsDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          },
-          {
-            "api-key": []
-          }
-        ],
-        "summary": "The AI model the app uses (its key is never shown)",
-        "tags": [
-          "ai"
-        ],
-        "x-permissions": {
-          "all": [
-            "ai-settings:view"
-          ]
-        }
-      },
-      "put": {
-        "operationId": "Ai_update",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateAiSettingsDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AiSettingsDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          },
-          {
-            "api-key": []
-          }
-        ],
-        "summary": "Choose the AI model, its key and its price",
-        "tags": [
-          "ai"
-        ],
-        "x-permissions": {
-          "all": [
-            "ai-settings:update"
-          ]
-        }
-      }
-    },
-    "/api/v1/ai/settings/models": {
-      "post": {
-        "operationId": "Ai_models",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ListAiModelsDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AiModelsDto"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "AI_PROVIDER_ERROR (`meta.status`: the provider’s)"
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          },
-          {
-            "api-key": []
-          }
-        ],
-        "summary": "The models a provider offers this key, to choose one",
-        "tags": [
-          "ai"
-        ],
-        "x-permissions": {
-          "all": [
-            "ai-settings:update"
-          ]
-        }
-      }
-    },
-    "/api/v1/ai/settings/test": {
-      "post": {
-        "operationId": "Ai_test",
-        "parameters": [],
-        "responses": {
-          "204": {
-            "description": ""
-          },
-          "429": {
-            "description": "AI_LIMIT_REACHED"
-          },
-          "502": {
-            "description": "AI_PROVIDER_ERROR (`meta.status`: the provider’s)"
-          },
-          "503": {
-            "description": "AI_DISABLED"
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          },
-          {
-            "api-key": []
-          }
-        ],
-        "summary": "Ask the model for one word, to know that it answers",
-        "tags": [
-          "ai"
-        ],
-        "x-permissions": {
-          "all": [
-            "ai-settings:update"
-          ]
-        }
-      }
-    },
-    "/api/v1/ai/usage": {
-      "get": {
-        "operationId": "Ai_spent",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AiUsageDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          },
-          {
-            "api-key": []
-          }
-        ],
-        "summary": "What the AI cost this month: by feature, by day, against the limits",
-        "tags": [
-          "ai"
-        ],
-        "x-permissions": {
-          "all": [
-            "ai-usage:view"
-          ]
-        }
-      }
-    },
-    "/api/v1/ai/usage/limits": {
-      "put": {
-        "operationId": "Ai_limits",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateAiLimitsDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AiUsageDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          },
-          {
-            "api-key": []
-          }
-        ],
-        "summary": "The most the AI may cost a month: all of it, and each feature",
-        "tags": [
-          "ai"
-        ],
-        "x-permissions": {
-          "all": [
-            "ai-usage:update"
           ]
         }
       }
@@ -24889,6 +25276,892 @@
           "isNew"
         ]
       },
+      "ChatConfigDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "greeting": {
+            "type": "string"
+          },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "whatsapp": {
+            "type": "string",
+            "nullable": true,
+            "description": "The number to offer"
+          },
+          "thanks": {
+            "type": "string",
+            "description": "What is said once a name and a mobile are left"
+          }
+        },
+        "required": [
+          "name",
+          "greeting",
+          "suggestions",
+          "whatsapp",
+          "thanks"
+        ]
+      },
+      "ChatStatusDto": {
+        "type": "object",
+        "properties": {
+          "chat": {
+            "nullable": true,
+            "description": "Null while the chat is off (or has no model, or spent its month): show nothing",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatConfigDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "chat"
+        ]
+      },
+      "AskChatDto": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "default": "ar"
+          },
+          "page": {
+            "type": "string",
+            "description": "The page it is written on",
+            "example": "/about"
+          },
+          "chatId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "To go on with a chat, with its `token`"
+          },
+          "token": {
+            "type": "string",
+            "description": "What the first answer gave"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "ChatContactDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "description": "The number they wrote"
+          },
+          "about": {
+            "type": "string",
+            "nullable": true,
+            "description": "What they want, in a line"
+          }
+        },
+        "required": [
+          "name",
+          "phone",
+          "about"
+        ]
+      },
+      "ChatAnswerDto": {
+        "type": "object",
+        "properties": {
+          "chatId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "token": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "description": "Words with `**bold**` and `[link](/path)`, never HTML"
+          },
+          "replies": {
+            "description": "What may be pressed instead of typing",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handover": {
+            "type": "boolean",
+            "description": "Show the ways to reach a person"
+          },
+          "contact": {
+            "nullable": true,
+            "description": "Ask for a name and a mobile under the answer",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatContactDto"
+              }
+            ]
+          },
+          "left": {
+            "type": "number",
+            "description": "How many more questions this chat takes"
+          }
+        },
+        "required": [
+          "chatId",
+          "token",
+          "text",
+          "replies",
+          "handover",
+          "contact",
+          "left"
+        ]
+      },
+      "ChatRequestDto": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "default": "ar"
+          },
+          "page": {
+            "type": "string",
+            "description": "The page it is written on",
+            "example": "/about"
+          },
+          "chatId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "To go on with a chat, with its `token`"
+          },
+          "token": {
+            "type": "string",
+            "description": "What the first answer gave"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "example": "سارة"
+          },
+          "phone": {
+            "type": "string",
+            "example": "0551234567"
+          },
+          "about": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "What they want, in a line"
+          },
+          "website": {
+            "type": "string",
+            "description": "Leave empty: a field only robots fill"
+          },
+          "source": {
+            "description": "Where the visitor came from",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SentSourceDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "phone"
+        ]
+      },
+      "ChatRequestedDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The message it became"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "ChatTextDto": {
+        "type": "object",
+        "properties": {
+          "ar": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "en": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "ar"
+        ]
+      },
+      "ChatSuggestionsDto": {
+        "type": "object",
+        "properties": {
+          "ar": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "en": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "ar",
+          "en"
+        ]
+      },
+      "ChatSettingsDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "name": {
+            "$ref": "#/components/schemas/ChatTextDto"
+          },
+          "greeting": {
+            "$ref": "#/components/schemas/ChatTextDto"
+          },
+          "suggestions": {
+            "$ref": "#/components/schemas/ChatSuggestionsDto"
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "Its tone, what to stress, what to leave"
+          },
+          "handover": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "When it sends a visitor to a person"
+          },
+          "askAfter": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20,
+            "description": "After how many questions it offers a call; 0: only when a person is needed"
+          },
+          "thanks": {
+            "$ref": "#/components/schemas/ChatTextDto"
+          },
+          "offerWhatsapp": {
+            "type": "boolean"
+          },
+          "questionsPerChat": {
+            "type": "number",
+            "minimum": 3,
+            "maximum": 100
+          },
+          "questionsPerVisitor": {
+            "type": "number",
+            "minimum": 3,
+            "maximum": 500,
+            "description": "One visitor’s, a day"
+          },
+          "questionsPerDay": {
+            "type": "number",
+            "minimum": 10,
+            "maximum": 100000,
+            "description": "All visitors’ together, a day"
+          },
+          "hasModel": {
+            "type": "boolean",
+            "description": "A model is set for it to answer with"
+          }
+        },
+        "required": [
+          "enabled",
+          "name",
+          "greeting",
+          "suggestions",
+          "instructions",
+          "handover",
+          "askAfter",
+          "thanks",
+          "offerWhatsapp",
+          "questionsPerChat",
+          "questionsPerVisitor",
+          "questionsPerDay",
+          "hasModel"
+        ]
+      },
+      "UpdateChatSettingsDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "name": {
+            "$ref": "#/components/schemas/ChatTextDto"
+          },
+          "greeting": {
+            "$ref": "#/components/schemas/ChatTextDto"
+          },
+          "suggestions": {
+            "$ref": "#/components/schemas/ChatSuggestionsDto"
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "Its tone, what to stress, what to leave"
+          },
+          "handover": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "When it sends a visitor to a person"
+          },
+          "askAfter": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20,
+            "description": "After how many questions it offers a call; 0: only when a person is needed"
+          },
+          "thanks": {
+            "$ref": "#/components/schemas/ChatTextDto"
+          },
+          "offerWhatsapp": {
+            "type": "boolean"
+          },
+          "questionsPerChat": {
+            "type": "number",
+            "minimum": 3,
+            "maximum": 100
+          },
+          "questionsPerVisitor": {
+            "type": "number",
+            "minimum": 3,
+            "maximum": 500,
+            "description": "One visitor’s, a day"
+          },
+          "questionsPerDay": {
+            "type": "number",
+            "minimum": 10,
+            "maximum": 100000,
+            "description": "All visitors’ together, a day"
+          }
+        },
+        "required": [
+          "enabled",
+          "name",
+          "greeting",
+          "suggestions",
+          "instructions",
+          "handover",
+          "askAfter",
+          "thanks",
+          "offerWhatsapp",
+          "questionsPerChat",
+          "questionsPerVisitor",
+          "questionsPerDay"
+        ]
+      },
+      "ChatRequestRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "VisitorChatSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "What was asked first"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "page": {
+            "type": "string",
+            "nullable": true
+          },
+          "questions": {
+            "type": "number"
+          },
+          "handedOver": {
+            "type": "boolean"
+          },
+          "message": {
+            "nullable": true,
+            "description": "The message it became",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatRequestRefDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "locale",
+          "page",
+          "questions",
+          "handedOver",
+          "message",
+          "createdAt",
+          "lastAt"
+        ]
+      },
+      "VisitorChatMessageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "visitor",
+              "assistant"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "text",
+          "createdAt"
+        ]
+      },
+      "VisitorChatDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "What was asked first"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "page": {
+            "type": "string",
+            "nullable": true
+          },
+          "questions": {
+            "type": "number"
+          },
+          "handedOver": {
+            "type": "boolean"
+          },
+          "message": {
+            "nullable": true,
+            "description": "The message it became",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatRequestRefDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitorChatMessageDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "locale",
+          "page",
+          "questions",
+          "handedOver",
+          "message",
+          "createdAt",
+          "lastAt",
+          "messages"
+        ]
+      },
+      "AiKnownPriceDto": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string"
+          },
+          "input": {
+            "type": "number"
+          },
+          "output": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "model",
+          "input",
+          "output"
+        ]
+      },
+      "AiSettingsDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "none",
+              "anthropic",
+              "openai"
+            ]
+          },
+          "model": {
+            "type": "string"
+          },
+          "baseUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "keyHint": {
+            "type": "string",
+            "nullable": true,
+            "description": "The end of the key kept"
+          },
+          "priceInput": {
+            "type": "number",
+            "description": "US cents a million tokens read; 0: none written"
+          },
+          "priceOutput": {
+            "type": "number",
+            "description": "US cents a million tokens written"
+          },
+          "prices": {
+            "description": "The prices known here",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiKnownPriceDto"
+            }
+          },
+          "fromServer": {
+            "type": "boolean",
+            "description": "Not set here yet: the server’s own settings (AI_*) are used"
+          }
+        },
+        "required": [
+          "provider",
+          "model",
+          "baseUrl",
+          "keyHint",
+          "priceInput",
+          "priceOutput",
+          "prices",
+          "fromServer"
+        ]
+      },
+      "UpdateAiSettingsDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "none",
+              "anthropic",
+              "openai"
+            ],
+            "description": "`anthropic`: Claude; `openai`: OpenAI and what speaks its format (Gemini…)"
+          },
+          "model": {
+            "type": "string",
+            "example": "claude-opus-5-6",
+            "description": "The model’s id at the provider"
+          },
+          "baseUrl": {
+            "type": "string",
+            "nullable": true,
+            "example": "https://api.openai.com/v1",
+            "description": "The provider’s address; needed for `openai`"
+          },
+          "apiKey": {
+            "type": "string",
+            "description": "Left out: the one kept, while the provider and its address stay the same"
+          },
+          "priceInput": {
+            "type": "number",
+            "example": 400,
+            "description": "US cents a million tokens read; 0 or left out: as known here, else estimated at a dear model’s"
+          },
+          "priceOutput": {
+            "type": "number",
+            "example": 2000,
+            "description": "US cents a million tokens written"
+          }
+        },
+        "required": [
+          "provider",
+          "model"
+        ]
+      },
+      "ListAiModelsDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "none",
+              "anthropic",
+              "openai"
+            ],
+            "description": "`anthropic`: Claude; `openai`: OpenAI and what speaks its format (Gemini…)"
+          },
+          "baseUrl": {
+            "type": "string",
+            "nullable": true,
+            "example": "https://api.openai.com/v1",
+            "description": "The provider’s address; needed for `openai`"
+          },
+          "apiKey": {
+            "type": "string",
+            "description": "Left out: the one kept, while the provider and its address stay the same"
+          }
+        },
+        "required": [
+          "provider"
+        ]
+      },
+      "AiModelsDto": {
+        "type": "object",
+        "properties": {
+          "models": {
+            "example": [
+              "claude-opus-5-6",
+              "claude-sonnet-5-6"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "models"
+        ]
+      },
+      "AiFeatureUsageDto": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "type": "string",
+            "example": "trial",
+            "description": "One of those `GET /ai/usage` lists"
+          },
+          "limit": {
+            "type": "number",
+            "nullable": true,
+            "description": "Halalas a month; 0 stops it; null: only the whole app’s limit"
+          },
+          "requests": {
+            "type": "number",
+            "description": "The times it called the model this month"
+          },
+          "tokens": {
+            "type": "number",
+            "description": "Tokens in and out"
+          },
+          "cost": {
+            "type": "number",
+            "description": "What it cost, about, in halalas, the estimate included"
+          },
+          "estimated": {
+            "type": "number",
+            "description": "Of `cost`, the part of a model whose price nobody wrote, taken at a dear model’s"
+          }
+        },
+        "required": [
+          "feature",
+          "limit",
+          "requests",
+          "tokens",
+          "cost",
+          "estimated"
+        ]
+      },
+      "AiUsageDayDto": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "example": "2027-01-15"
+          },
+          "cost": {
+            "type": "number",
+            "description": "Halalas"
+          }
+        },
+        "required": [
+          "day",
+          "cost"
+        ]
+      },
+      "AiUsageDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2027-01"
+          },
+          "total": {
+            "type": "number",
+            "nullable": true,
+            "description": "Halalas a month; null for none"
+          },
+          "cost": {
+            "type": "number",
+            "description": "What this month cost, about, in halalas, the estimate included"
+          },
+          "estimated": {
+            "type": "number",
+            "description": "Of `cost`, the part of a model whose price nobody wrote"
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiFeatureUsageDto"
+            }
+          },
+          "days": {
+            "description": "The last thirty days, today the last",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiUsageDayDto"
+            }
+          }
+        },
+        "required": [
+          "month",
+          "total",
+          "cost",
+          "estimated",
+          "features",
+          "days"
+        ]
+      },
+      "AiFeatureLimitDto": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "type": "string",
+            "example": "trial",
+            "description": "One of those `GET /ai/usage` lists"
+          },
+          "limit": {
+            "type": "number",
+            "nullable": true,
+            "description": "Halalas a month; 0 stops it; null: only the whole app’s limit"
+          }
+        },
+        "required": [
+          "feature",
+          "limit"
+        ]
+      },
+      "UpdateAiLimitsDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "nullable": true,
+            "example": 30000,
+            "description": "The whole app’s, halalas a month; null for none"
+          },
+          "features": {
+            "description": "One left out stays as it is",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiFeatureLimitDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "features"
+        ]
+      },
       "MarketingResultsDto": {
         "type": "object",
         "properties": {
@@ -27721,307 +28994,6 @@
           "subjectId",
           "segments",
           "at"
-        ]
-      },
-      "AiKnownPriceDto": {
-        "type": "object",
-        "properties": {
-          "model": {
-            "type": "string"
-          },
-          "input": {
-            "type": "number"
-          },
-          "output": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "model",
-          "input",
-          "output"
-        ]
-      },
-      "AiSettingsDto": {
-        "type": "object",
-        "properties": {
-          "provider": {
-            "type": "string",
-            "enum": [
-              "none",
-              "anthropic",
-              "openai"
-            ]
-          },
-          "model": {
-            "type": "string"
-          },
-          "baseUrl": {
-            "type": "string",
-            "nullable": true
-          },
-          "keyHint": {
-            "type": "string",
-            "nullable": true,
-            "description": "The end of the key kept"
-          },
-          "priceInput": {
-            "type": "number",
-            "description": "US cents a million tokens read; 0: none written"
-          },
-          "priceOutput": {
-            "type": "number",
-            "description": "US cents a million tokens written"
-          },
-          "prices": {
-            "description": "The prices known here",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AiKnownPriceDto"
-            }
-          },
-          "fromServer": {
-            "type": "boolean",
-            "description": "Not set here yet: the server’s own settings (AI_*) are used"
-          }
-        },
-        "required": [
-          "provider",
-          "model",
-          "baseUrl",
-          "keyHint",
-          "priceInput",
-          "priceOutput",
-          "prices",
-          "fromServer"
-        ]
-      },
-      "UpdateAiSettingsDto": {
-        "type": "object",
-        "properties": {
-          "provider": {
-            "type": "string",
-            "enum": [
-              "none",
-              "anthropic",
-              "openai"
-            ],
-            "description": "`anthropic`: Claude; `openai`: OpenAI and what speaks its format (Gemini…)"
-          },
-          "model": {
-            "type": "string",
-            "example": "claude-opus-5-6",
-            "description": "The model’s id at the provider"
-          },
-          "baseUrl": {
-            "type": "string",
-            "nullable": true,
-            "example": "https://api.openai.com/v1",
-            "description": "The provider’s address; needed for `openai`"
-          },
-          "apiKey": {
-            "type": "string",
-            "description": "Left out: the one kept, while the provider and its address stay the same"
-          },
-          "priceInput": {
-            "type": "number",
-            "example": 400,
-            "description": "US cents a million tokens read; 0 or left out: as known here, else estimated at a dear model’s"
-          },
-          "priceOutput": {
-            "type": "number",
-            "example": 2000,
-            "description": "US cents a million tokens written"
-          }
-        },
-        "required": [
-          "provider",
-          "model"
-        ]
-      },
-      "ListAiModelsDto": {
-        "type": "object",
-        "properties": {
-          "provider": {
-            "type": "string",
-            "enum": [
-              "none",
-              "anthropic",
-              "openai"
-            ],
-            "description": "`anthropic`: Claude; `openai`: OpenAI and what speaks its format (Gemini…)"
-          },
-          "baseUrl": {
-            "type": "string",
-            "nullable": true,
-            "example": "https://api.openai.com/v1",
-            "description": "The provider’s address; needed for `openai`"
-          },
-          "apiKey": {
-            "type": "string",
-            "description": "Left out: the one kept, while the provider and its address stay the same"
-          }
-        },
-        "required": [
-          "provider"
-        ]
-      },
-      "AiModelsDto": {
-        "type": "object",
-        "properties": {
-          "models": {
-            "example": [
-              "claude-opus-5-6",
-              "claude-sonnet-5-6"
-            ],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "models"
-        ]
-      },
-      "AiFeatureUsageDto": {
-        "type": "object",
-        "properties": {
-          "feature": {
-            "type": "string",
-            "example": "trial",
-            "description": "One of those `GET /ai/usage` lists"
-          },
-          "limit": {
-            "type": "number",
-            "nullable": true,
-            "description": "Halalas a month; 0 stops it; null: only the whole app’s limit"
-          },
-          "requests": {
-            "type": "number",
-            "description": "The times it called the model this month"
-          },
-          "tokens": {
-            "type": "number",
-            "description": "Tokens in and out"
-          },
-          "cost": {
-            "type": "number",
-            "description": "What it cost, about, in halalas, the estimate included"
-          },
-          "estimated": {
-            "type": "number",
-            "description": "Of `cost`, the part of a model whose price nobody wrote, taken at a dear model’s"
-          }
-        },
-        "required": [
-          "feature",
-          "limit",
-          "requests",
-          "tokens",
-          "cost",
-          "estimated"
-        ]
-      },
-      "AiUsageDayDto": {
-        "type": "object",
-        "properties": {
-          "day": {
-            "type": "string",
-            "example": "2027-01-15"
-          },
-          "cost": {
-            "type": "number",
-            "description": "Halalas"
-          }
-        },
-        "required": [
-          "day",
-          "cost"
-        ]
-      },
-      "AiUsageDto": {
-        "type": "object",
-        "properties": {
-          "month": {
-            "type": "string",
-            "example": "2027-01"
-          },
-          "total": {
-            "type": "number",
-            "nullable": true,
-            "description": "Halalas a month; null for none"
-          },
-          "cost": {
-            "type": "number",
-            "description": "What this month cost, about, in halalas, the estimate included"
-          },
-          "estimated": {
-            "type": "number",
-            "description": "Of `cost`, the part of a model whose price nobody wrote"
-          },
-          "features": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AiFeatureUsageDto"
-            }
-          },
-          "days": {
-            "description": "The last thirty days, today the last",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AiUsageDayDto"
-            }
-          }
-        },
-        "required": [
-          "month",
-          "total",
-          "cost",
-          "estimated",
-          "features",
-          "days"
-        ]
-      },
-      "AiFeatureLimitDto": {
-        "type": "object",
-        "properties": {
-          "feature": {
-            "type": "string",
-            "example": "trial",
-            "description": "One of those `GET /ai/usage` lists"
-          },
-          "limit": {
-            "type": "number",
-            "nullable": true,
-            "description": "Halalas a month; 0 stops it; null: only the whole app’s limit"
-          }
-        },
-        "required": [
-          "feature",
-          "limit"
-        ]
-      },
-      "UpdateAiLimitsDto": {
-        "type": "object",
-        "properties": {
-          "total": {
-            "type": "number",
-            "nullable": true,
-            "example": 30000,
-            "description": "The whole app’s, halalas a month; null for none"
-          },
-          "features": {
-            "description": "One left out stays as it is",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AiFeatureLimitDto"
-            }
-          }
-        },
-        "required": [
-          "total",
-          "features"
         ]
       },
       "AssistantStatusDto": {

@@ -49,6 +49,9 @@ export const ar = {
     // rawasi:feature notifications
     notifications: 'الإشعارات',
     // rawasi:end notifications
+    // rawasi:feature visitor-chat
+    visitorChat: 'محادثات الزوار',
+    // rawasi:end visitor-chat
     // rawasi:feature assistant
     assistant: 'المساعد',
     // rawasi:end assistant
@@ -214,9 +217,9 @@ export const ar = {
       // rawasi:feature cms
       site: 'الموقع',
       // rawasi:end cms
-      // rawasi:feature assistant
+      // rawasi:feature assistant|visitor-chat
       ai: 'الذكاء الاصطناعي',
-      // rawasi:end assistant
+      // rawasi:end assistant|visitor-chat
       system: 'الفريق والنظام',
     },
     items: {
@@ -271,10 +274,16 @@ export const ar = {
         about: 'إبلاغ Meta وتيك توك وسناب شات بكل طلب من التطبيق مباشرة.',
       },
       // rawasi:end marketing
-      // rawasi:feature assistant
+      // rawasi:feature assistant|visitor-chat
       aiModel: { name: 'نموذج الذكاء الاصطناعي', about: 'الشركة والنموذج ومفتاحه وسعره.' },
       aiUsage: { name: 'استهلاك الذكاء الاصطناعي', about: 'تكلفة كل ميزة هذا الشهر، وحدّها.' },
-      // rawasi:end assistant
+      // rawasi:feature visitor-chat
+      visitorChat: {
+        name: 'محادثة الزوار',
+        about: 'مساعد في الموقع يجيب الزوار مما نشرته: تشغيله وكلامه وحدوده.',
+      },
+      // rawasi:end visitor-chat
+      // rawasi:end assistant|visitor-chat
       users: { name: 'الحسابات', about: 'من يدخل التطبيق، ودور كل واحد في فريقه.' },
       roles: { name: 'أدوار الفريق', about: 'ما يراه كل دور في فريق التطبيق وما يعدّله.' },
       // rawasi:feature notifications
@@ -1115,11 +1124,15 @@ export const ar = {
     // rawasi:feature notifications
     NOTIFICATION_NOT_OPTIONAL: 'هذا الإشعار يصل دائمًا، ولا يمكن إيقافه.',
     // rawasi:end notifications
-    // rawasi:feature assistant
+    // rawasi:feature assistant|visitor-chat
     AI_DISABLED: 'لم يُختر نموذج للذكاء الاصطناعي بعد.',
     AI_LIMIT_REACHED: 'بلغ الذكاء الاصطناعي حده لهذا الشهر.',
     AI_PROVIDER_ERROR: 'لم يرد نموذج الذكاء الاصطناعي. أعد المحاولة بعد قليل.',
-    // rawasi:end assistant
+    // rawasi:end assistant|visitor-chat
+    // rawasi:feature visitor-chat
+    CHAT_OFF: 'محادثة الزوار متوقفة.',
+    CHAT_ENOUGH: 'بلغت المحادثة حد الأسئلة.',
+    // rawasi:end visitor-chat
     // rawasi:feature assistant
     ASSISTANT_DISABLED: 'المساعد غير مفعّل في هذا التطبيق.',
     ASSISTANT_BUDGET_EXCEEDED: 'انتهى رصيد المساعد لهذا الشهر.',
@@ -2741,7 +2754,7 @@ export const ar = {
     },
   },
   // rawasi:end notifications
-  // rawasi:feature assistant
+  // rawasi:feature assistant|visitor-chat
   // The AI model the app uses, what it costs and its limits.
   ai: {
     // What calls it (`AI_FEATURES` in the API).
@@ -2749,6 +2762,9 @@ export const ar = {
       // rawasi:feature assistant
       assistant: 'المساعد',
       // rawasi:end assistant
+      // rawasi:feature visitor-chat
+      'visitor-chat': 'محادثة الزوار',
+      // rawasi:end visitor-chat
       trial: 'تجربة النموذج',
     },
     model: {
@@ -2825,7 +2841,75 @@ export const ar = {
       saved: 'حُفظت الحدود.',
     },
   },
-  // rawasi:end assistant
+  // rawasi:end assistant|visitor-chat
+  // rawasi:feature visitor-chat
+  visitorChat: {
+    title: 'محادثات الزوار',
+    subtitle:
+      'ما سأله زوار الموقع، وما أجابهم به المساعد. تُحذف المحادثة بعد 90 يومًا، ولا يُحفظ فيها رقم جوال.',
+    empty: 'لا محادثات بعد. تظهر هنا حين يسأل الزوار.',
+    searchPlaceholder: 'ابحث في الأسئلة والأجوبة',
+    kind: 'المحادثات',
+    kinds: { requested: 'تركوا رقمهم', handedOver: 'حُوّلت إلى الفريق' },
+    first: 'أول سؤال',
+    asked: 'الأسئلة',
+    questions_zero: 'بلا أسئلة',
+    questions_one: 'سؤال واحد',
+    questions_two: 'سؤالان',
+    questions_few: '{{count}} أسئلة',
+    questions_many: '{{count}} سؤالًا',
+    questions_other: '{{count}} سؤال',
+    page: 'الصفحة',
+    last: 'آخر كلام',
+    began: 'بدأت',
+    language: 'اللغة',
+    visitor: 'الزائر',
+    assistant: 'المساعد',
+    said: 'ما قيل فيها',
+    about: 'عن المحادثة',
+    request: 'رسالة من {{name}}',
+    openRequest: 'افتح رسالته',
+    remove: {
+      title: 'حذف هذه المحادثة؟',
+      text: 'لا رجعة في الحذف. وإن ترك الزائر رقمه تبقى رسالته في «الرسائل».',
+      done: 'حُذفت المحادثة.',
+    },
+    settings: {
+      title: 'محادثة الزوار',
+      subtitle: 'مساعد في موقعك يجيب الزوار مما نشرته فقط، ويرسل لك من يريد التواصل.',
+      saved: 'حُفظت إعدادات المحادثة.',
+      noModel: 'لا نموذج يجيب الزوار بعد. اختر النموذج أولًا، ثم شغّل المحادثة.',
+      setModel: 'اختر النموذج',
+      show: 'الظهور',
+      showText: 'يظهر زر المحادثة في كل صفحات الموقع حين تشغّلها.',
+      enabled: 'شغّل المحادثة في الموقع',
+      name: 'اسم المساعد',
+      greeting: 'الترحيب',
+      suggestionsAr: 'أسئلة مقترحة',
+      suggestionsEn: 'أسئلة مقترحة (بالإنجليزية)',
+      suggestionsHint: 'سؤال في كل سطر، خمسة على الأكثر.',
+      answers: 'الإجابة',
+      answersText:
+        'يجيب من الصفحات والمقالات المنشورة فقط. إن لم يجد الجواب قال ذلك وعرض التواصل معكم.',
+      instructions: 'تعليماتك له',
+      instructionsHint:
+        'أسلوبه، وما يركز عليه، وما لا يتحدث عنه. لا تكتب فيها سرًا: قد يصل إلى زائر.',
+      handover: 'متى يحوّل الزائر إلى الفريق؟',
+      contact: 'طلبات التواصل',
+      contactText: 'من يترك اسمه ورقمه في المحادثة تصلك رسالته في «الرسائل».',
+      askAfter: 'يعرض الاتصال بعد كم سؤال؟',
+      askAfterHint: '0: عند الحاجة فقط.',
+      thanks: 'ما يقرؤه بعد ترك رقمه',
+      offerWhatsapp: 'اعرض واتساب أيضًا',
+      limits: 'الحدود',
+      limitsText: 'تحميك من الاستهلاك الزائد، ومعها حد للتكلفة في الشهر.',
+      questionsPerChat: 'أسئلة المحادثة الواحدة',
+      questionsPerVisitor: 'أسئلة الزائر في اليوم',
+      questionsPerDay: 'أسئلة كل الزوار في اليوم',
+      costLink: 'حد تكلفتها في الشهر',
+    },
+  },
+  // rawasi:end visitor-chat
   // rawasi:feature assistant
   assistant: {
     title: 'المساعد',

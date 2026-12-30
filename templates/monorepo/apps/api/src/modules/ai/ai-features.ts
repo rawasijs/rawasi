@@ -9,6 +9,10 @@ export const AI_FEATURES = {
   /** The assistant inside the app; each organization has its tokens besides (AI_MONTHLY_TOKENS). */
   assistant: null,
   // rawasi:end assistant
+  // rawasi:feature visitor-chat
+  /** The site's chat with its visitors: anyone may spend it, so it starts with a limit, 75 riyals. */
+  'visitor-chat': 7_500,
+  // rawasi:end visitor-chat
   /** One word asked of the model from its settings, to know that it answers. */
   trial: null,
 } as const satisfies Record<string, number | null>;

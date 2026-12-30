@@ -8,6 +8,9 @@ import { SiteDetails, type RootData } from '../lib/site';
 import { MadeOn } from '../lib/today';
 import { Bar } from './Bar';
 import { Closed } from './Closed';
+// rawasi:feature visitor-chat
+import { VisitorChat } from './chat/VisitorChat';
+// rawasi:end visitor-chat
 import { ConsentBar } from './Consent';
 import { Footer } from './Footer';
 import { Header } from './Header';
@@ -96,6 +99,9 @@ export function Shell({ data, children }: { data: RootData; children: ReactNode 
         {chat && !studio && (
           <ChatButton href={chat.href} label={chat.label ?? words.whatsappButton} />
         )}
+        {/* rawasi:feature visitor-chat */}
+        <VisitorChat tracking={site.tracking} locale={locale} over={chat !== null} />
+        {/* rawasi:end visitor-chat */}
       </div>
     </SiteDetails>
   );

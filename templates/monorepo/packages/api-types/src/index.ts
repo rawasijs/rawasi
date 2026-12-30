@@ -301,7 +301,7 @@ export type SetNotificationPreference = Schemas['SetNotificationPreferenceDto'];
 export type NotificationDelivery = Schemas['NotificationDeliveryDto'];
 export type NotificationDeliveriesQuery = QueryOf<'/api/v1/notifications/deliveries'>;
 // rawasi:end notifications
-// rawasi:feature assistant
+// rawasi:feature assistant|visitor-chat
 /** The app's AI model, what it cost this month, and its limits. */
 export type AiSettings = Schemas['AiSettingsDto'];
 export type UpdateAiSettings = Schemas['UpdateAiSettingsDto'];
@@ -309,7 +309,21 @@ export type ListAiModels = Schemas['ListAiModelsDto'];
 export type AiModels = Schemas['AiModelsDto'];
 export type AiUsage = Schemas['AiUsageDto'];
 export type UpdateAiLimits = Schemas['UpdateAiLimitsDto'];
-// rawasi:end assistant
+// rawasi:end assistant|visitor-chat
+// rawasi:feature visitor-chat
+/** The site's chat with its visitors: as the site draws it, as the team set it, and what was asked. */
+export type ChatConfig = Schemas['ChatConfigDto'];
+export type ChatStatus = Schemas['ChatStatusDto'];
+export type AskChat = Schemas['AskChatDto'];
+export type ChatAnswer = Schemas['ChatAnswerDto'];
+export type SendChatRequest = Schemas['ChatRequestDto'];
+export type ChatRequested = Schemas['ChatRequestedDto'];
+export type ChatSettings = Schemas['ChatSettingsDto'];
+export type UpdateChatSettings = Schemas['UpdateChatSettingsDto'];
+export type VisitorChat = Schemas['VisitorChatDto'];
+export type VisitorChatSummary = Schemas['VisitorChatSummaryDto'];
+export type VisitorChatsQuery = QueryOf<'/api/v1/visitor-chat/chats'>;
+// rawasi:end visitor-chat
 // rawasi:feature assistant
 /** The assistant: my conversations, its answers, and the changes it proposes for my Yes. */
 export type AssistantStatus = Schemas['AssistantStatusDto'];

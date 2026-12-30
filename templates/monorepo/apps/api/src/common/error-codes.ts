@@ -134,14 +134,20 @@ export const ERROR_CODES = {
   /** A notification that always goes out on this channel: it cannot be turned off. */
   NOTIFICATION_NOT_OPTIONAL: 'NOTIFICATION_NOT_OPTIONAL',
   // rawasi:end notifications
-  // rawasi:feature assistant
+  // rawasi:feature assistant|visitor-chat
   /** No AI model is set: in the admin, or AI_PROVIDER. */
   AI_DISABLED: 'AI_DISABLED',
   /** What the AI may cost this month is spent: this feature's limit, or the whole app's. */
   AI_LIMIT_REACHED: 'AI_LIMIT_REACHED',
   /** The model's provider refused or did not answer (`meta.status` is its own): try again. */
   AI_PROVIDER_ERROR: 'AI_PROVIDER_ERROR',
-  // rawasi:end assistant
+  // rawasi:end assistant|visitor-chat
+  // rawasi:feature visitor-chat
+  /** The site's chat with its visitors is off. */
+  CHAT_OFF: 'CHAT_OFF',
+  /** This chat, this visitor or the whole site has no more questions today: leave a number. */
+  CHAT_ENOUGH: 'CHAT_ENOUGH',
+  // rawasi:end visitor-chat
   // rawasi:feature assistant
   /** The assistant is off: no AI model is set. */
   ASSISTANT_DISABLED: 'ASSISTANT_DISABLED',

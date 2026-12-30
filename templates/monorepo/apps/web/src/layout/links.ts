@@ -71,6 +71,14 @@ export const GROUPS: NavGroup[] = [
         permission: 'cms-categories:view',
       },
       { to: '/cms/media', key: 'cmsMedia', icon: 'image', permission: 'cms-media:view' },
+      // rawasi:feature visitor-chat
+      {
+        to: '/visitor-chat',
+        key: 'visitorChat',
+        icon: 'message',
+        permission: 'visitor-chat:view',
+      },
+      // rawasi:end visitor-chat
       { to: '/cms/menus', key: 'cmsMenus', icon: 'menu', permission: 'cms-menus:view' },
       { to: '/cms/look', key: 'cmsLook', icon: 'palette', permission: 'cms-look:view' },
     ],

@@ -715,6 +715,10 @@ model CmsMessage {
   /// Who goes back to its sender, and when.
   followUp  FollowUp?
   // rawasi:end follow-ups
+  // rawasi:feature visitor-chat
+  /// The chat it was left in.
+  chats     VisitorChat[]
+  // rawasi:end visitor-chat
 
   @@index([createdAt])
   @@index([pageId, createdAt])
@@ -1411,7 +1415,7 @@ model FollowUpEntry {
   @@map("follow_up_entries")
 }
 // rawasi:end follow-ups
-// rawasi:feature assistant
+// rawasi:feature assistant|visitor-chat
 
 /// The AI model the app uses, one row once it is chosen in the admin (modules/ai): until then, the
 /// environment's (AI_*). The key is sealed.
@@ -1469,4 +1473,68 @@ model AiHold {
   @@index([until])
   @@map("ai_holds")
 }
-// rawasi:end assistant
+// rawasi:end assistant|visitor-chat
+// rawasi:feature visitor-chat
+
+/// The site's chat with its visitors as the team set it, one row (`readChatSettings`).
+model VisitorChatSettings {
+  id        String   @id
+  settings  Json     @default("{}")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("visitor_chat_settings")
+}
+
+/// One visitor's chat, kept 90 days, with no number and no address in it.
+model VisitorChat {
+  id         String               @id @default(uuid()) @db.Uuid
+  /// Only who holds the token goes on with it.
+  tokenHash  String               @map("token_hash")
+  /// The visitor's address, hashed with the app's secret.
+  visitor    String
+  locale     String               @default("ar")
+  /// The page it began on.
+  page       String?              @db.Text
+  /// What was asked first.
+  title      String
+  questions  Int                  @default(0)
+  /// It was sent to a person.
+  handedOver Boolean              @default(false) @map("handed_over")
+  /// The message a name and a mobile left in it became.
+  messageId  String?              @map("message_id") @db.Uuid
+  message    CmsMessage?          @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  messages   VisitorChatMessage[]
+  createdAt  DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastAt     DateTime             @default(now()) @map("last_at") @db.Timestamptz(3)
+
+  @@index([lastAt])
+  @@index([messageId])
+  @@map("visitor_chats")
+}
+
+/// What a visitor asked, or what they were answered.
+model VisitorChatMessage {
+  id         String      @id @default(uuid()) @db.Uuid
+  chatId     String      @map("chat_id") @db.Uuid
+  chat       VisitorChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  /// `visitor` or `assistant`.
+  role       String
+  text       String      @db.Text
+  /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
+  searchText String?     @default(dbgenerated("rawasi_search_key(text)")) @map("search_text")
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([chatId, createdAt])
+  @@map("visitor_chat_messages")
+}
+
+/// The questions asked on a day (Riyadh's), by a visitor (their address hashed) and by `everyone`.
+model VisitorChatCount {
+  day       DateTime @db.Date
+  who       String
+  questions Int      @default(0)
+
+  @@id([day, who])
+  @@map("visitor_chat_counts")
+}
+// rawasi:end visitor-chat

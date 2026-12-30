@@ -21,20 +21,21 @@ app/
 
 ## Routes and the API
 
-| Address (and `/en/…`)                             | Module                              | API (`/api/v1/site/…`)                            |
-| ------------------------------------------------- | ----------------------------------- | ------------------------------------------------- |
-| `/`                                               | `home.tsx`                          | `home`                                            |
-| `/blog`, `/blog/category/:slug`, `/blog/tag/:tag` | `blog.tsx`                          | `posts` (`page`, `category`, `tag`), `categories` |
-| `/blog/:slug`                                     | `post.tsx`                          | `posts/:slug`                                     |
-| `/:slug`                                          | `page.tsx`                          | `pages/:slug`; its form: `POST messages`          |
-| `/search?q=`                                      | `search.tsx`                        | `search` (2 letters at least)                     |
-| `/contact`                                        | `contact.tsx`                       | `POST messages` (the route's `action`)            |
-| `/whatsapp?text=`, `/call`, `/email`              | `reach.ts`                          | none: a redirect to the settings' number or email |
-| `/preview?token=`                                 | `preview.tsx`                       | `preview`                                         |
-| `/sitemap.xml`, `/rss.xml`, `/robots.txt`         | `sitemap.ts`, `rss.ts`, `robots.ts` | `sitemap`, `feed`                                 |
-| `/studio`                                         | `studio.tsx`                        | none: the admin sends what it holds               |
-| anything else                                     | `not-found.tsx`                     | `redirect`                                        |
-| `POST /visit` (no page)                           | `visit.ts`                          | `POST visits` (`useVisits`, in the root)          |
+| Address (and `/en/…`)                                             | Module                              | API (`/api/v1/site/…`)                            |
+| ----------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------- |
+| `/`                                                               | `home.tsx`                          | `home`                                            |
+| `/blog`, `/blog/category/:slug`, `/blog/tag/:tag`                 | `blog.tsx`                          | `posts` (`page`, `category`, `tag`), `categories` |
+| `/blog/:slug`                                                     | `post.tsx`                          | `posts/:slug`                                     |
+| `/:slug`                                                          | `page.tsx`                          | `pages/:slug`; its form: `POST messages`          |
+| `/search?q=`                                                      | `search.tsx`                        | `search` (2 letters at least)                     |
+| `/contact`                                                        | `contact.tsx`                       | `POST messages` (the route's `action`)            |
+| `/whatsapp?text=`, `/call`, `/email`                              | `reach.ts`                          | none: a redirect to the settings' number or email |
+| `/preview?token=`                                                 | `preview.tsx`                       | `preview`                                         |
+| `/sitemap.xml`, `/rss.xml`, `/robots.txt`                         | `sitemap.ts`, `rss.ts`, `robots.ts` | `sitemap`, `feed`                                 |
+| `/studio`                                                         | `studio.tsx`                        | none: the admin sends what it holds               |
+| anything else                                                     | `not-found.tsx`                     | `redirect`                                        |
+| `/chat/live`, `POST /chat/request` (no page, with `visitor-chat`) | `chat.ts`, `chat-request.ts`        | `chat`, `POST chat/request`                       |
+| `POST /visit` (no page)                                           | `visit.ts`                          | `POST visits` (`useVisits`, in the root)          |
 
 Every page also gets `GET /site` (name, logo, menus, contact, options) through the root's loader. A
 route that needs them asks `siteOf({ url, context })`: they are fetched once a request.
@@ -98,6 +99,17 @@ read from there would be answered in the wrong language.
   (put a CDN in front); search, contact and previews `no-store`; the XML and text files five
   minutes.
 
+<!-- rawasi:feature visitor-chat -->
+
+## The chat with the site's assistant
+
+`VisitorChat` (in `Shell`) asks `GET /chat/live` once the page is quiet, and draws nothing while the
+staff have the chat off, so a page a CDN keeps never says either. Its button stands over WhatsApp's and
+over the consent bar; open, it is the whole screen on a phone (`lib/overlay.ts`) and a card in the corner
+elsewhere. What was said stays for the tab (`sessionStorage`). An answer is drawn by `Answer`: paragraphs,
+lists, bold and links to the site's own pages, never HTML. A name and a mobile go to `POST /chat/request`.
+
+<!-- rawasi:end visitor-chat -->
 <!-- rawasi:feature marketing -->
 
 ## What brings visitors

@@ -21,6 +21,7 @@ export type FeatureName =
   | 'invoicing'
   | 'notifications'
   | 'assistant'
+  | 'visitor-chat'
   | 'whatsapp';
 export const FEATURE_NAMES: readonly FeatureName[] = [
   'accounts',
@@ -36,6 +37,7 @@ export const FEATURE_NAMES: readonly FeatureName[] = [
   'invoicing',
   'notifications',
   'assistant',
+  'visitor-chat',
   'whatsapp',
 ];
 
@@ -296,7 +298,11 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
     routes: ['/api/v1/marketing', '/api/v1/site/marketing'],
     needs: ['cms'],
     document: {
-      properties: { CreateCmsMessageDto: ['source'], CmsMessageDto: ['source'] },
+      properties: {
+        CreateCmsMessageDto: ['source'],
+        CmsMessageDto: ['source'],
+        ChatRequestDto: ['source'],
+      },
       parameters: { CmsMessages_list: ['channel'], CmsPages_list: ['campaign'] },
     },
   },
@@ -446,7 +452,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/web/src/features/assistant',
       'apps/mobile/src/app/assistant.tsx',
       'apps/mobile/src/hooks/useAssistantData*',
-      // The AI model, its cost and its limits.
+      // The AI model, its cost and its limits: shared by what calls it, kept while any does.
       'apps/api/src/modules/ai',
       'apps/api/test/e2e/ai.e2e-spec.ts',
       'apps/api/prisma/migrations/*_ai_',
@@ -455,6 +461,29 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
     dependencies: { 'apps/api/package.json': ['@rawasi/ai', '@rawasi/mcp'] },
     routes: ['/api/v1/assistant', '/api/v1/ai'],
     needs: ['accounts'],
+  },
+  // The site's chat with its visitors: answered by the app's AI model from what the site publishes, a
+  // name and a mobile left in it a message like a form's; what was asked, for the team, 90 days.
+  'visitor-chat': {
+    paths: [
+      'apps/api/src/modules/visitor-chat',
+      'apps/api/src/modules/site-knowledge',
+      'apps/api/test/e2e/visitor-chat.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_visitor_chat',
+      'apps/web/src/features/visitor-chat',
+      'apps/site/app/components/chat',
+      'apps/site/app/lib/chat*',
+      'apps/site/app/lib/overlay.ts',
+      'apps/site/app/routes/chat*',
+      // The AI model, its cost and its limits: shared by what calls it, kept while any does.
+      'apps/api/src/modules/ai',
+      'apps/api/test/e2e/ai.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_ai_',
+      'apps/web/src/features/ai',
+    ],
+    dependencies: { 'apps/api/package.json': ['@rawasi/ai'] },
+    routes: ['/api/v1/visitor-chat', '/api/v1/site/chat', '/api/v1/ai'],
+    needs: ['cms'],
   },
   // WhatsApp: each organization's own Business number (its token sealed), the conversations with
   // its customers and the replies (@rawasi/nest-whatsapp), and Meta's signed webhook.
@@ -860,7 +889,9 @@ export function settleProject(
     if (settled !== undefined) writeFileSync(file, settled);
   }
 
-  const routes = off.flatMap((f) => FEATURES[f].routes);
+  // Routes several features serve (the AI model's) stay while any of them is kept.
+  const keptRoutes = new Set(features.flatMap((f) => FEATURES[f].routes));
+  const routes = off.flatMap((f) => FEATURES[f].routes).filter((r) => !keptRoutes.has(r));
   const openapi = join(target, 'apps/api/openapi.json');
   if (off.length === 0 || !existsSync(openapi)) return;
   const cut = cutOpenApi(

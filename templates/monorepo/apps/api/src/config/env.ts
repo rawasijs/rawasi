@@ -350,7 +350,7 @@ export class Env {
   @IsString()
   PDF_CHROMIUM_PATH?: string;
   // rawasi:end invoicing
-  // rawasi:feature assistant
+  // rawasi:feature assistant|visitor-chat
 
   /**
    * The AI model until one is chosen in the admin («نموذج الذكاء الاصطناعي»): `anthropic` (Claude),
@@ -374,7 +374,7 @@ export class Env {
   @ValidateIf((e: Env) => e.AI_PROVIDER === 'openai')
   @IsUrl({ require_tld: false, protocols: ['http', 'https'] })
   AI_BASE_URL?: string;
-  // rawasi:end assistant
+  // rawasi:end assistant|visitor-chat
   // rawasi:feature assistant
 
   /** The most tokens (in and out) one organization's assistant spends a month; 0 for no limit. */

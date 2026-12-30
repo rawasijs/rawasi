@@ -17,9 +17,9 @@ import { PaymentsModule } from './payments/payments.module';
 // rawasi:end billing
 import { ENV, type Env } from './config/env';
 import { SCHEDULES } from './jobs/schedules';
-// rawasi:feature assistant
+// rawasi:feature assistant|visitor-chat
 import { AiModule } from './modules/ai/ai.module';
-// rawasi:end assistant
+// rawasi:end assistant|visitor-chat
 // rawasi:feature assistant
 import { AssistantModule } from './modules/assistant/assistant.module';
 // rawasi:end assistant
@@ -41,6 +41,9 @@ import { BillingModule } from './modules/billing/billing.module';
 // rawasi:feature cms
 import { CmsModule } from './modules/cms/cms.module';
 // rawasi:end cms
+// rawasi:feature visitor-chat
+import { VisitorChatModule } from './modules/visitor-chat/visitor-chat.module';
+// rawasi:end visitor-chat
 // rawasi:feature marketing
 import { MarketingModule } from './modules/marketing/marketing.module';
 // rawasi:end marketing
@@ -156,6 +159,10 @@ import { TeamsModule } from './modules/teams/teams.module';
     // The site's content (pages, posts, media, menus) and the public site's API.
     CmsModule,
     // rawasi:end cms
+    // rawasi:feature visitor-chat
+    // The site's chat with its visitors, answered by the AI model from what is published.
+    VisitorChatModule,
+    // rawasi:end visitor-chat
     // rawasi:feature marketing
     // What marketing costs and brings: the campaigns' pages, the ad platforms, the report.
     MarketingModule,
@@ -172,10 +179,10 @@ import { TeamsModule } from './modules/teams/teams.module';
     // A person's bell and the notifications they choose; the staff's log of what was sent.
     NotificationsModule,
     // rawasi:end notifications
-    // rawasi:feature assistant
+    // rawasi:feature assistant|visitor-chat
     // The AI model everything speaks to, set in the admin, and what it costs.
     AiModule,
-    // rawasi:end assistant
+    // rawasi:end assistant|visitor-chat
     // rawasi:feature assistant
     // The assistant: it reads through the API's routes as the person, and proposes changes.
     AssistantModule,

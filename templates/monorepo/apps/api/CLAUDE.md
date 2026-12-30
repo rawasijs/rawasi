@@ -288,7 +288,7 @@ after 180.
 
 <!-- rawasi:end notifications -->
 
-<!-- rawasi:feature assistant -->
+<!-- rawasi:feature assistant|visitor-chat -->
 
 `ai` is the AI model the whole app uses (`/ai/settings`: the provider, the model, its key sealed and
 its price, set in the admin; until then `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL` and `AI_BASE_URL`) and
@@ -300,7 +300,7 @@ line in `ai-features.ts` and its name in `ai.features` in the strings. A model w
 counted at a dear one's, apart (`estimated`), never as free. In tests, `MODEL_FROM` gives the model:
 never the network.
 
-<!-- rawasi:end assistant -->
+<!-- rawasi:end assistant|visitor-chat -->
 <!-- rawasi:feature assistant -->
 
 `assistant` is the AI assistant (`/assistant`, `assistant:use`, people only), its model `ai`'s. Its
@@ -315,6 +315,19 @@ tool once it names its permission: give it a clear `@ApiOperation` summary, the 
 
 <!-- rawasi:end assistant -->
 
+<!-- rawasi:feature visitor-chat -->
+
+`visitor-chat` is the site's chat with its visitors (`/site/chat`, public; what was asked and how it is
+set under `/visitor-chat`), off until the team turns it on. The model has three tools (`chat-prompt.ts`):
+two read what is published (`site-knowledge`: live, listed, no campaign's page, by the site's own
+routes), one opens a form. **Whatever a visitor writes is untrusted:** give the model no tool that reads
+anything else or writes at all, and nothing in its prompt that a visitor may not read. A long number is
+taken out before the model or the database sees it (`withoutPhones`); a name and a mobile left in the
+form go through `CmsMessagesService.receive`, like any message, with their source and follow-up. Limits: a
+chat's questions, a visitor's day and everyone's (`visitor_chat_counts`, counted before the model is
+asked), and its cost a month (`ai`). The `prune-visitor-chats` job forgets a chat after 90 days.
+
+<!-- rawasi:end visitor-chat -->
 <!-- rawasi:feature whatsapp -->
 
 `whatsapp` is each organization's WhatsApp Business number (`whatsapp_numbers`: Meta's phone

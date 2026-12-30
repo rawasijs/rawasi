@@ -220,14 +220,26 @@ import type {
   NotificationsQuery,
   SetNotificationPreference,
   // rawasi:end notifications
-  // rawasi:feature assistant
+  // rawasi:feature assistant|visitor-chat
   AiModels,
   AiSettings,
   AiUsage,
   ListAiModels,
   UpdateAiLimits,
   UpdateAiSettings,
-  // rawasi:end assistant
+  // rawasi:end assistant|visitor-chat
+  // rawasi:feature visitor-chat
+  AskChat,
+  ChatAnswer,
+  ChatRequested,
+  ChatSettings,
+  ChatStatus,
+  SendChatRequest,
+  UpdateChatSettings,
+  VisitorChat,
+  VisitorChatsQuery,
+  VisitorChatSummary,
+  // rawasi:end visitor-chat
   // rawasi:feature assistant
   AssistantConversation,
   AssistantConversationSummary,
@@ -556,7 +568,7 @@ export function createApi(http: HttpClient) {
         http.get<Page<NotificationDelivery>>('notifications/deliveries', { query }),
     },
     // rawasi:end notifications
-    // rawasi:feature assistant
+    // rawasi:feature assistant|visitor-chat
     /** The app's AI model, tried and priced; what it cost this month, and its limits. */
     ai: {
       settings: () => http.get<AiSettings>('ai/settings'),
@@ -566,7 +578,19 @@ export function createApi(http: HttpClient) {
       usage: () => http.get<AiUsage>('ai/usage'),
       saveLimits: (body: UpdateAiLimits) => http.put<AiUsage>('ai/usage/limits', body),
     },
-    // rawasi:end assistant
+    // rawasi:end assistant|visitor-chat
+    // rawasi:feature visitor-chat
+    /** What visitors asked the site's chat, and how it is set. */
+    visitorChat: {
+      list: (query: VisitorChatsQuery) =>
+        http.get<Page<VisitorChatSummary>>('visitor-chat/chats', { query }),
+      get: (id: string) => http.get<VisitorChat>(`visitor-chat/chats/${id}`),
+      remove: (id: string) => http.delete<void>(`visitor-chat/chats/${id}`),
+      settings: () => http.get<ChatSettings>('visitor-chat/settings'),
+      saveSettings: (body: UpdateChatSettings) =>
+        http.put<ChatSettings>('visitor-chat/settings', body),
+    },
+    // rawasi:end visitor-chat
     // rawasi:feature assistant
     /** The assistant: ask, read the conversation, say Yes or No to a proposed change. */
     assistant: {
@@ -788,6 +812,15 @@ export function createSiteApi(http: HttpClient) {
     search: (query: SiteSearchQuery) =>
       http.get<Page<SearchHit>>('site/search', { ...open, query }),
     sitemap: () => http.get<SitemapEntry[]>('site/sitemap', open),
+    // rawasi:feature visitor-chat
+    /** The chat with visitors: as the team set it, a question, and a name and a mobile left in it. */
+    chat: {
+      status: (query: SiteLocaleQuery = {}) =>
+        http.get<ChatStatus>('site/chat', { ...open, query }),
+      ask: (body: AskChat) => http.post<ChatAnswer>('site/chat', body, open),
+      request: (body: SendChatRequest) => http.post<ChatRequested>('site/chat/request', body, open),
+    },
+    // rawasi:end visitor-chat
     /** The key the site answers at `/indexnow.txt` (a 404 while IndexNow is off). */
     indexNow: () => http.get<IndexNowKey>('site/indexnow', open),
     feed: (query: SiteLocaleQuery = {}) => http.get<FeedItem[]>('site/feed', { ...open, query }),

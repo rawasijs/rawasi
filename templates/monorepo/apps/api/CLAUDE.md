@@ -115,6 +115,10 @@ its `path`: an app links to that. A slug is the page's own in its language whate
 says another folder still knows its page (`placeOf`), and the site sends it on. Tables, routes (`/cms`, `/site`) and permissions (`cms-*`) are
 prefixed: a generated module never collides with them.
 
+**The words of a site already running** are corrected by `pnpm db:texts` (`prisma/content/changes.json`:
+what a page said, what it says now): the seed never touches a page that is there. It tells what it would
+change, `--save` changes it, only where the old words still are, with a revision of each page.
+
 **The site's links** (`cms/links`): each page and post keeps the pages its body leads to
 (`links`, written at every save), so what leads to an address (`/cms/links/sources`: menus, the
 identity's buttons, redirects, pages, posts), what a picker offers (`/cms/links`) and the links that

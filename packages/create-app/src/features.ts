@@ -244,6 +244,9 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
     paths: [
       'apps/api/src/modules/cms',
       'apps/api/prisma/demo/site*',
+      // Corrections to the words of a site already running (`pnpm db:texts`).
+      'apps/api/prisma/content',
+      'apps/api/prisma/update-texts.ts',
       'apps/api/test/e2e/cms-*',
       'apps/api/prisma/migrations/*_cms_',
       'apps/web/src/features/cms',
@@ -272,6 +275,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       ],
       'apps/web/package.json': ['@rawasi/cms', '@rawasi/marketing'],
     },
+    scripts: { '_package.json': ['db:texts'], 'apps/api/package.json': ['db:texts'] },
     routes: ['/api/v1/cms', '/api/v1/site'],
     needs: ['accounts'],
   },

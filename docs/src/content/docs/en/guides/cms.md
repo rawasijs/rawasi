@@ -218,6 +218,23 @@ The API checks every block (`validateBlocks`), and each problem comes back as
 - **Preview:** a signed link shows the draft on the site as it will look, for an hour, kept out of
   search engines.
 
+### Correct the words of a live site
+
+The first set-up (`db:seed`) never touches a page that is there. When words are to change on many pages,
+write them in `apps/api/prisma/content/changes.json`: the page or the post, what it said, and what it
+says now (with `field`, in that field alone). Then:
+
+```bash
+pnpm db:texts                  # what would change, saving nothing
+pnpm db:texts --save           # changes it
+pnpm db:texts --set example    # one set by its key: one that waits is made only so
+```
+
+Only what still says the old words changes, so what your team edited in the admin stays, and each page is
+kept as it was in its history, to go back to. It writes to the database in
+`DATABASE_URL`; on the server it runs in the `seed` container:
+`docker compose -f deploy/compose.yml run --rm seed node_modules/.bin/tsx prisma/update-texts.ts --save`.
+
 ## Addresses and languages
 
 | What               | Its address                                |

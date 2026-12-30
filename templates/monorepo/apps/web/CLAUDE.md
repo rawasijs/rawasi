@@ -95,7 +95,7 @@ in front of the shell). A person's own are set at `<their page>/permissions` (`A
 `features/roles`), and every choice of permissions is `PermissionPicker`. The menu (`layout/links.ts`) is for what is used every day: what comes in and is answered
 at the top (with what `make:page` writes; `permission` is one key, or any of several), then the
 groups. Whatever is set once in a while is a card on «الإعدادات» (`/settings`, listed in
-`layout/settings.ts`): the accounts, the staff's roles, the log; such a page leads back there
+`layout/settings.ts`): the accounts, the staff's roles, who sends the emails and texts, the log; such a page leads back there
 (`useBackToSettings`). `/sign-up` shows only while the API takes sign-ups (`GET /auth/sign-up`).
 
 <!-- rawasi:end accounts -->

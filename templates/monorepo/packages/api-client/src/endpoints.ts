@@ -19,6 +19,10 @@ import type {
   SignUp,
   SignUpStatus,
   StaffPermissionGroup,
+  SaveSending,
+  SendingService,
+  SendingTest,
+  TrySending,
   StaffRole,
   StaffRoleOption,
   TwoFactorSetup,
@@ -250,6 +254,11 @@ import type {
 } from '@starter/api-types';
 // rawasi:end accounts
 
+// rawasi:feature accounts
+/** A mail server may take its time to answer. */
+const SENDING_TIMEOUT_MS = 45_000;
+// rawasi:end accounts
+
 /**
  * Every route the apps call, typed by the API's own document (`@starter/api-types`). A new route
  * is added here once and both apps use it. Paths are relative to the client's base URL (`/api/v1`).
@@ -360,6 +369,16 @@ export function createApi(http: HttpClient) {
     // rawasi:end organizations
     // rawasi:feature accounts
     /** For the people who run the app: every account, their staff roles (every organization). */
+    sending: {
+      list: () => http.get<SendingService[]>('sending'),
+      /** A real message to whoever asks: through what is in use, or what is typed (`{}` for the first). */
+      test: (service: SendingService['service'], body: TrySending) =>
+        http.post<SendingTest>(`sending/${service}/test`, body, { timeoutMs: SENDING_TIMEOUT_MS }),
+      save: (service: SendingService['service'], body: SaveSending) =>
+        http.put<SendingService>(`sending/${service}`, body),
+      release: (service: SendingService['service']) =>
+        http.delete<SendingService>(`sending/${service}`),
+    },
     platform: {
       // rawasi:feature organizations
       organizations: {

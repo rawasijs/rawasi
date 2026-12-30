@@ -71,6 +71,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
     paths: [
       'apps/api/src/modules/auth',
       'apps/api/src/modules/platform',
+      'apps/api/src/modules/sending',
       'apps/api/src/common/permissions.ts',
       'apps/api/src/common/permissions.spec.ts',
       'apps/api/src/common/passwords.ts',
@@ -86,6 +87,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/api/test/e2e/two-factor.e2e-spec.ts',
       'apps/api/test/e2e/users.e2e-spec.ts',
       'apps/api/test/e2e/staff-roles.e2e-spec.ts',
+      'apps/api/test/e2e/sending.e2e-spec.ts',
       'apps/api/prisma/migrations/20261214000001_roles',
       'apps/api/prisma/migrations/20261214000002_users',
       'apps/api/prisma/migrations/20261214000003_refresh_tokens',
@@ -102,6 +104,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/api/prisma/migrations/20261223000001_sound_key',
       'apps/api/prisma/migrations/20261223000002_users_sound',
       'apps/api/prisma/migrations/20261230000001_users_own_permissions',
+      'apps/api/prisma/migrations/20261230000005_sending',
       'apps/api/test/e2e/search-key.e2e-spec.ts',
       'apps/api/test/e2e/sound-key.e2e-spec.ts',
       'apps/api/test/e2e/arabic-input.e2e-spec.ts',
@@ -112,6 +115,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/web/src/features/account',
       'apps/web/src/features/platform',
       'apps/web/src/features/roles',
+      'apps/web/src/features/sending',
       'apps/web/src/features/settings',
       'apps/web/src/layout/settings.ts',
       'apps/web/e2e',
@@ -146,7 +150,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       ],
     },
     scripts: { '_package.json': ['db:demo'], 'apps/api/package.json': ['db:demo'] },
-    routes: ['/api/v1/auth', '/api/v1/platform'],
+    routes: ['/api/v1/auth', '/api/v1/platform', '/api/v1/sending'],
   },
   // Customers as organizations: their members, roles, invitations and teams, each request acting
   // in one (x-organization-id). Without them, a person's keys are their staff role's.

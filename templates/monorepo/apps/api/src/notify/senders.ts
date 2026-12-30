@@ -3,6 +3,7 @@ import {
   FourJawalySms,
   LogSender,
   MsegatSms,
+  NotifyError,
   ResendEmail,
   SmtpEmail,
   TaqnyatSms,
@@ -14,6 +15,9 @@ import {
   type SmsSender,
 } from '@rawasi/notify';
 import type { Env } from '../config/env';
+// rawasi:feature accounts
+import type { SendingSettings } from '../modules/sending/sending-settings';
+// rawasi:end accounts
 
 /**
  * Development without a mail catcher (`EMAIL_DRIVER=console`, `SMS_DRIVER=console`): each message
@@ -35,6 +39,53 @@ export class ConsoleSender implements EmailSender, SmsSender {
   }
 }
 
+/** No provider is set: each message is logged as not sent, never as gone out. */
+export class NoSender implements EmailSender, SmsSender {
+  readonly provider = 'none';
+
+  send(): Promise<SendReceipt> {
+    return Promise.reject(new NotifyError(this.provider, 'not set up', false));
+  }
+}
+
+// rawasi:feature accounts
+
+/** Email through the provider set in the admin; the server's own (`EMAIL_DRIVER`) without one. */
+export class ChosenEmail implements EmailSender {
+  constructor(
+    private readonly settings: SendingSettings,
+    private readonly server: EmailSender,
+  ) {}
+
+  get provider(): string {
+    return this.settings.nameOf('email') ?? this.server.provider;
+  }
+
+  async send(message: EmailMessage): Promise<SendReceipt> {
+    const env = await this.settings.chosen('email');
+    return (env ? emailSender(env) : this.server).send(message);
+  }
+}
+
+/** Text messages through the provider set in the admin; the server's own without one. */
+export class ChosenSms implements SmsSender {
+  constructor(
+    private readonly settings: SendingSettings,
+    private readonly server: SmsSender,
+  ) {}
+
+  get provider(): string {
+    return this.settings.nameOf('sms') ?? this.server.provider;
+  }
+
+  async send(message: SmsMessage): Promise<SendReceipt> {
+    const env = await this.settings.chosen('sms');
+    return (env ? smsSender(env) : this.server).send(message);
+  }
+}
+
+// rawasi:end accounts
+
 /** The email provider `EMAIL_DRIVER` names (validated at start, so its settings are there). */
 export function emailSender(env: Env): EmailSender {
   switch (env.EMAIL_DRIVER) {
@@ -48,6 +99,8 @@ export function emailSender(env: Env): EmailSender {
       });
     case 'resend':
       return new ResendEmail({ apiKey: env.RESEND_API_KEY!, from: env.EMAIL_FROM! });
+    case 'none':
+      return new NoSender();
     case 'console':
       return new ConsoleSender();
     case 'log':
@@ -68,6 +121,8 @@ export function smsSender(env: Env): SmsSender {
       return new TaqnyatSms({ token: key, sender });
     case 'msegat':
       return new MsegatSms({ userName: env.SMS_USERNAME!, apiKey: key, sender });
+    case 'none':
+      return new NoSender();
     case 'console':
       return new ConsoleSender();
     case 'log':

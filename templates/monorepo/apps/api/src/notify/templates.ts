@@ -3,6 +3,22 @@ import type { NotificationTemplate } from '@rawasi/notify';
 /** Every message the app sends, in Arabic and English (`{{name}}` placeholders). */
 export const TEMPLATES = {
   // rawasi:feature accounts
+  sendingTest: {
+    key: 'sending.test',
+    email: {
+      subject: { ar: 'تجربة البريد من {{app}}', en: 'A test email from {{app}}' },
+      body: {
+        ar: 'وصلتك هذه الرسالة لأنك جرّبت البريد من لوحة التحكم.\n\nما دمت تقرؤها فالبريد يعمل: ستصل رسائل النظام إلى أصحابها.',
+        en: 'You got this message because you tried email from the admin.\n\nSince you are reading it, email works: the app’s messages will reach people.',
+      },
+    },
+    sms: {
+      body: {
+        ar: 'تجربة الرسائل من {{app}}: الإرسال يعمل.',
+        en: 'A test message from {{app}}: SMS works.',
+      },
+    },
+  },
   resetCode: {
     key: 'auth.reset-code',
     email: {

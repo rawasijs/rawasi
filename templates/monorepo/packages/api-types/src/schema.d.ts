@@ -504,6 +504,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Email and SMS: the provider in use, its settings, the last try */
+        get: operations["Sending_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sending/{service}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try email or SMS: what is in use, or what is typed and not saved yet
+         * @description A real message goes to whoever tries it.
+         */
+        post: operations["Sending_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sending/{service}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set who sends email or SMS, in place of the server’s own settings */
+        put: operations["Sending_save"];
+        post?: never;
+        /** Back to the server’s own settings (what was typed is kept, not used) */
+        delete: operations["Sending_release"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/members": {
         parameters: {
             query?: never;
@@ -3664,6 +3719,74 @@ export interface components {
              * @example 310123456700003
              */
             vatNumber?: string | null;
+        };
+        /** @enum {string} */
+        SendingServiceName: "email" | "sms";
+        /**
+         * @description `admin`: set here; `server`: in the server’s own settings; `none`: nowhere yet
+         * @enum {string}
+         */
+        SendingSource: "admin" | "server" | "none";
+        /** @enum {string} */
+        SendingFieldKind: "text" | "secret";
+        SendingFieldDto: {
+            /** @example host */
+            key: string;
+            kind: components["schemas"]["SendingFieldKind"];
+            required: boolean;
+            /** @description A secret only as its last letters */
+            value: string | null;
+        };
+        SendingProviderDto: {
+            /** @example smtp */
+            name: string;
+            fields: components["schemas"]["SendingFieldDto"][];
+        };
+        /** @enum {string} */
+        SendingTestResult: "ok" | "warn" | "fail";
+        /** @enum {string} */
+        SendingCheckCode: "OFF" | "EMAIL_SENT" | "SMS_SENT" | "SEND_FAILED" | "PRETEND" | "MOBILE_MISSING";
+        SendingTestDto: {
+            result: components["schemas"]["SendingTestResult"];
+            code: components["schemas"]["SendingCheckCode"];
+            /** @description What its words say: a masked address (`to`), what the provider answered (`said`) */
+            meta: {
+                [key: string]: string;
+            };
+            /** Format: date-time */
+            testedAt: string;
+        };
+        SendingServiceDto: {
+            service: components["schemas"]["SendingServiceName"];
+            /** @description `admin`: set here; `server`: in the server’s own settings; `none`: nowhere yet */
+            source: components["schemas"]["SendingSource"];
+            /** @description In use; `none` when turned off here */
+            provider: string | null;
+            /** @description What the server falls back to */
+            serverProvider: string | null;
+            /** @description Email never may: invitations and lost passwords need it */
+            mayBeOff: boolean;
+            providers: components["schemas"]["SendingProviderDto"][];
+            /** @description Of what is in use now */
+            lastTest: components["schemas"]["SendingTestDto"] | null;
+        };
+        TestSendingDto: {
+            /** @example smtp */
+            provider?: string;
+            values?: {
+                [key: string]: string;
+            };
+        };
+        SaveSendingDto: {
+            /**
+             * @description One of the service’s providers; `none`: off
+             * @example smtp
+             */
+            provider: string;
+            /** @description By the provider’s `fields`; a secret left out keeps the one kept */
+            values?: {
+                [key: string]: string;
+            };
         };
         MemberRoleDto: {
             /** Format: uuid */
@@ -8441,6 +8564,103 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    Sending_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendingServiceDto"][];
+                };
+            };
+        };
+    };
+    Sending_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service: "email" | "sms";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestSendingDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendingTestDto"];
+                };
+            };
+        };
+    };
+    Sending_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service: "email" | "sms";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSendingDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendingServiceDto"];
+                };
+            };
+            /** @description Each field that is missing or wrong */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Sending_release: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service: "email" | "sms";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendingServiceDto"];
+                };
             };
         };
     };

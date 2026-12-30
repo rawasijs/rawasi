@@ -61,6 +61,7 @@ import { OrganizationsModule } from './modules/organizations/organizations.modul
 // rawasi:end organizations
 // rawasi:feature accounts
 import { PlatformModule } from './modules/platform/platform.module';
+import { SendingModule } from './modules/sending/sending.module';
 // rawasi:end accounts
 // rawasi:feature places
 import { PlacesModule } from './modules/places/places.module';
@@ -78,7 +79,8 @@ import { TeamsModule } from './modules/teams/teams.module';
   imports: [
     ConfigModule,
     DatabaseModule,
-    // Emails and text messages (`Notifier`): EMAIL_DRIVER and SMS_DRIVER pick the providers.
+    // Emails and text messages (`Notifier`): EMAIL_DRIVER and SMS_DRIVER pick the providers, until
+    // the staff set them in the admin.
     NotifyModule,
     // rawasi:feature billing
     // The payment gateway (PAYMENT_DRIVER), for subscriptions.
@@ -122,6 +124,8 @@ import { TeamsModule } from './modules/teams/teams.module';
     // rawasi:feature accounts
     // Sign-in, and who may call a route: its keys are the person's staff role's (an admin's: all).
     AuthModule,
+    // Who sends the emails and the text messages, set and tried from the admin.
+    SendingModule,
     // rawasi:end accounts
     // rawasi:feature organizations
     // Who may act in which organization: a route naming an organization key acts in the one in

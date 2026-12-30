@@ -140,6 +140,10 @@ const pages: RouteObject[] = [
     path: 'platform/users/:id/permissions',
     lazy: page(() => import('@/features/platform/UserAccessPage'), 'UserAccessPage'),
   },
+  {
+    path: 'platform/sending',
+    lazy: page(() => import('@/features/sending/SendingPage'), 'SendingPage'),
+  },
   ...records(
     'platform/roles',
     page(() => import('@/features/platform/StaffRolesPage'), 'StaffRolesPage'),

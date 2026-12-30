@@ -1692,6 +1692,210 @@
         "x-person-only": true
       }
     },
+    "/api/v1/sending": {
+      "get": {
+        "operationId": "Sending_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SendingServiceDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Email and SMS: the provider in use, its settings, the last try",
+        "tags": [
+          "sending"
+        ],
+        "x-permissions": {
+          "all": [
+            "sending:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/sending/{service}/test": {
+      "post": {
+        "description": "A real message goes to whoever tries it.",
+        "operationId": "Sending_test",
+        "parameters": [
+          {
+            "name": "service",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "email",
+                "sms"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestSendingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendingTestDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Try email or SMS: what is in use, or what is typed and not saved yet",
+        "tags": [
+          "sending"
+        ],
+        "x-permissions": {
+          "all": [
+            "sending:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/sending/{service}": {
+      "put": {
+        "operationId": "Sending_save",
+        "parameters": [
+          {
+            "name": "service",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "email",
+                "sms"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSendingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendingServiceDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Each field that is missing or wrong"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Set who sends email or SMS, in place of the server’s own settings",
+        "tags": [
+          "sending"
+        ],
+        "x-permissions": {
+          "all": [
+            "sending:update"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "Sending_release",
+        "parameters": [
+          {
+            "name": "service",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "email",
+                "sms"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendingServiceDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Back to the server’s own settings (what was typed is kept, not used)",
+        "tags": [
+          "sending"
+        ],
+        "x-permissions": {
+          "all": [
+            "sending:update"
+          ]
+        }
+      }
+    },
     "/api/v1/members": {
       "get": {
         "operationId": "Members_list",
@@ -16603,6 +16807,227 @@
         },
         "required": [
           "name"
+        ]
+      },
+      "SendingServiceName": {
+        "type": "string",
+        "enum": [
+          "email",
+          "sms"
+        ]
+      },
+      "SendingSource": {
+        "type": "string",
+        "enum": [
+          "admin",
+          "server",
+          "none"
+        ],
+        "description": "`admin`: set here; `server`: in the server’s own settings; `none`: nowhere yet"
+      },
+      "SendingFieldKind": {
+        "type": "string",
+        "enum": [
+          "text",
+          "secret"
+        ]
+      },
+      "SendingFieldDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "host"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SendingFieldKind"
+              }
+            ]
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "value": {
+            "type": "string",
+            "nullable": true,
+            "description": "A secret only as its last letters"
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "required",
+          "value"
+        ]
+      },
+      "SendingProviderDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "smtp"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SendingFieldDto"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "fields"
+        ]
+      },
+      "SendingTestResult": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "warn",
+          "fail"
+        ]
+      },
+      "SendingCheckCode": {
+        "type": "string",
+        "enum": [
+          "OFF",
+          "EMAIL_SENT",
+          "SMS_SENT",
+          "SEND_FAILED",
+          "PRETEND",
+          "MOBILE_MISSING"
+        ]
+      },
+      "SendingTestDto": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SendingTestResult"
+              }
+            ]
+          },
+          "code": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SendingCheckCode"
+              }
+            ]
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "What its words say: a masked address (`to`), what the provider answered (`said`)"
+          },
+          "testedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result",
+          "code",
+          "meta",
+          "testedAt"
+        ]
+      },
+      "SendingServiceDto": {
+        "type": "object",
+        "properties": {
+          "service": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SendingServiceName"
+              }
+            ]
+          },
+          "source": {
+            "description": "`admin`: set here; `server`: in the server’s own settings; `none`: nowhere yet",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SendingSource"
+              }
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "nullable": true,
+            "description": "In use; `none` when turned off here"
+          },
+          "serverProvider": {
+            "type": "string",
+            "nullable": true,
+            "description": "What the server falls back to"
+          },
+          "mayBeOff": {
+            "type": "boolean",
+            "description": "Email never may: invitations and lost passwords need it"
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SendingProviderDto"
+            }
+          },
+          "lastTest": {
+            "nullable": true,
+            "description": "Of what is in use now",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SendingTestDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "service",
+          "source",
+          "provider",
+          "serverProvider",
+          "mayBeOff",
+          "providers",
+          "lastTest"
+        ]
+      },
+      "TestSendingDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "example": "smtp"
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SaveSendingDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "example": "smtp",
+            "description": "One of the service’s providers; `none`: off"
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "By the provider’s `fields`; a secret left out keeps the one kept"
+          }
+        },
+        "required": [
+          "provider"
         ]
       },
       "MemberRoleDto": {

@@ -89,6 +89,7 @@ export const SETTINGS: SettingsGroup[] = [
     items: [
       { to: '/platform/users', key: 'users', icon: 'user', permission: 'users:view' },
       { to: '/platform/roles', key: 'roles', icon: 'roles', permission: 'staff-roles:view' },
+      { to: '/platform/sending', key: 'sending', icon: 'mail', permission: 'sending:view' },
       // rawasi:feature notifications
       {
         to: '/platform/notifications',

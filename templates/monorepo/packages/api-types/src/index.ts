@@ -56,6 +56,13 @@ export type StaffPermissionGroup = Schemas['PermissionResourceDto'];
 /** A resource of the permission catalog, as a role editor shows it (any kind of role). */
 export type PermissionGroup = Pick<StaffPermissionGroup, 'resource' | 'label' | 'section' | 'keys'>;
 
+// Who sends the emails and the text messages.
+export type SendingService = Schemas['SendingServiceDto'];
+export type SendingField = Schemas['SendingFieldDto'];
+export type SendingTest = Schemas['SendingTestDto'];
+export type SaveSending = Schemas['SaveSendingDto'];
+export type TrySending = Schemas['TestSendingDto'];
+
 export type ForgotPassword = Schemas['ForgotPasswordDto'];
 export type ResetPassword = Schemas['ResetPasswordDto'];
 export type ChangePassword = Schemas['ChangePasswordDto'];

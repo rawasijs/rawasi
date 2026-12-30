@@ -122,10 +122,11 @@ export class Env {
 
   /**
    * `smtp` or `resend` wherever people get emails; `console` prints each one in the API's terminal
-   * (development without a mail catcher); `log` keeps them in memory (tests).
+   * (development without a mail catcher); `log` keeps them in memory (tests); `none` until it is set
+   * in the admin.
    */
-  @IsIn(['smtp', 'resend', 'console', 'log'])
-  EMAIL_DRIVER: 'smtp' | 'resend' | 'console' | 'log' = 'log';
+  @IsIn(['smtp', 'resend', 'none', 'console', 'log'])
+  EMAIL_DRIVER: 'smtp' | 'resend' | 'none' | 'console' | 'log' = 'log';
 
   /** The sender: `App <no-reply@example.com>`. */
   @ValidateIf((e: Env) => e.EMAIL_DRIVER === 'smtp' || e.EMAIL_DRIVER === 'resend')
@@ -159,19 +160,19 @@ export class Env {
 
   /**
    * Where text messages go out (a reset code by SMS); `console` prints each one in the API's
-   * terminal (development); `log` keeps them in memory (tests).
+   * terminal (development); `log` keeps them in memory (tests); `none` until it is set in the admin.
    */
-  @IsIn(['unifonic', '4jawaly', 'taqnyat', 'msegat', 'console', 'log'])
-  SMS_DRIVER: 'unifonic' | '4jawaly' | 'taqnyat' | 'msegat' | 'console' | 'log' = 'log';
+  @IsIn(['unifonic', '4jawaly', 'taqnyat', 'msegat', 'none', 'console', 'log'])
+  SMS_DRIVER: 'unifonic' | '4jawaly' | 'taqnyat' | 'msegat' | 'none' | 'console' | 'log' = 'log';
 
   /** The approved sender name. */
-  @ValidateIf((e: Env) => e.SMS_DRIVER !== 'log' && e.SMS_DRIVER !== 'console')
+  @ValidateIf((e: Env) => !['none', 'log', 'console'].includes(e.SMS_DRIVER))
   @IsString()
   @MinLength(1)
   SMS_SENDER?: string;
 
   /** Unifonic's AppSid, Taqnyat's token, Msegat's or 4Jawaly's API key. */
-  @ValidateIf((e: Env) => e.SMS_DRIVER !== 'log' && e.SMS_DRIVER !== 'console')
+  @ValidateIf((e: Env) => !['none', 'log', 'console'].includes(e.SMS_DRIVER))
   @IsString()
   @MinLength(1)
   SMS_API_KEY?: string;
@@ -429,11 +430,11 @@ export function loadEnv(raw: Record<string, unknown> = process.env): Env {
   const problems = [
     // rawasi:feature accounts
     env.EMAIL_DRIVER === 'log' &&
-      '  EMAIL_DRIVER: log sends nothing; set smtp or resend (invitations, password resets)',
+      '  EMAIL_DRIVER: log sends nothing; set smtp or resend, or none and set it in the admin (invitations, password resets)',
     env.EMAIL_DRIVER === 'console' &&
-      '  EMAIL_DRIVER: console prints emails in the log and sends nothing; set smtp or resend',
+      '  EMAIL_DRIVER: console prints emails in the log and sends nothing; set smtp or resend, or none',
     env.SMS_DRIVER === 'console' &&
-      '  SMS_DRIVER: console prints reset codes in the log; set an SMS provider, or log for none',
+      '  SMS_DRIVER: console prints reset codes in the log; set an SMS provider, or none',
     /\/\/(localhost|127\.0\.0\.1)\b/.test(env.APP_URL) &&
       '  APP_URL: links in emails would open localhost; set the web app’s address',
     // rawasi:end accounts

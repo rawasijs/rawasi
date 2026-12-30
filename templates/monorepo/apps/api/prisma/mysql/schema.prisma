@@ -288,6 +288,38 @@ model RecoveryCode {
   @@map("recovery_codes")
 }
 
+/// Who sends the emails and the text messages, as set in the admin; the server's `.env` without one.
+model SendingSetting {
+  /// `email` or `sms`.
+  service   String   @db.VarChar(255)
+  /// `smtp`, `resend`, `taqnyat`…; `none`: turned off.
+  provider  String   @db.VarChar(255)
+  /// The service again while this provider is the one in use, else null: one at a time.
+  activeOf  String?  @unique @map("active_of") @db.VarChar(255)
+  /// What it asks for that is no secret.
+  values    Json     @default("{}")
+  /// Its keys, sealed (`ENCRYPTION_KEYS`).
+  secret    String?  @db.LongText
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@id([service, provider])
+  @@map("sending_settings")
+}
+
+/// How the last try of what is in use went.
+model SendingTest {
+  service  String   @id @db.VarChar(255)
+  provider String   @db.LongText
+  /// `ok`, `warn` or `fail`.
+  result   String   @db.LongText
+  code     String   @db.LongText
+  meta     Json     @default("{}")
+  testedAt DateTime @map("tested_at") @db.DateTime(3)
+
+  @@map("sending_tests")
+}
+
 // rawasi:end accounts
 // rawasi:feature organizations
 

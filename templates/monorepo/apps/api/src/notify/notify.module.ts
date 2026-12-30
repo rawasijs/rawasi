@@ -13,6 +13,11 @@ import {
   PrismaInAppNotifications,
 } from '../modules/notifications/notification-stores';
 // rawasi:end notifications
+// rawasi:feature accounts
+import { SendingSettings } from '../modules/sending/sending-settings';
+import { SendingSettingsModule } from '../modules/sending/sending-settings.module';
+import { ChosenEmail, ChosenSms } from './senders';
+// rawasi:end accounts
 import { emailSender, smsSender } from './senders';
 import { TEMPLATES } from './templates';
 
@@ -30,6 +35,10 @@ export const PUSH_SENDER = Symbol('PUSH_SENDER');
  */
 @Global()
 @Module({
+  // rawasi:feature accounts
+  // The providers the staff set in the admin, before the server's own.
+  imports: [SendingSettingsModule],
+  // rawasi:end accounts
   providers: [
     { provide: EMAIL_SENDER, inject: [ENV], useFactory: emailSender },
     { provide: SMS_SENDER, inject: [ENV], useFactory: smsSender },
@@ -54,6 +63,9 @@ export const PUSH_SENDER = Symbol('PUSH_SENDER');
         PrismaService,
         PUSH_SENDER,
         // rawasi:end notifications
+        // rawasi:feature accounts
+        SendingSettings,
+        // rawasi:end accounts
       ],
       useFactory: (
         env: Env,
@@ -64,8 +76,15 @@ export const PUSH_SENDER = Symbol('PUSH_SENDER');
         db: PrismaService,
         push: PushSender,
         // rawasi:end notifications
-      ) =>
-        new Notifier({
+        // rawasi:feature accounts
+        settings: SendingSettings,
+        // rawasi:end accounts
+      ) => {
+        // rawasi:feature accounts
+        email = new ChosenEmail(settings, email);
+        sms = new ChosenSms(settings, sms);
+        // rawasi:end accounts
+        return new Notifier({
           templates: Object.values(TEMPLATES),
           email,
           sms,
@@ -79,7 +98,8 @@ export const PUSH_SENDER = Symbol('PUSH_SENDER');
           log: new PrismaDeliveryLog(db),
           allows: preferencesOf(db),
           // rawasi:end notifications
-        }),
+        });
+      },
     },
   ],
   exports: [

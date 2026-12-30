@@ -268,6 +268,18 @@ portal: run it before releasing a change to how invoices are built.
 
 <!-- rawasi:end invoicing -->
 
+<!-- rawasi:feature accounts -->
+
+`sending` is who sends the app's emails and texts, set and tried by the staff at
+`/platform/sending` (`sending:view|update`, people only). A provider kept there
+(`sending_settings`, its keys sealed) is used from the next message; without one the server's
+`EMAIL_DRIVER`/`SMS_DRIVER` is (`none` until then, and each message logged as not sent). The
+Notifier sends through `ChosenEmail`/`ChosenSms` (`notify/senders.ts`): a feature never reads the
+drivers itself. Another provider is a case in `notify/senders.ts` and its fields in
+`sending/common/services.ts`. A mail server's name that leads inside the network is refused.
+
+<!-- rawasi:end accounts -->
+
 <!-- rawasi:feature notifications -->
 
 `notifications` is what the Notifier (`notify/`) writes besides emails and texts: the bell

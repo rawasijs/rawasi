@@ -1195,6 +1195,16 @@ describe('the production stack (deploy/)', () => {
     expect(compose).toContain('./Caddyfile${APP_PATH:+.one-domain}:/etc/caddy/Caddyfile:ro');
     expect(read(target, 'Caddyfile.one-domain')).toContain('handle_path {$APP_PATH}/* {');
   });
+
+  it('starts without an email provider: none, until it is set in the admin', () => {
+    const target = make();
+    const args = ['--domain', 'app.acme.sa', '--site-domain', 'acme.sa', '--email', 'ops@acme.sa'];
+    execFileSync('node', ['scripts/prod.mjs', ...args], {
+      cwd: target,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    expect(read(target, '.env')).toMatch(/^EMAIL_DRIVER=none$/m);
+  });
 });
 
 describe('settleApps', () => {

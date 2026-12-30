@@ -59,32 +59,45 @@ docker run --env-file api.env -p 3000:3000 acme-api
 
 The production settings in `api.env`:
 
-| Variable           | Value                                                                                                        |
-| ------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `NODE_ENV`         | `production`                                                                                                 |
-| `HOST`             | the address to listen on: every one unless set, `127.0.0.1` behind nginx on the same server                  |
-| `DATABASE_URL`     | the production database                                                                                      |
-| `JWT_SECRET`       | a random string of 32 characters or more, for production only                                                |
-| `ENCRYPTION_KEYS`  | `k1:` and 32 random bytes in base64, for production only. To rotate: the new one first, then the old         |
-| `APP_NAME`         | the app's name in emails and in the authenticator app                                                        |
-| `APP_URL`          | the web app's address: invitation links open there                                                           |
-| `EMAIL_DRIVER`     | `smtp` or `resend`, with `EMAIL_FROM` and `SMTP_*` or `RESEND_API_KEY`                                       |
-| `SMS_DRIVER`       | `unifonic`, `4jawaly`, `taqnyat` or `msegat`, with `SMS_SENDER` and `SMS_API_KEY`; or `log`, sending nothing |
-| `CORS_ORIGINS`     | the apps' origins, when they are not on the API's own origin                                                 |
-| `TRUST_PROXY_HOPS` | `1` behind one load balancer                                                                                 |
-| `JOBS_DRIVER`      | `bullmq`, so background jobs survive restarts and retry                                                      |
-| `REDIS_URL`        | with `bullmq`: `redis://…`                                                                                   |
-| `RATE_LIMIT`       | the requests one address may make a minute (300 unless set): one office is often one address                 |
-| `SITE_URL`         | the public site's address: previews and «view on the site» links open there                                  |
-| `SITE_API_KEY`     | 32 random characters or more, the same in the public site's settings: it tells the visitors apart            |
-| `MEDIA_BASE_URL`   | where media files are read from: `https://api.example.com/api/v1/site/media`, or a CDN                       |
-| `STORAGE_DRIVER`   | `local` with a volume on `/app/storage`, or `s3` with `S3_BUCKET` and the other `S3_*`                       |
+| Variable           | Value                                                                                                          |
+| ------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`         | `production`                                                                                                   |
+| `HOST`             | the address to listen on: every one unless set, `127.0.0.1` behind nginx on the same server                    |
+| `DATABASE_URL`     | the production database                                                                                        |
+| `JWT_SECRET`       | a random string of 32 characters or more, for production only                                                  |
+| `ENCRYPTION_KEYS`  | `k1:` and 32 random bytes in base64, for production only. To rotate: the new one first, then the old           |
+| `APP_NAME`         | the app's name in emails and in the authenticator app                                                          |
+| `APP_URL`          | the web app's address: invitation links open there                                                             |
+| `EMAIL_DRIVER`     | `smtp` or `resend`, with `EMAIL_FROM` and `SMTP_*` or `RESEND_API_KEY`; or `none` until it is set in the admin |
+| `SMS_DRIVER`       | `unifonic`, `4jawaly`, `taqnyat` or `msegat`, with `SMS_SENDER` and `SMS_API_KEY`; or `none`, no text messages |
+| `CORS_ORIGINS`     | the apps' origins, when they are not on the API's own origin                                                   |
+| `TRUST_PROXY_HOPS` | `1` behind one load balancer                                                                                   |
+| `JOBS_DRIVER`      | `bullmq`, so background jobs survive restarts and retry                                                        |
+| `REDIS_URL`        | with `bullmq`: `redis://…`                                                                                     |
+| `RATE_LIMIT`       | the requests one address may make a minute (300 unless set): one office is often one address                   |
+| `SITE_URL`         | the public site's address: previews and «view on the site» links open there                                    |
+| `SITE_API_KEY`     | 32 random characters or more, the same in the public site's settings: it tells the visitors apart              |
+| `MEDIA_BASE_URL`   | where media files are read from: `https://api.example.com/api/v1/site/media`, or a CDN                         |
+| `STORAGE_DRIVER`   | `local` with a volume on `/app/storage`, or `s3` with `S3_BUCKET` and the other `S3_*`                         |
 
 In production the API refuses to start with `EMAIL_DRIVER=log` (it sends nothing) or `console` (it
 prints the messages in the log, as in development), `SMS_DRIVER=console` (it prints reset codes in
 the log), an `APP_URL`, `SITE_URL` or `MEDIA_BASE_URL` on `localhost`, `STORAGE_DRIVER=memory`, or
 no `SITE_API_KEY`: invitations and password resets need real emails and working links, the site's
 images an address visitors reach, and a limit is each visitor's, not the whole site's.
+
+### Email and SMS from the admin
+
+The email provider need not be ready on the day you deploy: start with `EMAIL_DRIVER=none` (and
+`SMS_DRIVER=none`), then set it in **Settings → Email and messages** («البريد والرسائل»), with the
+permission `sending:update`. Until then invitations and password reset codes do not arrive, and each
+message is logged as not sent.
+
+- Choose the provider, type what it asks for, and press «أرسل رسالة تجريبية» (send a test message): a
+  real message reaches your own email or mobile, before you save. When it fails, you see why.
+- Keys and passwords are kept encrypted with `ENCRYPTION_KEYS`, and are not shown once saved.
+- What you save is used at once, with no restart, in place of the server's variables. Remove it on the
+  page and the app goes back to what the server has.
 
 Health is at `/api/v1/health`, and Swagger at `/docs`.
 

@@ -53,6 +53,7 @@ const STARTER: Readonly<Record<string, string>> = {
   CmsSettings: 'email phone whatsapp',
   CmsMessage: 'name email mobile subject',
   CmsRedirect: 'fromPath:500 toPath:2000',
+  CmsMissingPath: 'path:300 referrer:500',
   AuditLog: 'action actorType onBehalfOf requestId ip',
   Attachment: 'fileName contentType',
   SheetImport: 'fileName status error',

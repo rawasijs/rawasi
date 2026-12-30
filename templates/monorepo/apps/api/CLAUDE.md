@@ -102,7 +102,9 @@ post queued as `cms-indexnow`, its key at `GET /site/indexnow`), `tracking` (the
 visitor is asked first, read whole by `readTracking`), `sections` (the types a page is built from, described in `common/sections.ts`: what is
 saved is checked against them; a project's own section is added there), `media` (uploads checked by their bytes, an SVG kept as `cleanSvg` writes it, through `@rawasi/storage`, `STORAGE_DRIVER` local or s3,
 films up to `FILM_MAX_MB` with their still, served at `/site/media/<key>` in the ranges asked for, a file in use refused deletion: `/cms/media/:id/uses` says where), `menus`, `settings`, `words` (the words the site says by itself that the staff changed, by their key in
-`packages/strings/src/site.ts`: only the changes are kept, in `/site`'s `words`), `redirects`,
+`packages/strings/src/site.ts`: only the changes are kept, in `/site`'s `words`), `redirects`, `missing` (the addresses visitors asked for in vain, `POST /site/missing`: counted by path without who
+asked, robots' tries left out, 2000 at most, forgotten after 90 days by `prune-missing-paths`; a redirect
+from one takes it off the list),
 `shared-sections` (a section kept once, on
 every page whose `shared` section names it: `withShared` puts it in its place before a visitor reads a body), `forms` (the questions the staff build, in both languages: `readAnswers` checks what is sent against
 them, each answer kept with the message), `messages` (what visitors send from the contact page or a page's own request form, with that page:

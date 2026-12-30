@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CmsRedirect } from '@starter/api-types';
 import type * as Client from '@/api/client';
 import { renderScreen } from '@/test/render';
+import { CmsMissingPathsPage } from './CmsMissingPathsPage';
 import { CmsRedirectPage } from './CmsRedirectPage';
 import { CmsRedirectsPage } from './CmsRedirectsPage';
 
@@ -15,6 +16,7 @@ vi.mock('@/api/client', async (original) => ({
       sections: vi.fn(() => Promise.resolve({ sections: [], siteUrl: 'https://acme.sa' })),
       links: { list: vi.fn(() => new Promise(() => undefined)), target: vi.fn() },
       redirects: { list: vi.fn(), get: vi.fn(), create: vi.fn(), remove: vi.fn() },
+      missingPaths: { list: vi.fn(), remove: vi.fn() },
     },
   },
 }));
@@ -79,5 +81,29 @@ describe('the site’s redirects', () => {
       fromPath: '/about-us.html',
       toPath: '/about',
     });
+  });
+
+  it('start from an address asked for in vain', async () => {
+    const { api } = await import('@/api/client');
+    vi.mocked(api.cms.missingPaths.list).mockResolvedValue({
+      data: [
+        {
+          id: 'm1',
+          path: '/خدماتنا القديمة',
+          hits: 12,
+          referrer: 'https://example.com/links',
+          firstSeenAt: '2026-12-01T09:00:00Z',
+          lastSeenAt: '2026-12-01T09:00:00Z',
+        },
+      ],
+      meta: { total: 1, page: 1, limit: 20, totalPages: 1 },
+    });
+    const list = renderScreen(<CmsMissingPathsPage />, { path: '/cms/missing-paths' });
+    expect((await screen.findAllByText('https://example.com/links'))[0]).toBeInTheDocument();
+    const send = screen.getByRole('link', { name: 'حوّل /خدماتنا القديمة إلى صفحة' });
+    const href = send.getAttribute('href')!;
+    list.unmount();
+    renderScreen(<CmsRedirectPage />, { path: '/cms/redirects/new', at: href });
+    expect(screen.getByLabelText('من')).toHaveValue('/خدماتنا القديمة');
   });
 });

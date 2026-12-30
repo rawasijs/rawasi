@@ -105,6 +105,8 @@ import type {
   CmsPost,
   CmsPostQuery,
   CmsPostSummary,
+  CmsMissingPath,
+  CmsMissingPathQuery,
   CmsRedirect,
   CmsRedirectQuery,
   CmsSettings,
@@ -129,6 +131,7 @@ import type {
   CmsMessageReceived,
   CreateCmsForm,
   CreateCmsMessage,
+  RecordMissingPath,
   RecordSiteVisit,
   CreateCmsPage,
   CreateCmsPost,
@@ -730,6 +733,12 @@ export function createCmsApi(http: HttpClient) {
       get: () => http.get<CmsSettings>('cms/settings'),
       save: (body: UpdateCmsSettings) => http.put<CmsSettings>('cms/settings', body),
     },
+    /** Addresses visitors asked for and did not find, the most asked for first. */
+    missingPaths: {
+      list: (query: CmsMissingPathQuery = {}) =>
+        http.get<Page<CmsMissingPath>>('cms/missing-paths', { query }),
+      remove: (pathId: string) => http.delete<void>(`cms/missing-paths/${id(pathId)}`),
+    },
     redirects: {
       list: (query: CmsRedirectQuery = {}) =>
         http.get<Page<CmsRedirect>>('cms/redirects', { query }),
@@ -824,6 +833,8 @@ export function createSiteApi(http: HttpClient) {
     /** Where an old address leads (a 404 when nowhere). */
     redirect: (path: string) =>
       http.get<{ to: string }>('site/redirect', { ...open, query: { path } }),
+    /** An address asked for that the site does not have: counted for the admin. */
+    missing: (body: RecordMissingPath) => http.post<void>('site/missing', body, open),
     preview: (token: string) => http.get<Preview>('site/preview', { ...open, query: { token } }),
     visited: (body: RecordSiteVisit) => http.post<void>('site/visits', body, open),
     sendMessage: (body: CreateCmsMessage) =>

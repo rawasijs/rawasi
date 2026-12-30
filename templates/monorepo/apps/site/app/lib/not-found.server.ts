@@ -4,6 +4,7 @@ import type { SiteApi } from '@starter/api-client';
 import { sitePaths } from '@starter/shared';
 import { redirect } from 'react-router';
 import { CACHE } from './cache';
+import { isRobot } from './visits';
 
 /**
  * A `Location` the HTTP header can carry: characters outside printable ASCII (Arabic letters,
@@ -34,13 +35,29 @@ async function redirectFor(client: SiteApi, pathname: string): Promise<string | 
   }
 }
 
+/** Counts an address asked for in vain, for the admin. A robot's asking is not; nobody waits. */
+function report(client: SiteApi, request: Request, path: string): void {
+  if (isRobot(request.headers.get('user-agent'))) return;
+  const referrer = request.headers.get('referer');
+  client
+    .missing({
+      path: path.slice(0, 2000),
+      ...(referrer ? { referrer: referrer.slice(0, 2000) } : {}),
+    })
+    .catch(() => undefined);
+}
+
 /**
  * What an address with nothing on it answers: a 301 to where the admin's redirect sends it (a
- * path on the site, or an address elsewhere), else 404. A loader throws the result.
+ * path on the site, or an address elsewhere), else 404. A loader throws the result. `asked` is the
+ * request for an address the site does not have, which the admin is told of; left out for one it
+ * has and keeps closed.
  */
-export async function notFound(client: SiteApi, url: URL): Promise<Response> {
+export async function notFound(client: SiteApi, url: URL, asked?: Request): Promise<Response> {
   const to = await redirectFor(client, url.pathname);
-  return to ? redirect(asciiLocation(to), 301) : notFoundResponse();
+  if (to) return redirect(asciiLocation(to), 301);
+  if (asked) report(client, asked, url.pathname);
+  return notFoundResponse();
 }
 
 /** The current slug of an entry whose old address was asked for (`CMS_MOVED`), or null. */
@@ -58,7 +75,7 @@ function movedTo(error: unknown): string | null {
  */
 export async function missing(
   error: unknown,
-  at: { client: SiteApi; url: URL; locale: Locale; kind: 'page' | 'post' },
+  at: { client: SiteApi; request: Request; url: URL; locale: Locale; kind: 'page' | 'post' },
 ): Promise<Response> {
   if (!isHttpError(error) || error.status !== 404) throw error;
   const slug = movedTo(error);
@@ -67,5 +84,5 @@ export async function missing(
       at.kind === 'post' ? sitePaths.post(at.locale, slug) : sitePaths.page(at.locale, slug);
     return redirect(asciiLocation(`${path}${at.url.search}`), 301);
   }
-  return notFound(at.client, at.url);
+  return notFound(at.client, at.url, at.request);
 }

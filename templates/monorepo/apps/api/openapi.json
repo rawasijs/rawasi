@@ -9745,6 +9745,147 @@
         }
       }
     },
+    "/api/v1/cms/missing-paths": {
+      "get": {
+        "operationId": "CmsMissing_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CmsMissingPathDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Addresses visitors asked for and did not find, the most asked first",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-redirects:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/missing-paths/{id}": {
+      "delete": {
+        "operationId": "CmsMissing_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Take an address off the list (it comes back if asked for again)",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-redirects:delete"
+          ]
+        }
+      }
+    },
     "/api/v1/cms/redirects": {
       "get": {
         "operationId": "CmsRedirects_list",
@@ -11372,6 +11513,31 @@
           }
         },
         "summary": "Where an old address leads (a redirect added in the admin)",
+        "tags": [
+          "site"
+        ]
+      }
+    },
+    "/api/v1/site/missing": {
+      "post": {
+        "operationId": "CmsSite_notFound",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordMissingPathDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "An address the site does not have was asked for: counted, nothing about who asked",
         "tags": [
           "site"
         ]
@@ -24079,6 +24245,44 @@
           "version"
         ]
       },
+      "CmsMissingPathDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "path": {
+            "type": "string",
+            "example": "/old-services"
+          },
+          "hits": {
+            "type": "number",
+            "description": "How many times it was asked for"
+          },
+          "referrer": {
+            "type": "string",
+            "nullable": true,
+            "description": "The last page that led there, without its query"
+          },
+          "firstSeenAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastSeenAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "path",
+          "hits",
+          "referrer",
+          "firstSeenAt",
+          "lastSeenAt"
+        ]
+      },
       "CmsRedirectDto": {
         "type": "object",
         "properties": {
@@ -26408,6 +26612,25 @@
         },
         "required": [
           "to"
+        ]
+      },
+      "RecordMissingPathDto": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "example": "/old-services",
+            "maxLength": 2000
+          },
+          "referrer": {
+            "type": "string",
+            "example": "https://example.com/links",
+            "maxLength": 2000,
+            "description": "The page that led there"
+          }
+        },
+        "required": [
+          "path"
         ]
       },
       "PreviewDto": {

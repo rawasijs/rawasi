@@ -50,6 +50,11 @@ import {
   CMS_MESSAGES_SERVICE,
   type ICmsMessagesService,
 } from '../messages/interfaces/messages.service.interface';
+import { RecordMissingPathDto } from '../missing/dto/missing.dto';
+import {
+  CMS_MISSING_SERVICE,
+  type ICmsMissingService,
+} from '../missing/interfaces/missing.service.interface';
 import {
   CMS_REDIRECTS_SERVICE,
   type ICmsRedirectsService,
@@ -101,6 +106,7 @@ export class CmsSiteController {
     @Inject(CMS_SITE_SERVICE) private readonly site: ICmsSiteService,
     @Inject(CMS_FORMS_SERVICE) private readonly forms: ICmsFormsService,
     @Inject(CMS_MESSAGES_SERVICE) private readonly messages: ICmsMessagesService,
+    @Inject(CMS_MISSING_SERVICE) private readonly missing: ICmsMissingService,
     @Inject(CMS_REDIRECTS_SERVICE) private readonly redirects: ICmsRedirectsService,
     @Inject(CMS_VISITS_SERVICE) private readonly visits: ICmsVisitsService,
     private readonly indexNow: IndexNow,
@@ -196,6 +202,16 @@ export class CmsSiteController {
     const to = await this.redirects.resolve(q.path);
     if (!to) throw new NotFoundException();
     return { to };
+  }
+
+  @Post('missing')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'An address the site does not have was asked for: counted, nothing about who asked',
+  })
+  @ApiNoContentResponse()
+  notFound(@Body() dto: RecordMissingPathDto) {
+    return this.missing.record(dto);
   }
 
   @Get('preview')

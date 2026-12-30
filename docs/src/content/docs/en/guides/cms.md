@@ -234,6 +234,11 @@ The API checks every block (`validateBlocks`), and each problem comes back as
 - **Changing a published page's slug breaks no link:** its old address redirects (301) by itself.
 - **A previous site's pages** go in «التحويلات» (redirects: `/about-us.html` → `/من-نحن`); an address
   pasted whole is kept as its path.
+- **Addresses asked for in vain:** a button on the redirects page opens what visitors asked for and did
+  not find, the most asked for first, with the page that led them there. «حوّله» starts a redirect from
+  that address, so only where it leads is left to choose. Nothing is kept about who asked, what robots
+  try (`/wp-login.php` and the like) is not counted, an address nobody asks for in 90 days is forgotten
+  (the nightly `prune-missing-paths` job), and the list never holds more than two thousand.
 - **Translations:** an English page is linked to its Arabic original, so the language switch
   leads to it, with `hreflang` tags on the page and in the sitemap.
 - **Settings** (the site's name, line, description, address) are in Arabic and English; an empty

@@ -33,7 +33,7 @@ app/
 | `/preview?token=`                                 | `preview.tsx`                       | `preview`                                         |
 | `/sitemap.xml`, `/rss.xml`, `/robots.txt`         | `sitemap.ts`, `rss.ts`, `robots.ts` | `sitemap`, `feed`                                 |
 | `/studio`                                         | `studio.tsx`                        | none: the admin sends what it holds               |
-| anything else                                     | `not-found.tsx`                     | `redirect`                                        |
+| anything else                                     | `not-found.tsx`                     | `redirect`, `POST missing`                        |
 | `POST /visit` (no page)                           | `visit.ts`                          | `POST visits` (`useVisits`, in the root)          |
 
 Every page also gets `GET /site` (name, logo, menus, contact, options) through the root's loader. A
@@ -47,7 +47,8 @@ read from there would be answered in the wrong language.
   write `/blog/${slug}` by hand. The language is read from the address (`splitLocale`).
 - **Missing content:** a page's or a post's 404 with `CMS_MOVED` answers 301 to its new slug; any
   other 404, and every unknown address, asks `site/redirect` (the admin's redirects) before the 404
-  page (`lib/not-found.server.ts`). `Location` headers are ASCII (`asciiLocation`).
+  page (`lib/not-found.server.ts`), and tells the admin of it (`POST missing`): pass the loader's `request`
+  for an address the site does not have, leave it out for one it has and keeps closed. `Location` headers are ASCII (`asciiLocation`).
 - **The language switch** leads to the entry's translation: a loader returns `languages` (and
   `switchTo` where there is no translation), the header reads them from the matched routes.
 - **SEO:** every route's `meta` is `metaFor` (`@rawasi/cms`'s `seoTags`): «title | site», the

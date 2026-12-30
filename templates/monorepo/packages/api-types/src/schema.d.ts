@@ -1978,6 +1978,40 @@ export interface paths {
         patch: operations["CmsSharedSections_update"];
         trace?: never;
     };
+    "/api/v1/cms/missing-paths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Addresses visitors asked for and did not find, the most asked first */
+        get: operations["CmsMissing_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/missing-paths/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take an address off the list (it comes back if asked for again) */
+        delete: operations["CmsMissing_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cms/redirects": {
         parameters: {
             query?: never;
@@ -2320,6 +2354,23 @@ export interface paths {
         get: operations["CmsSite_redirect"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/missing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** An address the site does not have was asked for: counted, nothing about who asked */
+        post: operations["CmsSite_notFound"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5891,6 +5942,20 @@ export interface components {
             /** @description The version that was opened: a newer one refuses the save */
             version: number;
         };
+        CmsMissingPathDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example /old-services */
+            path: string;
+            /** @description How many times it was asked for */
+            hits: number;
+            /** @description The last page that led there, without its query */
+            referrer: string | null;
+            /** Format: date-time */
+            firstSeenAt: string;
+            /** Format: date-time */
+            lastSeenAt: string;
+        };
         CmsRedirectDto: {
             /** Format: uuid */
             id: string;
@@ -6528,6 +6593,15 @@ export interface components {
         RedirectTargetDto: {
             /** @description A path on the site, or an address elsewhere */
             to: string;
+        };
+        RecordMissingPathDto: {
+            /** @example /old-services */
+            path: string;
+            /**
+             * @description The page that led there
+             * @example https://example.com/links
+             */
+            referrer?: string;
         };
         PreviewDto: {
             /** @enum {string} */
@@ -12785,6 +12859,62 @@ export interface operations {
             };
         };
     };
+    CmsMissing_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CmsMissingPathDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    CmsMissing_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     CmsRedirects_list: {
         parameters: {
             query?: {
@@ -13565,6 +13695,27 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CmsSite_notFound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordMissingPathDto"];
+            };
+        };
+        responses: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

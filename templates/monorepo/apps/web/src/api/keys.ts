@@ -36,6 +36,7 @@ export const keys = {
     forms: ['cms', 'forms'] as const,
     messages: ['cms', 'messages'] as const,
     redirects: ['cms', 'redirects'] as const,
+    missingPaths: ['cms', 'missing-paths'] as const,
     visits: ['cms', 'visits'] as const,
     sections: ['cms', 'sections'] as const,
     look: ['cms', 'look'] as const,

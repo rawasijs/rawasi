@@ -65,6 +65,12 @@ import { CMS_POSTS_SERVICE } from './posts/interfaces/posts.service.interface';
 import { CmsPostsController } from './posts/posts.controller';
 import { CmsPostsRepository } from './posts/posts.repository';
 import { CmsPostsService } from './posts/posts.service';
+import { CMS_MISSING_REPOSITORY } from './missing/interfaces/missing.repository.interface';
+import { CMS_MISSING_SERVICE } from './missing/interfaces/missing.service.interface';
+import { PruneMissingPathsHandler } from './missing/jobs/prune-missing-paths.handler';
+import { CmsMissingController } from './missing/missing.controller';
+import { CmsMissingRepository } from './missing/missing.repository';
+import { CmsMissingService } from './missing/missing.service';
 import { CMS_REDIRECTS_REPOSITORY } from './redirects/interfaces/redirects.repository.interface';
 import { CMS_REDIRECTS_SERVICE } from './redirects/interfaces/redirects.service.interface';
 import { CmsRedirectsController } from './redirects/redirects.controller';
@@ -133,6 +139,7 @@ import { CmsWordsService } from './words/words.service';
     CmsSeoController,
     CmsSectionsController,
     CmsSharedSectionsController,
+    CmsMissingController,
     CmsRedirectsController,
     CmsFormsController,
     CmsMessagesController,
@@ -169,6 +176,9 @@ import { CmsWordsService } from './words/words.service';
     { provide: CMS_SEO_SERVICE, useClass: CmsSeoService },
     IndexNow,
     IndexNowHandler,
+    { provide: CMS_MISSING_REPOSITORY, useClass: CmsMissingRepository },
+    { provide: CMS_MISSING_SERVICE, useClass: CmsMissingService },
+    PruneMissingPathsHandler,
     { provide: CMS_REDIRECTS_REPOSITORY, useClass: CmsRedirectsRepository },
     { provide: CMS_REDIRECTS_SERVICE, useClass: CmsRedirectsService },
     { provide: CMS_SHARED_SECTIONS_REPOSITORY, useClass: CmsSharedSectionsRepository },

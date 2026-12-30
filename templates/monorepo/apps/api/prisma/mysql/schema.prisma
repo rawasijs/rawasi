@@ -795,6 +795,22 @@ model CmsRedirect {
   @@map("cms_redirects")
 }
 
+/// An address visitors asked for and the site does not have: how often, nothing about who.
+model CmsMissingPath {
+  id          String   @id @default(uuid()) @db.Char(36)
+  /// As a redirect reads one (`CmsRedirect.fromPath`).
+  path        String   @unique @db.VarChar(300)
+  hits        Int      @default(1)
+  /// The page that led there, when the browser said, without its query.
+  referrer    String?  @db.VarChar(500)
+  firstSeenAt DateTime @map("first_seen_at") @db.DateTime(3)
+  lastSeenAt  DateTime @map("last_seen_at") @db.DateTime(3)
+
+  @@index([hits, lastSeenAt])
+  @@index([lastSeenAt])
+  @@map("cms_missing_paths")
+}
+
 /// How often the site was visited, a row a day: counts only, nothing about who.
 model CmsVisit {
   /// The day in Riyadh.

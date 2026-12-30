@@ -14,7 +14,7 @@ import { metaFor } from '../lib/seo';
  * A page of the CMS at `/<slug>`; the home page's own address, and an old slug, answer 301; an
  * unknown address 404.
  */
-export async function loader({ url, params }: Route.LoaderArgs) {
+export async function loader({ request, url, params }: Route.LoaderArgs) {
   const { locale } = splitLocale(url.pathname);
   const client = siteApi(locale);
   try {
@@ -28,7 +28,7 @@ export async function loader({ url, params }: Route.LoaderArgs) {
       switchTo: sitePaths.home(otherLocale(locale)),
     };
   } catch (error) {
-    throw await missing(error, { client, url, locale, kind: 'page' });
+    throw await missing(error, { client, request, url, locale, kind: 'page' });
   }
 }
 

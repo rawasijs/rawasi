@@ -1,4 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
+import { JOB_QUEUE, type InlineJobQueue } from '@rawasi/nest-jobs';
+import { PRUNE_MISSING_PATHS } from '../../src/modules/cms/missing/jobs/prune-missing-paths.job';
 import { PrismaClient } from '../../src/generated/prisma';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -225,6 +227,47 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
     await http().delete(`/api/v1/cms/redirects/${r.id}`).set(bearer(viewer)).expect(403);
     await http().delete(`/api/v1/cms/redirects/${r.id}`).set(bearer(admin)).expect(204);
     await one().expect(404);
+  });
+
+  it('counts what visitors ask for in vain, until it leads somewhere or is forgotten', async () => {
+    const ask = (path: string, referrer?: string) =>
+      http().post('/api/v1/site/missing').send({ path, referrer }).expect(204);
+    await ask('/%D8%B9%D8%B1%D9%88%D8%B6-2020/?utm_source=x', 'https://example.com/links?user=1');
+    await Promise.all([ask('/عروض-2020'), ask('/عروض-2020/')]);
+    await ask('/wp-login.php');
+    await ask('/lost');
+    const list = async (query = '') =>
+      (
+        (await http().get(`/api/v1/cms/missing-paths${query}`).set(bearer(admin)).expect(200))
+          .body as { data: { id: string; path: string; hits: number; referrer: string | null }[] }
+      ).data;
+    expect(await list()).toEqual([
+      expect.objectContaining({
+        path: '/عروض-2020',
+        hits: 3,
+        referrer: 'https://example.com/links',
+      }),
+      expect.objectContaining({ path: '/lost', hits: 1, referrer: null }),
+    ]);
+    await http().get('/api/v1/cms/missing-paths').expect(401);
+
+    await http()
+      .post('/api/v1/cms/redirects')
+      .set(bearer(admin))
+      .send({ fromPath: '/عروض-2020', toPath: '/' })
+      .expect(201);
+    const [left, ...none] = await list();
+    expect([left!.path, none]).toEqual(['/lost', []]);
+
+    const jobs = app.get<InlineJobQueue>(JOB_QUEUE);
+    await jobs.enqueue(PRUNE_MISSING_PATHS, {});
+    await jobs.drain();
+    expect(await list('?search=LOST')).toHaveLength(1);
+    await prisma.cmsMissingPath.updateMany({ data: { lastSeenAt: new Date('2020-01-01') } });
+    await jobs.enqueue(PRUNE_MISSING_PATHS, {});
+    await jobs.drain();
+    expect(await list()).toEqual([]);
+    await http().delete(`/api/v1/cms/missing-paths/${left!.id}`).set(bearer(admin)).expect(404);
   });
 
   it('takes messages from the contact form, emails them to the site’s address', async () => {

@@ -214,6 +214,10 @@ const pages: RouteObject[] = [
     page(() => import('@/features/cms/redirects/CmsRedirectPage'), 'CmsRedirectPage'),
   ),
   {
+    path: 'cms/missing-paths',
+    lazy: page(() => import('@/features/cms/redirects/CmsMissingPathsPage'), 'CmsMissingPathsPage'),
+  },
+  {
     path: 'cms/shared-sections',
     lazy: page(
       () => import('@/features/cms/shared-sections/CmsSharedSectionsPage'),

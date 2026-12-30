@@ -272,6 +272,17 @@ export class PublicPageDto {
   isHome: boolean;
 }
 
+/** A page as a list names it. */
+export class PageCardDto {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty() slug: string;
+  @ApiProperty({ type: String, nullable: true, description: 'The address it is under' })
+  folder: string | null;
+  @ApiProperty({ description: 'Its path on the site, encoded' }) path: string;
+  @ApiProperty() title: string;
+  @ApiProperty({ description: 'Its summary, or its first words' }) excerpt: string;
+}
+
 export class PublicPostDto extends PublicPageDto {
   @ApiProperty({ type: CategoryRefDto, nullable: true }) category: CategoryRefDto | null;
   @ApiProperty({ type: [String] }) tags: string[];

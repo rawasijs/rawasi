@@ -11,7 +11,8 @@ app/
 ├── root.tsx        # <html lang dir>, fonts, the site's details (loader), the 404/error page
 ├── routes.ts       # every address, each twice: Arabic (`ar-…`) and under /en (`en-…`)
 ├── routes/         # home, blog (+ category, tag), post, page, search, contact, preview,
-│                   #   not-found (*), and the files: sitemap.xml, rss.xml, robots.txt
+│                   #   not-found (*), and the files: sitemap.xml, rss.xml, robots.txt,
+│                   #   llms.txt
 ├── components/     # Shell (Header, Footer, the chat button, the closed sign), Blocks, Article, …
 │   ├── sections/   # a component for each section type of the API's catalogue
 │   └── studio.tsx  # the site inside the admin's page editor (`/studio`)
@@ -32,6 +33,7 @@ app/
 | `/whatsapp?text=`, `/call`, `/email`              | `reach.ts`                          | none: a redirect to the settings' number or email |
 | `/preview?token=`                                 | `preview.tsx`                       | `preview`                                         |
 | `/sitemap.xml`, `/rss.xml`, `/robots.txt`         | `sitemap.ts`, `rss.ts`, `robots.ts` | `sitemap`, `feed`                                 |
+| `/llms.txt`                                       | `llms.ts` (`lib/llms.server.ts`)    | `pages`; a 404 for a site closed to search or AI  |
 | `/studio`                                         | `studio.tsx`                        | none: the admin sends what it holds               |
 | anything else                                     | `not-found.tsx`                     | `redirect`, `POST missing`                        |
 | `POST /visit` (no page)                           | `visit.ts`                          | `POST visits` (`useVisits`, in the root)          |

@@ -72,6 +72,10 @@ describe('cms pages in folders', () => {
       path: '/en/services/websites',
       alternates: [{ locale: 'ar', path: '/services/web' }],
     });
+    // By name, for what lists the site's pages.
+    expect(await get('site/pages?locale=ar')).toEqual([
+      expect.objectContaining({ title: 'المواقع', folder: 'services', path: '/services/web' }),
+    ]);
     const found = await get<Paged<Address>>(`site/search?q=${encodeURIComponent('المواقع')}`);
     expect(found.data.map((h) => h.path)).toEqual(['/services/web']);
     const picked = await get<Paged<{ path: string }>>('cms/links?locale=ar&search=web');
@@ -137,5 +141,7 @@ describe('cms pages in folders', () => {
     expect(copy.folder).toBe('about');
     await send('post', `cms/pages/${team.id}/home`);
     expect(await get<object>('site/pages/team')).toMatchObject({ path: '/', isHome: true });
+    const names = await get<Page[]>('site/pages?locale=ar');
+    expect(names.map((p) => p.slug)).not.toContain('team');
   });
 });

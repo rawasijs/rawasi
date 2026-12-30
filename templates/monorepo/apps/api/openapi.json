@@ -11397,6 +11397,45 @@
         ]
       }
     },
+    "/api/v1/site/pages": {
+      "get": {
+        "operationId": "CmsSite_pages",
+        "parameters": [
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "ar",
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PageCardDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "The published pages of a language, but the home page and those out of search",
+        "tags": [
+          "site"
+        ]
+      }
+    },
     "/api/v1/site/sitemap": {
       "get": {
         "operationId": "CmsSite_sitemap",
@@ -26565,6 +26604,42 @@
           "title",
           "excerpt",
           "publishedAt"
+        ]
+      },
+      "PageCardDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "folder": {
+            "type": "string",
+            "nullable": true,
+            "description": "The address it is under"
+          },
+          "path": {
+            "type": "string",
+            "description": "Its path on the site, encoded"
+          },
+          "title": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string",
+            "description": "Its summary, or its first words"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "folder",
+          "path",
+          "title",
+          "excerpt"
         ]
       },
       "SitemapEntryDto": {

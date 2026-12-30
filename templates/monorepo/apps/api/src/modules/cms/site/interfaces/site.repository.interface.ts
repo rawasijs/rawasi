@@ -119,6 +119,13 @@ export interface ICmsSiteRepository {
     q: { locale: string; key: string; posts: boolean; skip: number; take: number; now: Date },
     db?: Db,
   ): Promise<{ rows: SearchRow[]; total: number }>;
+  /** The live pages visitors find by a search engine, but the home page, by their title. */
+  pages(
+    locale: string,
+    now: Date,
+    take: number,
+    db?: Db,
+  ): Promise<Pick<CmsPage, 'id' | 'slug' | 'folder' | 'title' | 'excerpt'>[]>;
   sitemap(
     now: Date,
     take: number,

@@ -28,6 +28,7 @@ export default [
   ...bothLanguages('rss.xml', 'routes/rss.ts', 'rss'),
   route('sitemap.xml', 'routes/sitemap.ts', { id: 'sitemap' }),
   route('robots.txt', 'routes/robots.ts', { id: 'robots' }),
+  route('llms.txt', 'routes/llms.ts', { id: 'llms' }),
   route('indexnow.txt', 'routes/indexnow.ts', { id: 'indexnow' }),
   route('visit', 'routes/visit.ts', { id: 'visit' }),
   // rawasi:feature marketing

@@ -44,6 +44,7 @@ describe('CmsSiteService', () => {
       categories: vi.fn().mockResolvedValue([]),
       search: vi.fn().mockResolvedValue({ rows: [], total: 0 }),
       sitemap: vi.fn(),
+      pages: vi.fn().mockResolvedValue([]),
       feed: vi.fn().mockResolvedValue([]),
       sharedBlocks: vi.fn().mockResolvedValue(new Map()),
       media: vi.fn().mockResolvedValue([mediaRow()]),

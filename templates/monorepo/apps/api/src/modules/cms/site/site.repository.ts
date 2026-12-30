@@ -9,6 +9,17 @@ import type { ICmsSiteRepository, SearchRow } from './interfaces/site.repository
 /** What the public sees: published, and its time has come. */
 const live = (now: Date) => ({ status: 'published' as const, publishedAt: { lte: now } });
 
+/**
+ * The pages a search engine is told of. The home page (and its translation) is the site's root, not
+ * an address of its own.
+ */
+const listed = (now: Date) => ({
+  ...live(now),
+  noindex: false,
+  homeOf: { none: {} },
+  NOT: { translationOf: { is: { homeOf: { some: {} } } } },
+});
+
 const alternate = { locale: true, slug: true, status: true, publishedAt: true } as const;
 const translated = {
   translationOf: { select: { ...alternate, translations: { select: alternate } } },
@@ -209,6 +220,15 @@ export class CmsSiteRepository implements ICmsSiteRepository {
     };
   }
 
+  pages(locale: string, now: Date, take: number, db: Db = this.prisma) {
+    return db.cmsPage.findMany({
+      where: { ...listed(now), locale },
+      select: { id: true, slug: true, folder: true, title: true, excerpt: true },
+      orderBy: [{ title: 'asc' }, { id: 'asc' }],
+      take,
+    });
+  }
+
   async sitemap(now: Date, take: number, db: Db = this.prisma) {
     const select = {
       id: true,
@@ -221,14 +241,8 @@ export class CmsSiteRepository implements ICmsSiteRepository {
     } as const;
     const order = [{ updatedAt: 'desc' as const }, { id: 'asc' as const }];
     const [pages, posts, categories] = await Promise.all([
-      // The home page (and its translation) is the site's root, not an address of its own.
       db.cmsPage.findMany({
-        where: {
-          ...live(now),
-          noindex: false,
-          homeOf: { none: {} },
-          NOT: { translationOf: { is: { homeOf: { some: {} } } } },
-        },
+        where: listed(now),
         select: { ...select, folder: true },
         orderBy: order,
         take,

@@ -62,6 +62,7 @@ import {
 import {
   FeedItemDto,
   HomeDto,
+  PageCardDto,
   PostCardDto,
   PreviewDto,
   PublicCategoryDto,
@@ -166,6 +167,15 @@ export class CmsSiteController {
   @ApiPaginatedResponse(SearchHitDto)
   search(@Query() q: SiteSearchQueryDto) {
     return this.site.search(q);
+  }
+
+  @Get('pages')
+  @ApiOperation({
+    summary: 'The published pages of a language, but the home page and those out of search',
+  })
+  @ApiOkResponse({ type: [PageCardDto] })
+  pages(@Query() q: SiteLocaleQueryDto) {
+    return this.site.pages(q.locale);
   }
 
   @Get('sitemap')

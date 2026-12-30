@@ -152,6 +152,7 @@ import type {
   SearchHit,
   SendCmsForm,
   Site,
+  PageCard,
   SitemapEntry,
   SiteLocaleQuery,
   SitePostsQuery,
@@ -826,6 +827,8 @@ export function createSiteApi(http: HttpClient) {
       http.get<PublicCategory[]>('site/categories', { ...open, query }),
     search: (query: SiteSearchQuery) =>
       http.get<Page<SearchHit>>('site/search', { ...open, query }),
+    /** The published pages by name, but the home page and those out of search. */
+    pages: (query: SiteLocaleQuery = {}) => http.get<PageCard[]>('site/pages', { ...open, query }),
     sitemap: () => http.get<SitemapEntry[]>('site/sitemap', open),
     /** The key the site answers at `/indexnow.txt` (a 404 while IndexNow is off). */
     indexNow: () => http.get<IndexNowKey>('site/indexnow', open),

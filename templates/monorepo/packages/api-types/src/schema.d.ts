@@ -2292,6 +2292,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/site/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The published pages of a language, but the home page and those out of search */
+        get: operations["CmsSite_pages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/site/sitemap": {
         parameters: {
             query?: never;
@@ -6585,6 +6602,18 @@ export interface components {
             excerpt: string;
             /** Format: date-time */
             publishedAt: string;
+        };
+        PageCardDto: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            /** @description The address it is under */
+            folder: string | null;
+            /** @description Its path on the site, encoded */
+            path: string;
+            title: string;
+            /** @description Its summary, or its first words */
+            excerpt: string;
         };
         SitemapEntryDto: {
             /** @enum {string} */
@@ -13646,6 +13675,27 @@ export interface operations {
                             totalPages: number;
                         };
                     };
+                };
+            };
+        };
+    };
+    CmsSite_pages: {
+        parameters: {
+            query?: {
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageCardDto"][];
                 };
             };
         };

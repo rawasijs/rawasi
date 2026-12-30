@@ -263,6 +263,11 @@ The API checks every block (`validateBlocks`), and each problem comes back as
   engines, in the background. Its key is made once and answered at `/indexnow.txt`. Nothing is sent
   for a site on `localhost` or without HTTPS, and it can be turned off. Google does not take it: it
   reads the sitemap.
+- **AI assistants:** ChatGPT and others read in `/llms.txt` what the site is: its name and description,
+  each published page with its line (a folder's pages under its name), and how to reach you. It is written
+  by itself from what you publish, in English when the site has pages in it, else in Arabic. It is not
+  there while the site is hidden from search or closed to AI robots, and a page kept out of search is
+  not named in it.
 - **A local business:** for a restaurant, a store or any business people visit: opening hours, the
   point on the map (a Google Maps link pasted), the city and the price range, told as structured data.
 - **For the whole site:** the shape of titles in results, what the business is (schema.org data, with

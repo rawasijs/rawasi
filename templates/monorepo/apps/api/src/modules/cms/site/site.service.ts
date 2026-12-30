@@ -17,7 +17,13 @@ import { ENV, type Env } from '../../../config/env';
 import { AppError, ERROR_CODES } from '../../../common/error-codes';
 import { textList } from '../../../database/engine';
 import type { Prisma } from '../../../generated/prisma';
-import { FEED_POSTS, HOME_POSTS, RELATED_POSTS, SITEMAP_MAX } from '../common/cms.constants';
+import {
+  FEED_POSTS,
+  HOME_POSTS,
+  PAGES_MAX,
+  RELATED_POSTS,
+  SITEMAP_MAX,
+} from '../common/cms.constants';
 import { blocksOf, homePath, searchKey, sitePath } from '../common/content';
 import { localized } from '../common/localized';
 import { SECTIONS } from '../common/sections';
@@ -47,6 +53,7 @@ import type {
   AlternateDto,
   FeedItemDto,
   HomeDto,
+  PageCardDto,
   PostCardDto,
   PreviewDto,
   PublicCategoryDto,
@@ -253,6 +260,11 @@ export class CmsSiteService implements ICmsSiteService {
     const page = await this.site.page(locale, slug);
     if (page && isLive(page, this.now())) return this.publicPage(page);
     throw await this.notFound('page', locale, slug);
+  }
+
+  async pages(locale: Locale): Promise<PageCardDto[]> {
+    const rows = await this.site.pages(locale, this.now(), PAGES_MAX);
+    return rows.map((p) => ({ ...p, path: sitePath('page', locale, p.slug, p.folder) }));
   }
 
   async form(id: string, locale: Locale): Promise<PublicFormDto> {

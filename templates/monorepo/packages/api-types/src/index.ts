@@ -179,6 +179,7 @@ export type PublicForm = Schemas['PublicFormDto'];
 export type PublicFormField = Schemas['PublicFormFieldDto'];
 export type SendCmsForm = Schemas['SendCmsFormDto'];
 export type SearchHit = Schemas['SearchHitDto'];
+export type PageCard = Schemas['PageCardDto'];
 export type SitemapEntry = Schemas['SitemapEntryDto'];
 export type FeedItem = Schemas['FeedItemDto'];
 export type Preview = Schemas['PreviewDto'];

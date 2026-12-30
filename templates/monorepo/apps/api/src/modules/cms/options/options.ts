@@ -9,6 +9,7 @@ export const DEFAULT_OPTIONS: CmsOptionsDto = {
   pages: OPTION_PAGES.map((key) => ({ key, enabled: true, title: null, intro: null })),
   buttons: { whatsapp: { enabled: true, label: null, message: null } },
   closed: { enabled: false, title: null, text: null },
+  contact: { formId: null },
 };
 
 const flag = (v: unknown, usual: boolean) => (typeof v === 'boolean' ? v : usual);
@@ -29,6 +30,7 @@ export function readOptions(stored: Prisma.JsonValue | null | undefined): CmsOpt
   );
   const whatsapp = recordOf(recordOf(s.buttons).whatsapp);
   const closed = recordOf(s.closed);
+  const { formId } = recordOf(s.contact);
   return {
     pages: usual.pages.map((page) => {
       const own = saved.get(page.key) ?? {};
@@ -51,6 +53,7 @@ export function readOptions(stored: Prisma.JsonValue | null | undefined): CmsOpt
       title: words(closed.title),
       text: words(closed.text),
     },
+    contact: { formId: typeof formId === 'string' ? formId : null },
   };
 }
 

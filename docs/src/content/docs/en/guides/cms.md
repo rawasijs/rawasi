@@ -61,6 +61,17 @@ The preview is the site itself in a frame (`/studio`): only the admin's address 
 (`APP_URL` in `apps/site`), and it saves nothing. When the site is not running, pages can still be
 changed and saved, without a preview.
 
+### One section on many pages
+
+A call to action, the partners' logos, your figures: a section every page repeats is tiresome to change in
+each. Open it in the page builder, press **«اجعله مشتركاً»** (share it) and name it: it is kept once in
+«الأقسام المشتركة» (shared sections), and goes on any page from the library («قسم مشترك»). A change on its own
+page shows at once on every page that has it, so it is for those who may publish.
+
+Each page says when it shows there and on which devices; its words and its look are in one place. Its page
+says where it shows, and it is not deleted while a page shows it. Its links and pictures are counted as a
+page's are: “links that open nothing” names it, and a picture in it is not deleted.
+
 ### A page for an offer or a campaign
 
 Four sections are enough for a page you advertise: **the page's opening** (the title, the buttons, a few
@@ -71,7 +82,8 @@ request form**. Give it the «مختصر» (minimal) frame, so that nobody wande
   left by itself (“6 days left”, “the last day”); after that day it says the offer has ended and takes
   its button away, even on a page a CDN keeps.
 - **The request form** arrives in «رسائل الموقع» (messages) with the page's name. You choose what it asks for
-  (the name and mobile only, a message with them, or every field), the button's words, and what the
+  (the name and mobile only, a message with them, or every field) or
+  [a form you build](#forms-you-build-yourself), the button's words, and what the
   visitor reads once it is sent. Beside it stand what you promise and a WhatsApp button for those who
   prefer it. Any section's button leads to it: “a part of this page” in the link picker.
 
@@ -138,6 +150,18 @@ your project builds in the site (a calculator, a map of branches) goes in `SITE_
 too when it is to be opened and closed from here; then `pnpm api:types`, and the type check names
 what is left.
 
+### The site's own words
+
+«كلمات الموقع» in the settings is for what the site says by itself on every page: “Read the post”,
+what a form answers, the consent buttons, the “not found” page. Write yours in Arabic or English in
+place of the usual one; an empty field keeps it. What the site puts a value in, like `{{name}}` in “By
+{{name}}”, stays in your words: they are not saved without it. What has a place of its own (the blog's
+title, the WhatsApp button's words, the closed sign, the consent bar's text) is written there alone.
+
+The usual words are in `packages/strings/src/site.ts`; one you add there shows here by itself. Only
+what was changed is kept (`GET` and `PATCH /cms/words`), and the site reads it with `useStrings()` or
+`stringsFor(locale, site)`.
+
 ## The identity, from the admin
 
 «الهوية» changes the look of the site and the admin together, tried on your own site before a save:
@@ -199,22 +223,50 @@ The API checks every block (`validateBlocks`), and each problem comes back as
 - **Preview:** a signed link shows the draft on the site as it will look, for an hour, kept out of
   search engines.
 
+### Correct the words of a live site
+
+The first set-up (`db:seed`) never touches a page that is there. When words are to change on many pages,
+write them in `apps/api/prisma/content/changes.json`: the page or the post, what it said, and what it
+says now (with `field`, in that field alone). Then:
+
+```bash
+pnpm db:texts                  # what would change, saving nothing
+pnpm db:texts --save           # changes it
+pnpm db:texts --set example    # one set by its key: one that waits is made only so
+```
+
+Only what still says the old words changes, so what your team edited in the admin stays, and each page is
+kept as it was in its history, to go back to. It writes to the database in
+`DATABASE_URL`; on the server it runs in the `seed` container:
+`docker compose -f deploy/compose.yml run --rm seed node_modules/.bin/tsx prisma/update-texts.ts --save`.
+
 ## Addresses and languages
 
-| What              | Its address                                |
-| ----------------- | ------------------------------------------ |
-| A page            | `/<slug>`, in English `/en/<slug>`         |
-| A post            | `/blog/<slug>`                             |
-| A category, a tag | `/blog/category/<slug>`, `/blog/tag/<tag>` |
-| Search, contact   | `/search`, `/contact`                      |
-| The site's people | `/whatsapp`, `/call`, `/email`             |
+| What               | Its address                                |
+| ------------------ | ------------------------------------------ |
+| A page             | `/<slug>`, in English `/en/<slug>`         |
+| A page in a folder | `/<folder>/<slug>`                         |
+| A post             | `/blog/<slug>`                             |
+| A category, a tag  | `/blog/category/<slug>`, `/blog/tag/<tag>` |
+| Search, contact    | `/search`, `/contact`                      |
+| The site's people  | `/whatsapp`, `/call`, `/email`             |
 
 - **Slugs are made from titles**, in Arabic as typed (`من-نحن`), without tashkeel or tatweel,
   numbered when taken (`news-2`). The site's own addresses (`blog`, `contact`, `search`…) are
   reserved.
 - **Changing a published page's slug breaks no link:** its old address redirects (301) by itself.
+- **Pages in a folder:** write «المجلد» in the page's settings (`services`) and it is at
+  `/services/<slug>`; the folder's own page is an ordinary one with the slug `services`. A slug stays the
+  page's own in its language, so when a page leaves a folder or enters one, its address before
+  redirects (301) and every link to it still opens it. The API gives each page and post its `path`: link
+  to that, and never put an address together yourself.
 - **A previous site's pages** go in «التحويلات» (redirects: `/about-us.html` → `/من-نحن`); an address
   pasted whole is kept as its path.
+- **Addresses asked for in vain:** a button on the redirects page opens what visitors asked for and did
+  not find, the most asked for first, with the page that led them there. «حوّله» starts a redirect from
+  that address, so only where it leads is left to choose. Nothing is kept about who asked, what robots
+  try (`/wp-login.php` and the like) is not counted, an address nobody asks for in 90 days is forgotten
+  (the nightly `prune-missing-paths` job), and the list never holds more than two thousand.
 - **Translations:** an English page is linked to its Arabic original, so the language switch
   leads to it, with `hreflang` tags on the page and in the sitemap.
 - **Settings** (the site's name, line, description, address) are in Arabic and English; an empty
@@ -233,6 +285,11 @@ The API checks every block (`validateBlocks`), and each problem comes back as
   engines, in the background. Its key is made once and answered at `/indexnow.txt`. Nothing is sent
   for a site on `localhost` or without HTTPS, and it can be turned off. Google does not take it: it
   reads the sitemap.
+- **AI assistants:** ChatGPT and others read in `/llms.txt` what the site is: its name and description,
+  each published page with its line (a folder's pages under its name), and how to reach you. It is written
+  by itself from what you publish, in English when the site has pages in it, else in Arabic. It is not
+  there while the site is hidden from search or closed to AI robots, and a page kept out of search is
+  not named in it.
 - **A local business:** for a restaurant, a store or any business people visit: opening hours, the
   point on the map (a Google Maps link pasted), the city and the price range, told as structured data.
 - **For the whole site:** the shape of titles in results, what the business is (schema.org data, with
@@ -312,6 +369,23 @@ code (`+971…`). The form works without script in the browser; with it, the ans
 other page opens. A hidden field only robots fill makes a message be dropped. A visitor may send 10
 messages a minute.
 
+### Forms you build yourself
+
+«النماذج» (forms) under «الموقع» is for what a name and a mobile are not enough for: a repair, an
+appointment, a job application. A new form starts with a name, a mobile and a message, and then:
+
+- **The questions**, in Arabic and English, dragged into order: a line, a long text, a mobile, an email,
+  a drop-down, one or many choices, a number, a date, and a consent that opens the privacy page. Each is
+  required or may be left, and has a line under it, an example inside it and a width. One of them has to
+  require an email or a mobile: nobody could be answered otherwise.
+- **What the visitor reads** once it is sent, and the button's words.
+- **Who is emailed** each answer: the form's own addresses, or the site's when there are none.
+
+Put it on any page with a request form section (its «النموذج» field), or on the contact page from «خيارات
+الموقع». A change of it shows at once wherever it stands. Answers arrive in «رسائل الموقع», each under
+its question, and the list is filtered by form. A form is not deleted while a page shows it, and its own
+page says where it is; the messages of one that is deleted stay.
+
 The site's server speaks to the API for its visitors, and says whose each request is with a key the
 two share: `SITE_API_KEY`, the same value on both. Without it all the site's visitors share one
 limit, so in production the API does not start without it.
@@ -328,7 +402,7 @@ consent, since it knows nobody, and does not replace
 ## Permissions
 
 `cms-pages` and `cms-posts` (view, create, update, delete, publish); `cms-categories`,
-`cms-media` and `cms-redirects` (view, create, update, delete); `cms-menus`, `cms-look`, `cms-options`, `cms-seo`,
+`cms-media`, `cms-shared-sections`, `cms-forms` and `cms-redirects` (view, create, update, delete); `cms-menus`, `cms-look`, `cms-options`, `cms-words`, `cms-seo`,
 `cms-tracking` and `cms-settings`
 (view, update); `cms-messages` (view, update, delete). Given in roles like any other. The public
 site's routes (`/api/v1/site`) need no sign-in and show only what is published.
@@ -338,7 +412,8 @@ site's routes (`/api/v1/site`) need no sign-in and show only what is published.
 The public site is a simple design to start from: its components are in
 `apps/site/app/components` (header, footer, post card, the sections in `sections/`), all Tailwind classes and the
 colours of `packages/tokens`. Change them freely: the data comes from the API as it is, and the
-site's words, in both languages, are in `packages/strings/src/site.ts`.
+site's words, in both languages, are in `packages/strings/src/site.ts`, and your team changes them in
+[«كلمات الموقع»](#the-sites-own-words).
 
 ## Other kinds of content
 

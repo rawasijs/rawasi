@@ -1,5 +1,5 @@
 import { hasPhone, phoneData } from '@rawasi/cms';
-import type { Block, MediaRef, PostCard, SectionBlock } from '@starter/api-types';
+import type { Block, MediaRef, PostCard, PublicForm, SectionBlock } from '@starter/api-types';
 import { Fragment, type ComponentType } from 'react';
 import { NARROW } from '../../lib/ui';
 import { Blocks } from '../Blocks';
@@ -69,6 +69,7 @@ export function Sections({
   media,
   page,
   posts = [],
+  forms,
 }: {
   blocks: readonly Block[];
   media: readonly MediaRef[];
@@ -76,6 +77,8 @@ export function Sections({
   page?: { id?: string; title: string };
   /** For a `posts` section. */
   posts?: readonly PostCard[];
+  /** For a `form` section that names one of the staff's. */
+  forms?: readonly PublicForm[];
 }) {
   const studio = useEditing();
   const files = new Map(media.map((m) => [m.id, m]));
@@ -129,7 +132,17 @@ export function Sections({
                 className={`relative ${own ? 'ground-dark' : `${GROUNDS[style.ground]} ${SPACES[style.space]}`} ${screens} ${mark}`}
               >
                 <StudioTools index={run.at} />
-                <SectionPlace value={{ index: run.at, layer, media: files, posts, page }}>
+                <SectionPlace
+                  value={{
+                    index: run.at,
+                    layer,
+                    media: files,
+                    posts,
+                    forms,
+                    page,
+                    fixed: studio?.draft?.fixed?.includes(run.at),
+                  }}
+                >
                   <Body data={shown} style={style} first={order === 0} />
                 </SectionPlace>
               </section>

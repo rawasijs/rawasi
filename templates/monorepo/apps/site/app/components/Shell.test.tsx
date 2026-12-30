@@ -28,6 +28,7 @@ const site: Site = {
   options,
   seo,
   tracking,
+  words: {},
   menus: {
     header: [
       { label: 'الرئيسية', href: '/' },

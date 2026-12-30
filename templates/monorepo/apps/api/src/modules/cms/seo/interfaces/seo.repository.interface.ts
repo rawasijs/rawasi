@@ -7,6 +7,8 @@ export interface SeoRow {
   id: string;
   locale: string;
   slug: string;
+  /** A page's. */
+  folder: string | null;
   title: string;
   excerpt: string;
   blocks: Prisma.JsonValue;

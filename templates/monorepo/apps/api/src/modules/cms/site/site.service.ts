@@ -7,18 +7,33 @@ import {
   mapIn,
   mapOf,
   mediaIdsOf,
+  picksOf,
+  type Block,
   type MenuItem,
 } from '@rawasi/cms';
-import { paginated, pickLocalized, type Locale, type Localized } from '@rawasi/shared';
+import { paginated, pickLocalized, type Locale } from '@rawasi/shared';
 import type { StorageDriver } from '@rawasi/storage';
 import { CLOCK, type Clock } from '../../../common/clock';
 import { ENV, type Env } from '../../../config/env';
 import { AppError, ERROR_CODES } from '../../../common/error-codes';
 import { textList } from '../../../database/engine';
 import type { Prisma } from '../../../generated/prisma';
-import { FEED_POSTS, HOME_POSTS, RELATED_POSTS, SITEMAP_MAX } from '../common/cms.constants';
-import { blocksOf, searchKey } from '../common/content';
+import {
+  FEED_POSTS,
+  HOME_POSTS,
+  PAGES_MAX,
+  RELATED_POSTS,
+  SITEMAP_MAX,
+} from '../common/cms.constants';
+import { blocksOf, homePath, searchKey, sitePath } from '../common/content';
+import { localized } from '../common/localized';
 import { SECTIONS } from '../common/sections';
+import { sharedIdOf, withShared } from '../common/shared-blocks';
+import type { PublicFormDto } from '../forms/dto/form.dto';
+import {
+  CMS_FORMS_SERVICE,
+  type ICmsFormsService,
+} from '../forms/interfaces/forms.service.interface';
 import {
   CMS_LINKS_SERVICE,
   type ICmsLinksService,
@@ -29,6 +44,7 @@ import { footerMediaIds, lookLinks, readLook, type KeptLook } from '../look/look
 import { pageIsOpen, readOptions } from '../options/options';
 import { readSeo } from '../seo/seo';
 import { readTracking } from '../tracking/tracking';
+import { readWords } from '../words/words';
 import type { PageFrame } from '../common/cms.constants';
 import { MediaUrls } from '../common/media-urls';
 import { PreviewTokens } from '../common/preview-tokens';
@@ -39,6 +55,7 @@ import type {
   AlternateDto,
   FeedItemDto,
   HomeDto,
+  PageCardDto,
   PostCardDto,
   PreviewDto,
   PublicCategoryDto,
@@ -65,11 +82,6 @@ import {
 } from './interfaces/site.repository.interface';
 import type { ICmsSiteService, MediaFile } from './interfaces/site.service.interface';
 
-const localized = (value: Prisma.JsonValue | null | undefined): Localized | null =>
-  value && typeof value === 'object' && !Array.isArray(value) && typeof value.ar === 'string'
-    ? { ar: value.ar, en: typeof value.en === 'string' ? value.en : null }
-    : null;
-
 /** The staff's words in a language; null for the site's own: never Arabic ones in English. */
 const ownWords = (words: LocalizedTextDto | null | undefined, locale: Locale) =>
   words?.[locale] || null;
@@ -83,6 +95,7 @@ export class CmsSiteService implements ICmsSiteService {
   constructor(
     @Inject(CMS_SITE_REPOSITORY) private readonly site: ICmsSiteRepository,
     @Inject(CMS_LINKS_SERVICE) private readonly links: Pick<ICmsLinksService, 'visitorLinks'>,
+    @Inject(CMS_FORMS_SERVICE) private readonly forms: Pick<ICmsFormsService, 'shown'>,
     @Inject(CMS_STORAGE) private readonly storage: StorageDriver,
     private readonly urls: MediaUrls,
     private readonly previews: PreviewTokens,
@@ -132,6 +145,7 @@ export class CmsSiteService implements ICmsSiteService {
       look: await this.look(settings, look, links, locale),
       options: this.options(settings, locale),
       seo: readSeo(settings?.seo),
+      words: readWords(settings?.words)[locale],
       tracking: {
         codes,
         consent: {
@@ -144,7 +158,7 @@ export class CmsSiteService implements ICmsSiteService {
   }
 
   private options(settings: SiteSettingsRow | null, locale: Locale): SiteOptionsDto {
-    const { pages, buttons, closed } = readOptions(settings?.options);
+    const { pages, buttons, closed, contact } = readOptions(settings?.options);
     const own = (words: LocalizedTextDto | null) => ownWords(words, locale);
     return {
       pages: pages.map((p) => ({ ...p, title: own(p.title), intro: own(p.intro) })),
@@ -154,6 +168,7 @@ export class CmsSiteService implements ICmsSiteService {
         message: own(buttons.whatsapp.message),
       },
       closed: { enabled: closed.enabled, title: own(closed.title), text: own(closed.text) },
+      contact,
     };
   }
 
@@ -255,6 +270,17 @@ export class CmsSiteService implements ICmsSiteService {
     throw await this.notFound('page', locale, slug);
   }
 
+  async pages(locale: Locale): Promise<PageCardDto[]> {
+    const rows = await this.site.pages(locale, this.now(), PAGES_MAX);
+    return rows.map((p) => ({ ...p, path: sitePath('page', locale, p.slug, p.folder) }));
+  }
+
+  async form(id: string, locale: Locale): Promise<PublicFormDto> {
+    const [form] = await this.forms.shown([id], locale);
+    if (!form) throw AppError.notFound(ERROR_CODES.NOT_FOUND, 'Not found');
+    return form;
+  }
+
   async posts(q: ListQuery<SitePostsQueryDto>) {
     if (!(await this.blogIsOpen())) return paginated<PostCardDto>([], 0, q.page, q.limit);
     const { rows, total } = await this.site.posts({
@@ -303,7 +329,15 @@ export class CmsSiteService implements ICmsSiteService {
       take: q.limit,
       now: this.now(),
     });
-    return paginated<SearchHitDto>(rows, total, q.page, q.limit);
+    return paginated<SearchHitDto>(
+      rows.map(({ folder, ...hit }) => ({
+        ...hit,
+        path: sitePath(hit.kind, hit.locale, hit.slug, folder),
+      })),
+      total,
+      q.page,
+      q.limit,
+    );
   }
 
   /** Every live address, with its other languages (pages and posts), for the sitemap. */
@@ -338,10 +372,15 @@ export class CmsSiteService implements ICmsSiteService {
         kind,
         locale: r.locale,
         slug: r.slug,
+        path: sitePath(kind, r.locale, r.slug, r.folder),
         updatedAt: r.updatedAt,
         alternates: rows
           .filter((o) => o !== r && group(o) === group(r))
-          .map((o) => ({ locale: o.locale, slug: o.slug })),
+          .map((o) => ({
+            locale: o.locale,
+            slug: o.slug,
+            path: sitePath(kind, o.locale, o.slug, o.folder),
+          })),
         images: imagesOf(r),
       }));
     };
@@ -351,6 +390,7 @@ export class CmsSiteService implements ICmsSiteService {
       ...categories.map((c) => ({
         kind: 'category' as const,
         ...c,
+        path: sitePath('category', c.locale, c.slug),
         alternates: [],
         images: [],
       })),
@@ -359,9 +399,11 @@ export class CmsSiteService implements ICmsSiteService {
 
   async feed(locale: Locale): Promise<FeedItemDto[]> {
     if (!(await this.blogIsOpen())) return [];
-    const posts = await this.site.feed(locale, FEED_POSTS, this.now());
+    const rows = await this.site.feed(locale, FEED_POSTS, this.now());
+    const bodies = await this.shown(rows.map((p) => blocksOf(p.blocks)));
+    const posts = rows.map((p, i) => ({ ...p, blocks: bodies[i] ?? [] }));
     const media = new Map(
-      (await this.site.media(posts.flatMap((p) => mediaIdsOf(blocksOf(p.blocks))))).map((m) => [
+      (await this.site.media(posts.flatMap((p) => mediaIdsOf(p.blocks)))).map((m) => [
         m.id,
         this.urls.ref(m),
       ]),
@@ -373,7 +415,7 @@ export class CmsSiteService implements ICmsSiteService {
       excerpt: p.excerpt,
       publishedAt: p.publishedAt!,
       category: p.category?.name ?? null,
-      contentHtml: blocksToHtml(liveBlocks(blocksOf(p.blocks), this.now()), {
+      contentHtml: blocksToHtml(p.blocks, {
         media: (id) => media.get(id),
         sections: SECTIONS,
       }),
@@ -418,35 +460,63 @@ export class CmsSiteService implements ICmsSiteService {
     const moved = await this.site.movedTo(kind, locale, slug, this.now());
     return moved
       ? AppError.of(HttpStatus.NOT_FOUND, ERROR_CODES.CMS_MOVED, 'This address moved', {
-          meta: { slug: moved },
+          meta: { slug: moved.slug, path: sitePath(kind, locale, moved.slug, moved.folder) },
         })
       : AppError.notFound(ERROR_CODES.NOT_FOUND, 'Not found');
   }
 
   /** The entry's other languages that are live (its original and that one's translations). */
-  private alternates(entry: Translated & { locale: string }): AlternateDto[] {
+  private alternates(
+    kind: 'page' | 'post',
+    entry: Translated & { locale: string },
+    isHome: boolean,
+  ): AlternateDto[] {
     const now = this.now();
     const all: AlternateRow[] = entry.translationOf
       ? [entry.translationOf, ...entry.translationOf.translations]
       : entry.translations;
     return all
       .filter((a) => a.locale !== entry.locale && isLive(a, now))
-      .map((a) => ({ locale: a.locale, slug: a.slug }));
+      .map((a) => ({
+        locale: a.locale,
+        slug: a.slug,
+        path: isHome ? homePath(a.locale) : sitePath(kind, a.locale, a.slug, a.folder),
+      }));
   }
 
-  private async publicPage(page: PublicPageRow): Promise<PublicPageDto> {
-    // A draft's preview shows it as it will be: a hidden section, or one out of its dates, is not.
-    const blocks = liveBlocks(blocksOf(page.blocks), this.now());
-    const media = await this.site.media(mediaIdsOf(blocks));
+  /**
+   * Bodies as visitors see them now: each shared section in its place, and nothing hidden or out of
+   * its dates (a draft's preview shows it as it will be).
+   */
+  private async shown(bodies: readonly Block[][]): Promise<Block[][]> {
+    const live = bodies.map((blocks) => liveBlocks(blocks, this.now()));
+    const ids = new Set(live.flat().flatMap((b) => sharedIdOf(b) ?? []));
+    const kept = await this.site.sharedBlocks([...ids]);
+    return live.map((blocks) => withShared(blocks, kept));
+  }
+
+  private async publicPage(
+    page: PublicPageRow,
+    kind: 'page' | 'post' = 'page',
+  ): Promise<PublicPageDto> {
+    const isHome = !!(page.homeOf?.length || page.translationOf?.homeOf?.length);
+    const [blocks = []] = await this.shown([blocksOf(page.blocks)]);
+    const formIds = picksOf(blocks, SECTIONS).flatMap((p) => (p.from === 'forms' ? [p.id] : []));
+    const [media, forms] = await Promise.all([
+      this.site.media(mediaIdsOf(blocks)),
+      this.forms.shown(formIds, page.locale as Locale),
+    ]);
     return {
       id: page.id,
       locale: page.locale,
       slug: page.slug,
+      path: isHome ? homePath(page.locale) : sitePath(kind, page.locale, page.slug, page.folder),
       title: page.title,
       summary: page.summary,
       excerpt: page.excerpt,
       blocks,
       media: media.map((m) => this.urls.ref(m)),
+      forms,
       cover: this.urls.refOrNull(page.cover),
       frame: page.frame as PageFrame,
       seoTitle: page.seoTitle,
@@ -454,14 +524,14 @@ export class CmsSiteService implements ICmsSiteService {
       noindex: page.noindex,
       publishedAt: page.status === 'published' ? page.publishedAt : null,
       updatedAt: page.updatedAt,
-      alternates: this.alternates(page),
-      isHome: !!(page.homeOf?.length || page.translationOf?.homeOf?.length),
+      alternates: this.alternates(kind, page, isHome),
+      isHome,
     };
   }
 
   private async publicPost(post: PublicPostRow): Promise<PublicPostDto> {
     const [page, related] = await Promise.all([
-      this.publicPage({ ...post, cover: post.cover, frame: 'site' }),
+      this.publicPage({ ...post, folder: null, frame: 'site' }, 'post'),
       this.site.related({ ...post, tags: textList(post.tags) }, RELATED_POSTS, this.now()),
     ]);
     return {

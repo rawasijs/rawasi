@@ -77,7 +77,7 @@ export function Footer({
   /** Only the rights line, with the terms and the policies of the footer's menu. */
   bare?: boolean;
 }) {
-  const words = stringsFor(locale);
+  const words = stringsFor(locale, site);
   const { pathname } = useLocation();
   const accounts = SOCIAL.flatMap((key) => {
     const href = safeHref(site.social[key] ?? '');

@@ -11,6 +11,8 @@ import type {
 } from './interfaces/pages.repository.interface';
 
 const ref = { id: true, locale: true, slug: true, title: true, status: true } as const;
+/** A page to be linked to. */
+const picked = { ...ref, folder: true } as const;
 const home = { homeOf: { select: { id: true } } } as const;
 const include = {
   cover: true,
@@ -41,6 +43,7 @@ const searchWhere = (search?: string): Prisma.CmsPageWhereInput =>
         OR: [
           { title: ignoringCase({ contains: search }) },
           { slug: { contains: search.toLowerCase() } },
+          { folder: { contains: search.toLowerCase() } },
           { searchText: { contains: searchKey(search) } },
         ],
       }
@@ -83,14 +86,14 @@ export class CmsPagesRepository implements ICmsPagesRepository {
     const [rows, total, pinned] = await Promise.all([
       db.cmsPage.findMany({
         where,
-        select: ref,
+        select: picked,
         orderBy: [{ title: 'asc' }, { id: 'asc' }],
         skip: q.skip,
         take: q.take,
       }),
       db.cmsPage.count({ where }),
       q.skip === 0 && q.ids.length > 0
-        ? db.cmsPage.findMany({ where: { id: { in: q.ids } }, select: ref })
+        ? db.cmsPage.findMany({ where: { id: { in: q.ids } }, select: picked })
         : Promise.resolve([]),
     ]);
     const pinnedIds = new Set(pinned.map((p) => p.id));

@@ -8,6 +8,7 @@ import {
   Inject,
   NotFoundException,
   Param,
+  ParseUUIDPipe,
   Post,
   Query,
   Req,
@@ -16,6 +17,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiAcceptedResponse,
+  ApiBadRequestResponse,
   ApiExtraModels,
   ApiExcludeEndpoint,
   ApiNoContentResponse,
@@ -38,11 +40,21 @@ import { contentDisposition } from '@rawasi/storage';
 import { ENV, type Env } from '../../../config/env';
 // rawasi:end marketing
 import { BLOCK_DTOS } from '../common/content.dto';
+import { PublicFormDto, SendCmsFormDto } from '../forms/dto/form.dto';
+import {
+  CMS_FORMS_SERVICE,
+  type ICmsFormsService,
+} from '../forms/interfaces/forms.service.interface';
 import { CmsMessageReceivedDto, CreateCmsMessageDto } from '../messages/dto/message.dto';
 import {
   CMS_MESSAGES_SERVICE,
   type ICmsMessagesService,
 } from '../messages/interfaces/messages.service.interface';
+import { RecordMissingPathDto } from '../missing/dto/missing.dto';
+import {
+  CMS_MISSING_SERVICE,
+  type ICmsMissingService,
+} from '../missing/interfaces/missing.service.interface';
 import {
   CMS_REDIRECTS_SERVICE,
   type ICmsRedirectsService,
@@ -50,6 +62,7 @@ import {
 import {
   FeedItemDto,
   HomeDto,
+  PageCardDto,
   PostCardDto,
   PreviewDto,
   PublicCategoryDto,
@@ -92,7 +105,9 @@ export class IndexNowKeyDto {
 export class CmsSiteController {
   constructor(
     @Inject(CMS_SITE_SERVICE) private readonly site: ICmsSiteService,
+    @Inject(CMS_FORMS_SERVICE) private readonly forms: ICmsFormsService,
     @Inject(CMS_MESSAGES_SERVICE) private readonly messages: ICmsMessagesService,
+    @Inject(CMS_MISSING_SERVICE) private readonly missing: ICmsMissingService,
     @Inject(CMS_REDIRECTS_SERVICE) private readonly redirects: ICmsRedirectsService,
     @Inject(CMS_VISITS_SERVICE) private readonly visits: ICmsVisitsService,
     private readonly indexNow: IndexNow,
@@ -154,6 +169,15 @@ export class CmsSiteController {
     return this.site.search(q);
   }
 
+  @Get('pages')
+  @ApiOperation({
+    summary: 'The published pages of a language, but the home page and those out of search',
+  })
+  @ApiOkResponse({ type: [PageCardDto] })
+  pages(@Query() q: SiteLocaleQueryDto) {
+    return this.site.pages(q.locale);
+  }
+
   @Get('sitemap')
   @ApiOperation({ summary: 'Every published address with its languages, for the sitemap' })
   @ApiOkResponse({ type: [SitemapEntryDto] })
@@ -190,6 +214,16 @@ export class CmsSiteController {
     return { to };
   }
 
+  @Post('missing')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'An address the site does not have was asked for: counted, nothing about who asked',
+  })
+  @ApiNoContentResponse()
+  notFound(@Body() dto: RecordMissingPathDto) {
+    return this.missing.record(dto);
+  }
+
   @Get('preview')
   @Header('Cache-Control', 'no-store')
   @ApiOperation({ summary: 'What a preview link shows: a page or a post as it is now, drafts too' })
@@ -215,6 +249,39 @@ export class CmsSiteController {
     // rawasi:end marketing
   ) {
     return this.messages.receive(
+      dto,
+      // rawasi:feature marketing
+      namedVisitor(req, this.env.SITE_API_KEY),
+      // rawasi:end marketing
+    );
+  }
+
+  @Get('forms/:id')
+  @ApiOperation({ summary: 'A form the staff built, in a language: for the contact page' })
+  @ApiOkResponse({ type: PublicFormDto })
+  @ApiNotFoundResponse()
+  form(@Param('id', ParseUUIDPipe) id: string, @Query() q: SiteLocaleQueryDto) {
+    return this.site.form(id, q.locale);
+  }
+
+  @Post('forms/:id')
+  @SkipThrottle({ default: false })
+  @Throttle(CONTACT_LIMIT)
+  @HttpCode(HttpStatus.ACCEPTED)
+  @ApiOperation({ summary: 'Send the answers of a form the staff built' })
+  @ApiAcceptedResponse({ type: CmsMessageReceivedDto })
+  @ApiBadRequestResponse({ description: 'CMS_ANSWER_INVALID on answers.<id>, why in meta.reason' })
+  @ApiNotFoundResponse()
+  @ApiTooManyRequestsResponse()
+  answer(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SendCmsFormDto,
+    // rawasi:feature marketing
+    @Req() req: IncomingRequest,
+    // rawasi:end marketing
+  ) {
+    return this.forms.receive(
+      id,
       dto,
       // rawasi:feature marketing
       namedVisitor(req, this.env.SITE_API_KEY),

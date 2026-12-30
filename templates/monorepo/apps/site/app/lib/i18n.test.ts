@@ -32,4 +32,21 @@ describe('the site’s words', () => {
     expect(plural('en', blog, 'minutes', 1)).toBe('1 minute read');
     expect(plural('en', blog, 'minutes', 7)).toBe('7 minute read');
   });
+
+  it('says the staff’s words where they wrote theirs', () => {
+    const site = {
+      words: {
+        'blog.readMore': 'أكمل القراءة',
+        // It lost the name it is to say, and this one has a place of its own in the admin.
+        'blog.by': 'كاتبها',
+        'closed.title': 'مغلق',
+      },
+    };
+    const own = stringsFor('ar');
+    const said = stringsFor('ar', site);
+    expect(said.blog.readMore).toBe('أكمل القراءة');
+    expect(said.blog.by).toBe(own.blog.by);
+    expect(said.closed.title).toBe(own.closed.title);
+    expect(own.blog.readMore).toBe('اقرأ المقالة');
+  });
 });

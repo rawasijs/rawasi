@@ -6,6 +6,9 @@ A site's content rules, shared by the API, the admin and the public site.
   catalogue to `validateBlocks`, `blocksToText` and `excerptOf`; show `liveBlocks(blocks, now)` only. A
   day is a `date` field (`2026-12-31`), never a text to be typed. Phones show `phoneData(block)` (`block.phone` holds only what
   differs: words, links, files).
+- A section names a record of the app's (a form) with a `pick` field and its `from`, never a typed id or a
+  `choice` filled as it runs: check that what `picksOf(blocks, catalogue)` gives is there, and keep it
+  beside the entry, so a record in use is not deleted.
 - Inline text is `**bold**`, `*italic*`, `[link](/x)` through `parseInline`; links go through
   `safeHref` (never `javascript:`).
 - A link is picked, never typed: `readLink` / `writeLink` between an address and what it opens (a page,

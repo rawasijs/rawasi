@@ -56,7 +56,7 @@ function MessageRecord({ message, back }: { message: CmsMessage; back: ListLink 
     // Once, when it is opened: it may be marked new again while it is read.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const { page } = message;
+  const { page, form, answers } = message;
   // rawasi:feature follow-ups
   const record = { entityType: 'cms-messages', entityId: message.id };
   // rawasi:end follow-ups
@@ -72,6 +72,7 @@ function MessageRecord({ message, back }: { message: CmsMessage; back: ListLink 
       back={back}
       title={
         message.subject ??
+        form?.name ??
         (page ? t('cms.messages.fromPage', { page: page.title }) : t('cms.messages.noSubject'))
       }
       mark={unread && <Chip tone="brand">{t('cms.messages.new')}</Chip>}
@@ -126,6 +127,16 @@ function MessageRecord({ message, back }: { message: CmsMessage; back: ListLink 
                     page?.title
                   ),
                 ],
+                [
+                  t('cms.messages.form'),
+                  form && can('cms-forms:view') ? (
+                    <Link to={`/cms/forms/${form.id}`} className="text-brand">
+                      {form.name}
+                    </Link>
+                  ) : (
+                    form?.name
+                  ),
+                ],
                 [t('cms.language'), t(`cms.locales.${message.locale}`)],
                 [t('cms.messages.received'), instantDate(message.createdAt)],
               ]}
@@ -150,7 +161,9 @@ function MessageRecord({ message, back }: { message: CmsMessage; back: ListLink 
       // rawasi:end follow-ups
     >
       <Card aria-label={t('cms.messages.text')} className="p-4 sm:p-6">
-        {message.body ? (
+        {answers.length > 0 ? (
+          <Answers answers={answers} />
+        ) : message.body ? (
           <p className="max-w-[75ch] text-[15.5px] leading-loose break-words whitespace-pre-wrap">
             {message.body}
           </p>
@@ -160,5 +173,21 @@ function MessageRecord({ message, back }: { message: CmsMessage; back: ListLink 
       </Card>
       <FormError error={mark.error} />
     </RecordPage>
+  );
+}
+
+/** What they answered of a form of the staff's, each under what it was asked. */
+function Answers({ answers }: { answers: CmsMessage['answers'] }) {
+  return (
+    <dl className="flex max-w-[75ch] flex-col gap-4">
+      {answers.map((a) => (
+        <div key={a.field} className="flex flex-col gap-0.5">
+          <dt className="text-[13.5px] text-muted">{a.label}</dt>
+          <dd className="text-[15.5px] leading-relaxed font-medium break-words whitespace-pre-wrap">
+            <bdi>{a.kind === 'mobile' ? mobile(a.value) : a.value}</bdi>
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }

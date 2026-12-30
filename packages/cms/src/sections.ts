@@ -27,6 +27,8 @@ export type SectionFieldKind =
   | 'date'
   /** An icon of the site's, by name. */
   | 'icon'
+  /** A record of the app's own list `from`, by its id (a form, a section kept once): `''` for none. */
+  | 'pick'
   /** A list of entries, each with `fields` of its own. */
   | 'items';
 
@@ -44,6 +46,8 @@ export interface SectionField {
   default?: string | boolean;
   /** What a `media` field takes (default: either). */
   accept?: 'image' | 'film' | 'any';
+  /** The list a `pick` field chooses from, by the name the app gave it (`forms`). */
+  from?: string;
   fields?: readonly SectionField[];
 }
 
@@ -382,6 +386,12 @@ function readValue(
       if (typeof raw !== 'string' || !options.includes(raw)) fail(path, 'BLOCK_STYLE_INVALID');
       return typeof raw === 'string' ? raw : startOf(field);
     }
+    case 'pick': {
+      const id = typeof raw === 'string' ? raw.trim().toLowerCase() : (raw ?? '');
+      if (id === '' ? required : typeof id !== 'string' || !UUID.test(id))
+        fail(path, 'BLOCK_PICK_INVALID');
+      return typeof id === 'string' ? id : '';
+    }
     case 'date': {
       const day = typeof raw === 'string' ? raw.trim() : (raw ?? '');
       if (day === '' ? required : !isCivilDate(day)) fail(path, 'BLOCK_DATE_INVALID');
@@ -598,6 +608,31 @@ export function mediaFieldsOf(
     if (f.kind !== 'items') return [];
     return sectionItems(data, f.name).flatMap((d, i) =>
       mediaFieldsOf(d, f.fields ?? [], `${at}.${i}`),
+    );
+  });
+}
+
+/** A record a section names: where, of which list, and its id. */
+export interface SectionPick {
+  path: string;
+  from: string;
+  id: string;
+}
+
+/** Every `pick` field with something in it, wherever it is in a section's data. */
+export function pickFieldsOf(
+  data: SectionData,
+  fields: readonly SectionField[],
+  path = 'data',
+): SectionPick[] {
+  return fields.flatMap((f) => {
+    const v = data[f.name];
+    const at = `${path}.${f.name}`;
+    if (f.kind === 'pick')
+      return typeof v === 'string' && v ? [{ path: at, from: f.from ?? f.name, id: v }] : [];
+    if (f.kind !== 'items') return [];
+    return sectionItems(data, f.name).flatMap((d, i) =>
+      pickFieldsOf(d, f.fields ?? [], `${at}.${i}`),
     );
   });
 }

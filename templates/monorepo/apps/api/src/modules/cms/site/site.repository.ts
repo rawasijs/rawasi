@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { SectionBlock } from '@rawasi/cms';
 import { Prisma } from '../../../generated/prisma';
 import { byName, textList } from '../../../database/engine';
 import { PrismaService, type Db } from '../../../database/prisma.service';
@@ -7,6 +8,17 @@ import type { ICmsSiteRepository, SearchRow } from './interfaces/site.repository
 
 /** What the public sees: published, and its time has come. */
 const live = (now: Date) => ({ status: 'published' as const, publishedAt: { lte: now } });
+
+/**
+ * The pages a search engine is told of. The home page (and its translation) is the site's root, not
+ * an address of its own.
+ */
+const listed = (now: Date) => ({
+  ...live(now),
+  noindex: false,
+  homeOf: { none: {} },
+  NOT: { translationOf: { is: { homeOf: { some: {} } } } },
+});
 
 const alternate = { locale: true, slug: true, status: true, publishedAt: true } as const;
 const translated = {
@@ -19,11 +31,14 @@ const card = {
   author: { select: { name: true } },
 } as const;
 const home = { homeOf: { select: { id: true } } } as const;
+const pageAlternate = { ...alternate, folder: true } as const;
 const pageInclude = {
   cover: true,
   ...home,
-  translationOf: { select: { ...alternate, ...home, translations: { select: alternate } } },
-  translations: { select: alternate },
+  translationOf: {
+    select: { ...pageAlternate, ...home, translations: { select: pageAlternate } },
+  },
+  translations: { select: pageAlternate },
 } as const;
 const postInclude = { ...card, ...translated } as const;
 
@@ -98,13 +113,13 @@ export class CmsSiteRepository implements ICmsSiteRepository {
     const old = await db.cmsOldSlug.findUnique({
       where: { kind_locale_slug: { kind, locale, slug } },
       select: {
-        page: { select: { slug: true, status: true, publishedAt: true } },
+        page: { select: { slug: true, folder: true, status: true, publishedAt: true } },
         post: { select: { slug: true, status: true, publishedAt: true } },
       },
     });
-    const entry = kind === 'page' ? old?.page : old?.post;
+    const entry = kind === 'page' ? old?.page : old?.post && { ...old.post, folder: null };
     return entry && entry.status === 'published' && entry.publishedAt && entry.publishedAt <= now
-      ? entry.slug
+      ? { slug: entry.slug, folder: entry.folder }
       : null;
   }
 
@@ -180,14 +195,14 @@ export class CmsSiteRepository implements ICmsSiteRepository {
   ) {
     const pattern = `%${likeEscaped(q.key)}%`;
     const pages = Prisma.sql`
-      SELECT 'page' AS kind, id, locale, slug, title, excerpt, published_at
+      SELECT 'page' AS kind, id, locale, slug, folder, title, excerpt, published_at
         FROM cms_pages
        WHERE locale = ${q.locale} AND status = 'published' AND published_at <= ${q.now}
          AND search_text LIKE ${pattern}`;
     const hits = q.posts
       ? Prisma.sql`${pages}
       UNION ALL
-      SELECT 'post' AS kind, id, locale, slug, title, excerpt, published_at
+      SELECT 'post' AS kind, id, locale, slug, NULL AS folder, title, excerpt, published_at
         FROM cms_posts
        WHERE locale = ${q.locale} AND status = 'published' AND published_at <= ${q.now}
          AND search_text LIKE ${pattern}`
@@ -205,6 +220,15 @@ export class CmsSiteRepository implements ICmsSiteRepository {
     };
   }
 
+  pages(locale: string, now: Date, take: number, db: Db = this.prisma) {
+    return db.cmsPage.findMany({
+      where: { ...listed(now), locale },
+      select: { id: true, slug: true, folder: true, title: true, excerpt: true },
+      orderBy: [{ title: 'asc' }, { id: 'asc' }],
+      take,
+    });
+  }
+
   async sitemap(now: Date, take: number, db: Db = this.prisma) {
     const select = {
       id: true,
@@ -217,15 +241,9 @@ export class CmsSiteRepository implements ICmsSiteRepository {
     } as const;
     const order = [{ updatedAt: 'desc' as const }, { id: 'asc' as const }];
     const [pages, posts, categories] = await Promise.all([
-      // The home page (and its translation) is the site's root, not an address of its own.
       db.cmsPage.findMany({
-        where: {
-          ...live(now),
-          noindex: false,
-          homeOf: { none: {} },
-          NOT: { translationOf: { is: { homeOf: { some: {} } } } },
-        },
-        select,
+        where: listed(now),
+        select: { ...select, folder: true },
         orderBy: order,
         take,
       }),
@@ -242,8 +260,15 @@ export class CmsSiteRepository implements ICmsSiteRepository {
         take,
       }),
     ]);
-    const toRow = (e: (typeof pages)[number]) => ({ ...e, mediaIds: textList(e.mediaIds) });
-    return { pages: pages.map(toRow), posts: posts.map(toRow), categories };
+    const toRow = <T extends { mediaIds: Prisma.JsonValue }>(e: T) => ({
+      ...e,
+      mediaIds: textList(e.mediaIds),
+    });
+    return {
+      pages: pages.map((p) => toRow(p)),
+      posts: posts.map((p) => toRow(p)),
+      categories,
+    };
   }
 
   feed(locale: string, take: number, now: Date, db: Db = this.prisma) {
@@ -253,6 +278,17 @@ export class CmsSiteRepository implements ICmsSiteRepository {
       orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
       take,
     });
+  }
+
+  async sharedBlocks(ids: readonly string[], db: Db = this.prisma) {
+    const rows =
+      ids.length > 0
+        ? await db.cmsSharedSection.findMany({
+            where: { id: { in: [...ids] } },
+            select: { id: true, block: true },
+          })
+        : [];
+    return new Map(rows.map((r) => [r.id, r.block as unknown as SectionBlock]));
   }
 
   media(ids: readonly string[], db: Db = this.prisma) {

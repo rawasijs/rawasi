@@ -194,6 +194,7 @@ model User {
   // rawasi:end organizations
   // rawasi:feature cms
   cmsPagesEdited         CmsPage[]               @relation("CmsPageEditor")
+  cmsSharedEdited        CmsSharedSection[]      @relation("CmsSharedSectionEditor")
   cmsPostsWritten        CmsPost[]               @relation("CmsPostAuthor")
   cmsPostsEdited         CmsPost[]               @relation("CmsPostEditor")
   cmsRevisions           CmsRevision[]           @relation("CmsRevisionAuthor")
@@ -504,8 +505,10 @@ model CmsPage {
   id              String                @id @default(uuid()) @db.Char(36)
   /// `ar` or `en`: a page is in one language; its translation is another page.
   locale          String                @default("ar") @db.VarChar(255)
-  /// Unique per language: the page is at `/<slug>` (`/en/<slug>` in English).
+  /// Unique per language: the page is at `/<slug>` (`/en/<slug>` in English), whatever its folder.
   slug            String                @db.VarChar(255)
+  /// The address it is under (`services`: `/services/<slug>`); null: none.
+  folder          String?               @db.VarChar(100)
   title           String                @db.VarChar(255)
   /// A line under the title, and the description link previews show.
   summary         String?               @db.VarChar(500)
@@ -515,6 +518,8 @@ model CmsPage {
   mediaIds        Json                  @default("[]") @map("media_ids")
   /// Every page of the site its body leads to (`sitePathOf`): what leads to a page is known.
   links           Json                  @default("[]")
+  /// Every record its body names (`forms:<id>`, `picksOf`): what is in use is never deleted.
+  uses            Json                  @default("[]")
   /// What of the site stands around it: `site`, `minimal` (a bar and the rights) or `none`.
   frame           String                @default("site") @db.VarChar(255)
   /// The summary, or the body's first words when there is none: search results, descriptions.
@@ -575,6 +580,8 @@ model CmsPost {
   mediaIds        Json         @default("[]") @map("media_ids")
   /// Every page of the site its body leads to (`sitePathOf`): what leads to a page is known.
   links           Json         @default("[]")
+  /// Every record its body names (`forms:<id>`, `picksOf`): what is in use is never deleted.
+  uses            Json         @default("[]")
   /// The summary, or the body's first words when there is none: the blog's cards, descriptions.
   excerpt         String       @default("") @db.VarChar(500)
   /// Minutes to read the body.
@@ -642,6 +649,33 @@ model CmsOldSlug {
   @@map("cms_old_slugs")
 }
 
+/// A section kept once and shown on many pages (a call to action, the partners' logos): a page names
+/// it in a section of type `shared`, and shows it as it is here.
+model CmsSharedSection {
+  /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
+  searchText  String?  @map("search_text") @db.LongText
+  id          String   @id @default(uuid()) @db.Char(36)
+  /// What the team calls it.
+  name        String   @db.LongText
+  /// `ar` or `en`: the language of the pages it is for.
+  locale      String   @default("ar") @db.VarChar(255)
+  /// The section: a `SectionBlock` of any type but `shared`.
+  block       Json
+  /// The files it shows, the pages it leads to and the records it names, as a page keeps its own.
+  mediaIds    Json     @default("[]") @map("media_ids")
+  links       Json     @default("[]")
+  uses        Json     @default("[]")
+  /// Goes up on every save: a save made from an older copy is refused (CMS_EDIT_CONFLICT).
+  version     Int      @default(1)
+  updatedById String?  @map("updated_by_id") @db.Char(36)
+  updatedBy   User?    @relation("CmsSharedSectionEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@index([updatedById])
+  @@map("cms_shared_sections")
+}
+
 /// A page or a post as it was before a save: its history, to look back at or restore. The last
 /// 30 of each are kept; they go with the entry.
 model CmsRevision {
@@ -701,6 +735,8 @@ model CmsSettings {
   options     Json      @default("{}")
   /// What measures its visitors, and how they are asked (`readTracking`).
   tracking    Json      @default("{}")
+  /// The words the staff put in place of the site's own, by language and key (`readWords`).
+  words       Json      @default("{}")
   homePage    CmsPage?  @relation("CmsSettingsHome", fields: [homePageId], references: [id], onDelete: SetNull)
   /// Where the contact form's messages are emailed, and the address the site shows.
   email       String?   @db.VarChar(255)
@@ -737,6 +773,11 @@ model CmsMessage {
   /// The page whose own form it was sent from; null from the contact page, or once that page is gone.
   pageId     String?              @map("page_id") @db.Char(36)
   page       CmsPage?             @relation(fields: [pageId], references: [id], onDelete: SetNull)
+  /// The form it answers (`/cms/forms`); null from the site's own, or once that form is gone.
+  formId     String?              @map("form_id") @db.Char(36)
+  form       CmsForm?             @relation(fields: [formId], references: [id], onDelete: SetNull)
+  /// Each answer as it was asked: `[{ field, kind, label, value }]`.
+  answers    Json                 @default("[]")
   /// The language of the site it was sent from.
   locale     String               @default("ar") @db.VarChar(255)
   /// When someone in the team read it; null while it is new.
@@ -753,7 +794,30 @@ model CmsMessage {
 
   @@index([createdAt])
   @@index([pageId, createdAt])
+  @@index([formId, createdAt])
   @@map("cms_messages")
+}
+
+/// A form the staff build: its questions in both languages, on the pages that name it.
+model CmsForm {
+  /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
+  searchText   String?      @map("search_text") @db.LongText
+  id           String       @id @default(uuid()) @db.Char(36)
+  /// What the team calls it; visitors read `title`.
+  name         String       @db.LongText
+  /// Texts are `{ ar, en }`: English falls back to Arabic.
+  title        Json?
+  /// The questions, `FormField[]`, checked by `fieldProblems`.
+  fields       Json         @default("[]")
+  button       Json
+  thanks       Json
+  /// Who is emailed each answer; none: the site's own address.
+  notifyEmails Json         @default("[]") @map("notify_emails")
+  createdAt    DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
+  messages     CmsMessage[]
+
+  @@map("cms_forms")
 }
 
 /// An old address the site sends on to another (301): a previous site's pages, a moved section.
@@ -767,6 +831,22 @@ model CmsRedirect {
   updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
 
   @@map("cms_redirects")
+}
+
+/// An address visitors asked for and the site does not have: how often, nothing about who.
+model CmsMissingPath {
+  id          String   @id @default(uuid()) @db.Char(36)
+  /// As a redirect reads one (`CmsRedirect.fromPath`).
+  path        String   @unique @db.VarChar(300)
+  hits        Int      @default(1)
+  /// The page that led there, when the browser said, without its query.
+  referrer    String?  @db.VarChar(500)
+  firstSeenAt DateTime @map("first_seen_at") @db.DateTime(3)
+  lastSeenAt  DateTime @map("last_seen_at") @db.DateTime(3)
+
+  @@index([hits, lastSeenAt])
+  @@index([lastSeenAt])
+  @@map("cms_missing_paths")
 }
 
 /// How often the site was visited, a row a day: counts only, nothing about who.

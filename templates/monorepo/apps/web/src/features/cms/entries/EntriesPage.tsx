@@ -120,7 +120,7 @@ export function EntriesPage({ kind }: { kind: EntryKind }) {
         ),
         note: (r) => (
           <>
-            <bdi>{r.slug}</bdi>
+            <bdi>{'folder' in r && r.folder ? `${r.folder}/${r.slug}` : r.slug}</bdi>
             {' · '}
             {r.updatedBy
               ? t('cms.edited', { name: r.updatedBy.name, when: ago(r.updatedAt) })
@@ -145,7 +145,7 @@ export function EntriesPage({ kind }: { kind: EntryKind }) {
           : undefined
       }
       removeText={t(`cms.${k.words}.remove.text`)}
-      removeNote={(r) => <LeadsHere path={pathOf(kind, r)} />}
+      removeNote={(r) => <LeadsHere path={pathOf(r)} />}
       also={[keys.cms.links]}
     />
   );

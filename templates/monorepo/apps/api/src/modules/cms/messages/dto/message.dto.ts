@@ -32,6 +32,7 @@ import { SentSourceDto, SourceDto } from '../../../marketing/conversions/dto/sou
 // rawasi:feature follow-ups
 import { FollowUpStateDto } from '../../../follow-ups/dto/follow-up.dto';
 // rawasi:end follow-ups
+import { FIELD_KINDS, type FieldKind } from '../../forms/form-fields';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 const trimOrUndefined = ({ value }: { value: unknown }) =>
@@ -137,6 +138,11 @@ export class CmsMessageFilterDto extends SearchPaginationQueryDto {
   @IsOptional()
   @IsUUID()
   pageId?: string;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'Those that answer this form' })
+  @IsOptional()
+  @IsUUID()
+  formId?: string;
   // rawasi:feature marketing
 
   @ApiPropertyOptional({ enum: [...MARKETING_CHANNELS], description: 'Those who came by it' })
@@ -158,6 +164,19 @@ export class CmsMessagePageDto {
   @ApiProperty() title: string;
 }
 
+/** A form of the staff's by its name. */
+export class CmsMessageFormDto {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty() name: string;
+}
+
+export class CmsMessageAnswerDto {
+  @ApiProperty({ example: 'city' }) field: string;
+  @ApiProperty({ enum: [...FIELD_KINDS] }) kind: FieldKind;
+  @ApiProperty({ description: 'As it was asked' }) label: string;
+  @ApiProperty() value: string;
+}
+
 export class CmsMessageDto {
   @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty() name: string;
@@ -173,6 +192,14 @@ export class CmsMessageDto {
     description: 'The page whose own form it was sent from; null from the contact page',
   })
   page: CmsMessagePageDto | null;
+  @ApiProperty({
+    type: CmsMessageFormDto,
+    nullable: true,
+    description: 'The form of the staff’s it answers; null from the site’s own',
+  })
+  form: CmsMessageFormDto | null;
+  @ApiProperty({ type: [CmsMessageAnswerDto], description: 'Its form’s answers, in their order' })
+  answers: CmsMessageAnswerDto[];
   // rawasi:feature marketing
   @ApiProperty({
     type: SourceDto,

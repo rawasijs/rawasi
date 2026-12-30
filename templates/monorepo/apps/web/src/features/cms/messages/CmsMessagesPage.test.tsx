@@ -26,6 +26,8 @@ const message = (over: Partial<CmsMessage> = {}): CmsMessage => ({
   body: 'أود معرفة الأسعار.',
   locale: 'ar',
   page: null,
+  form: null,
+  answers: [],
   // rawasi:feature follow-ups
   followUp: { assignee: null, dueOn: null, isLate: false, doneAt: null },
   // rawasi:end follow-ups
@@ -71,6 +73,36 @@ describe('the contact messages', () => {
     await userEvent.click(screen.getByRole('button', { name: 'جديدة' }));
     await waitFor(() =>
       expect(api.cms.messages.list).toHaveBeenLastCalledWith({ page: 1, limit: 20, status: 'new' }),
+    );
+  });
+
+  it('that answer a form of the staff’s show each answer under what it was asked', async () => {
+    const { api } = await import('@/api/client');
+    const request = message({
+      ...{
+        subject: null,
+        body: 'المدينة: أبها',
+        form: { id: 'f1', name: 'طلب صيانة' },
+        readAt: 'x',
+      },
+      answers: [
+        { field: 'city', kind: 'text', label: 'المدينة', value: 'أبها' },
+        { field: 'mobile', kind: 'mobile', label: 'الجوال', value: '+966551234567' },
+      ],
+    });
+    vi.mocked(api.cms.messages.get).mockReset().mockResolvedValue(request);
+    renderScreen(<CmsMessagePage />, AT);
+    expect(await screen.findByRole('heading', { name: 'طلب صيانة' })).toBeInTheDocument();
+    const text = screen.getByLabelText('نص الرسالة');
+    expect(
+      within(text)
+        .getAllByRole('term')
+        .map((x) => x.textContent),
+    ).toEqual(['المدينة', 'الجوال']);
+    expect(within(text).getByText('أبها')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'طلب صيانة' })).toHaveAttribute(
+      'href',
+      '/cms/forms/f1',
     );
   });
 

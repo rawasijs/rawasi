@@ -3,10 +3,12 @@ import {
   CORE_SECTIONS,
   isSectionLive,
   mediaPointsOf,
+  pickFieldsOf,
   readSection,
   sectionWords,
   type SectionBlock,
   type SectionCatalog,
+  type SectionPick,
 } from './sections';
 import { slugify } from './slug';
 import { collapseWhitespace, escapeHtml, truncateText } from './text';
@@ -75,7 +77,9 @@ export type BlockErrorCode =
   | 'BLOCK_LINK_INVALID'
   | 'BLOCK_VIDEO_INVALID'
   | 'BLOCK_MEDIA_INVALID'
-  | 'BLOCK_DATE_INVALID';
+  | 'BLOCK_DATE_INVALID'
+  /** A `pick` field that names no record. */
+  | 'BLOCK_PICK_INVALID';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -268,6 +272,16 @@ export function mediaIdsOf(blocks: readonly Block[]): string[] {
       }),
     ),
   ];
+}
+
+/** Every record a body names (a section's form), a hidden section's too, with where it stands. */
+export function picksOf(
+  blocks: readonly Block[],
+  catalog: SectionCatalog = CORE_SECTIONS,
+): SectionPick[] {
+  return blocks.flatMap((b, i) =>
+    b.type === 'section' ? pickFieldsOf(b.data, catalog[b.section]?.fields ?? [], `${i}.data`) : [],
+  );
 }
 
 /** The body as visitors see it at `now`: sections hidden, or outside their dates, left out. */

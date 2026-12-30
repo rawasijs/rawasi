@@ -24,10 +24,10 @@ export interface ICmsMediaRepository {
   usage(
     id: string,
     db?: Db,
-  ): Promise<{ pages: number; posts: number; logo: boolean; films: number }>;
+  ): Promise<{ pages: number; posts: number; shared: number; logo: boolean; films: number }>;
   /** The films, the pages or the posts that show it, the last changed first. */
   showing(
-    kind: 'film' | 'page' | 'post',
+    kind: 'film' | 'page' | 'post' | 'shared',
     q: { id: string } & Slice,
     db?: Db,
   ): Promise<Omit<CmsMediaUseDto, 'kind'>[]>;

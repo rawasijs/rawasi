@@ -64,7 +64,7 @@ export function PageArticle({
 }: {
   /** Without an `id`, one that is still being written. */
   page: Pick<PublicPage, 'title' | 'summary' | 'blocks' | 'media' | 'cover'> &
-    Partial<Pick<PublicPage, 'id'>>;
+    Partial<Pick<PublicPage, 'id' | 'forms'>>;
   /** For a section that shows the latest posts. */
   posts?: readonly PostCard[];
 }) {
@@ -72,7 +72,13 @@ export function PageArticle({
     return (
       <article>
         {!opensWithTitle(page.blocks) && <h1 className="sr-only">{page.title}</h1>}
-        <Sections page={page} blocks={page.blocks} media={page.media} posts={posts} />
+        <Sections
+          page={page}
+          blocks={page.blocks}
+          media={page.media}
+          forms={page.forms}
+          posts={posts}
+        />
       </article>
     );
   return (

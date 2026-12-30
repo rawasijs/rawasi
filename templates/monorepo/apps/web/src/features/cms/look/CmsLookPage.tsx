@@ -75,6 +75,7 @@ function sampleOf(home: Home | undefined, title: string, text: string): StudioMe
       summary: page?.summary ?? null,
       blocks: page?.blocks ?? [{ type: 'paragraph', text }],
       media: page?.media ?? [],
+      forms: page?.forms ?? [],
     },
   };
 }

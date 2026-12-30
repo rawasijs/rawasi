@@ -9,6 +9,8 @@ import {
   checkMenu,
   cleanTags,
   derivedOf,
+  folderOf,
+  linksIn,
   searchKey,
   sitePath,
   slugOf,
@@ -81,6 +83,7 @@ describe('content rules', () => {
       searchText: 'اطلاق رويه اهلا بكم',
       readingMinutes: 1,
       links: [],
+      uses: [],
     });
     const linked = derivedOf('t', null, [
       { type: 'paragraph', text: '[عنّا](/about) و[موقع](https://a.sa)' },
@@ -92,12 +95,41 @@ describe('content rules', () => {
     expect(searchKey('الإطلاق')).toBe('الاطلاق');
   });
 
+  it('knows the page in a folder by itself too: it may leave the folder', () => {
+    expect(linksIn(['/services/web', '/en/services/web', '/about', '/blog/x'])).toEqual([
+      ...['/services/web', 'page:ar/web', '/en/services/web', 'page:en/web'],
+      ...['/about', '/blog/x'],
+    ]);
+  });
+
+  it('takes a folder that is an address, and not one of the site’s own', () => {
+    expect(folderOf('خدماتنا')).toBe('خدماتنا');
+    expect(folderOf('')).toBeNull();
+    expect(folderOf(null)).toBeNull();
+    for (const [folder, reason] of [
+      ['Our Services', 'format'],
+      ['a/b', 'format'],
+      ['blog', 'reserved'],
+      ['en', 'reserved'],
+    ] as const)
+      expect(() => folderOf(folder)).toThrow(
+        expect.objectContaining({
+          items: [
+            expect.objectContaining({
+              ...{ code: 'CMS_SLUG_INVALID', field: 'folder', meta: { reason } },
+            }),
+          ],
+        }) as Error,
+      );
+  });
+
   it('cleans tags and builds the site’s addresses', () => {
     expect(cleanTags([' Vision  2030 ', 'vision 2030', '', 'رؤية'])).toEqual([
       'vision 2030',
       'رؤية',
     ]);
     expect(sitePath('page', 'ar', 'من-نحن')).toBe(`/${encodeURIComponent('من-نحن')}`);
+    expect(sitePath('page', 'en', 'web', 'services')).toBe('/en/services/web');
     expect(sitePath('post', 'en', 'hello')).toBe('/en/blog/hello');
     expect(sitePath('category', 'ar', 'news')).toBe('/blog/category/news');
   });
@@ -218,16 +250,16 @@ describe('CmsEntries', () => {
     const entries = entriesWith(content);
     content.media.mockResolvedValue([mediaRow(), mediaRow({ id: 'pdf', mime: 'application/pdf' })]);
     await expect(
-      entries.checkMedia([{ type: 'image', mediaId: 'm1' }], 'm1'),
+      entries.checkRefs([{ type: 'image', mediaId: 'm1' }], 'm1'),
     ).resolves.toBeUndefined();
-    await expect(entries.checkMedia([], 'pdf')).rejects.toMatchObject({
+    await expect(entries.checkRefs([], 'pdf')).rejects.toMatchObject({
       items: [expect.objectContaining({ code: 'FILE_TYPE_NOT_ALLOWED', field: 'coverId' })],
     });
-    await expect(entries.checkMedia([], 'gone')).rejects.toMatchObject({
+    await expect(entries.checkRefs([], 'gone')).rejects.toMatchObject({
       items: [expect.objectContaining({ code: 'NOT_FOUND', field: 'coverId' })],
     });
     await expect(
-      entries.checkMedia(
+      entries.checkRefs(
         [
           { type: 'paragraph', text: 'x' },
           { type: 'image', mediaId: 'pdf' },
@@ -238,6 +270,30 @@ describe('CmsEntries', () => {
       items: [expect.objectContaining({ code: 'CMS_BLOCK_INVALID', field: 'blocks.1.mediaId' })],
     });
     expect(entries.mediaIdsOf([{ type: 'image', mediaId: 'm1' }], 'c1')).toEqual(['c1', 'm1']);
+  });
+
+  it('checks that the records a body names are there, and leaves out of a version those gone', async () => {
+    const [FORM, GONE] = [
+      'b6c6cc24-20bd-4d0b-a7f9-3889b0d9cbe1',
+      'c6c6cc24-20bd-4d0b-a7f9-3889b0d9cbe2',
+    ];
+    const content = contentRepo();
+    content.listed.mockResolvedValue([FORM]);
+    const entries = entriesWith(content);
+    const naming = (form: string) =>
+      checkBlocks([{ type: 'section', section: 'form', data: { title: 'اطلب', form } }]);
+    await expect(entries.checkRefs(naming(FORM), null)).resolves.toBeUndefined();
+    expect(content.listed).toHaveBeenCalledWith('forms', [FORM]);
+    await expect(entries.checkRefs(naming(GONE), null)).rejects.toMatchObject({
+      items: [expect.objectContaining({ code: 'CMS_BLOCK_INVALID', field: 'blocks.0.data.form' })],
+    });
+    expect(derivedOf('t', null, naming(FORM)).uses).toEqual([`forms:${FORM}`]);
+
+    const snapshot = { title: 't', blocks: [...naming(FORM), ...naming(GONE)], coverId: null };
+    content.revision.mockResolvedValue({ snapshot });
+    const { blocks } = await entries.snapshot('page', 'p1', 'r1');
+    expect(blocks.map((b) => b.type === 'section' && b.data.form)).toEqual([FORM, '']);
+    expect(blocks[1]).toMatchObject({ data: { title: 'اطلب' } });
   });
 
   it('keeps an old address only when the entry was public', async () => {
@@ -305,7 +361,7 @@ describe('CmsEntries', () => {
     );
     expect(entries.publishedAt(undefined, new Date(0))).toEqual(new Date(0));
     expect(entries.publishedAt(undefined, null)).toEqual(NOW);
-    expect(entries.url('post', 'en', 'hi')).toBe('https://acme.sa/en/blog/hi');
+    expect(entries.url(sitePath('post', 'en', 'hi'))).toBe('https://acme.sa/en/blog/hi');
     expect(entries.state({ status: 'published', publishedAt: '2099-01-01T00:00:00Z' })).toBe(
       'scheduled',
     );

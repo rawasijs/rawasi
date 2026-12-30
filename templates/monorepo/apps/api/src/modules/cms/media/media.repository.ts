@@ -67,9 +67,10 @@ export class CmsMediaRepository implements ICmsMediaRepository {
   }
 
   async usage(id: string, db: Db = this.prisma) {
-    const [pages, posts, identity, films, settings] = await Promise.all([
+    const [pages, posts, shared, identity, films, settings] = await Promise.all([
       db.cmsPage.count({ where: { mediaIds: { array_contains: [id] } } }),
       db.cmsPost.count({ where: { mediaIds: { array_contains: [id] } } }),
+      db.cmsSharedSection.count({ where: { mediaIds: { array_contains: [id] } } }),
       db.cmsSettings.count({
         where: { OR: [{ logoId: id }, { darkLogoId: id }, { iconId: id }] },
       }),
@@ -78,11 +79,11 @@ export class CmsMediaRepository implements ICmsMediaRepository {
     ]);
     // The footer's pictures and licences are the identity's too.
     const footer = footerMediaIds(readLook(settings?.look).footer.rows);
-    return { pages, posts, logo: identity > 0 || footer.includes(id), films };
+    return { pages, posts, shared, logo: identity > 0 || footer.includes(id), films };
   }
 
   async showing(
-    kind: 'film' | 'page' | 'post',
+    kind: 'film' | 'page' | 'post' | 'shared',
     { id, skip, take }: { id: string } & Slice,
     db: Db = this.prisma,
   ) {
@@ -92,13 +93,13 @@ export class CmsMediaRepository implements ICmsMediaRepository {
       const films = await db.cmsMedia.findMany({ where, orderBy, skip, take });
       return films.map((f) => ({ id: f.id, title: f.name, locale: null }));
     }
-    const query = {
-      where: { mediaIds: { array_contains: [id] } },
-      select: { id: true, title: true, locale: true },
-      orderBy,
-      skip,
-      take,
-    };
+    const part = { where: { mediaIds: { array_contains: [id] } }, orderBy, skip, take };
+    if (kind === 'shared') {
+      const select = { id: true, name: true, locale: true } as const;
+      const sections = await db.cmsSharedSection.findMany({ ...part, select });
+      return sections.map(({ name, ...s }) => ({ ...s, title: name }));
+    }
+    const query = { ...part, select: { id: true, title: true, locale: true } };
     return kind === 'page' ? db.cmsPage.findMany(query) : db.cmsPost.findMany(query);
   }
 }

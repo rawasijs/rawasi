@@ -61,6 +61,7 @@ export const options: Site['options'] = {
   })),
   whatsapp: { enabled: true, label: null, message: null },
   closed: { enabled: false, title: null, text: null },
+  contact: { formId: null },
 };
 
 /** The options with one of the site's own pages changed (closed, given its own words). */

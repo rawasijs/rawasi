@@ -15,7 +15,7 @@ import type { Entry } from './useEntry';
  */
 export function LinksCard({ kind, entry }: { kind: EntryKind; entry: Entry }) {
   const { t } = useTranslation();
-  const q = useSources(pathOf(kind, entry));
+  const q = useSources(pathOf(entry));
   const closed = entry.links.filter((l) => l.state !== 'open');
   return (
     <Card className="flex flex-col gap-3 pb-3" aria-labelledby="links-title">

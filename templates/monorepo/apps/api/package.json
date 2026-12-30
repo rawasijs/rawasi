@@ -19,6 +19,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx --env-file-if-exists=.env prisma/seed.ts",
     "db:demo": "tsx --env-file-if-exists=.env prisma/demo/run.ts",
+    "db:texts": "tsx --env-file-if-exists=.env prisma/update-texts.ts",
     "openapi:export": "nest build && node --env-file-if-exists=.env dist/scripts/export-openapi.js",
     "lint": "eslint .",
     "verify": "pnpm typecheck && pnpm lint && pnpm test"

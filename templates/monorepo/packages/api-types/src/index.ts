@@ -132,6 +132,8 @@ export type CmsSettings = Schemas['CmsSettingsDto'];
 export type UpdateCmsSettings = Schemas['UpdateCmsSettingsDto'];
 export type LocalizedText = Schemas['LocalizedTextDto'];
 export type SocialLinks = Schemas['SocialLinksDto'];
+export type CmsMissingPath = Schemas['CmsMissingPathDto'];
+export type RecordMissingPath = Schemas['RecordMissingPathDto'];
 export type CmsRedirect = Schemas['CmsRedirectDto'];
 export type CreateCmsRedirect = Schemas['CreateCmsRedirectDto'];
 export type UpdateCmsRedirect = Schemas['UpdateCmsRedirectDto'];
@@ -139,6 +141,21 @@ export type CmsMessage = Schemas['CmsMessageDto'];
 export type CreateCmsMessage = Schemas['CreateCmsMessageDto'];
 export type CmsMessageReceived = Schemas['CmsMessageReceivedDto'];
 export type UpdateCmsMessage = Schemas['UpdateCmsMessageDto'];
+/** A form the staff build: its questions in both languages, and what shows it. */
+export type CmsForm = Schemas['CmsFormDto'];
+export type CmsFormSummary = Schemas['CmsFormSummaryDto'];
+export type CmsFormOption = Schemas['CmsFormLookupDto'];
+export type CreateCmsForm = Schemas['CreateCmsFormDto'];
+export type UpdateCmsForm = Schemas['UpdateCmsFormDto'];
+export type FormField = Schemas['FormFieldDto'];
+/** A section kept once and shown on many pages. */
+export type CmsSharedSection = Schemas['CmsSharedSectionDto'];
+export type CmsSharedSectionSummary = Schemas['CmsSharedSectionSummaryDto'];
+export type CmsSharedSectionOption = Schemas['CmsSharedSectionLookupDto'];
+export type CreateCmsSharedSection = Schemas['CreateCmsSharedSectionDto'];
+export type UpdateCmsSharedSection = Schemas['UpdateCmsSharedSectionDto'];
+/** Something the site shows a record in: a page, a post, the contact page. */
+export type CmsUse = Schemas['CmsUseDto'];
 export type CmsVisits = Schemas['CmsVisitsDto'];
 export type CmsLook = Schemas['CmsLookDto'];
 export type UpdateCmsLook = Schemas['UpdateCmsLookDto'];
@@ -148,6 +165,9 @@ export type CmsSeoHealth = Schemas['CmsSeoHealthDto'];
 /** What measures the site's visitors, and how they are asked. */
 export type CmsTracking = Schemas['CmsTrackingDto'];
 export type UpdateCmsTracking = Schemas['UpdateCmsTrackingDto'];
+/** A word the site says by itself, as the staff changed it. */
+export type CmsWord = Schemas['CmsWordDto'];
+export type ChangeCmsWord = Schemas['ChangeCmsWordDto'];
 export type IndexNowKey = Schemas['IndexNowKeyDto'];
 export type CmsSections = Schemas['CmsSectionsDto'];
 export type SectionDefinition = Schemas['SectionDefinitionDto'];
@@ -161,7 +181,12 @@ export type PublicPage = Schemas['PublicPageDto'];
 export type PublicPost = Schemas['PublicPostDto'];
 export type PostCard = Schemas['PostCardDto'];
 export type PublicCategory = Schemas['PublicCategoryDto'];
+/** A form as visitors are asked it, in one language. */
+export type PublicForm = Schemas['PublicFormDto'];
+export type PublicFormField = Schemas['PublicFormFieldDto'];
+export type SendCmsForm = Schemas['SendCmsFormDto'];
 export type SearchHit = Schemas['SearchHitDto'];
+export type PageCard = Schemas['PageCardDto'];
 export type SitemapEntry = Schemas['SitemapEntryDto'];
 export type FeedItem = Schemas['FeedItemDto'];
 export type Preview = Schemas['PreviewDto'];
@@ -236,6 +261,11 @@ export type CmsMediaQuery = QueryOf<'/api/v1/cms/media'>;
 export type CmsLinkQuery = QueryOf<'/api/v1/cms/links'>;
 export type CmsLinkSourcesQuery = QueryOf<'/api/v1/cms/links/sources'>;
 export type CmsMessageQuery = QueryOf<'/api/v1/cms/messages'>;
+export type CmsSharedSectionQuery = QueryOf<'/api/v1/cms/shared-sections'>;
+export type CmsSharedSectionLookupQuery = QueryOf<'/api/v1/cms/shared-sections/lookup'>;
+export type CmsFormQuery = QueryOf<'/api/v1/cms/forms'>;
+export type CmsFormLookupQuery = QueryOf<'/api/v1/cms/forms/lookup'>;
+export type CmsMissingPathQuery = QueryOf<'/api/v1/cms/missing-paths'>;
 export type CmsRedirectQuery = QueryOf<'/api/v1/cms/redirects'>;
 export type CmsVisitsQuery = QueryOf<'/api/v1/cms/visits'>;
 export type CmsSeoHealthQuery = QueryOf<'/api/v1/cms/seo/health'>;

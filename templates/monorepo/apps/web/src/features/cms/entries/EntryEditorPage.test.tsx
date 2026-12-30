@@ -36,6 +36,7 @@ const saved = (over: Partial<CmsPost> = {}): CmsPost => ({
   id: 'p1',
   locale: 'ar',
   slug: 'من-نحن',
+  path: '/blog/%D9%85%D9%86-%D9%86%D8%AD%D9%86',
   title: 'من نحن',
   summary: null,
   blocks: [{ type: 'paragraph', text: 'نص' }],

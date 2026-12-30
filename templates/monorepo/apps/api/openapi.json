@@ -8826,6 +8826,90 @@
         }
       }
     },
+    "/api/v1/cms/words": {
+      "get": {
+        "operationId": "CmsWords_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CmsWordDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The words of the site’s own that were changed, in both languages",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-words:view"
+          ]
+        }
+      },
+      "patch": {
+        "operationId": "CmsWords_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCmsWordsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CmsWordDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Change some of the site’s own words, or put them back",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-words:update"
+          ]
+        }
+      }
+    },
     "/api/v1/cms/links": {
       "get": {
         "operationId": "CmsLinks_lookup",
@@ -9434,6 +9518,581 @@
         }
       }
     },
+    "/api/v1/cms/shared-sections": {
+      "get": {
+        "operationId": "CmsSharedSections_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CmsSharedSectionSummaryDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The sections kept once for many pages, by name (search, language)",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-shared-sections:view"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "CmsSharedSections_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCmsSharedSectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsSharedSectionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CMS_BLOCK_INVALID on blocks.0"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Keep a section once, for pages to show by its name",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-shared-sections:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/shared-sections/lookup": {
+      "get": {
+        "operationId": "CmsSharedSections_lookup",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 15,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeIds",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated ids to include first",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CmsSharedSectionLookupDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Pick a shared section: 15 per page, search, includeIds, a language",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "any": [
+            "cms-shared-sections:view",
+            "cms-pages:view",
+            "cms-posts:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/shared-sections/{id}": {
+      "get": {
+        "operationId": "CmsSharedSections_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsSharedSectionDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "A shared section, with its files and what shows it",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "any": [
+            "cms-shared-sections:view",
+            "cms-pages:view",
+            "cms-posts:view"
+          ]
+        }
+      },
+      "patch": {
+        "operationId": "CmsSharedSections_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCmsSharedSectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsSharedSectionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CMS_BLOCK_INVALID on blocks.0"
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "CMS_EDIT_CONFLICT"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Change a shared section, on every page that shows it, at once",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-shared-sections:update"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "CmsSharedSections_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "CMS_IN_USE, what shows it in meta.uses"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Delete a shared section nothing shows",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-shared-sections:delete"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/missing-paths": {
+      "get": {
+        "operationId": "CmsMissing_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CmsMissingPathDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Addresses visitors asked for and did not find, the most asked first",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-redirects:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/missing-paths/{id}": {
+      "delete": {
+        "operationId": "CmsMissing_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Take an address off the list (it comes back if asked for again)",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-redirects:delete"
+          ]
+        }
+      }
+    },
     "/api/v1/cms/redirects": {
       "get": {
         "operationId": "CmsRedirects_list",
@@ -9724,6 +10383,460 @@
         }
       }
     },
+    "/api/v1/cms/forms": {
+      "get": {
+        "operationId": "CmsForms_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CmsFormSummaryDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The site’s forms by name, with how many messages each brought",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-forms:view"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "CmsForms_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCmsFormDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsFormDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CMS_FORM_INVALID"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Make a form; one question at least requires an email or a mobile",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-forms:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/forms/lookup": {
+      "get": {
+        "operationId": "CmsForms_lookup",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 15,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeIds",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated ids to include first",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CmsFormLookupDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Pick a form: 15 per page, search, includeIds",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "any": [
+            "cms-forms:view",
+            "cms-pages:view",
+            "cms-posts:view",
+            "cms-options:view",
+            "cms-messages:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/forms/{id}": {
+      "get": {
+        "operationId": "CmsForms_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsFormDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "A form with its questions, and what shows it",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-forms:view"
+          ]
+        }
+      },
+      "patch": {
+        "operationId": "CmsForms_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCmsFormDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsFormDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CMS_FORM_INVALID"
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Change a form, wherever the site shows it, at once",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-forms:update"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "CmsForms_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "CMS_IN_USE, what shows it in meta.uses"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Delete a form nothing shows; the messages it brought stay",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-forms:delete"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/forms/{id}/duplicate": {
+      "post": {
+        "operationId": "CmsForms_duplicate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsFormDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Copy a form",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "all": [
+            "cms-forms:create"
+          ]
+        }
+      }
+    },
     "/api/v1/cms/messages": {
       "get": {
         "operationId": "CmsMessages_list",
@@ -9775,6 +10888,16 @@
             "required": false,
             "in": "query",
             "description": "Those sent from this page’s own form",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "formId",
+            "required": false,
+            "in": "query",
+            "description": "Those that answer this form",
             "schema": {
               "format": "uuid",
               "type": "string"
@@ -10481,6 +11604,45 @@
         ]
       }
     },
+    "/api/v1/site/pages": {
+      "get": {
+        "operationId": "CmsSite_pages",
+        "parameters": [
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "ar",
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PageCardDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "The published pages of a language, but the home page and those out of search",
+        "tags": [
+          "site"
+        ]
+      }
+    },
     "/api/v1/site/sitemap": {
       "get": {
         "operationId": "CmsSite_sitemap",
@@ -10602,6 +11764,31 @@
         ]
       }
     },
+    "/api/v1/site/missing": {
+      "post": {
+        "operationId": "CmsSite_notFound",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordMissingPathDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "An address the site does not have was asked for: counted, nothing about who asked",
+        "tags": [
+          "site"
+        ]
+      }
+    },
     "/api/v1/site/preview": {
       "get": {
         "operationId": "CmsSite_preview",
@@ -10666,6 +11853,101 @@
           }
         },
         "summary": "Send a message from the contact form (an email or a mobile to answer)",
+        "tags": [
+          "site"
+        ]
+      }
+    },
+    "/api/v1/site/forms/{id}": {
+      "get": {
+        "operationId": "CmsSite_form",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "ar",
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicFormDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "summary": "A form the staff built, in a language: for the contact page",
+        "tags": [
+          "site"
+        ]
+      },
+      "post": {
+        "operationId": "CmsSite_answer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendCmsFormDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsMessageReceivedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CMS_ANSWER_INVALID on answers.<id>, why in meta.reason"
+          },
+          "404": {
+            "description": ""
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "summary": "Send the answers of a form the staff built",
         "tags": [
           "site"
         ]
@@ -19436,6 +20718,15 @@
           "slug": {
             "type": "string"
           },
+          "folder": {
+            "type": "string",
+            "nullable": true,
+            "description": "The address it is under"
+          },
+          "path": {
+            "type": "string",
+            "description": "Its path on the site, `/services/<slug>` in a folder"
+          },
           "title": {
             "type": "string"
           },
@@ -19504,6 +20795,8 @@
           "id",
           "locale",
           "slug",
+          "folder",
+          "path",
           "title",
           "status",
           "state",
@@ -19709,6 +21002,15 @@
           "slug": {
             "type": "string"
           },
+          "folder": {
+            "type": "string",
+            "nullable": true,
+            "description": "The address it is under"
+          },
+          "path": {
+            "type": "string",
+            "description": "Its path on the site, `/services/<slug>` in a folder"
+          },
           "title": {
             "type": "string"
           },
@@ -19884,6 +21186,8 @@
           "id",
           "locale",
           "slug",
+          "folder",
+          "path",
           "title",
           "status",
           "state",
@@ -20001,6 +21305,12 @@
             "description": "What of the site stands around it: all of it, a bar and the rights line, or nothing (a page a campaign opens)",
             "default": "site"
           },
+          "folder": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "description": "The address it is under (`services`: `/services/<slug>`); empty: none"
+          },
           "locale": {
             "type": "string",
             "enum": [
@@ -20105,6 +21415,12 @@
             ],
             "description": "What of the site stands around it: all of it, a bar and the rights line, or nothing (a page a campaign opens)",
             "default": "site"
+          },
+          "folder": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "description": "The address it is under (`services`: `/services/<slug>`); empty: none"
           },
           "version": {
             "type": "number",
@@ -20304,6 +21620,10 @@
               ]
             }
           },
+          "path": {
+            "type": "string",
+            "description": "Its path on the site"
+          },
           "url": {
             "type": "string",
             "description": "Its address on the site"
@@ -20337,6 +21657,7 @@
           "author",
           "translationOfId",
           "translatedTo",
+          "path",
           "url",
           "updatedBy",
           "updatedAt"
@@ -20436,6 +21757,10 @@
                 "en"
               ]
             }
+          },
+          "path": {
+            "type": "string",
+            "description": "Its path on the site"
           },
           "url": {
             "type": "string",
@@ -20562,6 +21887,7 @@
           "author",
           "translationOfId",
           "translatedTo",
+          "path",
           "url",
           "updatedBy",
           "updatedAt",
@@ -21001,7 +22327,8 @@
               "look",
               "film",
               "page",
-              "post"
+              "post",
+              "shared"
             ],
             "description": "`look`: a logo or the icon of the site"
           },
@@ -21022,7 +22349,7 @@
             "type": "string",
             "format": "uuid",
             "nullable": true,
-            "description": "The film, the page or the post"
+            "description": "The film, the page, the post or the shared section"
           }
         },
         "required": [
@@ -22492,6 +23819,20 @@
           "text"
         ]
       },
+      "ContactOptionDto": {
+        "type": "object",
+        "properties": {
+          "formId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The form of the staff’s the contact page shows; null: the site’s own"
+          }
+        },
+        "required": [
+          "formId"
+        ]
+      },
       "CmsOptionsDto": {
         "type": "object",
         "properties": {
@@ -22506,12 +23847,16 @@
           },
           "closed": {
             "$ref": "#/components/schemas/SiteClosedDto"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/ContactOptionDto"
           }
         },
         "required": [
           "pages",
           "buttons",
-          "closed"
+          "closed",
+          "contact"
         ]
       },
       "TrackingCodesDto": {
@@ -22654,6 +23999,69 @@
           "consent"
         ]
       },
+      "CmsWordDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "blog.readMore",
+            "description": "Its place in the site’s words (`packages/strings/src/site.ts`)"
+          },
+          "ar": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null: the site’s own"
+          },
+          "en": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null: the site’s own"
+          }
+        },
+        "required": [
+          "key",
+          "ar",
+          "en"
+        ]
+      },
+      "ChangeCmsWordDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "blog.readMore"
+          },
+          "ar": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000,
+            "description": "Null: the site’s own again. What the site puts in, `{{name}}`, stays in it: one without is not used"
+          },
+          "en": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "key"
+        ]
+      },
+      "UpdateCmsWordsDto": {
+        "type": "object",
+        "properties": {
+          "words": {
+            "description": "Only the words to change",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChangeCmsWordDto"
+            }
+          }
+        },
+        "required": [
+          "words"
+        ]
+      },
       "LinkSourceDto": {
         "type": "object",
         "properties": {
@@ -22666,9 +24074,10 @@
               "consent",
               "redirect",
               "page",
-              "post"
+              "post",
+              "shared"
             ],
-            "description": "`home`: the home page shows it; `look`: a button of the header or the footer; `consent`: what the site asks its visitors"
+            "description": "`home`: the home page shows it; `look`: a button of the header or the footer; `consent`: what the site asks its visitors; `shared`: a shared section"
           },
           "title": {
             "type": "string",
@@ -22695,7 +24104,7 @@
             "type": "string",
             "format": "uuid",
             "nullable": true,
-            "description": "The page, the post or the redirect"
+            "description": "The page, the post, the shared section or the redirect"
           }
         },
         "required": [
@@ -23058,6 +24467,7 @@
               "link",
               "date",
               "icon",
+              "pick",
               "items"
             ]
           },
@@ -23094,6 +24504,11 @@
               "film",
               "any"
             ]
+          },
+          "from": {
+            "type": "string",
+            "example": "forms",
+            "description": "The list a `pick` chooses from"
           },
           "fields": {
             "description": "Of each entry of `items`",
@@ -23157,6 +24572,289 @@
         "required": [
           "siteUrl",
           "sections"
+        ]
+      },
+      "CmsSharedSectionSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "section": {
+            "type": "string",
+            "example": "action",
+            "description": "The section’s type"
+          },
+          "updatedBy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonRefDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "locale",
+          "section",
+          "updatedBy",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CmsSharedSectionLookupDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "locale"
+        ]
+      },
+      "CmsUseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "contact",
+              "page",
+              "post",
+              "shared"
+            ],
+            "description": "`contact`: the site’s contact page; `shared`: a shared section"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "locale"
+        ]
+      },
+      "CmsSharedSectionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "section": {
+            "type": "string",
+            "example": "action",
+            "description": "The section’s type"
+          },
+          "updatedBy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonRefDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "block": {
+            "$ref": "#/components/schemas/SectionBlockDto"
+          },
+          "media": {
+            "description": "The files it shows",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaRefDto"
+            }
+          },
+          "links": {
+            "description": "The pages of the site it leads to",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkTargetDto"
+            }
+          },
+          "uses": {
+            "description": "What shows it: the first 20",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmsUseDto"
+            }
+          },
+          "version": {
+            "type": "number",
+            "description": "Send it back with a change"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "locale",
+          "section",
+          "updatedBy",
+          "createdAt",
+          "updatedAt",
+          "block",
+          "media",
+          "links",
+          "uses",
+          "version"
+        ]
+      },
+      "CreateCmsSharedSectionDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "example": "دعوة للتواصل",
+            "description": "What the team calls it"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "default": "ar"
+          },
+          "block": {
+            "description": "A section of any type but `shared`; when it shows is each page’s to say",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SectionBlockDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "block"
+        ]
+      },
+      "UpdateCmsSharedSectionDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "block": {
+            "$ref": "#/components/schemas/SectionBlockDto"
+          },
+          "version": {
+            "type": "number",
+            "description": "The version that was opened: a newer one refuses the save"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "CmsMissingPathDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "path": {
+            "type": "string",
+            "example": "/old-services"
+          },
+          "hits": {
+            "type": "number",
+            "description": "How many times it was asked for"
+          },
+          "referrer": {
+            "type": "string",
+            "nullable": true,
+            "description": "The last page that led there, without its query"
+          },
+          "firstSeenAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastSeenAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "path",
+          "hits",
+          "referrer",
+          "firstSeenAt",
+          "lastSeenAt"
         ]
       },
       "CmsRedirectDto": {
@@ -23234,6 +24932,354 @@
           }
         }
       },
+      "CmsFormSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "fieldsCount": {
+            "type": "number"
+          },
+          "messagesCount": {
+            "type": "number",
+            "description": "The messages it brought"
+          },
+          "isContact": {
+            "type": "boolean",
+            "description": "The contact page shows it"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "fieldsCount",
+          "messagesCount",
+          "isContact",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CmsFormLookupDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "FormOptionDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "example": "riyadh",
+            "description": "What is sent when it is chosen"
+          },
+          "label": {
+            "description": "What the visitor reads",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ]
+      },
+      "FormFieldDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "city",
+            "description": "Its answer is sent as `answers.<id>`"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "email",
+              "mobile",
+              "textarea",
+              "number",
+              "date",
+              "select",
+              "radio",
+              "checkboxes",
+              "consent"
+            ]
+          },
+          "label": {
+            "description": "The question; a consent’s [words in brackets] lead to the site’s privacy page",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "hint": {
+            "nullable": true,
+            "description": "A line under it",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "placeholder": {
+            "nullable": true,
+            "description": "An example inside the field",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "width": {
+            "type": "string",
+            "enum": [
+              "full",
+              "half"
+            ],
+            "default": "full"
+          },
+          "options": {
+            "description": "What a choice is made from",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FormOptionDto"
+            }
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "name",
+              "subject"
+            ],
+            "nullable": true,
+            "description": "A text question that is the sender’s name, or what the message is about"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "required"
+        ]
+      },
+      "CmsFormDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "fieldsCount": {
+            "type": "number"
+          },
+          "messagesCount": {
+            "type": "number",
+            "description": "The messages it brought"
+          },
+          "isContact": {
+            "type": "boolean",
+            "description": "The contact page shows it"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "title": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FormFieldDto"
+            }
+          },
+          "button": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "thanks": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "notifyEmails": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "uses": {
+            "description": "What shows it: the first 20",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmsUseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "fieldsCount",
+          "messagesCount",
+          "isContact",
+          "createdAt",
+          "updatedAt",
+          "title",
+          "fields",
+          "button",
+          "thanks",
+          "notifyEmails",
+          "uses"
+        ]
+      },
+      "CreateCmsFormDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "What the team calls it"
+          },
+          "title": {
+            "nullable": true,
+            "description": "Over it, where a page gives it no title of its own",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FormFieldDto"
+            }
+          },
+          "button": {
+            "description": "Its button’s words",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "thanks": {
+            "description": "Read once it is sent",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "notifyEmails": {
+            "description": "Who is emailed each answer; none: the site’s own address",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "fields",
+          "button",
+          "thanks"
+        ]
+      },
+      "UpdateCmsFormDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "What the team calls it"
+          },
+          "title": {
+            "nullable": true,
+            "description": "Over it, where a page gives it no title of its own",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FormFieldDto"
+            }
+          },
+          "button": {
+            "description": "Its button’s words",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "thanks": {
+            "description": "Read once it is sent",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "notifyEmails": {
+            "description": "Who is emailed each answer; none: the site’s own address",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "CmsMessagePageDto": {
         "type": "object",
         "properties": {
@@ -23248,6 +25294,59 @@
         "required": [
           "id",
           "title"
+        ]
+      },
+      "CmsMessageFormDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "CmsMessageAnswerDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "example": "city"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "email",
+              "mobile",
+              "textarea",
+              "number",
+              "date",
+              "select",
+              "radio",
+              "checkboxes",
+              "consent"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "description": "As it was asked"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "kind",
+          "label",
+          "value"
         ]
       },
       "SourceDto": {
@@ -23422,6 +25521,23 @@
               }
             ]
           },
+          "form": {
+            "nullable": true,
+            "description": "The form of the staff’s it answers; null from the site’s own",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CmsMessageFormDto"
+              }
+            ]
+          },
+          "answers": {
+            "description": "Its form’s answers, in their order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmsMessageAnswerDto"
+            }
+          },
           "source": {
             "nullable": true,
             "description": "Where whoever sent it came from; null when it was not kept",
@@ -23462,6 +25578,8 @@
           "body",
           "locale",
           "page",
+          "form",
+          "answers",
           "source",
           "followUp",
           "readAt",
@@ -24157,12 +26275,16 @@
           },
           "closed": {
             "$ref": "#/components/schemas/SiteClosedSignDto"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/ContactOptionDto"
           }
         },
         "required": [
           "pages",
           "whatsapp",
-          "closed"
+          "closed",
+          "contact"
         ]
       },
       "SiteConsentDto": {
@@ -24277,6 +26399,16 @@
           },
           "tracking": {
             "$ref": "#/components/schemas/SiteTrackingDto"
+          },
+          "words": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "example": {
+              "blog.readMore": "اقرأها كاملة"
+            },
+            "description": "The staff’s words in place of the site’s own, by key"
           }
         },
         "required": [
@@ -24295,7 +26427,124 @@
           "look",
           "options",
           "seo",
-          "tracking"
+          "tracking",
+          "words"
+        ]
+      },
+      "PublicFormOptionDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ]
+      },
+      "PublicFormFieldDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "email",
+              "mobile",
+              "textarea",
+              "number",
+              "date",
+              "select",
+              "radio",
+              "checkboxes",
+              "consent"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "hint": {
+            "type": "string",
+            "nullable": true
+          },
+          "placeholder": {
+            "type": "string",
+            "nullable": true
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "width": {
+            "type": "string",
+            "enum": [
+              "full",
+              "half"
+            ]
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicFormOptionDto"
+            }
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "name",
+              "subject"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "hint",
+          "placeholder",
+          "required",
+          "width",
+          "options",
+          "role"
+        ]
+      },
+      "PublicFormDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicFormFieldDto"
+            }
+          },
+          "button": {
+            "type": "string"
+          },
+          "thanks": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "fields",
+          "button",
+          "thanks"
         ]
       },
       "AlternateDto": {
@@ -24310,11 +26559,16 @@
           },
           "slug": {
             "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "description": "Its path on the site, encoded"
           }
         },
         "required": [
           "locale",
-          "slug"
+          "slug",
+          "path"
         ]
       },
       "PublicPageDto": {
@@ -24333,6 +26587,10 @@
           },
           "slug": {
             "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "description": "Its path on the site, encoded: the root of its language for the home page"
           },
           "title": {
             "type": "string"
@@ -24387,6 +26645,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MediaRefDto"
+            }
+          },
+          "forms": {
+            "description": "The forms its blocks name",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicFormDto"
             }
           },
           "cover": {
@@ -24445,11 +26710,13 @@
           "id",
           "locale",
           "slug",
+          "path",
           "title",
           "summary",
           "excerpt",
           "blocks",
           "media",
+          "forms",
           "cover",
           "frame",
           "seoTitle",
@@ -24604,6 +26871,10 @@
           "slug": {
             "type": "string"
           },
+          "path": {
+            "type": "string",
+            "description": "Its path on the site, encoded: the root of its language for the home page"
+          },
           "title": {
             "type": "string"
           },
@@ -24657,6 +26928,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MediaRefDto"
+            }
+          },
+          "forms": {
+            "description": "The forms its blocks name",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicFormDto"
             }
           },
           "cover": {
@@ -24749,11 +27027,13 @@
           "id",
           "locale",
           "slug",
+          "path",
           "title",
           "summary",
           "excerpt",
           "blocks",
           "media",
+          "forms",
           "cover",
           "frame",
           "seoTitle",
@@ -24824,6 +27104,10 @@
           "slug": {
             "type": "string"
           },
+          "path": {
+            "type": "string",
+            "description": "Its path on the site, encoded"
+          },
           "title": {
             "type": "string"
           },
@@ -24840,9 +27124,46 @@
           "id",
           "locale",
           "slug",
+          "path",
           "title",
           "excerpt",
           "publishedAt"
+        ]
+      },
+      "PageCardDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "folder": {
+            "type": "string",
+            "nullable": true,
+            "description": "The address it is under"
+          },
+          "path": {
+            "type": "string",
+            "description": "Its path on the site, encoded"
+          },
+          "title": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string",
+            "description": "Its summary, or its first words"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "folder",
+          "path",
+          "title",
+          "excerpt"
         ]
       },
       "SitemapEntryDto": {
@@ -24866,6 +27187,10 @@
           "slug": {
             "type": "string"
           },
+          "path": {
+            "type": "string",
+            "description": "Its path on the site, encoded"
+          },
           "updatedAt": {
             "format": "date-time",
             "type": "string"
@@ -24888,6 +27213,7 @@
           "kind",
           "locale",
           "slug",
+          "path",
           "updatedAt",
           "alternates",
           "images"
@@ -24954,6 +27280,25 @@
         },
         "required": [
           "to"
+        ]
+      },
+      "RecordMissingPathDto": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "example": "/old-services",
+            "maxLength": 2000
+          },
+          "referrer": {
+            "type": "string",
+            "example": "https://example.com/links",
+            "maxLength": 2000,
+            "description": "The page that led there"
+          }
+        },
+        "required": [
+          "path"
         ]
       },
       "PreviewDto": {
@@ -25156,6 +27501,52 @@
         },
         "required": [
           "id"
+        ]
+      },
+      "SendCmsFormDto": {
+        "type": "object",
+        "properties": {
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "example": {
+              "name": "سارة",
+              "email": "sara@example.com",
+              "days": [
+                "sat",
+                "sun"
+              ]
+            },
+            "description": "Each answer by its question’s id: a text, or a list where many may be chosen"
+          },
+          "pageId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The page it is sent from"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "default": "ar"
+          },
+          "website": {
+            "type": "string",
+            "description": "Leave empty: a field only robots fill"
+          },
+          "source": {
+            "description": "Where the visitor came from",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SentSourceDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "answers"
         ]
       },
       "RecordSiteVisitDto": {
@@ -25580,6 +27971,15 @@
           "slug": {
             "type": "string"
           },
+          "folder": {
+            "type": "string",
+            "nullable": true,
+            "description": "The address it is under"
+          },
+          "path": {
+            "type": "string",
+            "description": "Its path on the site, `/services/<slug>` in a folder"
+          },
           "title": {
             "type": "string"
           },
@@ -25660,6 +28060,8 @@
           "id",
           "locale",
           "slug",
+          "folder",
+          "path",
           "title",
           "status",
           "state",
@@ -25726,6 +28128,15 @@
           },
           "slug": {
             "type": "string"
+          },
+          "folder": {
+            "type": "string",
+            "nullable": true,
+            "description": "The address it is under"
+          },
+          "path": {
+            "type": "string",
+            "description": "Its path on the site, `/services/<slug>` in a folder"
           },
           "title": {
             "type": "string"
@@ -25804,6 +28215,8 @@
           "id",
           "locale",
           "slug",
+          "folder",
+          "path",
           "title",
           "status",
           "state",

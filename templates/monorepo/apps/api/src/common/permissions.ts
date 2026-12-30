@@ -217,6 +217,13 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     platform: ['view', 'update'],
   },
   {
+    resource: 'cms-words',
+    label: { ar: 'كلمات الموقع', en: 'The site’s own words' },
+    actions: ['view', 'update'],
+    peopleOnly: ['update'],
+    platform: ['view', 'update'],
+  },
+  {
     resource: 'cms-seo',
     label: { ar: 'الظهور في البحث', en: 'Search results' },
     actions: ['view', 'update'],
@@ -242,6 +249,21 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     label: { ar: 'تحويلات العناوين', en: 'Redirects' },
     actions: CRUD_ACTIONS,
     peopleOnly: ['create', 'update', 'delete'],
+    platform: CRUD_ACTIONS,
+  },
+  // On the site at once wherever it is shown: whoever changes one publishes.
+  {
+    resource: 'cms-shared-sections',
+    label: { ar: 'الأقسام المشتركة', en: 'Shared sections' },
+    actions: CRUD_ACTIONS,
+    peopleOnly: ['create', 'update', 'delete'],
+    platform: CRUD_ACTIONS,
+  },
+  {
+    resource: 'cms-forms',
+    label: { ar: 'نماذج الموقع', en: 'Site forms' },
+    actions: CRUD_ACTIONS,
+    peopleOnly: ['delete'],
     platform: CRUD_ACTIONS,
   },
   {
@@ -309,7 +331,15 @@ export const PERMISSION_SECTIONS: readonly PermissionSection[] = [
   {
     key: 'content',
     label: { ar: 'محتوى الموقع', en: 'The site’s content' },
-    resources: ['cms-pages', 'cms-posts', 'cms-categories', 'cms-media', 'cms-messages'],
+    resources: [
+      'cms-pages',
+      'cms-shared-sections',
+      'cms-posts',
+      'cms-categories',
+      'cms-media',
+      'cms-forms',
+      'cms-messages',
+    ],
   },
   {
     key: 'site',
@@ -318,6 +348,7 @@ export const PERMISSION_SECTIONS: readonly PermissionSection[] = [
       'cms-look',
       'cms-menus',
       'cms-options',
+      'cms-words',
       'cms-settings',
       'cms-seo',
       'cms-tracking',
@@ -489,6 +520,7 @@ export const PERMISSIONS = {
   cmsMenus: { view: 'cms-menus:view', update: 'cms-menus:update' },
   cmsLook: { view: 'cms-look:view', update: 'cms-look:update' },
   cmsOptions: { view: 'cms-options:view', update: 'cms-options:update' },
+  cmsWords: { view: 'cms-words:view', update: 'cms-words:update' },
   cmsSeo: { view: 'cms-seo:view', update: 'cms-seo:update' },
   cmsTracking: { view: 'cms-tracking:view', update: 'cms-tracking:update' },
   cmsSettings: { view: 'cms-settings:view', update: 'cms-settings:update' },
@@ -497,6 +529,18 @@ export const PERMISSIONS = {
     create: 'cms-redirects:create',
     update: 'cms-redirects:update',
     delete: 'cms-redirects:delete',
+  },
+  cmsSharedSections: {
+    view: 'cms-shared-sections:view',
+    create: 'cms-shared-sections:create',
+    update: 'cms-shared-sections:update',
+    delete: 'cms-shared-sections:delete',
+  },
+  cmsForms: {
+    view: 'cms-forms:view',
+    create: 'cms-forms:create',
+    update: 'cms-forms:update',
+    delete: 'cms-forms:delete',
   },
   cmsMessages: {
     view: 'cms-messages:view',

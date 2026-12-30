@@ -10,6 +10,8 @@ export interface LinkEntryRow {
   id: string;
   locale: string;
   slug: string;
+  /** A page's. */
+  folder?: string | null;
   title: string;
   status: CmsPage['status'];
   publishedAt: Date | null;
@@ -49,14 +51,20 @@ export interface LinkSettingsRow {
 }
 
 /** An entry that is `of` in another language. */
-export interface TranslationRow extends Pick<LinkEntryRow, 'slug' | 'status' | 'publishedAt'> {
+export interface TranslationRow extends Pick<
+  LinkEntryRow,
+  'slug' | 'folder' | 'status' | 'publishedAt'
+> {
   kind: 'page' | 'post';
   of: string;
 }
 
-/** An entry with the pages its body leads to. */
+/** What holds links of its own to be counted. */
+export type LinkingKind = 'page' | 'post' | 'shared';
+
+/** An entry, or a shared section, with the pages it leads to. */
 export interface LinkingRow {
-  kind: 'page' | 'post';
+  kind: LinkingKind;
   id: string;
   locale: string;
   title: string;
@@ -89,9 +97,12 @@ export interface ICmsLinksRepository {
   ): Promise<TranslationRow[]>;
   /** The redirects from these paths. */
   redirectsFrom(paths: readonly string[], db?: Db): Promise<{ fromPath: string; toPath: string }[]>;
-  /** The redirects that lead to a page of the site: to one of `paths`, or all of them. */
+  /**
+   * The redirects that lead to a page of the site: those whose address holds one of `parts` (more
+   * than lead there: the reader tells), or all of them.
+   */
   redirectsTo(
-    paths?: readonly string[],
+    parts?: readonly string[],
     db?: Db,
   ): Promise<{ id: string; fromPath: string; toPath: string }[]>;
   /** How many a search finds of each: an archived one is not to be linked to, nor the home page. */
@@ -112,17 +123,17 @@ export interface ICmsLinksRepository {
     oldSlugs: string[];
     isHome: boolean;
   } | null>;
-  /** Entries whose body leads to any of these paths, `exceptId` left out. */
+  /** Entries (or shared sections) that lead to any of these paths, `exceptId` left out. */
   linkingCount(
-    kind: 'page' | 'post',
+    kind: LinkingKind,
     paths: readonly string[],
     exceptId?: string,
     db?: Db,
   ): Promise<number>;
   linkingTo(
-    q: { kind: 'page' | 'post'; paths: readonly string[]; exceptId?: string } & Slice,
+    q: { kind: LinkingKind; paths: readonly string[]; exceptId?: string } & Slice,
     db?: Db,
   ): Promise<{ id: string; locale: string; title: string }[]>;
-  /** Every published entry that leads somewhere on the site. */
+  /** Every published entry that leads somewhere on the site, and every shared section one shows. */
   published(db?: Db): Promise<LinkingRow[]>;
 }

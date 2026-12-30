@@ -36,7 +36,7 @@ function LogoBar({ data: { site, locale }, film }: { data: RootData; film: boole
           className="ms-auto inline-flex min-h-11 items-center gap-2 rounded-control px-3 font-semibold text-ink hover:bg-sunken"
         >
           <Icon name="phone" size={18} />
-          <span className="sr-only">{stringsFor(locale).contact.phone}</span>
+          <span className="sr-only">{stringsFor(locale, site).contact.phone}</span>
           <bdi dir="ltr">{site.phone}</bdi>
         </a>
       )}
@@ -69,7 +69,7 @@ export function Shell({ data, children }: { data: RootData; children: ReactNode 
   const { blocks, frame } = usePage();
   const studio = useStudio();
   const { pathname } = useLocation();
-  const words = stringsFor(locale);
+  const words = stringsFor(locale, site);
   const film = opensOnFilm(blocks);
   const chat = whatsappChat(site);
   if (isClosed(site.options, pathname)) return <Closed site={site} locale={locale} />;

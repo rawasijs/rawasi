@@ -7,6 +7,7 @@ import { useToday } from '../../lib/today';
 import { ContentLink } from '../ContentLink';
 import { Icon } from '../Icon';
 import { MessageForm } from '../MessageForm';
+import { StaffForm } from '../StaffForm';
 import { items, lines, point, str, useSection, type SectionProps } from './data';
 import { placesOf } from './gallery';
 import { Button, Column, Head, Photo, Points, Words } from './parts';
@@ -190,9 +191,11 @@ export function Offer({ data, first }: Opening) {
 
 /** A request sent from the page itself: the form, beside what is promised for it when that is said. */
 export function RequestForm({ data, first }: Opening) {
-  const { index, layer = 'data', page } = useSection();
+  const { index, layer = 'data', page, forms } = useSection();
   const { contact, sections } = useStrings();
   const asks = asksOf(data.asks);
+  // One of the staff's in place of the site's own, while it is there.
+  const built = forms?.find((f) => f.id === str(data, 'form'));
   const picture = point(data);
   const chat = writeLink({ kind: 'whatsapp', number: '', text: page?.title ?? '' }) ?? '';
   const chats = useLinkTo(chat) !== null && data.whatsapp !== false;
@@ -201,6 +204,24 @@ export function RequestForm({ data, first }: Opening) {
     lines(data).length > 0 ||
     ['lead', 'title', 'accent', 'text'].some((name) => str(data, name));
   const at = `form-${index}-${layer}`;
+  const under = (
+    <>
+      <Words as="p" at="note" className="mt-4 text-center text-sm text-muted">
+        {str(data, 'note')}
+      </Words>
+      {chats && (
+        <p className="mt-3 text-center">
+          <ContentLink
+            href={chat}
+            className="inline-flex min-h-11 items-center gap-2 font-semibold text-brand hover:underline"
+          >
+            <Icon name="whatsapp" size={20} />
+            {sections.orWhatsapp}
+          </ContentLink>
+        </p>
+      )}
+    </>
+  );
   const card = (
     <div
       id={at}
@@ -212,32 +233,31 @@ export function RequestForm({ data, first }: Opening) {
         hint="…"
         className="mb-5 font-display text-2xl font-bold text-ink"
       >
-        {str(data, 'formTitle')}
+        {str(data, 'formTitle') || (built?.title ?? '')}
       </Words>
-      <MessageForm
-        at={at}
-        asks={asks}
-        // With no email asked for, the number is the only way to answer.
-        required={asks.includes('email') ? ['name'] : ['name', 'mobile']}
-        pageId={page?.id}
-        button={str(data, 'button') || contact.request}
-        thanks={str(data, 'thanks') || contact.requested}
-      >
-        <Words as="p" at="note" className="mt-4 text-center text-sm text-muted">
-          {str(data, 'note')}
-        </Words>
-        {chats && (
-          <p className="mt-3 text-center">
-            <ContentLink
-              href={chat}
-              className="inline-flex min-h-11 items-center gap-2 font-semibold text-brand hover:underline"
-            >
-              <Icon name="whatsapp" size={20} />
-              {sections.orWhatsapp}
-            </ContentLink>
-          </p>
-        )}
-      </MessageForm>
+      {built ? (
+        <StaffForm
+          at={at}
+          form={built}
+          pageId={page?.id}
+          button={str(data, 'button')}
+          thanks={str(data, 'thanks')}
+        >
+          {under}
+        </StaffForm>
+      ) : (
+        <MessageForm
+          at={at}
+          asks={asks}
+          // With no email asked for, the number is the only way to answer.
+          required={asks.includes('email') ? ['name'] : ['name', 'mobile']}
+          pageId={page?.id}
+          button={str(data, 'button') || contact.request}
+          thanks={str(data, 'thanks') || contact.requested}
+        >
+          {under}
+        </MessageForm>
+      )}
     </div>
   );
   if (!promised)

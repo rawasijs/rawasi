@@ -47,6 +47,7 @@ describe('CmsLookService', () => {
       }),
       saveSeo: vi.fn(),
       saveTracking: vi.fn(),
+      saveWords: vi.fn(),
       saveHome: vi.fn(),
       saveOptions: vi.fn(),
       media: vi.fn((ids: string[]) =>

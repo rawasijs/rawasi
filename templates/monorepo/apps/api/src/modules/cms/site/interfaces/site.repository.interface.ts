@@ -1,3 +1,4 @@
+import type { SectionBlock } from '@rawasi/cms';
 import type {
   CmsCategory,
   CmsMedia,
@@ -15,6 +16,8 @@ export const CMS_SITE_REPOSITORY = Symbol('CMS_SITE_REPOSITORY');
 export interface AlternateRow {
   locale: string;
   slug: string;
+  /** A page's. */
+  folder?: string | null;
   status: CmsPage['status'];
   publishedAt: Date | null;
 }
@@ -45,6 +48,7 @@ export interface SearchRow {
   id: string;
   locale: string;
   slug: string;
+  folder: string | null;
   title: string;
   excerpt: string;
   publishedAt: Date;
@@ -54,6 +58,8 @@ export interface SitemapRow {
   id: string;
   locale: string;
   slug: string;
+  /** A page's. */
+  folder?: string | null;
   updatedAt: Date;
   translationOfId: string | null;
   /** What it shows: its cover, then its body's files. */
@@ -78,14 +84,14 @@ export interface ICmsSiteRepository {
   pageById(id: string, db?: Db): Promise<PublicPageRow | null>;
   post(locale: string, slug: string, db?: Db): Promise<PublicPostRow | null>;
   postById(id: string, db?: Db): Promise<PublicPostRow | null>;
-  /** Where an old address of a page or post leads: the entry's current slug, if live. */
+  /** Where an old address of a page or post leads: the entry's current one, if live. */
   movedTo(
     kind: 'page' | 'post',
     locale: string,
     slug: string,
     now: Date,
     db?: Db,
-  ): Promise<string | null>;
+  ): Promise<{ slug: string; folder: string | null } | null>;
   /** Live posts, newest first. */
   posts(
     q: {
@@ -113,6 +119,13 @@ export interface ICmsSiteRepository {
     q: { locale: string; key: string; posts: boolean; skip: number; take: number; now: Date },
     db?: Db,
   ): Promise<{ rows: SearchRow[]; total: number }>;
+  /** The live pages visitors find by a search engine, but the home page, by their title. */
+  pages(
+    locale: string,
+    now: Date,
+    take: number,
+    db?: Db,
+  ): Promise<Pick<CmsPage, 'id' | 'slug' | 'folder' | 'title' | 'excerpt'>[]>;
   sitemap(
     now: Date,
     take: number,
@@ -129,6 +142,8 @@ export interface ICmsSiteRepository {
     now: Date,
     db?: Db,
   ): Promise<(CmsPost & { category: { name: string } | null })[]>;
+  /** The shared sections among these ids, by id. */
+  sharedBlocks(ids: readonly string[], db?: Db): Promise<Map<string, SectionBlock>>;
   media(ids: readonly string[], db?: Db): Promise<CmsMedia[]>;
   mediaByKey(key: string, db?: Db): Promise<CmsMedia | null>;
 }

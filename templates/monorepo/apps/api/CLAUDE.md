@@ -102,12 +102,23 @@ local business's hours and place, each entry's score, and `IndexNow`: every live
 post queued as `cms-indexnow`, its key at `GET /site/indexnow`), `tracking` (the platforms' codes and how the
 visitor is asked first, read whole by `readTracking`), `sections` (the types a page is built from, described in `common/sections.ts`: what is
 saved is checked against them; a project's own section is added there), `media` (uploads checked by their bytes, an SVG kept as `cleanSvg` writes it, through `@rawasi/storage`, `STORAGE_DRIVER` local or s3,
-films up to `FILM_MAX_MB` with their still, served at `/site/media/<key>` in the ranges asked for, a file in use refused deletion: `/cms/media/:id/uses` says where), `menus`, `settings` (with the offices, `readOffices`), `redirects`,
-`messages` (what visitors send from the contact page or a page's own request form, with that page:
-`pageId`; the `cms-message-received` job emails the site's address) and `site`
-(the public routes: `@Public`, no throttling on reads, published content only, `common/content.ts`
-`sitePath` = the site's addresses). Tables, routes (`/cms`, `/site`) and permissions (`cms-*`) are
+films up to `FILM_MAX_MB` with their still, served at `/site/media/<key>` in the ranges asked for, a file in use refused deletion: `/cms/media/:id/uses` says where), `menus`, `settings` (with the offices, `readOffices`), `words` (the words the site says by itself that the staff changed, by their key in
+`packages/strings/src/site.ts`: only the changes are kept, in `/site`'s `words`), `redirects`, `missing` (the addresses visitors asked for in vain, `POST /site/missing`: counted by path without who
+asked, robots' tries left out, 2000 at most, forgotten after 90 days by `prune-missing-paths`; a redirect
+from one takes it off the list),
+`shared-sections` (a section kept once, on
+every page whose `shared` section names it: `withShared` puts it in its place before a visitor reads a body), `forms` (the questions the staff build, in both languages: `readAnswers` checks what is sent against
+them, each answer kept with the message), `messages` (what visitors send from the contact page or a page's own request form, with that page:
+`pageId`; the `cms-message-received` job emails whoever its form names, else the site's address) and `site`
+(the public routes: `@Public`, no throttling on reads, published content only). An entry's address is made in
+one place, `sitePath` in `common/content.ts`, a page's with its `folder` (`/services/<slug>`), and answered as
+its `path`: an app links to that. A slug is the page's own in its language whatever the folder, so a link that
+says another folder still knows its page (`placeOf`), and the site sends it on. Tables, routes (`/cms`, `/site`) and permissions (`cms-*`) are
 prefixed: a generated module never collides with them.
+
+**The words of a site already running** are corrected by `pnpm db:texts` (`prisma/content/changes.json`:
+what a page said, what it says now): the seed never touches a page that is there. It tells what it would
+change, `--save` changes it, only where the old words still are, with a revision of each page.
 
 **The site's links** (`cms/links`): each page and post keeps the pages its body leads to
 (`links`, written at every save), so what leads to an address (`/cms/links/sources`: menus, the
@@ -118,6 +129,11 @@ Visitors get only links that open: `visitorLinks` leaves out of the menus, the h
 buttons and the notice what leads to a page not open yet, and gives the identity's links in their
 language. A new place that holds links goes into `links.repository.ts` too, or a page would say that
 nothing leads to it.
+
+**What a section names besides pages and files** (a form, a shared section) is a `pick` field: its `from` is a list in `LISTS`
+(`common/content.repository.ts`), checked at every save and kept beside the body (`uses`), so `usedIn`
+says what shows a record and `CMS_IN_USE` keeps it from being deleted. A list of the project's own is a
+line there and one in the web app's `PICKS`.
 
 **What the site itself has** is in `common/site-pages.ts` (home, blog, contact, search, and the
 contacts `/whatsapp`, `/call`, `/email`) and `options` (`cms_settings.options`, read whole by

@@ -4,7 +4,7 @@
  * checks the other's origin. Messages travel as `{ studio: … }`.
  */
 export type StudioMessage =
-  /** The page as it is now: `{ title, summary, blocks, media, frame }`. */
+  /** The page as it is now: `{ title, summary, blocks, media, forms, fixed, frame }`. */
   | { kind: 'draft'; draft: unknown }
   /** Parts of the site's details to wear instead of the saved ones (the identity). */
   | { kind: 'site'; site: unknown }

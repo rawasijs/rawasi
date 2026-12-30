@@ -59,3 +59,5 @@ export const RELATED_POSTS = 3;
 /** Posts in the RSS feed; entries in the sitemap. */
 export const FEED_POSTS = 20;
 export const SITEMAP_MAX = 5000;
+/** Pages listed by name at once (`GET /site/pages`). */
+export const PAGES_MAX = 500;

@@ -19,6 +19,7 @@ const page = (over: Partial<PublicPageRow> = {}): PublicPageRow => ({
 
 describe('CmsSiteService', () => {
   let repo: Mocked<ICmsSiteRepository>;
+  const forms = { shown: vi.fn() };
   let storage: MemoryStorageDriver;
   let previews: PreviewTokens;
   let service: CmsSiteService;
@@ -43,16 +44,20 @@ describe('CmsSiteService', () => {
       categories: vi.fn().mockResolvedValue([]),
       search: vi.fn().mockResolvedValue({ rows: [], total: 0 }),
       sitemap: vi.fn(),
+      pages: vi.fn().mockResolvedValue([]),
       feed: vi.fn().mockResolvedValue([]),
+      sharedBlocks: vi.fn().mockResolvedValue(new Map()),
       media: vi.fn().mockResolvedValue([mediaRow()]),
       mediaByKey: vi.fn().mockResolvedValue(null),
     };
+    forms.shown.mockReset().mockResolvedValue([]);
     storage = new MemoryStorageDriver();
     const env = testEnv();
     previews = new PreviewTokens(env, () => NOW);
     service = new CmsSiteService(
       repo as unknown as ICmsSiteRepository,
       links,
+      forms,
       storage,
       new MediaUrls(env),
       previews,
@@ -203,7 +208,7 @@ describe('CmsSiteService', () => {
     const shown = await service.page('ar', 'من-نحن');
     expect(shown.isHome).toBe(false);
     expect(shown.media.map((m) => m.id)).toEqual(['m1']);
-    expect(shown.alternates).toEqual([{ locale: 'en', slug: 'about' }]);
+    expect(shown.alternates).toEqual([{ locale: 'en', slug: 'about', path: '/en/about' }]);
     expect(repo.media).toHaveBeenCalledWith(['m1']);
   });
 
@@ -213,9 +218,14 @@ describe('CmsSiteService', () => {
       items: [expect.objectContaining({ code: 'NOT_FOUND' })],
     });
     repo.page.mockResolvedValue(null);
-    repo.movedTo.mockResolvedValue('new-slug');
+    repo.movedTo.mockResolvedValue({ slug: 'new-slug', folder: 'services' });
     await expect(service.page('ar', 'old')).rejects.toMatchObject({
-      items: [expect.objectContaining({ code: 'CMS_MOVED', meta: { slug: 'new-slug' } })],
+      items: [
+        expect.objectContaining({
+          code: 'CMS_MOVED',
+          meta: { slug: 'new-slug', path: '/services/new-slug' },
+        }),
+      ],
     });
   });
 
@@ -260,10 +270,10 @@ describe('CmsSiteService', () => {
     });
     const map = await service.sitemap();
     expect(map.find((e) => e.slug === 'about')!.alternates).toEqual([
-      { locale: 'en', slug: 'about-us' },
+      { locale: 'en', slug: 'about-us', path: '/en/about-us' },
     ]);
     expect(map.find((e) => e.slug === 'about-us')!.alternates).toEqual([
-      { locale: 'ar', slug: 'about' },
+      { locale: 'ar', slug: 'about', path: '/about' },
     ]);
     expect(map.find((e) => e.slug === 'alone')!.alternates).toEqual([]);
     expect(map.find((e) => e.slug === 'about')!.images).toEqual([

@@ -8,6 +8,7 @@ import { Icon } from '@/components/Icon';
 import { SortableList } from '@/components/Sortable';
 import { Switch } from '@/components/Switch';
 import { Choice } from '../components/Choice';
+import { PickField } from '../components/PickField';
 import { IconPicker } from '../components/IconPicker';
 import type { PickedLink } from '../links/LinkDialog';
 import { LinkField } from '../links/LinkField';
@@ -109,6 +110,19 @@ export function SectionForm({ fields, data, path, onChange, media, onMedia, erro
                   />
                 )}
               </Field>
+            );
+          case 'pick':
+            return (
+              <PickField
+                key={f.name}
+                from={f.from ?? f.name}
+                label={label}
+                hint={words.hint(f)}
+                error={wrong}
+                none={f.required ? undefined : words.none(f)}
+                value={text(value)}
+                onChange={(id) => set(id)}
+              />
             );
           case 'icon':
             return <IconPicker key={f.name} label={label} value={text(value)} onChange={set} />;

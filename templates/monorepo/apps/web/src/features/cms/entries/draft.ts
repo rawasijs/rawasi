@@ -10,6 +10,8 @@ export interface Draft {
   locale: Locale;
   title: string;
   slug: string;
+  /** The address a page is under; empty: none. */
+  folder: string;
   summary: string;
   blocks: Block[];
   seoTitle: string;
@@ -29,6 +31,7 @@ export const EMPTY: Draft = {
   locale: 'ar',
   title: '',
   slug: '',
+  folder: '',
   summary: '',
   blocks: [],
   seoTitle: '',
@@ -47,6 +50,7 @@ export function draftOf(e: Entry): Draft {
     locale: e.locale,
     title: e.title,
     slug: e.slug,
+    folder: ('folder' in e && e.folder) || '',
     summary: e.summary ?? '',
     blocks: e.blocks,
     seoTitle: e.seoTitle ?? '',
@@ -77,6 +81,6 @@ export function bodyOf(kind: EntryKind, d: Draft) {
     translationOfId: d.translationOf?.id ?? null,
   };
   return kind === 'page'
-    ? { ...entry, frame: d.frame }
+    ? { ...entry, folder: d.folder.trim() || null, frame: d.frame }
     : { ...entry, categoryId: d.category?.id ?? null, tags: d.tags, featured: d.featured };
 }

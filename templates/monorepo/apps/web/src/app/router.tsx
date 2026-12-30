@@ -188,6 +188,10 @@ const pages: RouteObject[] = [
     lazy: page(() => import('@/features/cms/options/CmsOptionsPage'), 'CmsOptionsPage'),
   },
   {
+    path: 'cms/words',
+    lazy: page(() => import('@/features/cms/words/CmsWordsPage'), 'CmsWordsPage'),
+  },
+  {
     path: 'cms/tracking',
     lazy: page(() => import('@/features/cms/tracking/CmsTrackingPage'), 'CmsTrackingPage'),
   },
@@ -195,6 +199,11 @@ const pages: RouteObject[] = [
     path: 'cms/settings',
     lazy: page(() => import('@/features/cms/settings/CmsSettingsPage'), 'CmsSettingsPage'),
   },
+  ...records(
+    'cms/forms',
+    page(() => import('@/features/cms/forms/CmsFormsPage'), 'CmsFormsPage'),
+    page(() => import('@/features/cms/forms/CmsFormPage'), 'CmsFormPage'),
+  ),
   {
     path: 'cms/messages',
     lazy: page(() => import('@/features/cms/messages/CmsMessagesPage'), 'CmsMessagesPage'),
@@ -208,7 +217,34 @@ const pages: RouteObject[] = [
     page(() => import('@/features/cms/redirects/CmsRedirectsPage'), 'CmsRedirectsPage'),
     page(() => import('@/features/cms/redirects/CmsRedirectPage'), 'CmsRedirectPage'),
   ),
-  // The builder and the identity take the whole screen (the menu as icons).
+  {
+    path: 'cms/missing-paths',
+    lazy: page(() => import('@/features/cms/redirects/CmsMissingPathsPage'), 'CmsMissingPathsPage'),
+  },
+  {
+    path: 'cms/shared-sections',
+    lazy: page(
+      () => import('@/features/cms/shared-sections/CmsSharedSectionsPage'),
+      'CmsSharedSectionsPage',
+    ),
+  },
+  // The builders and the identity take the whole screen (the menu as icons).
+  {
+    path: 'cms/shared-sections/new',
+    lazy: page(
+      () => import('@/features/cms/shared-sections/CmsSharedSectionPage'),
+      'CmsSharedSectionPage',
+    ),
+    handle: { focus: true },
+  },
+  {
+    path: 'cms/shared-sections/:id',
+    lazy: page(
+      () => import('@/features/cms/shared-sections/CmsSharedSectionPage'),
+      'CmsSharedSectionPage',
+    ),
+    handle: { focus: true },
+  },
   {
     path: 'cms/pages/new',
     handle: { focus: true },

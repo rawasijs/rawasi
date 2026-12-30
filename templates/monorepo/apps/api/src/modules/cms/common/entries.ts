@@ -3,6 +3,7 @@ import {
   mediaFieldsOf,
   mediaIdsOf,
   nextFreeSlug,
+  picksOf,
   publishState,
   type Block,
   type Publishable,
@@ -16,14 +17,15 @@ import { isFilm, isImage, REVISIONS_KEPT, type PageFrame } from './cms.constants
 import {
   hrefsOf,
   missing,
-  sitePath,
   slugOf,
   slugTaken,
   translationInvalid,
+  withoutPicks,
   type ContentKind,
 } from './content';
 import type { MediaRefDto, PreviewLinkDto, RevisionDto } from './content.dto';
 import { SECTIONS } from './sections';
+import { SHARED_LIST, sharedIdOf } from './shared-blocks';
 import type { LinkTargetDto } from '../links/dto/link.dto';
 import {
   CMS_LINKS_SERVICE,
@@ -79,9 +81,9 @@ export class CmsEntries {
     return publishState(entry, this.now());
   }
 
-  /** The entry's address on the public site. */
-  url(kind: ContentKind, locale: string, slug: string): string {
-    return `${this.env.SITE_URL.replace(/\/+$/, '')}${sitePath(kind, locale, slug)}`;
+  /** A path of the public site as a full address. */
+  url(path: string): string {
+    return `${this.env.SITE_URL.replace(/\/+$/, '')}${path}`;
   }
 
   /**
@@ -124,8 +126,38 @@ export class CmsEntries {
       throw translationInvalid('taken');
   }
 
+  /** What a body names is there: its files (and the cover), each what its place takes; its records. */
+  async checkRefs(blocks: readonly Block[], coverId: string | null | undefined): Promise<void> {
+    await this.checkMedia(blocks, coverId);
+    const isGone = await this.gone(blocks);
+    const wrong = picksOf(blocks, SECTIONS).filter((p) => isGone(p.from, p.id));
+    if (wrong.length > 0)
+      throw new AppError(
+        HttpStatus.BAD_REQUEST,
+        wrong.map(({ path }) => ({
+          code: ERROR_CODES.CMS_BLOCK_INVALID,
+          field: `blocks.${path}`,
+          message: 'It is no longer in the list',
+          meta: { reason: 'BLOCK_PICK_INVALID' },
+        })),
+      );
+  }
+
+  /** Which of the records a body names are not there. */
+  private async gone(blocks: readonly Block[]): Promise<(from: string, id: unknown) => boolean> {
+    const lists = new Map<string, Set<string>>();
+    for (const { from, id } of picksOf(blocks, SECTIONS))
+      lists.set(from, (lists.get(from) ?? new Set()).add(id));
+    for (const [from, ids] of lists)
+      lists.set(from, new Set(await this.content.listed(from, [...ids])));
+    return (from, id) => typeof id === 'string' && id !== '' && !lists.get(from)?.has(id);
+  }
+
   /** Every file the body and the cover name exists, and is what its place takes (never a PDF). */
-  async checkMedia(blocks: readonly Block[], coverId: string | null | undefined): Promise<void> {
+  private async checkMedia(
+    blocks: readonly Block[],
+    coverId: string | null | undefined,
+  ): Promise<void> {
     const ids = [...new Set([...mediaIdsOf(blocks), ...(coverId ? [coverId] : [])])];
     const found = new Map((await this.content.media(ids)).map((m) => [m.id, m]));
     if (coverId) {
@@ -242,7 +274,7 @@ export class CmsEntries {
     );
   }
 
-  /** A revision's snapshot, its images that are gone left out. */
+  /** A revision's snapshot, without the images and the records that are gone. */
   async snapshot(kind: ContentKind, entryId: string, revisionId: string): Promise<EntrySnapshot> {
     const r = await this.content.revision(kind, entryId, revisionId);
     if (!r) throw AppError.notFound(ERROR_CODES.NOT_FOUND, 'Revision not found');
@@ -250,9 +282,17 @@ export class CmsEntries {
     const blocks = Array.isArray(s.blocks) ? s.blocks : [];
     const ids = this.mediaIdsOf(blocks, s.coverId);
     const there = new Set((await this.content.media(ids)).map((m) => m.id));
+    const isGone = await this.gone(blocks);
     return {
       ...s,
-      blocks: blocks.filter((b) => b.type !== 'image' || there.has(b.mediaId)),
+      blocks: blocks
+        .filter((b) => b.type !== 'image' || there.has(b.mediaId))
+        .filter((b) => !isGone(SHARED_LIST, sharedIdOf(b)))
+        .map((b) =>
+          b.type === 'section'
+            ? { ...b, data: withoutPicks(b.data, SECTIONS[b.section]?.fields ?? [], isGone) }
+            : b,
+        ),
       coverId: s.coverId && there.has(s.coverId) ? s.coverId : null,
     };
   }

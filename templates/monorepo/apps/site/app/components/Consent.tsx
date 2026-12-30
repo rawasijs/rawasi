@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { answer, askAgain, mayChoose, onAskedAgain, useAnswer } from '../lib/consent';
 import { stringsFor } from '../lib/i18n';
+import { useSite } from '../lib/site';
 import { ContentLink } from './ContentLink';
 
 const BUTTON =
@@ -16,7 +17,7 @@ const BUTTON =
  * the page's script knows there is no answer yet, since a kept page is the same for everyone.
  */
 export function ConsentBar({ tracking, locale }: { tracking: Site['tracking']; locale: Locale }) {
-  const words = stringsFor(locale).consent;
+  const words = stringsFor(locale, useSite()).consent;
   const said = useAnswer();
   const { pathname } = useLocation();
   const [again, setAgain] = useState(false);
@@ -85,6 +86,7 @@ export function ConsentLink({ tracking, locale }: { tracking: Site['tracking']; 
   // Known by the page's script alone: without it there is nothing to choose, nor to press.
   const said = useAnswer();
   const { pathname } = useLocation();
+  const site = useSite();
   if (said === undefined || !mayChoose(tracking, pathname)) return null;
   return (
     <button
@@ -92,7 +94,7 @@ export function ConsentLink({ tracking, locale }: { tracking: Site['tracking']; 
       onClick={askAgain}
       className="cursor-pointer hover:text-brand hover:underline"
     >
-      {stringsFor(locale).consent.settings}
+      {stringsFor(locale, site).consent.settings}
     </button>
   );
 }

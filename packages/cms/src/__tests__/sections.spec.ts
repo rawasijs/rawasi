@@ -9,6 +9,7 @@ import {
   mediaIdsOf,
   newSection,
   phoneData,
+  picksOf,
   readSection,
   sectionCatalog,
   validateBlocks,
@@ -224,5 +225,45 @@ describe('sections', () => {
       CORE_SECTIONS,
     );
     expect(errors).toEqual([{ path: '1.phone.href', code: 'BLOCK_LINK_INVALID' }]);
+  });
+});
+
+describe('a section that names a record', () => {
+  const catalog = sectionCatalog({
+    type: 'branch',
+    group: 'content',
+    fields: [
+      { name: 'form', kind: 'pick', from: 'forms' },
+      {
+        name: 'items',
+        kind: 'items',
+        min: 0,
+        fields: [{ name: 'branch', kind: 'pick', from: 'branches', required: true }],
+      },
+    ],
+  });
+  const read = (data: object, style: object = {}) =>
+    validateBlocks([{ type: 'section', section: 'branch', data, style }], catalog);
+
+  it('keeps its id, and gives each with its list and its place', () => {
+    const { blocks, errors } = read({ form: ` ${ID.toUpperCase()} `, items: [{ branch: OTHER }] });
+    expect(errors).toEqual([]);
+    expect(picksOf(blocks, catalog)).toEqual([
+      { path: '0.data.form', from: 'forms', id: ID },
+      { path: '0.data.items.0.branch', from: 'branches', id: OTHER },
+    ]);
+    expect(blocksToText(blocks, catalog)).toBe('');
+  });
+
+  it('may name none, unless it is required; never what is no id', () => {
+    const none = read({ form: null });
+    expect(none.errors).toEqual([]);
+    expect(picksOf(none.blocks, catalog)).toEqual([]);
+    expect(newSection(catalog.branch!).data).toEqual({ form: '', items: [] });
+    expect(read({ form: 'contact', items: [{ branch: '' }] }).errors).toEqual([
+      { path: '0.data.form', code: 'BLOCK_PICK_INVALID' },
+      { path: '0.data.items.0.branch', code: 'BLOCK_PICK_INVALID' },
+    ]);
+    expect(read({ items: [{}] }, { hidden: true }).errors).toEqual([]);
   });
 });

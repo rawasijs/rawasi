@@ -81,6 +81,11 @@ export const siteAr = {
     invalidMobile:
       'اكتب رقم جوال صحيحًا، مثل 0551234567، أو برمز بلدك، مثل \u2066+971501234567\u2069.',
     tooLong: 'هذا النص أطول من المسموح.',
+    invalidNumber: 'اكتب رقمًا.',
+    invalidDate: 'اختر تاريخًا صحيحًا.',
+    pickOne: 'اختر واحدًا على الأقل.',
+    consentRequired: 'نحتاج موافقتك لنستقبل طلبك.',
+    choose: 'اختر',
     invalid: 'راجع هذا الحقل.',
     optional: '(اختياري)',
     failed: 'تعذّر إرسال رسالتك. أعد المحاولة بعد قليل.',
@@ -265,6 +270,11 @@ export const siteEn: SiteStrings = {
     invalidMobile:
       'Enter a valid mobile number, like 0551234567, or with your country’s code, like +971501234567.',
     tooLong: 'This is longer than allowed.',
+    invalidNumber: 'Type a number.',
+    invalidDate: 'Choose a valid date.',
+    pickOne: 'Choose one at least.',
+    consentRequired: 'We need your agreement to take your request.',
+    choose: 'Choose',
     invalid: 'Check this field.',
     optional: '(optional)',
     failed: 'Your message could not be sent. Try again shortly.',
@@ -366,6 +376,27 @@ export const siteEn: SiteStrings = {
     },
   },
 };
+
+/**
+ * Words the staff do not write in «كلمات الموقع»: those that have a place of their own in the admin
+ * (the site's options, how visitors are asked), what tells the page its language, and what only the
+ * staff's previews show. A section's name is all of it.
+ */
+export const SITE_WORDS_ELSEWHERE: readonly string[] = [
+  'dir',
+  'lang',
+  'otherLanguage',
+  'preview',
+  'blog.title',
+  'blog.subtitle',
+  'contact.title',
+  'contact.subtitle',
+  'search.title',
+  'consent.ask',
+  'consent.notice',
+  'whatsappButton',
+  'closed',
+];
 
 /** The site's words by language. */
 export const SITE_STRINGS = { ar: siteAr, en: siteEn } as const;

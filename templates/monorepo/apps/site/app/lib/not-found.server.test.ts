@@ -2,7 +2,7 @@
 import { HttpError } from '@rawasi/http';
 import type { SiteApi } from '@starter/api-client';
 import { describe, expect, it, vi } from 'vitest';
-import { asciiLocation, missing, notFound } from './not-found.server';
+import { asciiLocation, missing, movedTo, notFound, samePath } from './not-found.server';
 
 /** The API's 404 body, as `@rawasi/http` reads it. */
 const apiError = (status: number, code: string, meta?: Record<string, unknown>) =>
@@ -23,18 +23,26 @@ function siteWith(to: string | null | Error) {
     if (to instanceof Error) return Promise.reject(to);
     return to === null ? Promise.reject(apiError(404, 'NOT_FOUND')) : Promise.resolve({ to });
   });
-  return { client: { redirect } as unknown as SiteApi, redirect };
+  const reported = vi.fn().mockResolvedValue(undefined);
+  const client = { redirect, missing: reported } as unknown as SiteApi;
+  return { client, redirect, reported };
 }
+
+/** A visitor's request, from the page that led there. */
+const asked = (headers: Record<string, string> = {}) =>
+  new Request('http://site.internal/', { headers: { 'user-agent': 'Mozilla/5.0', ...headers } });
 
 describe('a page or a post that is not there', () => {
   it('sends a moved post to its new address with 301, the slug encoded and the query kept', async () => {
     const { client, redirect } = siteWith(null);
-    const res = await missing(apiError(404, 'CMS_MOVED', { slug: 'أهلا-بكم' }), {
-      client,
-      url: new URL('https://acme.sa/blog/old?utm_source=x'),
-      locale: 'ar',
-      kind: 'post',
-    });
+    const res = await missing(
+      apiError(404, 'CMS_MOVED', { slug: 'أهلا-بكم', path: '/blog/أهلا-بكم' }),
+      {
+        client,
+        request: asked(),
+        url: new URL('https://acme.sa/blog/old?utm_source=x'),
+      },
+    );
     expect(res.status).toBe(301);
     expect(res.headers.get('Location')).toBe(
       `/blog/${encodeURIComponent('أهلا-بكم')}?utm_source=x`,
@@ -44,12 +52,14 @@ describe('a page or a post that is not there', () => {
 
   it('keeps a moved English page in English', async () => {
     const { client } = siteWith(null);
-    const res = await missing(apiError(404, 'CMS_MOVED', { slug: 'about-us' }), {
-      client,
-      url: new URL('https://acme.sa/en/about'),
-      locale: 'en',
-      kind: 'page',
-    });
+    const res = await missing(
+      apiError(404, 'CMS_MOVED', { slug: 'about-us', path: '/en/about-us' }),
+      {
+        client,
+        request: asked(),
+        url: new URL('https://acme.sa/en/about'),
+      },
+    );
     expect(res.status).toBe(301);
     expect(res.headers.get('Location')).toBe('/en/about-us');
   });
@@ -58,9 +68,8 @@ describe('a page or a post that is not there', () => {
     const { client, redirect } = siteWith('/من-نحن');
     const res = await missing(apiError(404, 'NOT_FOUND'), {
       client,
+      request: asked(),
       url: new URL('https://acme.sa/about-us.html'),
-      locale: 'ar',
-      kind: 'page',
     });
     expect(redirect).toHaveBeenCalledWith('/about-us.html');
     expect(res.status).toBe(301);
@@ -86,20 +95,57 @@ describe('a page or a post that is not there', () => {
     const { client } = siteWith(null);
     const res = await missing(apiError(404, 'NOT_FOUND'), {
       client,
+      request: asked(),
       url: new URL('https://acme.sa/nothing'),
-      locale: 'ar',
-      kind: 'page',
     });
     expect(res.status).toBe(404);
     expect(res.headers.get('Location')).toBeNull();
     expect(res.headers.get('Cache-Control')).toContain('s-maxage=60');
   });
 
+  it('sends a page asked for in another folder to its own address, but for the admin’s redirect', async () => {
+    const url = new URL('https://acme.sa/work/web?utm_source=x');
+    const { client } = siteWith(null);
+    const res = await movedTo(client, url, '/services/web');
+    expect([res.status, res.headers.get('Location')]).toEqual([301, '/services/web?utm_source=x']);
+    const sent = await movedTo(siteWith('/offers').client, url, '/services/web');
+    expect(sent.headers.get('Location')).toBe('/offers');
+
+    expect(samePath(`/${encodeURIComponent('خدمات')}/web`, '/خدمات/web/')).toBe(true);
+    expect(samePath('/services/web', '/web')).toBe(false);
+    expect(samePath('/', '/home')).toBe(false);
+  });
+
+  it('tells the admin an address was asked for in vain, by people alone', async () => {
+    const at = new URL('https://acme.sa/old-services?ref=1');
+    const { client, reported } = siteWith(null);
+    await notFound(client, at, asked({ referer: 'https://example.com/links' }));
+    expect(reported).toHaveBeenCalledWith({
+      path: '/old-services',
+      referrer: 'https://example.com/links',
+    });
+    await notFound(client, at, asked({ 'user-agent': 'Googlebot/2.1' }));
+    // A page the site has and keeps closed is not one it lacks.
+    await notFound(client, at);
+    expect(reported).toHaveBeenCalledTimes(1);
+
+    const led = siteWith('/services');
+    await notFound(led.client, at, asked());
+    expect(led.reported).not.toHaveBeenCalled();
+    // The admin's count being down changes nothing for the visitor.
+    reported.mockRejectedValue(new Error('down'));
+    expect((await notFound(client, at, asked())).status).toBe(404);
+  });
+
   it('throws any other failure again, for the error page', async () => {
     const { client } = siteWith(null);
     const down = apiError(503, 'SERVICE_UNAVAILABLE');
     await expect(
-      missing(down, { client, url: new URL('https://acme.sa/x'), locale: 'ar', kind: 'page' }),
+      missing(down, {
+        client,
+        request: asked(),
+        url: new URL('https://acme.sa/x'),
+      }),
     ).rejects.toBe(down);
     const failing = siteWith(apiError(500, 'INTERNAL_ERROR'));
     await expect(notFound(failing.client, new URL('https://acme.sa/x'))).rejects.toBeInstanceOf(

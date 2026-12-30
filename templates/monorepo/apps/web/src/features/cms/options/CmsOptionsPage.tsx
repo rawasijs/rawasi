@@ -17,6 +17,7 @@ import { useToast } from '@/components/useToast';
 import { useBackToSettings } from '@/layout/settings';
 import { fieldError } from '@/lib/errors';
 import { sameData } from '@/lib/same';
+import { PickField } from '../components/PickField';
 import { WordsFields } from '../components/WordsFields';
 import {
   bodyOf,
@@ -65,6 +66,8 @@ function OptionsForm({ initial }: { initial: CmsOptions }) {
       client.setQueryData(keys.cms.options, saved);
       // A page closed or opened: what links to it leads nowhere, or somewhere again.
       void client.invalidateQueries({ queryKey: keys.cms.links });
+      // What a form is shown by.
+      void client.invalidateQueries({ queryKey: keys.cms.forms });
       toast(t('cms.options.saved'));
     },
   });
@@ -131,9 +134,11 @@ function ReadyPages({ values, set, error }: PartProps) {
         {values.pages.map((page, i) => {
           const { title, intro, path } = READY_PAGES[page.key];
           const name = page.title.ar.trim() || title.ar;
-          const wrong = ['title.ar', 'title.en', 'intro.ar', 'intro.en'].some((x) =>
-            error(`pages.${i}.${x}`),
-          );
+          const wrong =
+            ['title.ar', 'title.en', 'intro.ar', 'intro.en'].some((x) =>
+              error(`pages.${i}.${x}`),
+            ) ||
+            (page.key === 'contact' && Boolean(error('contact.formId')));
           const shown = open === page.key || wrong;
           const change = (patch: Partial<typeof page>) =>
             set({ pages: values.pages.map((p) => (p === page ? { ...p, ...patch } : p)) });
@@ -197,6 +202,17 @@ function ReadyPages({ values, set, error }: PartProps) {
                       usual={intro}
                       onChange={(words) => change({ intro: words })}
                       error={(l) => error(`pages.${i}.intro.${l}`)}
+                    />
+                  )}
+                  {page.key === 'contact' && (
+                    <PickField
+                      from="forms"
+                      label={t('cms.options.pages.form')}
+                      hint={t('cms.options.pages.formHint')}
+                      none={t('cms.sections.none.form')}
+                      value={values.contactForm}
+                      error={error('contact.formId')}
+                      onChange={(contactForm) => set({ contactForm })}
                     />
                   )}
                 </div>

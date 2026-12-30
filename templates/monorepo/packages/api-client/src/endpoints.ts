@@ -82,6 +82,11 @@ import type {
   BrokenLink,
   CmsCategory,
   CmsChecklist,
+  CmsForm,
+  CmsFormLookupQuery,
+  CmsFormOption,
+  CmsFormQuery,
+  CmsFormSummary,
   CmsLinkQuery,
   CmsLinkSourcesQuery,
   CmsOptions,
@@ -104,9 +109,16 @@ import type {
   CmsPost,
   CmsPostQuery,
   CmsPostSummary,
+  CmsMissingPath,
+  CmsMissingPathQuery,
   CmsRedirect,
   CmsRedirectQuery,
   CmsSettings,
+  CmsSharedSection,
+  CmsSharedSectionLookupQuery,
+  CmsSharedSectionOption,
+  CmsSharedSectionQuery,
+  CmsSharedSectionSummary,
   CreateCmsCategory,
   CmsLook,
   CmsSeoHealth,
@@ -116,14 +128,19 @@ import type {
   CmsSeoSettings,
   UpdateCmsLook,
   CmsTracking,
+  CmsWord,
+  ChangeCmsWord,
   CmsVisits,
   CmsVisitsQuery,
   CmsMessageReceived,
+  CreateCmsForm,
   CreateCmsMessage,
+  RecordMissingPath,
   RecordSiteVisit,
   CreateCmsPage,
   CreateCmsPost,
   CreateCmsRedirect,
+  CreateCmsSharedSection,
   FeedItem,
   Home,
   MenuItem,
@@ -131,23 +148,28 @@ import type {
   Preview,
   PreviewLink,
   PublicCategory,
+  PublicForm,
   PublicPage,
   PublicPost,
   Publish,
   Revision,
   SearchHit,
+  SendCmsForm,
   Site,
+  PageCard,
   SitemapEntry,
   SiteLocaleQuery,
   SitePostsQuery,
   SiteSearchQuery,
   UpdateCmsCategory,
+  UpdateCmsForm,
   UpdateCmsMedia,
   UpdateCmsMessage,
   UpdateCmsPage,
   UpdateCmsPost,
   UpdateCmsRedirect,
   UpdateCmsSettings,
+  UpdateCmsSharedSection,
   UpdateCmsTracking,
   // rawasi:end cms
   // rawasi:feature marketing
@@ -733,6 +755,12 @@ export function createCmsApi(http: HttpClient) {
       get: () => http.get<CmsSettings>('cms/settings'),
       save: (body: UpdateCmsSettings) => http.put<CmsSettings>('cms/settings', body),
     },
+    /** Addresses visitors asked for and did not find, the most asked for first. */
+    missingPaths: {
+      list: (query: CmsMissingPathQuery = {}) =>
+        http.get<Page<CmsMissingPath>>('cms/missing-paths', { query }),
+      remove: (pathId: string) => http.delete<void>(`cms/missing-paths/${id(pathId)}`),
+    },
     redirects: {
       list: (query: CmsRedirectQuery = {}) =>
         http.get<Page<CmsRedirect>>('cms/redirects', { query }),
@@ -741,6 +769,32 @@ export function createCmsApi(http: HttpClient) {
       update: (redirectId: string, body: UpdateCmsRedirect) =>
         http.patch<CmsRedirect>(`cms/redirects/${id(redirectId)}`, body),
       remove: (redirectId: string) => http.delete<void>(`cms/redirects/${id(redirectId)}`),
+    },
+    /** Sections kept once, shown on every page that names them. */
+    sharedSections: {
+      list: (query: CmsSharedSectionQuery = {}) =>
+        http.get<Page<CmsSharedSectionSummary>>('cms/shared-sections', { query }),
+      lookup: (query: CmsSharedSectionLookupQuery = {}) =>
+        http.get<Page<CmsSharedSectionOption>>('cms/shared-sections/lookup', { query }),
+      get: (sectionId: string) =>
+        http.get<CmsSharedSection>(`cms/shared-sections/${id(sectionId)}`),
+      create: (body: CreateCmsSharedSection) =>
+        http.post<CmsSharedSection>('cms/shared-sections', body),
+      update: (sectionId: string, body: UpdateCmsSharedSection) =>
+        http.patch<CmsSharedSection>(`cms/shared-sections/${id(sectionId)}`, body),
+      remove: (sectionId: string) => http.delete<void>(`cms/shared-sections/${id(sectionId)}`),
+    },
+    /** The forms the staff build, for a page or the contact page to show. */
+    forms: {
+      list: (query: CmsFormQuery = {}) => http.get<Page<CmsFormSummary>>('cms/forms', { query }),
+      lookup: (query: CmsFormLookupQuery = {}) =>
+        http.get<Page<CmsFormOption>>('cms/forms/lookup', { query }),
+      get: (formId: string) => http.get<CmsForm>(`cms/forms/${id(formId)}`),
+      create: (body: CreateCmsForm) => http.post<CmsForm>('cms/forms', body),
+      update: (formId: string, body: UpdateCmsForm) =>
+        http.patch<CmsForm>(`cms/forms/${id(formId)}`, body),
+      duplicate: (formId: string) => http.post<CmsForm>(`cms/forms/${id(formId)}/duplicate`),
+      remove: (formId: string) => http.delete<void>(`cms/forms/${id(formId)}`),
     },
     messages: {
       list: (query: CmsMessageQuery = {}) => http.get<Page<CmsMessage>>('cms/messages', { query }),
@@ -763,6 +817,11 @@ export function createCmsApi(http: HttpClient) {
     tracking: {
       get: () => http.get<CmsTracking>('cms/tracking'),
       save: (body: UpdateCmsTracking) => http.put<CmsTracking>('cms/tracking', body),
+    },
+    /** The words the site says by itself: those the staff changed, and changing some. */
+    words: {
+      list: () => http.get<CmsWord[]>('cms/words'),
+      save: (words: ChangeCmsWord[]) => http.patch<CmsWord[]>('cms/words', { words }),
     },
     /** The section types a page is built from, each with its fields. */
     sections: () => http.get<CmsSections>('cms/sections'),
@@ -789,6 +848,8 @@ export function createSiteApi(http: HttpClient) {
       http.get<PublicCategory[]>('site/categories', { ...open, query }),
     search: (query: SiteSearchQuery) =>
       http.get<Page<SearchHit>>('site/search', { ...open, query }),
+    /** The published pages by name, but the home page and those out of search. */
+    pages: (query: SiteLocaleQuery = {}) => http.get<PageCard[]>('site/pages', { ...open, query }),
     sitemap: () => http.get<SitemapEntry[]>('site/sitemap', open),
     /** The key the site answers at `/indexnow.txt` (a 404 while IndexNow is off). */
     indexNow: () => http.get<IndexNowKey>('site/indexnow', open),
@@ -796,10 +857,17 @@ export function createSiteApi(http: HttpClient) {
     /** Where an old address leads (a 404 when nowhere). */
     redirect: (path: string) =>
       http.get<{ to: string }>('site/redirect', { ...open, query: { path } }),
+    /** An address asked for that the site does not have: counted for the admin. */
+    missing: (body: RecordMissingPath) => http.post<void>('site/missing', body, open),
     preview: (token: string) => http.get<Preview>('site/preview', { ...open, query: { token } }),
     visited: (body: RecordSiteVisit) => http.post<void>('site/visits', body, open),
     sendMessage: (body: CreateCmsMessage) =>
       http.post<CmsMessageReceived>('site/messages', body, open),
+    /** A form the staff built, and its answers. */
+    form: (formId: string, query: SiteLocaleQuery = {}) =>
+      http.get<PublicForm>(`site/forms/${id(formId)}`, { ...open, query }),
+    sendForm: (formId: string, body: SendCmsForm) =>
+      http.post<CmsMessageReceived>(`site/forms/${id(formId)}`, body, open),
     // rawasi:feature marketing
     /** What brought a visit, and what it came to: counted, never who it was. */
     marketing: {

@@ -6,6 +6,12 @@ import { Icon } from '../Icon';
 import { useEditing, useOpens } from '../useStudio';
 import { cropAt, lines, str, useSection, type Data } from './data';
 
+/** The studio, where this section's own texts are typed over. */
+function useTyping() {
+  const studio = useEditing();
+  return useSection().fixed ? null : studio;
+}
+
 /**
  * A text of the section. On the site, just the text (nothing when it is empty); in the studio it
  * is typed over in place, and an empty one says what it is for.
@@ -27,7 +33,7 @@ export function Words({
   className?: string;
   id?: string;
 }) {
-  const studio = useEditing();
+  const studio = useTyping();
   const { index, layer = 'data' } = useSection();
   const ref = useRef<HTMLElement>(null);
   const editing = studio !== null;
@@ -71,7 +77,7 @@ export function Heading({
   level?: 'h1' | 'h2' | 'h3';
   className?: string;
 }) {
-  const studio = useEditing();
+  const studio = useTyping();
   if (!studio && !str(data, 'title') && !str(data, 'accent')) return null;
   return (
     <Level className={`font-display leading-title font-bold text-balance text-ink ${className}`}>

@@ -1,11 +1,21 @@
 import type { ReactNode } from 'react';
 import { FIELD } from '../lib/ui';
 
-/** A question of a form: its label over it, the field, and under it what to correct. */
+/** The keys a phone shows for each. */
+const KEYS = {
+  text: undefined,
+  email: 'email',
+  tel: 'tel',
+  number: 'decimal',
+  date: undefined,
+} as const;
+
+/** A question of a form: its label over it, the field, and under it a line and what to correct. */
 export function Field({
   id,
   name,
   label,
+  hint,
   value = '',
   error,
   required = false,
@@ -19,12 +29,13 @@ export function Field({
   id: string;
   name: string;
   label: string;
+  hint?: string;
   value?: string;
   error?: string;
   required?: boolean;
   /** «(اختياري)», after the label of one that may be left. */
   optional?: string;
-  type?: 'text' | 'email' | 'tel';
+  type?: 'text' | 'email' | 'tel' | 'number' | 'date';
   autoComplete?: string;
   placeholder?: string;
   /** A box of so many lines. */
@@ -38,7 +49,8 @@ export function Field({
     required,
     placeholder,
     'aria-invalid': error ? true : undefined,
-    'aria-describedby': error ? `${id}-error` : undefined,
+    'aria-describedby':
+      [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined,
   };
   return (
     <div className={className}>
@@ -51,13 +63,19 @@ export function Field({
       ) : (
         <input
           {...shared}
-          type={type}
+          // A number is typed as a text: with any digits, and never changed by the wheel.
+          type={type === 'number' ? 'text' : type}
           autoComplete={autoComplete}
-          inputMode={type === 'text' ? undefined : type}
+          inputMode={KEYS[type]}
           dir={type === 'text' ? undefined : 'ltr'}
           // Typed left to right, and still where the Arabic page begins.
           className={`${FIELD} ${type === 'text' ? '' : 'rtl:text-right'}`}
         />
+      )}
+      {hint && (
+        <p id={`${id}-hint`} className="mt-1.5 text-sm text-muted">
+          {hint}
+        </p>
       )}
       {error && (
         <p id={`${id}-error`} className="mt-1.5 text-sm text-danger">

@@ -78,7 +78,7 @@ export function headers({ errorHeaders }: Route.HeadersArgs) {
 /** Each page has its own tags; these are a missing or failed page's. */
 export function meta({ loaderData, error, location }: Route.MetaArgs) {
   const locale = loaderData?.locale ?? splitLocale(location.pathname).locale;
-  const words = stringsFor(locale);
+  const words = stringsFor(locale, loaderData?.site);
   const title =
     isRouteErrorResponse(error) && error.status === 404 ? words.notFound.title : words.error.title;
   if (!loaderData) return [{ title }, { name: 'robots', content: 'noindex, nofollow' }];
@@ -95,8 +95,8 @@ export function meta({ loaderData, error, location }: Route.MetaArgs) {
 /** The document: its language and direction from the address, fonts, styles and scripts. */
 export function Layout({ children }: { children: ReactNode }) {
   const locale = useLocale();
-  const words = stringsFor(locale);
   const site = useRouteLoaderData<typeof loader>('root')?.site;
+  const words = stringsFor(locale, site);
   const { pathname } = useLocation();
   const measured = site && !isStaffPage(pathname) && !isClosed(site.options, pathname);
   const icon = site?.look.icon;

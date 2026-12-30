@@ -8,6 +8,9 @@ import { PRUNE_NOTIFICATIONS } from '../modules/notifications/jobs/prune-notific
 // rawasi:feature spreadsheets
 import { PRUNE_SHEET_IMPORTS } from '../modules/spreadsheets/jobs/prune-sheet-imports.job';
 // rawasi:end spreadsheets
+// rawasi:feature cms
+import { PRUNE_MISSING_PATHS } from '../modules/cms/missing/jobs/prune-missing-paths.job';
+// rawasi:end cms
 // rawasi:feature marketing
 import { PRUNE_AD_SIGNALS } from '../modules/marketing/connections/jobs/conversion.jobs';
 // rawasi:end marketing
@@ -33,6 +36,10 @@ export const SCHEDULES: JobSchedule[] = [
   // Every night: imports left halfway, and old files of refused rows, removed.
   { job: PRUNE_SHEET_IMPORTS, cron: '20 3 * * *' },
   // rawasi:end spreadsheets
+  // rawasi:feature cms
+  // Every night: addresses asked for in vain that nobody asks for any more, forgotten.
+  { job: PRUNE_MISSING_PATHS, cron: '30 3 * * *' },
+  // rawasi:end cms
   // rawasi:feature marketing
   // Every night: what matched old requests to adverts, and old deliveries, forgotten.
   { job: PRUNE_AD_SIGNALS, cron: '50 3 * * *' },

@@ -22,6 +22,8 @@ const message = (over: object = {}) => ({
   body: 'أود معرفة الأسعار لو سمحتم',
   locale: 'ar',
   page: null,
+  form: null,
+  answers: [],
   readAt: null,
   createdAt: NOW,
   ...over,
@@ -47,7 +49,7 @@ describe('CmsMessagesService', () => {
       create: vi.fn().mockResolvedValue(message()),
       setReadAt: vi.fn((_id: string, readAt: Date | null) => Promise.resolve(message({ readAt }))),
       delete: vi.fn(),
-      notifyEmail: vi.fn().mockResolvedValue('info@acme.sa'),
+      notifyEmails: vi.fn().mockResolvedValue(['info@acme.sa']),
     };
     jobs = { enqueue: vi.fn() };
     // rawasi:feature marketing
@@ -81,6 +83,8 @@ describe('CmsMessagesService', () => {
       body: 'مرحبا بكم',
       locale: 'ar',
       pageId: null,
+      formId: null,
+      answers: [],
     });
     expect(repo.hasPage).not.toHaveBeenCalled();
     expect(jobs.enqueue).toHaveBeenCalledWith(CMS_MESSAGE_RECEIVED, { messageId: 'msg1' });
@@ -94,6 +98,16 @@ describe('CmsMessagesService', () => {
     await service.receive(request);
     expect(repo.create).toHaveBeenLastCalledWith(expect.objectContaining({ pageId: null }));
     expect(jobs.enqueue).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps a form’s answers with the form they answer', async () => {
+    const answers = [{ field: 'city', kind: 'text' as const, label: 'المدينة', value: 'أبها' }];
+    await service.keep({ name: 'سارة', email: 'sara@example.com', formId: 'f1', answers });
+    expect(repo.create).toHaveBeenCalledWith(
+      expect.objectContaining({ formId: 'f1', answers, body: '', pageId: null }),
+    );
+    repo.findById.mockResolvedValue(message({ answers }));
+    expect((await service.get('msg1')).answers).toEqual(answers);
   });
 
   it('lists one page’s messages when asked', async () => {
@@ -171,7 +185,7 @@ describe('MessageReceivedHandler', () => {
   it('emails the message to the site’s address, or to no one without one', async () => {
     const repo = {
       findById: vi.fn().mockResolvedValue(message()),
-      notifyEmail: vi.fn().mockResolvedValue('info@acme.sa'),
+      notifyEmails: vi.fn().mockResolvedValue(['info@acme.sa']),
     };
     const notifier = { notify: vi.fn().mockResolvedValue([{ status: 'sent' }]) };
     const handler = new MessageReceivedHandler(
@@ -197,7 +211,18 @@ describe('MessageReceivedHandler', () => {
     expect(notifier.notify.mock.calls[1]![0]).toMatchObject({
       vars: { subject: 'عرض الشتاء', page: 'عرض الشتاء', body: '—' },
     });
-    repo.notifyEmail.mockResolvedValue(null);
+    // A form of the staff's tells several: one who was told is not told again for another's sake.
+    repo.findById.mockResolvedValue(message({ form: { id: 'f1', name: 'طلب صيانة' } }));
+    repo.notifyEmails.mockResolvedValue(['a@acme.sa', 'b@acme.sa']);
+    notifier.notify.mockClear();
+    notifier.notify.mockResolvedValueOnce([{ status: 'failed', reason: 'refused' }]);
+    await handler.handle({ messageId: 'msg1' }, ctx);
+    expect(notifier.notify).toHaveBeenCalledTimes(2);
+    expect(notifier.notify.mock.lastCall![0]).toMatchObject({
+      recipient: { email: 'b@acme.sa' },
+      vars: { subject: 'طلب صيانة', page: 'طلب صيانة' },
+    });
+    repo.notifyEmails.mockResolvedValue([]);
     notifier.notify.mockClear();
     await handler.handle({ messageId: 'msg1' }, ctx);
     expect(notifier.notify).not.toHaveBeenCalled();
@@ -206,7 +231,7 @@ describe('MessageReceivedHandler', () => {
   it('throws when the email did not go, so the job tries again', async () => {
     const repo = {
       findById: vi.fn().mockResolvedValue(message()),
-      notifyEmail: vi.fn().mockResolvedValue('info@acme.sa'),
+      notifyEmails: vi.fn().mockResolvedValue(['info@acme.sa']),
     };
     const notifier = {
       notify: vi.fn().mockResolvedValue([{ status: 'failed', reason: 'smtp down' }]),

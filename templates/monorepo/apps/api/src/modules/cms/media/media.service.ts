@@ -75,9 +75,9 @@ export class CmsMediaService implements ICmsMediaService {
   /** Everything that shows a file, the identity first: what stops its deletion, by name. */
   async uses(id: string, q: ListQuery<PaginationQueryDto>) {
     await this.row(id);
-    const { logo, films, pages, posts } = await this.media.usage(id);
-    const kinds = ['film', 'page', 'post'] as const;
-    const sizes = [logo ? 1 : 0, films, pages, posts];
+    const { logo, films, pages, posts, shared } = await this.media.usage(id);
+    const kinds = ['film', 'page', 'post', 'shared'] as const;
+    const sizes = [logo ? 1 : 0, films, pages, posts, shared];
     const [look, ...slices] = slicesOf(sizes, (q.page - 1) * q.limit, q.limit);
     const shown = await Promise.all(
       kinds.map(async (kind, i) => {
@@ -197,7 +197,7 @@ export class CmsMediaService implements ICmsMediaService {
   async remove(id: string): Promise<void> {
     const media = await this.row(id);
     const usage = await this.media.usage(id);
-    if (usage.pages > 0 || usage.posts > 0 || usage.logo || usage.films > 0)
+    if (usage.pages > 0 || usage.posts > 0 || usage.shared > 0 || usage.logo || usage.films > 0)
       throw AppError.of(
         HttpStatus.CONFLICT,
         ERROR_CODES.CMS_MEDIA_IN_USE,

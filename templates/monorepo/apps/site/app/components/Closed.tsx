@@ -10,7 +10,7 @@ const OUTLINE = `${BUTTON} border border-line-strong bg-surface text-ink hover:b
 
 /** What visitors read while the staff have closed the site: why, and how to reach its people. */
 export function Closed({ site, locale }: { site: Site; locale: Locale }) {
-  const words = stringsFor(locale);
+  const words = stringsFor(locale, site);
   const { title, text } = site.options.closed;
   return (
     <main

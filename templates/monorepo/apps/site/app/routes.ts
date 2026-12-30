@@ -28,12 +28,15 @@ export default [
   ...bothLanguages('rss.xml', 'routes/rss.ts', 'rss'),
   route('sitemap.xml', 'routes/sitemap.ts', { id: 'sitemap' }),
   route('robots.txt', 'routes/robots.ts', { id: 'robots' }),
+  route('llms.txt', 'routes/llms.ts', { id: 'llms' }),
   route('indexnow.txt', 'routes/indexnow.ts', { id: 'indexnow' }),
   route('visit', 'routes/visit.ts', { id: 'visit' }),
   // rawasi:feature marketing
   route('arrival', 'routes/arrival.ts', { id: 'arrival' }),
   // rawasi:end marketing
-  // A CMS page: last, so the site's own addresses above come first.
+  // A CMS page, alone or in its folder (`/services/<slug>`): last, so the site's own addresses
+  // above come first.
+  ...bothLanguages(':folder/:slug', 'routes/page.tsx', 'folder-page'),
   ...bothLanguages(':slug', 'routes/page.tsx', 'page'),
   // Anything else: the admin's redirects, else 404.
   route('*', 'routes/not-found.tsx', { id: 'not-found' }),

@@ -11,7 +11,8 @@ app/
 ├── root.tsx        # <html lang dir>, fonts, the site's details (loader), the 404/error page
 ├── routes.ts       # every address, each twice: Arabic (`ar-…`) and under /en (`en-…`)
 ├── routes/         # home, blog (+ category, tag), post, page, search, contact, preview,
-│                   #   not-found (*), and the files: sitemap.xml, rss.xml, robots.txt
+│                   #   not-found (*), and the files: sitemap.xml, rss.xml, robots.txt,
+│                   #   llms.txt
 ├── components/     # Shell (Header, Footer, the chat button, the closed sign), Blocks, Article, …
 │   ├── sections/   # a component for each section type of the API's catalogue
 │   └── studio.tsx  # the site inside the admin's page editor (`/studio`)
@@ -26,14 +27,15 @@ app/
 | `/`                                               | `home.tsx`                          | `home`                                            |
 | `/blog`, `/blog/category/:slug`, `/blog/tag/:tag` | `blog.tsx`                          | `posts` (`page`, `category`, `tag`), `categories` |
 | `/blog/:slug`                                     | `post.tsx`                          | `posts/:slug`                                     |
-| `/:slug`                                          | `page.tsx`                          | `pages/:slug`; its form: `POST messages`          |
+| `/:slug`, `/:folder/:slug`                        | `page.tsx`                          | `pages/:slug`; its form: `POST messages`          |
 | `/search?q=`                                      | `search.tsx`                        | `search` (2 letters at least)                     |
-| `/contact`                                        | `contact.tsx`                       | `POST messages` (the route's `action`)            |
+| `/contact`                                        | `contact.tsx`                       | `POST messages`, `POST forms/:id` (its `action`)  |
 | `/whatsapp?text=`, `/call`, `/email`              | `reach.ts`                          | none: a redirect to the settings' number or email |
 | `/preview?token=`                                 | `preview.tsx`                       | `preview`                                         |
 | `/sitemap.xml`, `/rss.xml`, `/robots.txt`         | `sitemap.ts`, `rss.ts`, `robots.ts` | `sitemap`, `feed`                                 |
+| `/llms.txt`                                       | `llms.ts` (`lib/llms.server.ts`)    | `pages`; a 404 for a site closed to search or AI  |
 | `/studio`                                         | `studio.tsx`                        | none: the admin sends what it holds               |
-| anything else                                     | `not-found.tsx`                     | `redirect`                                        |
+| anything else                                     | `not-found.tsx`                     | `redirect`, `POST missing`                        |
 | `POST /visit` (no page)                           | `visit.ts`                          | `POST visits` (`useVisits`, in the root)          |
 
 Every page also gets `GET /site` (name, logo, menus, contact, options) through the root's loader. A
@@ -43,11 +45,13 @@ route that needs them asks `siteOf({ url, context })`: they are fetched once a r
 page followed by script has its data asked for at another address (`/en.data?_routes=root`), and one
 read from there would be answered in the wrong language.
 
-- **Addresses** come from `sitePaths` in `@starter/shared` (the API builds the same ones); never
-  write `/blog/${slug}` by hand. The language is read from the address (`splitLocale`).
+- **Addresses:** a page, a post, a translation, a search result and a sitemap entry come with their `path`;
+  the site's own (the blog, a category, a tag) come from `sitePaths` in `@starter/shared`. Never write
+  `/blog/${slug}` by hand. A page asked for in a folder it is not in answers 301 to its `path`. The language is read from the address (`splitLocale`).
 - **Missing content:** a page's or a post's 404 with `CMS_MOVED` answers 301 to its new slug; any
   other 404, and every unknown address, asks `site/redirect` (the admin's redirects) before the 404
-  page (`lib/not-found.server.ts`). `Location` headers are ASCII (`asciiLocation`).
+  page (`lib/not-found.server.ts`), and tells the admin of it (`POST missing`): pass the loader's `request`
+  for an address the site does not have, leave it out for one it has and keeps closed. `Location` headers are ASCII (`asciiLocation`).
 - **The language switch** leads to the entry's translation: a loader returns `languages` (and
   `switchTo` where there is no translation), the header reads them from the matched routes.
 - **SEO:** every route's `meta` is `metaFor` (`@rawasi/cms`'s `seoTags`): «title | site», the
@@ -86,13 +90,16 @@ read from there would be answered in the wrong language.
   must read without script and with less motion (`pinned:` classes apply only when both allow it). One
   that opens a page with its title is in `opensWithTitle` (`sections/kinds.ts`), so the page adds no
   second `<h1>`.
-- **A form of the site** is `MessageForm`, on the contact page and in any page's own section, and every
+- **A form of the site** is `MessageForm`, or `StaffForm` for one the staff built (`/cms/forms`, its
+  questions asked by kind), on the contact page and in any page's own section. Both stand in
+  `FormFrame`, and every
   route that may hold one has `receiveMessage` (`lib/message.server.ts`) as its `action`: it answers in
   place with script, and by `?sent=<number>` without. What it asks for is `asksOf` in `lib/contact.ts`. A
   form or a price lies on a `ground-paper` card, readable on whatever ground the section has.
 - **Today** is `useToday()` (`lib/today.ts`), never `new Date()`: a page a CDN keeps was made on another
   day.
-- **The studio** listens only to `APP_URL`, saves nothing, and is never indexed
+- **The studio** draws what the admin sends (a part in `fixed` is kept elsewhere: chosen, never typed over),
+  listens only to `APP_URL`, saves nothing, and is never indexed
   (`packages/shared/src/studio.ts` is what the two say to each other).
 - **Caching** (`lib/cache.ts`): pages `public, max-age=0, s-maxage=60, stale-while-revalidate=600`
   (put a CDN in front); search, contact and previews `no-store`; the XML and text files five
@@ -125,7 +132,9 @@ same two to its own route, which gives them to `marketing.happened(…)`.
 - **Content is never HTML:** `Blocks` draws each block as React elements, inline formatting from
   `parseInline`; links from the content go through `ContentLink` (`safeHref`: no `javascript:`).
 - **Words** from `@starter/strings` (`SITE_STRINGS`, both languages: add a word to `siteAr` and
-  `siteEn` together) through `lib/i18n.ts` (`useStrings`, `t`, `plural`); dates with `formatDate`
+  `siteEn` together) through `lib/i18n.ts` (`useStrings`, `t`, `plural`), the staff's in place of those they changed («كلمات الموقع»): a loader or an
+  action passes the site, `stringsFor(locale, await siteOf(…))`; a word that has its own field in the admin
+  goes in `SITE_WORDS_ELSEWHERE`. Dates with `formatDate`
   (Riyadh, Latin digits).
 - **RTL first:** logical classes only (`ms-`, `pe-`, `start-`, `text-start`); colours from the
   tokens (`bg-surface`, `text-ink`, `text-brand`, …); `forward`/`back` icons take `directional`.

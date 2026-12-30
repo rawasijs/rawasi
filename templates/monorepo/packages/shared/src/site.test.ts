@@ -12,6 +12,7 @@ describe('the site’s addresses', () => {
 
   it('builds each kind of address, slugs encoded', () => {
     expect(sitePaths.page('ar', 'من-نحن')).toBe(`/${encodeURIComponent('من-نحن')}`);
+    expect(sitePaths.page('en', 'web', 'services')).toBe('/en/services/web');
     expect(sitePaths.post('en', 'hello')).toBe('/en/blog/hello');
     expect(sitePaths.blog('ar', 2)).toBe('/blog?page=2');
     expect(sitePaths.blog('ar')).toBe('/blog');

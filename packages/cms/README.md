@@ -62,7 +62,11 @@ A section may carry `phone`: the same shape as `data` with only what differs on 
 links, files). `phoneData(block)` is what a phone shows, `hasPhone(block)` whether it differs.
 
 A field's `kind` is `text`, `longText`, `lines`, `media`, `choice`, `toggle`, `link`, `date` (a day,
-`2026-12-31`), `icon` or `items` (entries with fields of their own).
+`2026-12-31`), `icon`, `pick` (a record of the app's own) or `items` (entries with fields of their own).
+
+A `pick` field holds a record's id, from the list its `from` names (`{ name: 'form', kind: 'pick',
+from: 'forms' }`). The package checks that it is an id; `picksOf(blocks, SECTIONS)` gives each one with
+its list and its place, for the app to check that the record is there and to know what uses it.
 
 A `media` field holds `{ id, x, y }`: a file of the library and the point of it that stays in view
 when a screen crops it. `mediaIdsOf` finds them all.

@@ -63,6 +63,12 @@ export const GROUPS: NavGroup[] = [
     icon: 'globe',
     links: [
       { to: '/cms/pages', key: 'cmsPages', icon: 'page', permission: 'cms-pages:view' },
+      {
+        to: '/cms/shared-sections',
+        key: 'cmsShared',
+        icon: 'copy',
+        permission: 'cms-shared-sections:view',
+      },
       { to: '/cms/posts', key: 'cmsPosts', icon: 'post', permission: 'cms-posts:view' },
       {
         to: '/cms/categories',
@@ -71,6 +77,7 @@ export const GROUPS: NavGroup[] = [
         permission: 'cms-categories:view',
       },
       { to: '/cms/media', key: 'cmsMedia', icon: 'image', permission: 'cms-media:view' },
+      { to: '/cms/forms', key: 'cmsForms', icon: 'list', permission: 'cms-forms:view' },
       { to: '/cms/menus', key: 'cmsMenus', icon: 'menu', permission: 'cms-menus:view' },
       { to: '/cms/look', key: 'cmsLook', icon: 'palette', permission: 'cms-look:view' },
     ],

@@ -166,12 +166,40 @@ describe('CmsLinksService', () => {
     ]);
     expect(meta.total).toBe(12);
     // By every address it has or had, the home page's too, and never itself.
-    const paths = ['/من-نحن', '/about-us', '/'];
+    const paths = ['/من-نحن', '/about-us', 'page:ar/من-نحن', 'page:ar/about-us', '/'];
     expect(repo.linkingCount).toHaveBeenCalledWith('page', paths, 'p1');
-    expect(repo.redirectsTo).toHaveBeenCalledWith(paths);
+    expect(repo.redirectsTo).toHaveBeenCalledWith(['/من-نحن', '/من-نحن', '/about-us', '/']);
     expect(repo.linkingTo).toHaveBeenCalledExactlyOnceWith({
       ...{ kind: 'page', paths, exceptId: 'p1', skip: 0, take: 1 },
     });
+  });
+
+  it('finds what leads to a page in a folder, whatever folder the link says', async () => {
+    repo.entry.mockResolvedValue({
+      ...{ id: 'p1', locale: 'ar', slug: 'web', oldSlugs: [], isHome: false },
+    });
+    repo.menus.mockResolvedValue([
+      {
+        key: 'header',
+        locale: 'ar',
+        items: json([
+          { label: 'المواقع', href: '/services/web' },
+          { label: 'من قبل', href: '/work/web#top' },
+          { label: 'غيرها', href: '/en/services/web' },
+        ]),
+      },
+    ]);
+    repo.redirectsTo.mockResolvedValue([
+      { id: 'r1', fromPath: '/sites', toPath: '/work/web?x=1' },
+      { id: 'r2', fromPath: '/other', toPath: '/web-design' },
+    ]);
+    const { data } = await service.sources({ path: '/services/web', page: 1, limit: 20 });
+    expect(data.map((s) => s.title)).toEqual(['المواقع', 'من قبل', '/sites']);
+    expect(repo.linkingCount).toHaveBeenCalledWith(
+      'page',
+      ['/services/web', '/web', 'page:ar/web'],
+      'p1',
+    );
   });
 
   it('counts a link to the home page as one to the page it shows', async () => {
@@ -247,7 +275,7 @@ describe('CmsLinksService', () => {
     });
     const twin = { kind: 'page', status: 'published', publishedAt: past };
     repo.translations.mockResolvedValue([
-      { ...twin, of: 'p1', slug: 'about' },
+      { ...twin, of: 'p1', slug: 'about', folder: 'company' },
       { ...twin, of: 'p3', slug: 'soon', publishedAt: new Date('2099-01-01') },
     ]);
     const hrefs = [
@@ -256,7 +284,7 @@ describe('CmsLinksService', () => {
     ];
     const links = await service.visitorLinks(hrefs, 'en');
     expect(hrefs.map(links.translated)).toEqual([
-      ...['/en/about?ref=menu#team', null, '/alone', '/en/contact', '/blog/tag/x', '/gone'],
+      ...['/en/company/about?ref=menu#team', null, '/alone', '/en/contact', '/blog/tag/x', '/gone'],
       ...[null, 'https://example.com', '#top'],
     ]);
     expect(hrefs.map(links.shown)).toEqual([

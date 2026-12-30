@@ -53,6 +53,7 @@ export default defineConfig({
             { slug: 'guides/invoicing' },
             { slug: 'guides/notifications' },
             { slug: 'guides/assistant' },
+            { slug: 'guides/connections' },
             { slug: 'guides/whatsapp' },
             { slug: 'guides/arabic' },
             { slug: 'guides/contract' },

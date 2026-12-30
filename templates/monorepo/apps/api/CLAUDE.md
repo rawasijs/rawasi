@@ -334,6 +334,27 @@ tool once it names its permission: give it a clear `@ApiOperation` summary, the 
 
 <!-- rawasi:end assistant -->
 
+<!-- rawasi:feature connections -->
+
+`connections` lets outside programs work here for a person: Claude, ChatGPT, Gemini and any other over
+MCP (`POST /mcp`, signed in by OAuth 2.1: `oauth.service.ts`), and the company's other systems with a key
+(`Bearer mcp_…`). A token is an API-key principal (`ConnectionAuthenticator`): what its person ticked,
+less what they may not do there today (`IConnectionsRepository.holder`, asked at every request), never a
+people-only key. Its tools (`McpTools`) are this API's own routes, called over HTTP with its token: a new
+route that names its permission is a tool and is documented at `/connections/api`, so give it a clear
+`@ApiOperation` summary, and mark what only a person should do `peopleOnly` in the catalog. What a program
+must know about the app's records goes in `mcp.instructions.ts`. Each request it makes is kept 90 days in
+`connection_calls`: the route, the record, the outcome, never the contents. A service that writes who made
+a record uses the principal's `userId`, never its `id` (a program's is its connection).
+<!-- rawasi:feature organizations -->
+
+A connection works in one scope (`scope.ts`): the organization it was made in, bound by
+`claims.organizationId` and held by that membership, or `staff` (`/platform/connections`, the platform's
+keys). Every query of the module filters by it.
+
+<!-- rawasi:end organizations -->
+<!-- rawasi:end connections -->
+
 <!-- rawasi:feature whatsapp -->
 
 `whatsapp` is each organization's WhatsApp Business number (`whatsapp_numbers`: Meta's phone

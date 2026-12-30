@@ -124,6 +124,13 @@ function Row({ entry }: { entry: AuditEntry }) {
     <tr role="row">
       <th role="rowheader" scope="row">
         {entry.actorName ?? t('audit.system')}
+        {/* rawasi:feature connections */}
+        {entry.via && (
+          <span className="block text-[12.5px] font-normal text-faint">
+            {t('audit.via', { name: entry.via })}
+          </span>
+        )}
+        {/* rawasi:end connections */}
       </th>
       <td role="cell" data-phone="label" data-label={t('audit.action')}>
         {known ? t(`audit.actions.${entry.action as Action}`) : entry.action}

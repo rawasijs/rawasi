@@ -75,6 +75,12 @@ export const keys = {
   // rawasi:feature assistant
   assistant: ['assistant'] as const,
   // rawasi:end assistant
+  // rawasi:feature connections
+  connections: ['connections'] as const,
+  // rawasi:feature organizations
+  platformConnections: ['platform', 'connections'] as const,
+  // rawasi:end organizations
+  // rawasi:end connections
   // rawasi:feature whatsapp
   whatsapp: ['whatsapp'] as const,
   // rawasi:end whatsapp

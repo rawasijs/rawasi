@@ -26,6 +26,25 @@ const records = (path: string, list: Page, record: Page): RouteObject[] => [
   { path: `${path}/:id`, lazy: record },
 ];
 // rawasi:end accounts
+// rawasi:feature connections
+/** The programs of one kind: those that work now, how to connect one, the API and what they did. */
+const programs = (path: string): RouteObject[] => [
+  ...records(
+    path,
+    page(() => import('@/features/connections/ProgramsPage'), 'ProgramsPage'),
+    page(() => import('@/features/connections/ProgramPage'), 'ProgramPage'),
+  ),
+  {
+    path: `${path}/connect`,
+    lazy: page(() => import('@/features/connections/ConnectPage'), 'ConnectPage'),
+  },
+  { path: `${path}/api`, lazy: page(() => import('@/features/connections/ApiPage'), 'ApiPage') },
+  {
+    path: `${path}/calls`,
+    lazy: page(() => import('@/features/connections/CallsPage'), 'CallsPage'),
+  },
+];
+// rawasi:end connections
 
 /** The app's pages, inside the shell (with accounts, for the signed-in). */
 const pages: RouteObject[] = [
@@ -116,6 +135,10 @@ const pages: RouteObject[] = [
     lazy: page(() => import('@/features/whatsapp/WhatsAppSettingsPage'), 'WhatsAppSettingsPage'),
   },
   // rawasi:end whatsapp
+  // rawasi:feature connections
+  // Claude, ChatGPT, Gemini and other systems that work here from outside.
+  ...programs('connections'),
+  // rawasi:end connections
   // rawasi:feature accounts
   { path: 'account', lazy: page(() => import('@/features/account/AccountPage'), 'AccountPage') },
   // Everything that is set once: a card for each of its pages.
@@ -150,6 +173,11 @@ const pages: RouteObject[] = [
     page(() => import('@/features/platform/StaffRolesPage'), 'StaffRolePage'),
   ),
   // rawasi:end accounts
+  // rawasi:feature connections
+  // rawasi:feature organizations
+  ...programs('platform/connections'),
+  // rawasi:end organizations
+  // rawasi:end connections
   // rawasi:feature cms
   // The site's content (the CMS).
   { path: 'cms/pages', lazy: page(() => import('@/features/cms/CmsEntriesPages'), 'CmsPagesPage') },
@@ -339,6 +367,13 @@ export const router = createBrowserRouter(
           element: <RequireAuth />,
           // rawasi:end accounts
           children: [
+            // rawasi:feature connections
+            // Where a program sends the person who connects it: their yes or no, alone on the page.
+            {
+              path: '/connect',
+              lazy: page(() => import('@/features/connections/ConsentPage'), 'ConsentPage'),
+            },
+            // rawasi:end connections
             {
               element: <AppShell />,
               // A page that fails is replaced inside the frame: the menu still leads elsewhere.

@@ -504,6 +504,335 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/connections/info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a program is given to connect, and what I may allow one */
+        get: operations["ProgramConnections_info"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The programs connected, the newest first */
+        get: operations["ProgramConnections_list"];
+        put?: never;
+        /** Connect a program with a key (shown this once) */
+        post: operations["ProgramConnections_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pick a connected program: 15 per page, search, includeIds */
+        get: operations["ProgramConnections_lookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the connected programs asked for in the last 90 days */
+        get: operations["ProgramConnections_calls"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/api": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The API as documented for the company’s own systems */
+        get: operations["ProgramConnections_reference"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/openapi.json": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The same as an OpenAPI file, for Postman and code generators */
+        get: operations["ProgramConnections_openApi"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A connected program */
+        get: operations["ProgramConnections_get"];
+        put?: never;
+        post?: never;
+        /** End a connection: its program is refused at once */
+        delete: operations["ProgramConnections_end"];
+        options?: never;
+        head?: never;
+        /** Change what a program is called, or may do */
+        patch: operations["ProgramConnections_update"];
+        trace?: never;
+    };
+    "/api/v1/connections/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A client id and secret for a service that asks for them */
+        post: operations["ProgramConnections_createClient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Yes: let the app that asks act for me, with these permissions */
+        post: operations["ProgramConnections_allow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/connections/info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a program is given to connect, and what I may allow one, as staff */
+        get: operations["PlatformConnections_info"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The staff’s programs, the newest first */
+        get: operations["PlatformConnections_list"];
+        put?: never;
+        /** Connect a program for the staff with a key (shown this once) */
+        post: operations["PlatformConnections_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/connections/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pick one of the staff’s programs: 15 per page, search, includeIds */
+        get: operations["PlatformConnections_lookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/connections/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the staff’s programs asked for in the last 90 days */
+        get: operations["PlatformConnections_calls"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/connections/api": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The API as documented for the staff’s own systems */
+        get: operations["PlatformConnections_reference"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/connections/openapi.json": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The same as an OpenAPI file, for Postman and code generators */
+        get: operations["PlatformConnections_openApi"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/connections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of the staff’s programs */
+        get: operations["PlatformConnections_get"];
+        put?: never;
+        post?: never;
+        /** End one of the staff’s programs: it is refused at once */
+        delete: operations["PlatformConnections_end"];
+        options?: never;
+        head?: never;
+        /** Change what one of the staff’s programs is called, or may do */
+        patch: operations["PlatformConnections_update"];
+        trace?: never;
+    };
+    "/api/v1/platform/connections/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A client id and secret for a service that asks for them */
+        post: operations["PlatformConnections_createClient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/connections/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Yes: let the app that asks act for me as staff, with these permissions */
+        post: operations["PlatformConnections_allow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/oauth/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Which app asks to connect, and where it sends me back */
+        get: operations["Oauth_request"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/integrations": {
         parameters: {
             query?: never;
@@ -3715,8 +4044,10 @@ export interface components {
             /** @enum {string} */
             actorType: "user" | "api-key" | "system";
             actorId: string;
-            /** @description The person’s name */
+            /** @description The person’s name: who did it, or whom a program did it for */
             actorName: string | null;
+            /** @description The connected program that did it for them, when one did */
+            via: string | null;
             /** Format: date-time */
             at: string;
         };
@@ -3948,6 +4279,256 @@ export interface components {
              * @example 310123456700003
              */
             vatNumber?: string | null;
+        };
+        LocalizedLabelDto: {
+            /** @example كل الحسابات */
+            ar: string;
+            /** @example All accounts */
+            en: string;
+        };
+        PermissionSectionDto: {
+            /** @example team */
+            key: string;
+            label: components["schemas"]["LocalizedLabelDto"];
+        };
+        GrantableDto: {
+            /** @example teams */
+            resource: string;
+            label: components["schemas"]["LocalizedLabelDto"];
+            section: components["schemas"]["PermissionSectionDto"];
+            /**
+             * @example [
+             *       "teams:view",
+             *       "teams:create"
+             *     ]
+             */
+            keys: string[];
+        };
+        ConnectInfoDto: {
+            /**
+             * @description What a program is given to connect: the MCP server
+             * @example https://admin.example.com/api/v1/mcp
+             */
+            url: string;
+            /**
+             * @description What a program calls this server
+             * @example admin-example-com
+             */
+            name: string;
+            /** @description What this person may allow a program */
+            grantable: components["schemas"]["GrantableDto"][];
+        };
+        ConnectionPersonDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        ConnectionDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /**
+             * @description `key`: a token made here; `oauth`: an app that signed in
+             * @enum {string}
+             */
+            kind: "key" | "oauth";
+            /** @description Whom it acts for */
+            person: components["schemas"]["ConnectionPersonDto"];
+            /** @description It acts for me: only I may let it do more */
+            isMine: boolean;
+            /** @description It is refused: its person may no longer act here (their account, or they left) */
+            isStopped: boolean;
+            permissions: string[];
+            /** @description The end of its token */
+            hint: string | null;
+            /** Format: date-time */
+            expiresAt: string | null;
+            /** Format: date-time */
+            lastUsedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ConnectionLookupDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        ConnectionCallProgramDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        ApiResourceDto: {
+            /** @example teams */
+            key: string;
+            label: components["schemas"]["LocalizedLabelDto"];
+        };
+        ConnectionCallDto: {
+            /** Format: uuid */
+            id: string;
+            connection: components["schemas"]["ConnectionCallProgramDto"];
+            /** @example PATCH */
+            method: string;
+            /** @example /api/v1/teams/{id} */
+            path: string;
+            /** @description What it was about */
+            resource: components["schemas"]["ApiResourceDto"] | null;
+            recordId: string | null;
+            /** @description It asked for a change, not to read */
+            changes: boolean;
+            /** @example 200 */
+            status: number;
+            /** @description It was answered, not refused */
+            ok: boolean;
+            /** @description How long it took, in milliseconds */
+            ms: number;
+            /** Format: date-time */
+            at: string;
+        };
+        ApiFieldDto: {
+            /** @example search */
+            name: string;
+            /**
+             * @description `path`, `query`, `header` or `body`
+             * @example query
+             */
+            in: string;
+            /** @example string */
+            type: string;
+            required: boolean;
+            description: string | null;
+        };
+        ApiRouteDto: {
+            /** @example GET */
+            method: string;
+            /** @example /api/v1/teams */
+            path: string;
+            /** @example List the teams */
+            title: string;
+            /**
+             * @example [
+             *       "teams:view"
+             *     ]
+             */
+            permissions: string[];
+            resource: components["schemas"]["ApiResourceDto"];
+            fields: components["schemas"]["ApiFieldDto"][];
+        };
+        ApiReferenceDto: {
+            /** @example https://admin.example.com/api/v1 */
+            url: string;
+            routes: components["schemas"]["ApiRouteDto"][];
+        };
+        CreateConnectionDto: {
+            /**
+             * @description What the team calls it
+             * @example Gemini CLI
+             */
+            name: string;
+            /**
+             * @description Of what GET /connections/info offers
+             * @example [
+             *       "teams:view",
+             *       "teams:update"
+             *     ]
+             */
+            permissions: string[];
+            /**
+             * @description The days it works; left out, until it is ended
+             * @enum {number}
+             */
+            days?: 30 | 90 | 365;
+        };
+        ConnectionMadeDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /**
+             * @description `key`: a token made here; `oauth`: an app that signed in
+             * @enum {string}
+             */
+            kind: "key" | "oauth";
+            /** @description Whom it acts for */
+            person: components["schemas"]["ConnectionPersonDto"];
+            /** @description It acts for me: only I may let it do more */
+            isMine: boolean;
+            /** @description It is refused: its person may no longer act here (their account, or they left) */
+            isStopped: boolean;
+            permissions: string[];
+            /** @description The end of its token */
+            hint: string | null;
+            /** Format: date-time */
+            expiresAt: string | null;
+            /** Format: date-time */
+            lastUsedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Shown this once: only its hash is kept */
+            token: string;
+        };
+        CreateOauthClientDto: {
+            /** @example Gemini Enterprise */
+            name: string;
+            /** @example https://vertexaisearch.cloud.google.com/oauth-redirect */
+            redirectUri: string;
+        };
+        OauthClientMadeDto: {
+            clientId: string;
+            /** @description Shown this once */
+            clientSecret: string;
+            authorizationUrl: string;
+            tokenUrl: string;
+            scope: string;
+        };
+        OauthAllowDto: {
+            /** Format: uuid */
+            clientId: string;
+            /** @example https://claude.ai/api/mcp/auth_callback */
+            redirectUri: string;
+            /** @description The app’s own, sent back as it came */
+            state?: string;
+            /** @description PKCE: the hash of the app’s secret. Only an app with a client secret may omit it */
+            codeChallenge?: string;
+            /** @enum {string} */
+            codeChallengeMethod?: "S256";
+            /** @description The server the app wants a token for: this one */
+            resource?: string;
+            /**
+             * @example [
+             *       "teams:view"
+             *     ]
+             */
+            permissions: string[];
+        };
+        OauthAllowedDto: {
+            /** @description Send the person there: back to the app, with its code */
+            redirectTo: string;
+        };
+        UpdateConnectionDto: {
+            /**
+             * @description What the team calls it
+             * @example Gemini CLI
+             */
+            name?: string;
+            /**
+             * @description Of what GET /connections/info offers
+             * @example [
+             *       "teams:view",
+             *       "teams:update"
+             *     ]
+             */
+            permissions?: string[];
+        };
+        OauthRequestInfoDto: {
+            /** @description What the app calls itself: anyone can write a name */
+            name: string;
+            /**
+             * @description Where the person is sent back to
+             * @example claude.ai
+             */
+            returnsTo: string;
+            /** @description Back to the app with a no */
+            refuseUrl: string;
         };
         /** @enum {string} */
         IntegrationServiceName: "email" | "sms" | "payments";
@@ -4707,17 +5288,6 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
-        };
-        LocalizedLabelDto: {
-            /** @example كل الحسابات */
-            ar: string;
-            /** @example All accounts */
-            en: string;
-        };
-        PermissionSectionDto: {
-            /** @example team */
-            key: string;
-            label: components["schemas"]["LocalizedLabelDto"];
         };
         PermissionResourceDto: {
             /** @example users */
@@ -9191,6 +9761,725 @@ export interface operations {
             };
             /** @description ORGANIZATION_LAST_OWNER: make another owner first */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProgramConnections_info: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectInfoDto"];
+                };
+            };
+        };
+    };
+    ProgramConnections_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ConnectionDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    ProgramConnections_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateConnectionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionMadeDto"];
+                };
+            };
+            /** @description PERMISSION_NOT_GRANTABLE */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProgramConnections_lookup: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Comma-separated ids to include first */
+                includeIds?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ConnectionLookupDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    ProgramConnections_calls: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                /** @description One program’s calls */
+                connectionId?: string;
+                /** @description Those that change something, or only those that read */
+                changes?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ConnectionCallDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    ProgramConnections_reference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiReferenceDto"];
+                };
+            };
+        };
+    };
+    ProgramConnections_openApi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ProgramConnections_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProgramConnections_end: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProgramConnections_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateConnectionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionDto"];
+                };
+            };
+            /** @description PERMISSION_NOT_GRANTABLE */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CONNECTION_NOT_YOURS */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProgramConnections_createClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateOauthClientDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OauthClientMadeDto"];
+                };
+            };
+            /** @description VALIDATION_ERROR: an address that is not one to go to */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProgramConnections_allow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OauthAllowDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OauthAllowedDto"];
+                };
+            };
+            /** @description CONNECT_REQUEST_INVALID, PERMISSION_NOT_GRANTABLE */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PlatformConnections_info: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectInfoDto"];
+                };
+            };
+        };
+    };
+    PlatformConnections_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ConnectionDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    PlatformConnections_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateConnectionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionMadeDto"];
+                };
+            };
+            /** @description PERMISSION_NOT_GRANTABLE */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PlatformConnections_lookup: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Comma-separated ids to include first */
+                includeIds?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ConnectionLookupDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    PlatformConnections_calls: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                /** @description One program’s calls */
+                connectionId?: string;
+                /** @description Those that change something, or only those that read */
+                changes?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ConnectionCallDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    PlatformConnections_reference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiReferenceDto"];
+                };
+            };
+        };
+    };
+    PlatformConnections_openApi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    PlatformConnections_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PlatformConnections_end: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PlatformConnections_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateConnectionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionDto"];
+                };
+            };
+            /** @description PERMISSION_NOT_GRANTABLE */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CONNECTION_NOT_YOURS */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PlatformConnections_createClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateOauthClientDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OauthClientMadeDto"];
+                };
+            };
+            /** @description VALIDATION_ERROR: an address that is not one to go to */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PlatformConnections_allow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OauthAllowDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OauthAllowedDto"];
+                };
+            };
+            /** @description CONNECT_REQUEST_INVALID, PERMISSION_NOT_GRANTABLE */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Oauth_request: {
+        parameters: {
+            query: {
+                clientId: string;
+                redirectUri: string;
+                /** @description The app’s own, sent back as it came */
+                state?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OauthRequestInfoDto"];
+                };
+            };
+            /** @description CONNECT_REQUEST_INVALID */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

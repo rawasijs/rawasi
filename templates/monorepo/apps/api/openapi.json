@@ -1692,6 +1692,1523 @@
         "x-person-only": true
       }
     },
+    "/api/v1/connections/info": {
+      "get": {
+        "operationId": "ProgramConnections_info",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectInfoDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "What a program is given to connect, and what I may allow one",
+        "tags": [
+          "connections"
+        ],
+        "x-permissions": {
+          "any": [
+            "connections:view",
+            "connections:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/connections": {
+      "get": {
+        "operationId": "ProgramConnections_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ConnectionDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "The programs connected, the newest first",
+        "tags": [
+          "connections"
+        ],
+        "x-permissions": {
+          "all": [
+            "connections:view"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "ProgramConnections_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateConnectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionMadeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "PERMISSION_NOT_GRANTABLE"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Connect a program with a key (shown this once)",
+        "tags": [
+          "connections"
+        ],
+        "x-permissions": {
+          "all": [
+            "connections:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/connections/lookup": {
+      "get": {
+        "operationId": "ProgramConnections_lookup",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 15,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeIds",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated ids to include first",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ConnectionLookupDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Pick a connected program: 15 per page, search, includeIds",
+        "tags": [
+          "connections"
+        ],
+        "x-permissions": {
+          "all": [
+            "connections:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/connections/calls": {
+      "get": {
+        "operationId": "ProgramConnections_calls",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "connectionId",
+            "required": false,
+            "in": "query",
+            "description": "One program’s calls",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "changes",
+            "required": false,
+            "in": "query",
+            "description": "Those that change something, or only those that read",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ConnectionCallDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "What the connected programs asked for in the last 90 days",
+        "tags": [
+          "connections"
+        ],
+        "x-permissions": {
+          "all": [
+            "connections:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/connections/api": {
+      "get": {
+        "operationId": "ProgramConnections_reference",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiReferenceDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "The API as documented for the company’s own systems",
+        "tags": [
+          "connections"
+        ],
+        "x-permissions": {
+          "all": [
+            "connections:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/connections/openapi.json": {
+      "get": {
+        "operationId": "ProgramConnections_openApi",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "The same as an OpenAPI file, for Postman and code generators",
+        "tags": [
+          "connections"
+        ],
+        "x-permissions": {
+          "all": [
+            "connections:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/connections/{id}": {
+      "get": {
+        "operationId": "ProgramConnections_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "A connected program",
+        "tags": [
+          "connections"
+        ],
+        "x-permissions": {
+          "all": [
+            "connections:view"
+          ]
+        }
+      },
+      "patch": {
+        "operationId": "ProgramConnections_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateConnectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "PERMISSION_NOT_GRANTABLE"
+          },
+          "403": {
+            "description": "CONNECTION_NOT_YOURS"
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Change what a program is called, or may do",
+        "tags": [
+          "connections"
+        ],
+        "x-permissions": {
+          "all": [
+            "connections:update"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "ProgramConnections_end",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "End a connection: its program is refused at once",
+        "tags": [
+          "connections"
+        ],
+        "x-permissions": {
+          "all": [
+            "connections:delete"
+          ]
+        }
+      }
+    },
+    "/api/v1/connections/clients": {
+      "post": {
+        "operationId": "ProgramConnections_createClient",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOauthClientDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OauthClientMadeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: an address that is not one to go to"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "A client id and secret for a service that asks for them",
+        "tags": [
+          "connections"
+        ],
+        "x-permissions": {
+          "all": [
+            "connections:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/connections/authorize": {
+      "post": {
+        "operationId": "ProgramConnections_allow",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OauthAllowDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OauthAllowedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CONNECT_REQUEST_INVALID, PERMISSION_NOT_GRANTABLE"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Yes: let the app that asks act for me, with these permissions",
+        "tags": [
+          "connections"
+        ],
+        "x-permissions": {
+          "all": [
+            "connections:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/platform/connections/info": {
+      "get": {
+        "operationId": "PlatformConnections_info",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectInfoDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "What a program is given to connect, and what I may allow one, as staff",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "any": [
+            "platform-connections:view",
+            "platform-connections:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/platform/connections": {
+      "get": {
+        "operationId": "PlatformConnections_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ConnectionDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The staff’s programs, the newest first",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "platform-connections:view"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "PlatformConnections_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateConnectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionMadeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "PERMISSION_NOT_GRANTABLE"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Connect a program for the staff with a key (shown this once)",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "platform-connections:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/platform/connections/lookup": {
+      "get": {
+        "operationId": "PlatformConnections_lookup",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 15,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeIds",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated ids to include first",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ConnectionLookupDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Pick one of the staff’s programs: 15 per page, search, includeIds",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "platform-connections:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/platform/connections/calls": {
+      "get": {
+        "operationId": "PlatformConnections_calls",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "connectionId",
+            "required": false,
+            "in": "query",
+            "description": "One program’s calls",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "changes",
+            "required": false,
+            "in": "query",
+            "description": "Those that change something, or only those that read",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ConnectionCallDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "What the staff’s programs asked for in the last 90 days",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "platform-connections:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/platform/connections/api": {
+      "get": {
+        "operationId": "PlatformConnections_reference",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiReferenceDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The API as documented for the staff’s own systems",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "platform-connections:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/platform/connections/openapi.json": {
+      "get": {
+        "operationId": "PlatformConnections_openApi",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The same as an OpenAPI file, for Postman and code generators",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "platform-connections:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/platform/connections/{id}": {
+      "get": {
+        "operationId": "PlatformConnections_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "One of the staff’s programs",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "platform-connections:view"
+          ]
+        }
+      },
+      "patch": {
+        "operationId": "PlatformConnections_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateConnectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "PERMISSION_NOT_GRANTABLE"
+          },
+          "403": {
+            "description": "CONNECTION_NOT_YOURS"
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Change what one of the staff’s programs is called, or may do",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "platform-connections:update"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "PlatformConnections_end",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "End one of the staff’s programs: it is refused at once",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "platform-connections:delete"
+          ]
+        }
+      }
+    },
+    "/api/v1/platform/connections/clients": {
+      "post": {
+        "operationId": "PlatformConnections_createClient",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOauthClientDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OauthClientMadeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: an address that is not one to go to"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "A client id and secret for a service that asks for them",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "platform-connections:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/platform/connections/authorize": {
+      "post": {
+        "operationId": "PlatformConnections_allow",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OauthAllowDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OauthAllowedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CONNECT_REQUEST_INVALID, PERMISSION_NOT_GRANTABLE"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Yes: let the app that asks act for me as staff, with these permissions",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "platform-connections:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/oauth/request": {
+      "get": {
+        "operationId": "Oauth_request",
+        "parameters": [
+          {
+            "name": "clientId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "redirectUri",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "https://claude.ai/api/mcp/auth_callback",
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "description": "The app’s own, sent back as it came",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OauthRequestInfoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CONNECT_REQUEST_INVALID"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Which app asks to connect, and where it sends me back",
+        "tags": [
+          "connections"
+        ],
+        "x-person-only": true
+      }
+    },
     "/api/v1/integrations": {
       "get": {
         "operationId": "Integrations_list",
@@ -17533,7 +19050,12 @@
           "actorName": {
             "type": "string",
             "nullable": true,
-            "description": "The person’s name"
+            "description": "The person’s name: who did it, or whom a program did it for"
+          },
+          "via": {
+            "type": "string",
+            "nullable": true,
+            "description": "The connected program that did it for them, when one did"
           },
           "at": {
             "type": "string",
@@ -17552,6 +19074,7 @@
           "actorType",
           "actorId",
           "actorName",
+          "via",
           "at"
         ]
       },
@@ -18092,6 +19615,655 @@
         },
         "required": [
           "name"
+        ]
+      },
+      "LocalizedLabelDto": {
+        "type": "object",
+        "properties": {
+          "ar": {
+            "type": "string",
+            "example": "كل الحسابات"
+          },
+          "en": {
+            "type": "string",
+            "example": "All accounts"
+          }
+        },
+        "required": [
+          "ar",
+          "en"
+        ]
+      },
+      "PermissionSectionDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "team"
+          },
+          "label": {
+            "$ref": "#/components/schemas/LocalizedLabelDto"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ]
+      },
+      "GrantableDto": {
+        "type": "object",
+        "properties": {
+          "resource": {
+            "type": "string",
+            "example": "teams"
+          },
+          "label": {
+            "$ref": "#/components/schemas/LocalizedLabelDto"
+          },
+          "section": {
+            "$ref": "#/components/schemas/PermissionSectionDto"
+          },
+          "keys": {
+            "example": [
+              "teams:view",
+              "teams:create"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "resource",
+          "label",
+          "section",
+          "keys"
+        ]
+      },
+      "ConnectInfoDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "example": "https://admin.example.com/api/v1/mcp",
+            "description": "What a program is given to connect: the MCP server"
+          },
+          "name": {
+            "type": "string",
+            "example": "admin-example-com",
+            "description": "What a program calls this server"
+          },
+          "grantable": {
+            "description": "What this person may allow a program",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrantableDto"
+            }
+          }
+        },
+        "required": [
+          "url",
+          "name",
+          "grantable"
+        ]
+      },
+      "ConnectionPersonDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "ConnectionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "key",
+              "oauth"
+            ],
+            "description": "`key`: a token made here; `oauth`: an app that signed in"
+          },
+          "person": {
+            "description": "Whom it acts for",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConnectionPersonDto"
+              }
+            ]
+          },
+          "isMine": {
+            "type": "boolean",
+            "description": "It acts for me: only I may let it do more"
+          },
+          "isStopped": {
+            "type": "boolean",
+            "description": "It is refused: its person may no longer act here (their account, or they left)"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hint": {
+            "type": "string",
+            "nullable": true,
+            "description": "The end of its token"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "lastUsedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "person",
+          "isMine",
+          "isStopped",
+          "permissions",
+          "hint",
+          "expiresAt",
+          "lastUsedAt",
+          "createdAt"
+        ]
+      },
+      "ConnectionLookupDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "ConnectionCallProgramDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "ApiResourceDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "teams"
+          },
+          "label": {
+            "$ref": "#/components/schemas/LocalizedLabelDto"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ]
+      },
+      "ConnectionCallDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "connection": {
+            "$ref": "#/components/schemas/ConnectionCallProgramDto"
+          },
+          "method": {
+            "type": "string",
+            "example": "PATCH"
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/teams/{id}"
+          },
+          "resource": {
+            "nullable": true,
+            "description": "What it was about",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ApiResourceDto"
+              }
+            ]
+          },
+          "recordId": {
+            "type": "string",
+            "nullable": true
+          },
+          "changes": {
+            "type": "boolean",
+            "description": "It asked for a change, not to read"
+          },
+          "status": {
+            "type": "number",
+            "example": 200
+          },
+          "ok": {
+            "type": "boolean",
+            "description": "It was answered, not refused"
+          },
+          "ms": {
+            "type": "number",
+            "description": "How long it took, in milliseconds"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "connection",
+          "method",
+          "path",
+          "resource",
+          "recordId",
+          "changes",
+          "status",
+          "ok",
+          "ms",
+          "at"
+        ]
+      },
+      "ApiFieldDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "search"
+          },
+          "in": {
+            "type": "string",
+            "example": "query",
+            "description": "`path`, `query`, `header` or `body`"
+          },
+          "type": {
+            "type": "string",
+            "example": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name",
+          "in",
+          "type",
+          "required",
+          "description"
+        ]
+      },
+      "ApiRouteDto": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "example": "GET"
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/teams"
+          },
+          "title": {
+            "type": "string",
+            "example": "List the teams"
+          },
+          "permissions": {
+            "example": [
+              "teams:view"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "resource": {
+            "$ref": "#/components/schemas/ApiResourceDto"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiFieldDto"
+            }
+          }
+        },
+        "required": [
+          "method",
+          "path",
+          "title",
+          "permissions",
+          "resource",
+          "fields"
+        ]
+      },
+      "ApiReferenceDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "example": "https://admin.example.com/api/v1"
+          },
+          "routes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiRouteDto"
+            }
+          }
+        },
+        "required": [
+          "url",
+          "routes"
+        ]
+      },
+      "CreateConnectionDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Gemini CLI",
+            "description": "What the team calls it"
+          },
+          "permissions": {
+            "example": [
+              "teams:view",
+              "teams:update"
+            ],
+            "description": "Of what GET /connections/info offers",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "days": {
+            "type": "number",
+            "enum": [
+              30,
+              90,
+              365
+            ],
+            "description": "The days it works; left out, until it is ended"
+          }
+        },
+        "required": [
+          "name",
+          "permissions"
+        ]
+      },
+      "ConnectionMadeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "key",
+              "oauth"
+            ],
+            "description": "`key`: a token made here; `oauth`: an app that signed in"
+          },
+          "person": {
+            "description": "Whom it acts for",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConnectionPersonDto"
+              }
+            ]
+          },
+          "isMine": {
+            "type": "boolean",
+            "description": "It acts for me: only I may let it do more"
+          },
+          "isStopped": {
+            "type": "boolean",
+            "description": "It is refused: its person may no longer act here (their account, or they left)"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hint": {
+            "type": "string",
+            "nullable": true,
+            "description": "The end of its token"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "lastUsedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "token": {
+            "type": "string",
+            "description": "Shown this once: only its hash is kept"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "person",
+          "isMine",
+          "isStopped",
+          "permissions",
+          "hint",
+          "expiresAt",
+          "lastUsedAt",
+          "createdAt",
+          "token"
+        ]
+      },
+      "CreateOauthClientDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Gemini Enterprise"
+          },
+          "redirectUri": {
+            "type": "string",
+            "example": "https://vertexaisearch.cloud.google.com/oauth-redirect"
+          }
+        },
+        "required": [
+          "name",
+          "redirectUri"
+        ]
+      },
+      "OauthClientMadeDto": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string"
+          },
+          "clientSecret": {
+            "type": "string",
+            "description": "Shown this once"
+          },
+          "authorizationUrl": {
+            "type": "string"
+          },
+          "tokenUrl": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "clientId",
+          "clientSecret",
+          "authorizationUrl",
+          "tokenUrl",
+          "scope"
+        ]
+      },
+      "OauthAllowDto": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "redirectUri": {
+            "type": "string",
+            "example": "https://claude.ai/api/mcp/auth_callback"
+          },
+          "state": {
+            "type": "string",
+            "description": "The app’s own, sent back as it came"
+          },
+          "codeChallenge": {
+            "type": "string",
+            "description": "PKCE: the hash of the app’s secret. Only an app with a client secret may omit it"
+          },
+          "codeChallengeMethod": {
+            "type": "string",
+            "enum": [
+              "S256"
+            ]
+          },
+          "resource": {
+            "type": "string",
+            "description": "The server the app wants a token for: this one"
+          },
+          "permissions": {
+            "example": [
+              "teams:view"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "clientId",
+          "redirectUri",
+          "permissions"
+        ]
+      },
+      "OauthAllowedDto": {
+        "type": "object",
+        "properties": {
+          "redirectTo": {
+            "type": "string",
+            "description": "Send the person there: back to the app, with its code"
+          }
+        },
+        "required": [
+          "redirectTo"
+        ]
+      },
+      "UpdateConnectionDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Gemini CLI",
+            "description": "What the team calls it"
+          },
+          "permissions": {
+            "example": [
+              "teams:view",
+              "teams:update"
+            ],
+            "description": "Of what GET /connections/info offers",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "OauthRequestInfoDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What the app calls itself: anyone can write a name"
+          },
+          "returnsTo": {
+            "type": "string",
+            "example": "claude.ai",
+            "description": "Where the person is sent back to"
+          },
+          "refuseUrl": {
+            "type": "string",
+            "description": "Back to the app with a no"
+          }
+        },
+        "required": [
+          "name",
+          "returnsTo",
+          "refuseUrl"
         ]
       },
       "IntegrationServiceName": {
@@ -20251,39 +22423,6 @@
         "required": [
           "id",
           "name"
-        ]
-      },
-      "LocalizedLabelDto": {
-        "type": "object",
-        "properties": {
-          "ar": {
-            "type": "string",
-            "example": "كل الحسابات"
-          },
-          "en": {
-            "type": "string",
-            "example": "All accounts"
-          }
-        },
-        "required": [
-          "ar",
-          "en"
-        ]
-      },
-      "PermissionSectionDto": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "example": "team"
-          },
-          "label": {
-            "$ref": "#/components/schemas/LocalizedLabelDto"
-          }
-        },
-        "required": [
-          "key",
-          "label"
         ]
       },
       "PermissionResourceDto": {

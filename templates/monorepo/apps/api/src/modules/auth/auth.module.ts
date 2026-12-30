@@ -9,6 +9,9 @@ import {
   RefreshTokens,
 } from '@rawasi/nest-auth';
 import { PEOPLE_ONLY } from '../../common/permissions';
+// rawasi:feature connections
+import { ConnectionsModule } from '../connections/connections.module';
+// rawasi:end connections
 // rawasi:feature organizations
 import { OrganizationsModule } from '../organizations/organizations.module';
 // rawasi:end organizations
@@ -34,6 +37,10 @@ import { TwoFactorService } from './two-factor.service';
     // rawasi:feature organizations
     OrganizationsModule,
     // rawasi:end organizations
+    // rawasi:feature connections
+    // Programs that sign in with a token of their own (API_KEY_AUTHENTICATOR).
+    ConnectionsModule,
+    // rawasi:end connections
   ],
   controllers: [AuthController, PasswordController, TwoFactorController],
   providers: [

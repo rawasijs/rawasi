@@ -22,7 +22,7 @@ export const SETTINGS_LINK: NavItem = { to: '/settings', key: 'settings', icon: 
 
 /** Everything that is set once, in one place (`/settings`) and in the search (⌘K). */
 export const SETTINGS: SettingsGroup[] = [
-  // rawasi:feature organizations|invoicing
+  // rawasi:feature organizations|invoicing|connections
   {
     key: 'workspace',
     items: [
@@ -53,9 +53,12 @@ export const SETTINGS: SettingsGroup[] = [
         permission: 'whatsapp-settings:view',
       },
       // rawasi:end whatsapp
+      // rawasi:feature connections
+      { to: '/connections', key: 'programs', icon: 'plug', permission: 'connections:view' },
+      // rawasi:end connections
     ],
   },
-  // rawasi:end organizations|invoicing
+  // rawasi:end organizations|invoicing|connections
   // rawasi:feature cms
   {
     key: 'site',
@@ -96,6 +99,16 @@ export const SETTINGS: SettingsGroup[] = [
         icon: 'mail',
         permission: 'integrations:view',
       },
+      // rawasi:feature connections
+      // rawasi:feature organizations
+      {
+        to: '/platform/connections',
+        key: 'staffPrograms',
+        icon: 'plug',
+        permission: 'platform-connections:view',
+      },
+      // rawasi:end organizations
+      // rawasi:end connections
       // rawasi:feature notifications
       {
         to: '/platform/notifications',

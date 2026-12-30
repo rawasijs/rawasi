@@ -136,6 +136,14 @@ export const ERROR_CODES = {
   // ZATCA's refusals, as @rawasi/zatca names them.
   ...ZATCA_ERROR_CODES,
   // rawasi:end invoicing
+  // rawasi:feature connections
+  /** A program is given only what its person holds there, and never what only a person may do. */
+  PERMISSION_NOT_GRANTABLE: 'PERMISSION_NOT_GRANTABLE',
+  /** A program does more only by the word of the person it acts for. */
+  CONNECTION_NOT_YOURS: 'CONNECTION_NOT_YOURS',
+  /** What an app asked to connect with is not a request it can have made: start again from it. */
+  CONNECT_REQUEST_INVALID: 'CONNECT_REQUEST_INVALID',
+  // rawasi:end connections
   // rawasi:feature notifications
   /** A notification that always goes out on this channel: it cannot be turned off. */
   NOTIFICATION_NOT_OPTIONAL: 'NOTIFICATION_NOT_OPTIONAL',

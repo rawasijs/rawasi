@@ -78,6 +78,16 @@ booking, a quotation) joins with `followUps.opened(…)`: never an "assigned to"
 field on its own table (`apps/api/CLAUDE.md`, `apps/web/CLAUDE.md`).
 
 <!-- rawasi:end follow-ups -->
+<!-- rawasi:feature connections -->
+
+## Outside programs
+
+Claude, ChatGPT, Gemini and the company's other systems work in the app as a person, within what that
+person allowed: over MCP at `/api/v1/mcp`, or with a key (`apps/api/src/modules/connections`,
+`apps/web/src/features/connections`). Their tools are the API's own routes: nothing is written for them
+alone. The proxy in front sends `/.well-known/oauth-*` to the API beside `/api` (`deploy/Caddyfile`).
+
+<!-- rawasi:end connections -->
 
 ## Commands
 

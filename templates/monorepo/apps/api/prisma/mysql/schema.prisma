@@ -216,6 +216,10 @@ model User {
   // rawasi:feature assistant
   assistantConversations AssistantConversation[]
   // rawasi:end assistant
+  // rawasi:feature connections
+  connections            Connection[]
+  oauthCodes             OauthCode[]
+  // rawasi:end connections
   // rawasi:feature follow-ups
   followUps              FollowUp[]              @relation("FollowUpAssignee")
   followUpsGiven         FollowUpEntry[]         @relation("FollowUpEntryPerson")
@@ -1529,3 +1533,127 @@ model FollowUpEntry {
 }
 
 // rawasi:end follow-ups
+
+// rawasi:feature connections
+/// A program that works for a person from outside (Claude, ChatGPT, Gemini, a system of the
+/// company's own): a key made for it, or an app the person let in. It may do what it was given, and
+/// never what its person may not do today.
+model Connection {
+  id          String            @id @default(uuid()) @db.Char(36)
+  /// Where it works: an organization's id, or `staff` for what the app's staff role holds.
+  scopeId     String            @map("scope_id") @db.VarChar(255)
+  /// What its person holds their permissions there by: their membership's id, or `staff`. Someone
+  /// who leaves and comes back is a new member: what they connected before stays ended.
+  heldBy      String            @map("held_by") @db.VarChar(255)
+  userId      String            @map("user_id") @db.Char(36)
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String            @db.VarChar(255)
+  /// `key`: a token made here; `oauth`: an app that signed in.
+  kind        String            @db.VarChar(255)
+  clientId    String?           @map("client_id") @db.Char(36)
+  client      OauthClient?      @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  permissions Json              @default("[]")
+  /// The end of a key, to tell which one it is.
+  hint        String?           @db.VarChar(255)
+  /// Null: until it is ended. An app's moves on with each refresh.
+  expiresAt   DateTime?         @map("expires_at") @db.DateTime(3)
+  lastUsedAt  DateTime?         @map("last_used_at") @db.DateTime(3)
+  /// Ended. The row stays: the activity log names it.
+  revokedAt   DateTime?         @map("revoked_at") @db.DateTime(3)
+  createdAt   DateTime          @default(now()) @map("created_at") @db.DateTime(3)
+  tokens      ConnectionToken[]
+  calls       ConnectionCall[]
+  codes       OauthCode[]
+
+  @@index([scopeId, createdAt])
+  @@index([userId])
+  @@index([clientId])
+  @@map("connections")
+}
+
+/// A connection's tokens: only their hashes.
+model ConnectionToken {
+  id           String     @id @db.Char(36)
+  connectionId String     @map("connection_id") @db.Char(36)
+  connection   Connection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  /// `key`, `access` or `refresh`.
+  kind         String     @db.VarChar(255)
+  tokenHash    String     @unique @map("token_hash") @db.VarChar(255)
+  expiresAt    DateTime?  @map("expires_at") @db.DateTime(3)
+  /// A refresh token works once.
+  usedAt       DateTime?  @map("used_at") @db.DateTime(3)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@index([connectionId])
+  @@index([expiresAt])
+  @@map("connection_tokens")
+}
+
+/// What a connected program asked of the API: the route, the record, the outcome; never contents.
+model ConnectionCall {
+  id           String     @id @default(uuid()) @db.Char(36)
+  connectionId String     @map("connection_id") @db.Char(36)
+  connection   Connection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  /// Its connection's.
+  scopeId      String     @map("scope_id") @db.VarChar(255)
+  method       String     @db.VarChar(255)
+  /// The route's pattern (`/api/v1/teams/{id}`).
+  path         String     @db.VarChar(500)
+  recordId     String?    @map("record_id") @db.Char(36)
+  status       Int
+  ms           Int
+  at           DateTime   @db.DateTime(3)
+
+  @@index([scopeId, at])
+  @@index([connectionId, at])
+  @@index([at])
+  @@map("connection_calls")
+}
+
+/// An app that asked to connect (OAuth's dynamic registration), or one set up by hand for a service
+/// that asks for a secret: what it calls itself, and where it may send people back to. It holds
+/// nothing until a person allows it.
+model OauthClient {
+  id           String       @id @default(uuid()) @db.Char(36)
+  name         String       @db.VarChar(255)
+  redirectUris Json         @default("[]") @map("redirect_uris")
+  /// Set for one made by hand: only its secret's hash.
+  secretHash   String?      @map("secret_hash") @db.VarChar(255)
+  createdAt    DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  connections  Connection[]
+  codes        OauthCode[]
+
+  @@index([createdAt])
+  @@map("oauth_clients")
+}
+
+/// What a person allowed an app, waiting a moment for the app to take its tokens: only the code's
+/// hash, used once.
+model OauthCode {
+  id            String      @id @default(uuid()) @db.Char(36)
+  codeHash      String      @unique @map("code_hash") @db.VarChar(255)
+  clientId      String      @map("client_id") @db.Char(36)
+  client        OauthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  userId        String      @map("user_id") @db.Char(36)
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// As on the connection it becomes.
+  scopeId       String      @map("scope_id") @db.VarChar(255)
+  heldBy        String      @map("held_by") @db.VarChar(255)
+  permissions   Json        @default("[]")
+  redirectUri   String      @map("redirect_uri") @db.VarChar(1000)
+  /// PKCE (S256): the app proves it is the one that asked.
+  codeChallenge String?     @map("code_challenge") @db.VarChar(255)
+  expiresAt     DateTime    @map("expires_at") @db.DateTime(3)
+  usedAt        DateTime?   @map("used_at") @db.DateTime(3)
+  /// What it became: a code used twice ends it.
+  connectionId  String?     @map("connection_id") @db.Char(36)
+  connection    Connection? @relation(fields: [connectionId], references: [id], onDelete: SetNull)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@index([clientId])
+  @@index([userId])
+  @@index([connectionId])
+  @@map("oauth_codes")
+}
+
+// rawasi:end connections

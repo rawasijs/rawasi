@@ -135,7 +135,11 @@ const CARD: SavedCard = {
 
 /** A gateway that answers as each test sets it, and keeps what it was asked. */
 class StandInGateway implements PaymentProvider, SavedCardCharges {
-  readonly provider = 'stand-in';
+  constructor(
+    readonly provider = 'stand-in',
+    private readonly secret = 'ok',
+    private readonly prefix = '',
+  ) {}
   readonly keepsCardOnPaymentPage = true;
   payments: CreatePaymentInput[] = [];
   charges: SavedCardChargeInput[] = [];
@@ -147,7 +151,7 @@ class StandInGateway implements PaymentProvider, SavedCardCharges {
   chargeAnswers: (Partial<PaymentEvent> | Error)[] = [];
   createPayment(input: CreatePaymentInput) {
     this.payments.push(input);
-    const id = `pay-${this.payments.length}`;
+    const id = `${this.prefix}pay-${this.payments.length}`;
     return Promise.resolve({
       id,
       reference: { paymentId: id },
@@ -163,7 +167,7 @@ class StandInGateway implements PaymentProvider, SavedCardCharges {
   }
   verifyWebhook(rawBody: Buffer | string) {
     const body = JSON.parse(rawBody.toString()) as Partial<PaymentEvent> & { secret?: string };
-    if (body.secret !== 'ok') return Promise.resolve(null);
+    if (body.secret !== this.secret) return Promise.resolve(null);
     return Promise.resolve(this.event(body.paymentId ?? '', { outcome: 'succeeded', ...body }));
   }
   chargeSavedCard(input: SavedCardChargeInput) {
@@ -209,6 +213,8 @@ const PLANS: Plan[] = [
 
 const store = new MemoryStore();
 const gateway = new StandInGateway();
+let current = gateway;
+let earlier: StandInGateway[] = [];
 let now = new Date('2027-01-31T09:00:00Z');
 const onInvoicePaid = vi.fn();
 const onInvoiceDue = vi.fn();
@@ -246,7 +252,8 @@ beforeAll(async () => {
       SubscriptionsModule.forRoot({
         store,
         plans: PLANS,
-        provider: () => gateway,
+        provider: () => current,
+        earlierProviders: () => earlier,
         payerOf: (id) => ({ givenName: id, email: `${id}@example.com` }),
         returnUrl: (invoice) => `https://app.example/billing/${invoice.id}`,
         onInvoicePaid,
@@ -445,6 +452,58 @@ describe('paying by link', () => {
     expect(errors).toHaveBeenCalledWith(expect.stringMatching(/pay-3 .*refund it/));
     errors.mockRestore();
     await service.cancel('sara', { immediately: true });
+  });
+});
+
+describe('a gateway changed while payments are on their way', () => {
+  const next = new StandInGateway('next', 'new', 'n-');
+  afterAll(() => {
+    current = gateway;
+    earlier = [];
+  });
+
+  const opened = async (who: string) => {
+    const { invoice } = await service.subscribe(who, {
+      plan: 'basic',
+      interval: 'month',
+      quantity: 1,
+    });
+    const session = await service.checkout(who, invoice!.id);
+    return { invoiceId: invoice!.id, paymentId: session.id };
+  };
+
+  it('asks the gateway each payment was made at, and opens new ones at the current', async () => {
+    current = gateway;
+    const { invoiceId, paymentId } = await opened('first');
+    expect((await store.findPayment(paymentId))!.provider).toBe('stand-in');
+    current = next;
+    earlier = [gateway];
+    gateway.lookupAnswers.set(paymentId, { outcome: 'succeeded', amount: 9_900 });
+    expect(await service.confirm('first', invoiceId)).toMatchObject({ status: 'paid', paymentId });
+    expect(gateway.lookups.at(-1)).toBe(paymentId);
+    expect(next.lookups).toEqual([]);
+    await service.cancel('first', { immediately: true });
+    const after = await opened('second');
+    expect(after.paymentId).toBe('n-pay-1');
+    await service.cancel('second', { immediately: true });
+  });
+
+  it('takes the webhooks of both, each of its own payments only', async () => {
+    current = gateway;
+    earlier = [];
+    const { invoiceId, paymentId } = await opened('third');
+    current = next;
+    earlier = [gateway];
+    const paid = { paymentId, amount: 9_900 };
+    await webhook({ secret: 'no', ...paid }).expect(401);
+    // The new gateway knows nothing of a payment made at the old one.
+    await webhook({ secret: 'new', ...paid }).expect(200);
+    expect((await store.findInvoice(invoiceId))!.status).toBe('open');
+    // One that fails to check it does not keep the others from it.
+    vi.spyOn(next, 'verifyWebhook').mockRejectedValueOnce(new Error('unreachable'));
+    await webhook({ secret: 'ok', ...paid }).expect(200);
+    expect((await store.findInvoice(invoiceId))!.status).toBe('paid');
+    await service.cancel('third', { immediately: true });
   });
 });
 

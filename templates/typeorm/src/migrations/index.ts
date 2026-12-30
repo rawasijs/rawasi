@@ -24,6 +24,7 @@ import { CreateOrganizations1765700000023 } from './1765700000023-organizations'
 import { CreateOrganizationRoles1765700000024 } from './1765700000024-organization-roles';
 import { CreateMemberships1765700000025 } from './1765700000025-memberships';
 import { WhatsAppMessagesNumber1765700000026 } from './1765700000026-whatsapp-messages-number';
+import { AddSubscriptionPaymentsProvider1765700000027 } from './1765700000027-subscription-payments-provider';
 
 /** In order: parents before children. */
 export const TEMPLATE_MIGRATIONS = [
@@ -53,4 +54,5 @@ export const TEMPLATE_MIGRATIONS = [
   CreateOrganizationRoles1765700000024,
   CreateMemberships1765700000025,
   WhatsAppMessagesNumber1765700000026,
+  AddSubscriptionPaymentsProvider1765700000027,
 ];

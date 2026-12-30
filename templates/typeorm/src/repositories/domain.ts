@@ -524,6 +524,7 @@ const toInvoice = (r: SubscriptionInvoiceEntity): StoredInvoice => ({
 const toPayment = (r: SubscriptionPaymentEntity): StoredPayment => ({
   id: r.id,
   invoiceId: r.invoiceId,
+  provider: r.provider,
   kind: r.kind as SubscriptionPaymentKind,
   outcome: r.outcome as SubscriptionPaymentOutcome,
   reference: r.reference as PaymentReference | null,
@@ -621,6 +622,7 @@ export class TypeOrmSubscriptionStore implements SubscriptionStore {
       .values({
         id: p.id,
         invoiceId: p.invoiceId,
+        provider: p.provider ?? null,
         kind: p.kind,
         outcome: p.outcome,
         reference: asJson(p.reference),

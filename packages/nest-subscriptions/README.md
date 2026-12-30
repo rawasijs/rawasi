@@ -19,6 +19,7 @@ SubscriptionsModule.forRootAsync({
     store: new PrismaSubscriptionStore(prisma), // templates/prisma or templates/typeorm
     plans: PLANS, // every plan, the ones no longer sold too
     provider: () => gateways.current(), // built per call, so a changed key takes effect at once
+    earlierProviders: () => gateways.earlier(), // only if the gateway may change: payments on their way there are still followed
     payerOf: (userId) => users.payer(userId), // Tap asks for the name and an email or mobile
     returnUrl: (invoice) => `${APP_URL}/billing?invoice=${invoice.id}`,
     webhookUrl: `${API_URL}/api/subscriptions/webhook`,

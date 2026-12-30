@@ -418,6 +418,8 @@ model SubscriptionPayment {
   id        String              @id
   invoiceId String              @map("invoice_id") @db.Uuid
   invoice   SubscriptionInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  /// The gateway it was made at (`moyasar`, `tap`, `paytabs`).
+  provider  String?
   kind      String
   outcome   String
   reference Json?

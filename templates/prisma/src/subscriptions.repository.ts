@@ -99,6 +99,7 @@ const toInvoice = (r: InvoiceRow): StoredInvoice => ({
 const toPayment = (r: PaymentRow): StoredPayment => ({
   id: r.id,
   invoiceId: r.invoiceId,
+  provider: r.provider,
   kind: r.kind as SubscriptionPaymentKind,
   outcome: r.outcome as SubscriptionPaymentOutcome,
   reference: r.reference as PaymentReference | null,
@@ -204,6 +205,7 @@ export class PrismaSubscriptionStore implements SubscriptionStore {
         {
           id: p.id,
           invoiceId: p.invoiceId,
+          provider: p.provider ?? null,
           kind: p.kind,
           outcome: p.outcome,
           reference: optionalJson(p.reference),

@@ -30,6 +30,9 @@ A changed path is for new requests. What was asked for before goes on along the 
 
 Whoever asked may withdraw it while it waits. Every morning at 7:40, those with something waiting are reminded.
 
+All of it is in the phone app too: what waits for you, deciding on it, and a new request. A notification opens
+the request itself.
+
 ### What is not allowed
 
 - **Nobody approves their own request**, even when they are one of those who decide, nor in someone's place.

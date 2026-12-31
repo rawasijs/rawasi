@@ -25,9 +25,15 @@ export interface PagedState<T, F> {
   markStale: () => void;
 }
 
+/** How each list starts again, as it was before anyone looked at it. */
+const starts: (() => void)[] = [];
+
+/** Forgets every list, a generated module's too: what they hold belongs to somewhere else now. */
+export const forgetLists = () => starts.forEach((start) => start());
+
 /** A list the API pages (`{ data, meta }`), with its filters: one per list screen. */
 export function createPagedSlice<T, F>(initialFilters: F) {
-  return create<PagedState<T, F>>()((set) => ({
+  const store = create<PagedState<T, F>>()((set) => ({
     items: [],
     total: 0,
     page: 0,
@@ -52,6 +58,8 @@ export function createPagedSlice<T, F>(initialFilters: F) {
     setError: (error) => set({ status: 'error', error }),
     markStale: () => set({ stale: true }),
   }));
+  starts.push(() => store.getState().setFilters(initialFilters));
+  return store;
 }
 
 export type PagedStore<T, F> = ReturnType<typeof createPagedSlice<T, F>>;

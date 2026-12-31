@@ -3,6 +3,7 @@ export * from './Card';
 export * from './Chip';
 export * from './DateField';
 export * from './Done';
+export * from './Facts';
 export * from './Field';
 export * from './Icon';
 export * from './ListRow';

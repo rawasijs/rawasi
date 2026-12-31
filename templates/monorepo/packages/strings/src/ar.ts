@@ -2892,9 +2892,9 @@ export const ar = {
       paid: 'مدفوع',
       refunded: 'أُعيد كاملًا',
       cancelled: 'ملغى',
+      expired: 'انتهت مدته',
+      partly: 'أُعيد جزء منه',
     },
-    expired: 'انتهت مدته',
-    partly: 'أُعيد جزء منه',
     payer: 'العميل',
     description: 'مقابل',
     amount: 'المبلغ',
@@ -4188,6 +4188,18 @@ export const ar = {
       preferences: 'ما يصلني من الإشعارات',
     },
     // rawasi:end notifications
+    // rawasi:feature payment-links
+    paymentLinks: {
+      share: 'أرسله بتطبيق آخر',
+      refundOnWeb: 'تُعاد المبالغ من تطبيق الويب.',
+    },
+    // rawasi:end payment-links
+    // rawasi:feature whatsapp
+    whatsapp: {
+      templateOnWeb:
+        'مرت 24 ساعة على آخر رسالة من العميل، فلا يُرسل إلا قالب معتمد من Meta. أرسله من تطبيق الويب.',
+    },
+    // rawasi:end whatsapp
     // rawasi:feature invoicing
     invoicing: {
       issueConfirm: 'إصدار هذه الفاتورة؟ تأخذ رقمها ولا تتغيّر بعد ذلك.',

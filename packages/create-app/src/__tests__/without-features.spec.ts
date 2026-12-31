@@ -88,14 +88,14 @@ const VARIANTS: Variant[] = [
   },
   {
     name: 'accounts and approvals (no organizations: the staff agree to each other’s requests)',
-    apps: ['api', 'web'],
+    apps: ['api', 'web', 'mobile'],
     features: ['accounts', 'approvals'],
     gone: ['/api/v1/follow-ups', '/api/v1/notifications', 'x-organization-id'],
     kept: ['/api/v1/approvals/requests/{id}/decision', '/api/v1/approvals/types'],
   },
   {
     name: 'accounts and payment links (no organizations or subscriptions, nobody to approve refunds)',
-    apps: ['api', 'web'],
+    apps: ['api', 'web', 'mobile'],
     features: ['accounts', 'payment-links'],
     gone: ['/api/v1/approvals', '/api/v1/invoicing', '/api/v1/subscriptions', 'x-organization-id'],
     kept: ['/api/v1/payment-links/pay/{token}', '/api/v1/payment-links/{id}/refunds'],

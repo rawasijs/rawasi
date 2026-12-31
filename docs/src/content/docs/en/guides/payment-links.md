@@ -17,6 +17,9 @@ their phone and pay, with no account and no app.
 Money that came by transfer or in cash is written down with «وصل المبلغ بطريقة أخرى» (it came another way), so
 it is not paid twice.
 
+From the phone app you make a link while you are with the customer, send it by WhatsApp or any other app, and see
+whether it was paid. Giving money back is on the web alone.
+
 ## Connect your gateway
 
 Under **Settings → «بوابة الدفع لعملائك»** (your customers' payment gateway): Moyasar, Tap or PayTabs. Write the

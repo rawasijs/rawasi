@@ -8,6 +8,12 @@ export * from './subscriptions';
 // rawasi:feature invoicing
 export * from './invoicing';
 // rawasi:end invoicing
+// rawasi:feature approvals
+export * from './approvals';
+// rawasi:end approvals
+// rawasi:feature payment-links
+export * from './payment-links';
+// rawasi:end payment-links
 // rawasi:feature accounts
 export * from './users';
 // rawasi:end accounts

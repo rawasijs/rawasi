@@ -53,6 +53,15 @@ export function unregisterPush(): Promise<void> {
 export function appRouteOf(link: unknown): Href {
   if (typeof link !== 'string') return '/notifications';
   if (link === '/subscription') return '/account/subscription';
+  // rawasi:feature approvals
+  if (/^\/approvals(\?|$)/.test(link)) return '/approvals';
+  const approval = /^\/approvals\/([0-9a-f-]{36})$/.exec(link);
+  if (approval) return { pathname: '/approvals/[id]', params: { id: approval[1]! } };
+  // rawasi:end approvals
+  // rawasi:feature payment-links
+  const payment = /^\/payment-links\/([0-9a-f-]{36})$/.exec(link);
+  if (payment) return { pathname: '/payment-links/[id]', params: { id: payment[1]! } };
+  // rawasi:end payment-links
   const invoice = /^\/invoicing\/([0-9a-f-]{36})$/.exec(link);
   if (invoice) return { pathname: '/invoicing/[id]', params: { id: invoice[1]! } };
   return '/notifications';

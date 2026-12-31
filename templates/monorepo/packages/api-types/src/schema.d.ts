@@ -413,6 +413,182 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/approvals/types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The kinds of requests; `active=true`: those I may ask for now */
+        get: operations["ApprovalTypes_list"];
+        put?: never;
+        /** Add a kind of request, with who agrees to it step by step */
+        post: operations["ApprovalTypes_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approvals/kinds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The app’s own records that may need an approval first */
+        get: operations["ApprovalTypes_kinds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approvals/approvers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who a step may be given to: the roles, then the people */
+        get: operations["ApprovalTypes_approvers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approvals/types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A kind of request and its path */
+        get: operations["ApprovalTypes_get"];
+        put?: never;
+        post?: never;
+        /** Delete it: what was asked for stays */
+        delete: operations["ApprovalTypes_remove"];
+        options?: never;
+        head?: never;
+        /** Change it: requests asked for before keep the path they had */
+        patch: operations["ApprovalTypes_update"];
+        trace?: never;
+    };
+    "/api/v1/approvals/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Requests: mine (the newest first), those that wait for me (the oldest first), or all */
+        get: operations["Approvals_list"];
+        put?: never;
+        /** Ask for something: it goes to the first who agree */
+        post: operations["Approvals_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approvals/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many wait for me, and how many of mine wait for others */
+        get: operations["Approvals_counts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approvals/delegation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who decides in my place while I am away */
+        get: operations["Approvals_delegation"];
+        /** Hand what waits for me to someone, from a day to a day */
+        put: operations["Approvals_setDelegation"];
+        post?: never;
+        /** I am back: nobody decides in my place */
+        delete: operations["Approvals_endDelegation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approvals/requests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A request, its steps, and what each person decided */
+        get: operations["Approvals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approvals/requests/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agree to it, or refuse it and say why */
+        post: operations["Approvals_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approvals/requests/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw my own request, while it waits */
+        post: operations["Approvals_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit": {
         parameters: {
             query?: never;
@@ -4716,6 +4892,239 @@ export interface components {
         CheckSheetImportDto: {
             /** @description A field left out stays empty */
             columns: components["schemas"]["SheetColumnMatchDto"][];
+        };
+        ApproverDto: {
+            /** @enum {string} */
+            type: "user" | "role";
+            /**
+             * Format: uuid
+             * @description The person’s account, or the role
+             */
+            id: string;
+            /** @description Null when it is not there any more */
+            name: string | null;
+        };
+        ApprovalStepDto: {
+            /** @example المدير المباشر */
+            name: string;
+            /**
+             * @description How many of them must agree
+             * @default 1
+             */
+            required?: number;
+            approvers: components["schemas"]["ApproverDto"][];
+            above: number | null;
+        };
+        ApprovalTypeDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            description: string | null;
+            kind: string | null;
+            asksAmount: boolean;
+            steps: components["schemas"]["ApprovalStepDto"][];
+            isActive: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ApprovalKindDto: {
+            /** @example payment-refunds */
+            kind: string;
+            /** @description In the caller’s language */
+            label: string;
+            hasAmount: boolean;
+        };
+        ApproverOptionDto: {
+            /** @enum {string} */
+            type: "user" | "role";
+            /**
+             * Format: uuid
+             * @description The person’s account, or the role
+             */
+            id: string;
+            name: string;
+            /** @description A person’s role */
+            note: string | null;
+        };
+        ApproverRefDto: {
+            /** @enum {string} */
+            type: "user" | "role";
+            /**
+             * Format: uuid
+             * @description The person’s account, or the role
+             */
+            id: string;
+        };
+        SaveApprovalStepDto: {
+            /** @example المدير المباشر */
+            name: string;
+            approvers: components["schemas"]["ApproverRefDto"][];
+            /**
+             * @description How many of them must agree
+             * @default 1
+             */
+            required?: number;
+            /** @description Only for requests over this amount (halalas); null for every one */
+            above?: number | null;
+        };
+        CreateApprovalTypeDto: {
+            /** @example طلب شراء */
+            name: string;
+            /** @description What to write in it */
+            description?: string | null;
+            /** @description A kind of record of the app’s own that needs it; null for one people ask for */
+            kind?: string | null;
+            /**
+             * @description Whoever asks writes an amount
+             * @default false
+             */
+            asksAmount?: boolean;
+            steps: components["schemas"]["SaveApprovalStepDto"][];
+            /** @default true */
+            isActive?: boolean;
+        };
+        UpdateApprovalTypeDto: {
+            /** @description What to write in it */
+            description?: string | null;
+            /**
+             * @description Whoever asks writes an amount
+             * @default false
+             */
+            asksAmount?: boolean;
+            /** @default true */
+            isActive?: boolean;
+            name?: string;
+            steps?: components["schemas"]["SaveApprovalStepDto"][];
+        };
+        ApprovalPersonDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        ApprovalRequestDto: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description What is asked for
+             * @example طلب شراء
+             */
+            typeName: string;
+            title: string;
+            /** @description Halalas */
+            amount: number | null;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "cancelled";
+            /** @description Null: the account is gone */
+            requester: components["schemas"]["ApprovalPersonDto"] | null;
+            /** @description The step it waits at */
+            stepName: string | null;
+            /** @description The step it is at, from 1 */
+            step: number;
+            stepsCount: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            closedAt: string | null;
+        };
+        ApprovalCountsDto: {
+            /** @description Waiting for me */
+            waiting: number;
+            /** @description Mine that wait for others */
+            mine: number;
+        };
+        ApprovalDelegationDto: {
+            delegate: components["schemas"]["ApprovalPersonDto"];
+            /** @example 2027-01-10 */
+            startsOn: string;
+            /** @example 2027-01-20 */
+            endsOn: string;
+            /** @description Whether they stand in for me today */
+            isOn: boolean;
+        };
+        MyApprovalDelegationDto: {
+            delegation: components["schemas"]["ApprovalDelegationDto"] | null;
+        };
+        SetApprovalDelegationDto: {
+            /**
+             * Format: uuid
+             * @description Who decides in my place
+             */
+            delegateId: string;
+            /** @example 2027-01-10 */
+            startsOn: string;
+            /**
+             * @description The last day
+             * @example 2027-01-20
+             */
+            endsOn: string;
+        };
+        CreateApprovalRequestDto: {
+            /** Format: uuid */
+            typeId: string;
+            /** @example طابعة لمكتب المبيعات */
+            title: string;
+            details?: string | null;
+            /** @description Halalas; asked for by some kinds of requests */
+            amount?: number | null;
+        };
+        ApprovalDecisionDto: {
+            by: components["schemas"]["ApprovalPersonDto"] | null;
+            /** @description Whose place they decided in, while that person was away */
+            onBehalfOf: components["schemas"]["ApprovalPersonDto"] | null;
+            /** @enum {string} */
+            decision: "approve" | "reject";
+            comment: string | null;
+            /** Format: date-time */
+            at: string;
+        };
+        ApprovalRequestStepDto: {
+            name: string;
+            /** @enum {string} */
+            state: "done" | "current" | "waiting" | "rejected" | "skipped";
+            required: number;
+            approvers: components["schemas"]["ApproverDto"][];
+            decisions: components["schemas"]["ApprovalDecisionDto"][];
+        };
+        ApprovalRequestDetailDto: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description What is asked for
+             * @example طلب شراء
+             */
+            typeName: string;
+            title: string;
+            /** @description Halalas */
+            amount: number | null;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "cancelled";
+            /** @description Null: the account is gone */
+            requester: components["schemas"]["ApprovalPersonDto"] | null;
+            /** @description The step it waits at */
+            stepName: string | null;
+            /** @description The step it is at, from 1 */
+            step: number;
+            stepsCount: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            closedAt: string | null;
+            details: string | null;
+            /** @description The page of the record it is about, for one the app asked for itself */
+            page: string | null;
+            steps: components["schemas"]["ApprovalRequestStepDto"][];
+            /** @description Whether it waits for me */
+            canDecide: boolean;
+            /** @description Whether I may withdraw it */
+            canCancel: boolean;
+        };
+        DecideApprovalDto: {
+            /** @enum {string} */
+            decision: "approve" | "reject";
+            /** @description Why: needed to refuse */
+            comment?: string;
         };
         AuditChangeDto: {
             /** @example name */
@@ -10733,6 +11142,458 @@ export interface operations {
                 content?: never;
             };
             /** @description INVALID_TRANSITION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ApprovalTypes_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Only what I may ask for now */
+                active?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ApprovalTypeDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    ApprovalTypes_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateApprovalTypeDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalTypeDto"];
+                };
+            };
+            /** @description ALREADY_EXISTS */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ApprovalTypes_kinds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalKindDto"][];
+                };
+            };
+        };
+    };
+    ApprovalTypes_approvers: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ApproverOptionDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    ApprovalTypes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalTypeDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ApprovalTypes_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ApprovalTypes_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateApprovalTypeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalTypeDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ALREADY_EXISTS */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Approvals_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description Waiting for me, asked for by me, or everyone’s (`approvals:view-all`) */
+                scope?: "waiting" | "mine" | "all";
+                status?: "pending" | "approved" | "rejected" | "cancelled";
+                typeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ApprovalRequestDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    Approvals_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateApprovalRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalRequestDetailDto"];
+                };
+            };
+            /** @description APPROVAL_STEP_EMPTY */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Approvals_counts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalCountsDto"];
+                };
+            };
+        };
+    };
+    Approvals_delegation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyApprovalDelegationDto"];
+                };
+            };
+        };
+    };
+    Approvals_setDelegation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetApprovalDelegationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyApprovalDelegationDto"];
+                };
+            };
+        };
+    };
+    Approvals_endDelegation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Approvals_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalRequestDetailDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Approvals_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideApprovalDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalRequestDetailDto"];
+                };
+            };
+            /** @description APPROVAL_NOT_ALLOWED, APPROVAL_SELF */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description APPROVAL_NOT_PENDING, APPROVAL_ALREADY_DECIDED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Approvals_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalRequestDetailDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description APPROVAL_NOT_PENDING */
             409: {
                 headers: {
                     [name: string]: unknown;

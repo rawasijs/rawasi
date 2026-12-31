@@ -22,7 +22,7 @@ export const SETTINGS_LINK: NavItem = { to: '/settings', key: 'settings', icon: 
 
 /** Everything that is set once, in one place (`/settings`) and in the search (⌘K). */
 export const SETTINGS: SettingsGroup[] = [
-  // rawasi:feature organizations|invoicing|connections
+  // rawasi:feature organizations|approvals|invoicing|connections
   {
     key: 'workspace',
     items: [
@@ -40,6 +40,14 @@ export const SETTINGS: SettingsGroup[] = [
       // rawasi:feature billing
       { to: '/subscription', key: 'subscription', icon: 'card', permission: 'subscriptions:view' },
       // rawasi:end billing
+      // rawasi:feature approvals
+      {
+        to: '/approvals/types',
+        key: 'approvals',
+        icon: 'steps',
+        permission: 'approval-types:view',
+      },
+      // rawasi:end approvals
       // rawasi:feature invoicing
       {
         to: '/invoicing/settings',
@@ -61,7 +69,7 @@ export const SETTINGS: SettingsGroup[] = [
       // rawasi:end connections
     ],
   },
-  // rawasi:end organizations|invoicing|connections
+  // rawasi:end organizations|approvals|invoicing|connections
   // rawasi:feature cms
   {
     key: 'site',

@@ -448,3 +448,21 @@ export interface FollowedRecord {
 // rawasi:end follow-ups
 
 // rawasi:types — `pnpm rawasi make:page` adds each page's types above this line
+// rawasi:feature approvals
+
+// Requests that need others to agree.
+export type ApprovalRequest = Schemas['ApprovalRequestDto'];
+export type ApprovalRequestDetail = Schemas['ApprovalRequestDetailDto'];
+export type ApprovalRequestsQuery = QueryOf<'/api/v1/approvals/requests'>;
+export type CreateApprovalRequest = Schemas['CreateApprovalRequestDto'];
+export type DecideApproval = Schemas['DecideApprovalDto'];
+export type ApprovalCounts = Schemas['ApprovalCountsDto'];
+export type MyApprovalDelegation = Schemas['MyApprovalDelegationDto'];
+export type SetApprovalDelegation = Schemas['SetApprovalDelegationDto'];
+export type ApprovalType = Schemas['ApprovalTypeDto'];
+export type ApprovalTypesQuery = QueryOf<'/api/v1/approvals/types'>;
+export type CreateApprovalType = Schemas['CreateApprovalTypeDto'];
+export type UpdateApprovalType = Schemas['UpdateApprovalTypeDto'];
+export type ApprovalKind = Schemas['ApprovalKindDto'];
+export type ApproverOption = Schemas['ApproverOptionDto'];
+// rawasi:end approvals

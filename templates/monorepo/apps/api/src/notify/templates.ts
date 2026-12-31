@@ -160,6 +160,59 @@ export const TEMPLATES = {
     // rawasi:end notifications
   },
   // rawasi:end invoicing
+  // rawasi:feature approvals
+  approvalTurn: {
+    key: 'approvals.turn',
+    email: {
+      subject: { ar: 'ينتظر موافقتك: {{title}}', en: 'Waiting for your approval: {{title}}' },
+      body: {
+        ar: 'طلب {{requester}} في {{app}} ينتظر موافقتك.\n\nالنوع: {{type}}\nالطلب: {{title}}\nالمبلغ: {{amount}}\n\nافتحه لتوافق أو ترفض:\n{{link}}',
+        en: 'A request from {{requester}} on {{app}} waits for your approval.\n\nKind: {{type}}\nRequest: {{title}}\nAmount: {{amount}}\n\nOpen it to approve or refuse:\n{{link}}',
+      },
+    },
+    // rawasi:feature notifications
+    inApp: {
+      title: { ar: 'ينتظر موافقتك: {{title}}', en: 'Waiting for your approval: {{title}}' },
+      body: { ar: '{{type}} من {{requester}}', en: '{{type}} from {{requester}}' },
+      link: '/approvals/{{requestId}}',
+    },
+    // rawasi:end notifications
+  },
+  approvalClosed: {
+    key: 'approvals.closed',
+    email: {
+      subject: { ar: '{{state}}: {{title}}', en: '{{state}}: {{title}}' },
+      body: {
+        ar: 'طلبك في {{app}}: {{title}}\n\n{{state}}\n{{comment}}\n\n{{link}}',
+        en: 'Your request on {{app}}: {{title}}\n\n{{state}}\n{{comment}}\n\n{{link}}',
+      },
+    },
+    // rawasi:feature notifications
+    inApp: {
+      title: { ar: '{{state}}: {{title}}', en: '{{state}}: {{title}}' },
+      body: { ar: '{{comment}}', en: '{{comment}}' },
+      link: '/approvals/{{requestId}}',
+    },
+    // rawasi:end notifications
+  },
+  approvalsWaiting: {
+    key: 'approvals.waiting',
+    email: {
+      subject: { ar: 'طلبات تنتظر موافقتك: {{count}}', en: 'Requests waiting for you: {{count}}' },
+      body: {
+        ar: 'طلبات تنتظر موافقتك في {{app}}: {{count}}\n\n{{link}}',
+        en: 'Requests waiting for your approval on {{app}}: {{count}}\n\n{{link}}',
+      },
+    },
+    // rawasi:feature notifications
+    inApp: {
+      title: { ar: 'طلبات تنتظر موافقتك: {{count}}', en: 'Requests waiting for you: {{count}}' },
+      body: { ar: 'افتحها لتوافق أو ترفض.', en: 'Open them to approve or refuse.' },
+      link: '/approvals?scope=waiting',
+    },
+    // rawasi:end notifications
+  },
+  // rawasi:end approvals
   // rawasi:feature follow-ups
   followUpAssigned: {
     key: 'follow-ups.assigned',

@@ -70,6 +70,31 @@ describe('approvals', () => {
       expect.objectContaining({ code: 'ALREADY_DECIDED' }) as Error,
     );
   });
+  it('gives a delegate neither their own request nor a second say', () => {
+    const asker = { id: req().requesterId, actingFor: [manager] };
+    expect(eligibleAs(req(), asker)).toBeNull();
+    expect(() => decide(req(), asker, 'approve', now)).toThrow('SELF_APPROVAL');
+    expect(eligibleAs(req(), asker, { allowSelfApproval: true })).not.toBeNull();
+    const two = startApproval({
+      ...req(),
+      steps: [
+        {
+          name: 'both',
+          required: 2,
+          approvers: [
+            { type: 'user', userId: 'deputy' },
+            { type: 'user', userId: 'boss' },
+          ],
+        },
+      ],
+    });
+    const deputy = { id: 'deputy', actingFor: [{ id: 'boss' }] };
+    const once = decide(two, deputy, 'approve', now).request;
+    expect(once.status).toBe('pending');
+    expect(() => decide(once, deputy, 'approve', now)).toThrow('ALREADY_DECIDED');
+    expect(decide(once, { id: 'boss' }, 'approve', now).outcome).toBe('approved');
+  });
+
   it('lets a delegate decide for someone, recorded as such', () => {
     const delegate = { id: 'deputy', actingFor: [manager] };
     expect(eligibleAs(req(), delegate)).toEqual({ as: 'omar', delegated: true });

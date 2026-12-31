@@ -20,7 +20,7 @@ import { configureApp } from '../../src/bootstrap';
 import { PERMISSION_KEYS, PLATFORM_KEYS } from '../../src/common/permissions';
 // rawasi:end accounts
 // rawasi:feature organizations
-import { ORGANIZATION_KEYS } from '../../src/common/permissions';
+import { forMember, ORGANIZATION_KEYS } from '../../src/common/permissions';
 // rawasi:end organizations
 import { ENV, type Env } from '../../src/config/env';
 import { engine } from '../../src/database/engine';
@@ -64,6 +64,7 @@ export async function createTestApp(
 /** An organization with the roles every one starts with (named in English here). */
 export async function makeOrganization(prisma: PrismaClient, id: string, name: string) {
   const [owner, manager, member] = defaultOrganizationRoles(ORGANIZATION_KEYS, {
+    memberKeys: forMember,
     names: ORGANIZATION_ROLE_NAMES.en,
   });
   await prisma.organization.create({ data: { id, name } });

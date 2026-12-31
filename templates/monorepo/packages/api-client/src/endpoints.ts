@@ -246,6 +246,22 @@ import type {
   UpdateInvoicingSeller,
   ZatcaState,
   // rawasi:end invoicing
+  // rawasi:feature approvals
+  ApprovalCounts,
+  ApprovalKind,
+  ApprovalRequest,
+  ApprovalRequestDetail,
+  ApprovalRequestsQuery,
+  ApprovalType,
+  ApprovalTypesQuery,
+  ApproverOption,
+  CreateApprovalRequest,
+  CreateApprovalType,
+  DecideApproval,
+  MyApprovalDelegation,
+  SetApprovalDelegation,
+  UpdateApprovalType,
+  // rawasi:end approvals
   // rawasi:feature notifications
   InAppNotification,
   NotificationDeliveriesQuery,
@@ -553,6 +569,9 @@ export function createApi(http: HttpClient) {
     // rawasi:feature marketing
     marketing: createMarketingApi(http),
     // rawasi:end marketing
+    // rawasi:feature approvals
+    approvals: createApprovalsApi(http),
+    // rawasi:end approvals
     // rawasi:feature follow-ups
     followUps: createFollowUpsApi(http),
     // rawasi:end follow-ups
@@ -1137,3 +1156,38 @@ export function createConnectionsApi(http: HttpClient, at: 'connections' | 'plat
   };
 }
 // rawasi:end connections
+// rawasi:feature approvals
+
+/** What people ask for and others agree to, and the path of each kind of request. */
+export function createApprovalsApi(http: HttpClient) {
+  return {
+    list: (query: ApprovalRequestsQuery = {}) =>
+      http.get<Page<ApprovalRequest>>('approvals/requests', { query }),
+    counts: () => http.get<ApprovalCounts>('approvals/counts'),
+    get: (id: string) => http.get<ApprovalRequestDetail>(`approvals/requests/${id}`),
+    create: (body: CreateApprovalRequest) =>
+      http.post<ApprovalRequestDetail>('approvals/requests', body),
+    decide: (id: string, body: DecideApproval) =>
+      http.post<ApprovalRequestDetail>(`approvals/requests/${id}/decision`, body),
+    cancel: (id: string) => http.post<ApprovalRequestDetail>(`approvals/requests/${id}/cancel`),
+    /** Who decides in my place while I am away. */
+    delegation: () => http.get<MyApprovalDelegation>('approvals/delegation'),
+    setDelegation: (body: SetApprovalDelegation) =>
+      http.put<MyApprovalDelegation>('approvals/delegation', body),
+    endDelegation: () => http.delete<void>('approvals/delegation'),
+    /** Roles and people a step may be given to. */
+    approvers: (query: SearchQuery = {}) =>
+      http.get<Page<ApproverOption>>('approvals/approvers', { query }),
+    kinds: () => http.get<ApprovalKind[]>('approvals/kinds'),
+    types: {
+      list: (query: ApprovalTypesQuery = {}) =>
+        http.get<Page<ApprovalType>>('approvals/types', { query }),
+      get: (id: string) => http.get<ApprovalType>(`approvals/types/${id}`),
+      create: (body: CreateApprovalType) => http.post<ApprovalType>('approvals/types', body),
+      update: (id: string, body: UpdateApprovalType) =>
+        http.patch<ApprovalType>(`approvals/types/${id}`, body),
+      remove: (id: string) => http.delete<void>(`approvals/types/${id}`),
+    },
+  };
+}
+// rawasi:end approvals

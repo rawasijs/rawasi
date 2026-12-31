@@ -50,6 +50,7 @@ Claude Code skills, written for the features your project has:
 - `rawasi-site`: a new section in the page builder, or a page or a form of the public site (with the site).
 - `rawasi-marketing`: a booking or a payment of your own in the marketing report, and told to the platforms (with marketing).
 - `rawasi-follow-up`: a record of your own given to someone, who goes back to it on its day (with follow-ups).
+- `rawasi-approval`: a record of your own that goes on only once the right people agree (with approvals).
 
 ## The project's MCP server
 

@@ -28,6 +28,7 @@ export const AI_SKILLS: Readonly<Record<string, readonly string[]>> = {
   'rawasi-site': ['cms', 'apps/site'],
   'rawasi-marketing': ['marketing'],
   'rawasi-follow-up': ['follow-ups'],
+  'rawasi-approval': ['approvals'],
 };
 
 /** How each tool starts `rawasi mcp`, the project's own MCP server. */

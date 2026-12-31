@@ -42,6 +42,9 @@ export const ar = {
     marketingPages: 'صفحات الحملات',
     marketingSpends: 'الإنفاق الإعلاني',
     // rawasi:end marketing
+    // rawasi:feature approvals
+    approvals: 'الموافقات',
+    // rawasi:end approvals
     // rawasi:feature follow-ups
     followUps: 'المتابعات',
     // rawasi:end follow-ups
@@ -219,9 +222,9 @@ export const ar = {
     title: 'الإعدادات',
     subtitle: 'كل ما يُضبط مرة ويُترك، في مكان واحد.',
     groups: {
-      // rawasi:feature organizations|invoicing|connections
+      // rawasi:feature organizations|approvals|invoicing|connections
       workspace: 'العمل',
-      // rawasi:end organizations|invoicing|connections
+      // rawasi:end organizations|approvals|invoicing|connections
       // rawasi:feature cms
       site: 'الموقع',
       // rawasi:end cms
@@ -240,6 +243,12 @@ export const ar = {
       // rawasi:feature billing
       subscription: { name: 'الاشتراك', about: 'باقة المنشأة وفواتيرها وطريقة دفعها.' },
       // rawasi:end billing
+      // rawasi:feature approvals
+      approvals: {
+        name: 'أنواع الطلبات والموافقات',
+        about: 'ما يطلبه الفريق (شراء، إجازة، سلفة)، ومن يوافق على كل نوع خطوة بخطوة.',
+      },
+      // rawasi:end approvals
       // rawasi:feature invoicing
       invoicing: {
         name: 'إعدادات الفواتير',
@@ -509,6 +518,15 @@ export const ar = {
       followUps_other: '{{count}} متابعة لك حان يومها',
       answer: 'ابدأ بها',
       // rawasi:end follow-ups
+      // rawasi:feature approvals
+      approvals_zero: 'لا طلبات تنتظر موافقتك',
+      approvals_one: 'طلب ينتظر موافقتك',
+      approvals_two: 'طلبان ينتظران موافقتك',
+      approvals_few: '{{count}} طلبات تنتظر موافقتك',
+      approvals_many: '{{count}} طلبًا ينتظر موافقتك',
+      approvals_other: '{{count}} طلب ينتظر موافقتك',
+      decide: 'راجعها',
+      // rawasi:end approvals
       // rawasi:feature cms
       messages_zero: 'لا رسائل جديدة من الموقع',
       messages_one: 'رسالة جديدة من الموقع',
@@ -570,9 +588,9 @@ export const ar = {
     // rawasi:feature audit
     activity: 'آخر النشاطات',
     // rawasi:end audit
-    // rawasi:feature cms|audit|follow-ups
+    // rawasi:feature cms|audit|follow-ups|approvals
     all: 'الكل',
-    // rawasi:end cms|audit|follow-ups
+    // rawasi:end cms|audit|follow-ups|approvals
     // rawasi:feature cms
     checklist: {
       title: 'أكمل موقعك',
@@ -609,6 +627,9 @@ export const ar = {
       attention: 'ينتظرك',
       figures: 'الأرقام',
       quick: 'إجراءات سريعة',
+      // rawasi:feature approvals
+      approvals: 'ينتظر موافقتي',
+      // rawasi:end approvals
       // rawasi:feature follow-ups
       followUps: 'متابعاتي',
       // rawasi:end follow-ups
@@ -899,6 +920,9 @@ export const ar = {
         update: 'تعديل',
         delete: 'حذف',
         publish: 'نشر',
+        // rawasi:feature approvals
+        'view-all': 'عرض طلبات الجميع',
+        // rawasi:end approvals
         manage: 'إدارة الكل',
         // rawasi:feature spreadsheets
         import: 'استيراد',
@@ -1242,6 +1266,14 @@ export const ar = {
     TRASH_TAKEN: 'أخذ اسمَه أو عنوانَه سجل آخر. غيّره هناك أولًا، ثم استرجعه.',
     TRASH_PARENT_GONE: 'السجل الذي يتبعه محذوف أيضًا. استرجع ذاك أولًا.',
     // rawasi:end accounts
+    // rawasi:feature approvals
+    APPROVAL_STEP_EMPTY:
+      'خطوة «{{step}}» لا يوجد فيها من يكفي للموافقة. راجع مسار هذا النوع من الإعدادات.',
+    APPROVAL_NOT_PENDING: 'انتهى هذا الطلب، ولا قرار عليه بعد الآن.',
+    APPROVAL_NOT_ALLOWED: 'هذا الطلب لا ينتظر قرارك.',
+    APPROVAL_SELF: 'لا يوافق أحد على طلب قدّمه بنفسه.',
+    APPROVAL_ALREADY_DECIDED: 'سجّلت قرارك في هذه الخطوة من قبل.',
+    // rawasi:end approvals
     NETWORK_ERROR: 'لا اتصال بالخادم. تأكد من الإنترنت ثم أعد المحاولة.',
     TIMEOUT: 'استغرق الطلب وقتًا طويلًا. أعد المحاولة.',
     UNEXPECTED_RESPONSE: 'وصل رد غير متوقع من الخادم. أعد المحاولة بعد قليل.',
@@ -2825,6 +2857,127 @@ export const ar = {
     },
   },
   // rawasi:end marketing
+  // rawasi:feature approvals
+  approvals: {
+    title: 'الموافقات',
+    subtitle: 'اطلب ما يحتاج موافقة، ووافق على ما ينتظرك. كل طلب يمر على من يقرر فيه بالترتيب.',
+    scope: 'أي الطلبات',
+    scopes: { waiting: 'تنتظر موافقتي', mine: 'طلباتي', all: 'كل الطلبات' },
+    add: 'طلب جديد',
+    empty: 'لا طلبات هنا.',
+    searchPlaceholder: 'ابحث بعنوان الطلب أو اسم صاحبه',
+    statusLabel: 'الحالة',
+    allStatuses: 'كل الحالات',
+    statuses: {
+      pending: 'ينتظر',
+      approved: 'وُوفق عليه',
+      rejected: 'رُفض',
+      cancelled: 'سحبه صاحبه',
+    },
+    request: 'الطلب',
+    requester: 'صاحب الطلب',
+    gone: 'حساب محذوف',
+    amount: 'المبلغ',
+    at: 'عند',
+    stepOf: '{{name}} ({{step}} من {{count}})',
+    asked: 'قُدّم',
+    closed: 'انتهى',
+    form: {
+      type: 'نوع الطلب',
+      noTypes: 'لا يوجد نوع طلب بعد. يضيفها المسؤول من «أنواع الطلبات والموافقات» في الإعدادات.',
+      title: 'ماذا تطلب',
+      titleHint: 'سطر واحد يفهمه من يوافق.',
+      details: 'التفاصيل',
+      submit: 'أرسل الطلب',
+      sent: 'أُرسل طلبك إلى من يوافق عليه.',
+      path: 'يمر على',
+    },
+    path: 'مسار الموافقة',
+    states: {
+      done: 'تمت',
+      current: 'ينتظر الآن',
+      waiting: 'بعدها',
+      rejected: 'رُفض هنا',
+      skipped: 'لم يصل إليها',
+    },
+    required_one: 'يكفي واحد منهم',
+    required_two: 'يلزم اثنان منهم',
+    required_few: 'يلزم {{count}} منهم',
+    required_many: 'يلزم {{count}} منهم',
+    required_other: 'يلزم {{count}} منهم',
+    said: { approve: 'وافق', reject: 'رفض' },
+    inPlaceOf: 'نيابة عن {{name}}',
+    record: 'افتح السجل',
+    decide: {
+      title: 'قرارك',
+      comment: 'ملاحظة',
+      commentHint: 'تصل إلى صاحب الطلب. لازمة عند الرفض.',
+      approve: 'أوافق',
+      reject: 'أرفض',
+      why: 'اكتب سبب الرفض.',
+      done: 'سُجّل قرارك.',
+    },
+    cancel: 'اسحب الطلب',
+    cancelTitle: 'سحب «{{name}}»؟',
+    cancelText: 'يتوقف الطلب، ولا يُطلب من أحد أن يوافق عليه.',
+    cancelConfirm: 'نعم، اسحبه',
+    cancelled: 'سُحب الطلب.',
+    away: {
+      link: 'من ينوب عني',
+      title: 'من ينوب عني',
+      subtitle: 'في إجازتك يقرر شخص تختاره فيما ينتظر موافقتك. يظهر في الطلب أنه قرر نيابة عنك.',
+      delegate: 'النائب',
+      from: 'من يوم',
+      to: 'إلى يوم',
+      save: 'فوّضه',
+      saved: 'حُفظ التفويض.',
+      now: 'ينوب عنك الآن {{name}}، حتى {{date}}.',
+      later: 'ينوب عنك {{name}} من {{from}} حتى {{date}}.',
+      end: 'أنهِ التفويض',
+      ended: 'انتهى التفويض، وترجع الطلبات إليك.',
+      endsBefore: 'يوم النهاية قبل يوم البداية، أو مضى.',
+    },
+    types: {
+      title: 'أنواع الطلبات',
+      subtitle: 'ما يقدر الفريق أن يطلبه، ومن يوافق على كل نوع خطوة بخطوة.',
+      add: 'نوع جديد',
+      empty: 'أضف أول نوع، مثل «طلب شراء» أو «إجازة»، وحدد من يوافق عليه.',
+      searchPlaceholder: 'ابحث بالاسم',
+      name: 'الاسم',
+      namePlaceholder: 'طلب شراء',
+      description: 'ماذا يكتب صاحب الطلب',
+      descriptionHint: 'يظهر له وهو يقدّم الطلب.',
+      kind: 'متى يلزم',
+      byPeople: 'حين يطلبه أحد الفريق',
+      asksAmount: 'له مبلغ',
+      asksAmountHint: 'يكتب صاحب الطلب المبلغ، وتقدر أن تجعل خطوة للمبالغ الكبيرة فقط.',
+      active: 'يعمل',
+      activeHint: 'إن أوقفته لا يُطلب من جديد، وما طُلب قبل ذلك يكمل طريقه.',
+      on: 'يعمل',
+      off: 'متوقف',
+      stepsColumn: 'الخطوات',
+      steps: 'خطوات الموافقة',
+      stepsHint: 'يمر الطلب عليها بالترتيب. إن رفضه أحد توقف.',
+      step: 'الخطوة {{n}}',
+      stepName: 'اسم الخطوة',
+      stepNamePlaceholder: 'المدير المباشر',
+      approvers: 'من يوافق',
+      addApprover: 'أضف دورًا أو شخصًا',
+      removeApprover: 'أزل {{name}}',
+      role: 'دور',
+      unknown: 'لم يعد موجودًا',
+      required: 'كم منهم يلزم',
+      above: 'فقط إذا زاد المبلغ عن',
+      aboveHint: 'اتركه فارغًا لتشمل كل الطلبات.',
+      addStep: 'أضف خطوة',
+      removeStep: 'احذف الخطوة',
+      noApprovers: 'اختر من يوافق.',
+      tooMany: 'أكثر من عدد من اخترتهم.',
+      always: 'خطوة واحدة على الأقل تلزم كل الطلبات، بلا حد للمبلغ.',
+      removeText: 'يبقى في «المحذوفات» 30 يومًا. ما طُلب من قبل يكمل طريقه.',
+    },
+  },
+  // rawasi:end approvals
   // rawasi:feature follow-ups
   // Whom the team goes back to, on which day, and what was said: the list, the card beside a record
   // and its story.

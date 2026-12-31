@@ -47,6 +47,14 @@ export const ERROR_CODES = {
   /** Signing up is closed (`SIGN_UP=closed`): people are added, they do not sign up. */
   SIGN_UP_CLOSED: 'SIGN_UP_CLOSED',
   // rawasi:end accounts
+  // rawasi:feature approvals
+  /** Fewer people than a step asks for may agree to it (`meta.step`). */
+  APPROVAL_STEP_EMPTY: 'APPROVAL_STEP_EMPTY',
+  APPROVAL_NOT_PENDING: 'APPROVAL_NOT_PENDING',
+  APPROVAL_NOT_ALLOWED: 'APPROVAL_NOT_ALLOWED',
+  APPROVAL_SELF: 'APPROVAL_SELF',
+  APPROVAL_ALREADY_DECIDED: 'APPROVAL_ALREADY_DECIDED',
+  // rawasi:end approvals
   // rawasi:feature organizations
   /** An invitation link that is wrong, used or expired. */
   INVITATION_INVALID: 'INVITATION_INVALID',

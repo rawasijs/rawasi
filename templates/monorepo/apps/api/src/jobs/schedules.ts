@@ -18,6 +18,9 @@ import { PRUNE_MISSING_PATHS } from '../modules/cms/missing/jobs/prune-missing-p
 // rawasi:feature marketing
 import { PRUNE_AD_SIGNALS } from '../modules/marketing/connections/jobs/conversion.jobs';
 // rawasi:end marketing
+// rawasi:feature approvals
+import { APPROVALS_WAITING } from '../modules/approvals/jobs/approvals.jobs';
+// rawasi:end approvals
 // rawasi:feature follow-ups
 import { FOLLOW_UPS_DUE } from '../modules/follow-ups/jobs/follow-up.jobs';
 // rawasi:end follow-ups
@@ -63,6 +66,10 @@ export const SCHEDULES: JobSchedule[] = [
   // Every night: what matched old requests to adverts, and old deliveries, forgotten.
   { job: PRUNE_AD_SIGNALS, cron: '50 3 * * *' },
   // rawasi:end marketing
+  // rawasi:feature approvals
+  // Every morning: each person told how many requests wait for them.
+  { job: APPROVALS_WAITING, cron: '40 7 * * *' },
+  // rawasi:end approvals
   // rawasi:feature follow-ups
   // Every morning, before work: each person told how many wait for them that day.
   { job: FOLLOW_UPS_DUE, cron: '20 7 * * *' },

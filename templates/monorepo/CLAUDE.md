@@ -78,6 +78,17 @@ booking, a quotation) joins with `followUps.opened(…)`: never an "assigned to"
 field on its own table (`apps/api/CLAUDE.md`, `apps/web/CLAUDE.md`).
 
 <!-- rawasi:end follow-ups -->
+<!-- rawasi:feature approvals -->
+
+## Approvals
+
+What needs others to agree first: kinds of requests («طلب شراء», «إجازة») with who decides step by step, set
+by the team in the web app, asked for by people under «الموافقات». Kept in `apps/api/src/modules/approvals`.
+A record of the project's own that needs a yes (an expense, a discount, a refund) asks with
+`approvals.ask(…)`: never an `approved_by`, a "waiting for approval" list or a manager's email of its own
+(`apps/api/CLAUDE.md`).
+
+<!-- rawasi:end approvals -->
 <!-- rawasi:feature connections -->
 
 ## Outside programs

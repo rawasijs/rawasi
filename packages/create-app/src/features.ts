@@ -14,6 +14,7 @@ export type FeatureName =
   | 'cms'
   | 'marketing'
   | 'follow-ups'
+  | 'approvals'
   | 'places'
   | 'audit'
   | 'attachments'
@@ -32,6 +33,7 @@ export const FEATURE_NAMES: readonly FeatureName[] = [
   'cms',
   'marketing',
   'follow-ups',
+  'approvals',
   'places',
   'audit',
   'attachments',
@@ -353,6 +355,20 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
     routes: ['/api/v1/follow-ups'],
     needs: ['accounts'],
     document: { properties: { CmsMessageDto: ['followUp'] } },
+  },
+  // What needs others to agree first: kinds of requests with who decides step by step, set by the
+  // team, asked for by people or by a module for a record of its own.
+  approvals: {
+    paths: [
+      'apps/api/src/modules/approvals',
+      'apps/api/prisma/demo/approvals.ts',
+      'apps/api/test/e2e/approvals.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_approvals',
+      'apps/web/src/features/approvals',
+    ],
+    dependencies: { 'apps/api/package.json': ['@rawasi/approvals'] },
+    routes: ['/api/v1/approvals'],
+    needs: ['accounts'],
   },
   // What an address is made of, in Arabic and in English: the countries, and the Kingdom's regions,
   // governorates and cities, added by the seed (from @rawasi/seed) and picked from by any form.

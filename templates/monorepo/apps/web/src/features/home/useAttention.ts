@@ -1,9 +1,9 @@
-// rawasi:feature organizations|cms|invoicing
+// rawasi:feature organizations|cms|invoicing|approvals
 import { useCan } from '@rawasi/react-hooks';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
-// rawasi:end organizations|cms|invoicing
+// rawasi:end organizations|cms|invoicing|approvals
 // rawasi:feature accounts
 import { useTranslation } from 'react-i18next';
 import { useSession } from '@/features/auth/useSession';
@@ -32,9 +32,9 @@ export function useAttention(): Waiting[] {
   const { t } = useTranslation();
   const { user } = useSession();
   // rawasi:end accounts
-  // rawasi:feature organizations|cms|invoicing
+  // rawasi:feature organizations|cms|invoicing|approvals
   const { can } = useCan();
-  // rawasi:end organizations|cms|invoicing
+  // rawasi:end organizations|cms|invoicing|approvals
   // rawasi:feature billing
   const billing = useQuery({
     queryKey: keys.subscription,
@@ -61,6 +61,21 @@ export function useAttention(): Waiting[] {
       action: t('home.waiting.answer'),
     });
   // rawasi:end follow-ups
+  // rawasi:feature approvals
+  const approvals = useQuery({
+    queryKey: [...keys.approvals, 'counts'],
+    queryFn: () => api.approvals.counts(),
+    enabled: can('approvals:view'),
+  });
+  if (approvals.data?.waiting)
+    waiting.push({
+      key: 'approvals',
+      icon: 'check',
+      title: t('home.waiting.approvals', { count: approvals.data.waiting }),
+      to: '/approvals',
+      action: t('home.waiting.decide'),
+    });
+  // rawasi:end approvals
   // rawasi:feature cms
   const messages = useQuery({
     queryKey: [...keys.cms.messages, { status: 'new', limit: 1 }],

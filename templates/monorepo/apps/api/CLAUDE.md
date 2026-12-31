@@ -212,6 +212,41 @@ shown, so a name or a mobile is never kept twice. Never an `assigned_to` or a `n
 module's own table.
 
 <!-- rawasi:end follow-ups -->
+<!-- rawasi:feature approvals -->
+
+`approvals` is what needs others to agree first (@rawasi/approvals has the rules): kinds of requests with a
+path of steps (`approval_types`: who decides, how many of them, only over an amount), and what was asked for
+(`approval_requests`, which keeps the path it started with). Whoever a step names decides on it, by that
+alone: `approvals:view` opens one's own and what waits for them, `view-all` everyone's. Nobody decides on their
+own request, not even in someone's place, and a program a person connected never decides. The
+`approval-turn` job tells whoever's turn it is, `approval-closed` the one who asked, `approvals-waiting`
+each person every morning.
+
+**A record of the project's own that needs a yes** (an expense, a discount) is a kind, told once as its
+module starts, and asked for after the record's transaction commits:
+
+```ts
+constructor(@Inject(APPROVALS) private readonly approvals: IApprovals) {}
+
+onModuleInit() {
+  this.approvals.kind('expenses', {
+    label: { ar: 'صرف مصروف', en: 'Paying an expense' },
+    hasAmount: true, // a step may be only for the ones over an amount
+    page: (id) => `/expenses/${id}`,
+    approved: ({ subjectId }) => this.repo.markApproved(subjectId), // by a job, tried again if it throws:
+    rejected: ({ subjectId }) => this.repo.markRejected(subjectId), // each must bear being run twice
+  });
+}
+
+const asked = await this.approvals.ask({ scopeId, kind: 'expenses', subjectId: expense.id, … });
+if (!asked) await this.repo.markApproved(expense.id); // nobody set a path for it: no approval needed
+```
+
+`APPROVALS` is global; `scopeId` is the organization's id, `DEFAULT_SCOPE` in an app without them. `ask`
+throws `APPROVAL_STEP_EMPTY` when a step has nobody left who may agree. Who agrees is the team's to set in
+the web app, never written in code.
+
+<!-- rawasi:end approvals -->
 <!-- rawasi:feature places -->
 
 `places` is what an address is made of: the world's countries (with their nationality and calling

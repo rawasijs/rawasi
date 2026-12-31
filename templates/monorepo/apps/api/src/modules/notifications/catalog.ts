@@ -44,6 +44,23 @@ export const NOTIFICATION_CHOICES: readonly NotificationChoice[] = [
     channels: ['email', 'in_app'],
   },
   // rawasi:end invoicing
+  // rawasi:feature approvals
+  {
+    key: TEMPLATES.approvalTurn.key,
+    label: { ar: 'طلب ينتظر موافقتي', en: 'A request waits for my approval' },
+    channels: ['email', 'in_app'],
+  },
+  {
+    key: TEMPLATES.approvalClosed.key,
+    label: { ar: 'قُبل طلبي أو رُفض', en: 'My request was approved or refused' },
+    channels: ['email', 'in_app'],
+  },
+  {
+    key: TEMPLATES.approvalsWaiting.key,
+    label: { ar: 'ما ينتظر موافقتي، كل صباح', en: 'What waits for my approval, every morning' },
+    channels: ['email', 'in_app'],
+  },
+  // rawasi:end approvals
   // rawasi:feature follow-ups
   {
     key: TEMPLATES.followUpAssigned.key,

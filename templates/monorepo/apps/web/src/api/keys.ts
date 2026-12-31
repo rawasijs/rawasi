@@ -28,6 +28,10 @@ export const keys = {
   plans: ['subscription', 'plans'] as const,
   subscriptionInvoices: ['subscription', 'invoices'] as const,
   // rawasi:end billing
+  // rawasi:feature approvals
+  approvals: ['approvals'] as const,
+  approvalTypes: ['approval-types'] as const,
+  // rawasi:end approvals
   // rawasi:feature cms
   cms: {
     pages: ['cms', 'pages'] as const,

@@ -374,6 +374,23 @@ const pages: RouteObject[] = [
     lazy: page(() => import('@/features/marketing/connections/DeliveriesPage'), 'DeliveriesPage'),
   },
   // rawasi:end marketing
+  // rawasi:feature approvals
+  // Requests that need others to agree, the kinds of them, and who stands in for whom.
+  {
+    path: 'approvals/delegation',
+    lazy: page(() => import('@/features/approvals/DelegationPage'), 'DelegationPage'),
+  },
+  ...records(
+    'approvals/types',
+    page(() => import('@/features/approvals/ApprovalTypesPage'), 'ApprovalTypesPage'),
+    page(() => import('@/features/approvals/ApprovalTypePage'), 'ApprovalTypePage'),
+  ),
+  ...records(
+    'approvals',
+    page(() => import('@/features/approvals/ApprovalsPage'), 'ApprovalsPage'),
+    page(() => import('@/features/approvals/ApprovalPage'), 'ApprovalPage'),
+  ),
+  // rawasi:end approvals
   // rawasi:feature follow-ups
   {
     path: 'follow-ups',

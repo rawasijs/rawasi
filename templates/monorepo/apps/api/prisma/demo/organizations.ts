@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { defaultOrganizationRoles, ORGANIZATION_ROLE_NAMES } from '@rawasi/nest-organizations';
 import { ArabicFaker } from '@rawasi/seed';
-import { ORGANIZATION_KEYS } from '../../src/common/permissions';
+import { forMember, ORGANIZATION_KEYS } from '../../src/common/permissions';
 import type { Demo, SignIn } from './index';
 import { addAccounts } from './people';
 
@@ -40,6 +40,7 @@ export async function fillOrganizations(demo: Demo): Promise<SignIn[]> {
   }
 
   const roles = defaultOrganizationRoles(ORGANIZATION_KEYS, {
+    memberKeys: forMember,
     names: ORGANIZATION_ROLE_NAMES.ar,
   }).map(({ name, permissions, isOwner, isDefault }) => ({
     name,

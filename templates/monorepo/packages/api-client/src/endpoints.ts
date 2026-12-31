@@ -12,6 +12,10 @@ import type {
   Me,
   Page,
   PageQuery,
+  AddPasskey,
+  Passkey,
+  PasskeyAsked,
+  PasskeySignIn,
   RecoveryCodes,
   ResetPassword,
   SearchQuery,
@@ -430,6 +434,18 @@ export function createApi(http: HttpClient) {
         setup: () => http.post<TwoFactorSetup>('auth/two-factor/setup'),
         enable: (code: string) => http.post<RecoveryCodes>('auth/two-factor/enable', { code }),
         disable: (code: string) => http.post<void>('auth/two-factor/disable', { code }),
+      },
+      /** Signing in with a fingerprint, a face or the device's lock (WebAuthn). */
+      passkeys: {
+        /** What the device signs, then the session its answer opens. */
+        ask: () =>
+          http.post<PasskeyAsked>('auth/passkeys/sign-in/options', undefined, { skipAuth: true }),
+        signIn: (body: PasskeySignIn) =>
+          http.post<Session>('auth/passkeys/sign-in', body, { skipAuth: true }),
+        list: () => http.get<Passkey[]>('auth/passkeys'),
+        start: (password: string) => http.post<PasskeyAsked>('auth/passkeys/options', { password }),
+        add: (body: AddPasskey) => http.post<Passkey>('auth/passkeys', body),
+        remove: (id: string) => http.delete<void>(`auth/passkeys/${id}`),
       },
       sessions: {
         list: (query: PageQuery = {}) => http.get<Page<DeviceSession>>('auth/sessions', { query }),

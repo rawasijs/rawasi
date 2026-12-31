@@ -187,6 +187,8 @@ model User {
 
   refreshTokens          RefreshToken[]
   sessions               Session[]
+  passkeys               Passkey[]
+  passkeyChallenges      PasskeyChallenge[]
   recoveryCodes          RecoveryCode[]
   problemsResolved       Problem[]
   trashed                TrashItem[]
@@ -294,6 +296,43 @@ model OtpChallenge {
 
   @@index([destination, purpose, createdAt])
   @@map("otp_challenges")
+}
+
+/// A person's passkey: they sign in with their fingerprint, face or the device's lock. Only its public
+/// half is here.
+model Passkey {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// What the device calls itself, as the person knows it.
+  name           String
+  credentialId   String    @map("credential_id")
+  /// Its credential id's hash: an id may be longer than an index takes.
+  credentialHash String    @unique @map("credential_hash")
+  publicKey      String    @map("public_key")
+  /// How many times it signed, where the device counts: one that goes back is a copy.
+  counter        BigInt    @default(0)
+  /// How the browser reaches it: `string[]`.
+  transports     Json
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt     DateTime? @map("last_used_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("passkeys")
+}
+
+/// What a device is asked to sign, to add a passkey or sign in with one: used once, for minutes.
+model PasskeyChallenge {
+  id        String   @id @default(uuid()) @db.Uuid
+  challenge String
+  /// Whoever adds a passkey; null for a sign-in, which does not say who yet.
+  userId    String?  @map("user_id") @db.Uuid
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("passkey_challenges")
 }
 
 /// Two-step sign-in's recovery codes, for a lost phone: only hashes, each works once.

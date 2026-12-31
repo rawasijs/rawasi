@@ -27,6 +27,11 @@ import { PASSWORD_SERVICE } from './interfaces/password.service.interface';
 import { TWO_FACTOR_SERVICE } from './interfaces/two-factor.service.interface';
 import { SendResetCodeHandler } from './jobs/send-reset-code.handler';
 import { OtpRepository } from './otp.repository';
+import { PASSKEYS_REPOSITORY } from './interfaces/passkeys.repository.interface';
+import { PASSKEYS_SERVICE } from './interfaces/passkeys.service.interface';
+import { PasskeysController } from './passkeys.controller';
+import { PasskeysRepository } from './passkeys.repository';
+import { PasskeysService } from './passkeys.service';
 import { PasswordController } from './password.controller';
 import { PasswordService } from './password.service';
 import { TwoFactorController } from './two-factor.controller';
@@ -42,7 +47,7 @@ import { TwoFactorService } from './two-factor.service';
     ConnectionsModule,
     // rawasi:end connections
   ],
-  controllers: [AuthController, PasswordController, TwoFactorController],
+  controllers: [AuthController, PasswordController, TwoFactorController, PasskeysController],
   providers: [
     SendResetCodeHandler,
     { provide: AUTH_REPOSITORY, useClass: AuthRepository },
@@ -65,6 +70,8 @@ import { TwoFactorService } from './two-factor.service';
     { provide: AUTH_SERVICE, useClass: AuthService },
     { provide: PASSWORD_SERVICE, useClass: PasswordService },
     { provide: TWO_FACTOR_SERVICE, useClass: TwoFactorService },
+    { provide: PASSKEYS_REPOSITORY, useClass: PasskeysRepository },
+    { provide: PASSKEYS_SERVICE, useClass: PasskeysService },
     { provide: PEOPLE_ONLY_PERMISSIONS, useValue: PEOPLE_ONLY },
     // For every route, after the rate limit (AppModule's): who is calling, may they do it (fail
     // closed).

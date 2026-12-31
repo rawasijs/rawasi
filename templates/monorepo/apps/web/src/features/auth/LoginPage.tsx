@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { browserSupportsWebAuthn } from '@simplewebauthn/browser';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -14,6 +15,7 @@ import { Icon } from '@/components/Icon';
 import { FormError } from '@/components/States';
 import { thisDevice } from '@/lib/device';
 import { AuthLayout } from './AuthLayout';
+import { cancelled, signInWithPasskey } from './passkeys';
 import { useSession } from './useSession';
 
 const schema = z.object({
@@ -29,7 +31,7 @@ type Values = z.infer<typeof schema>;
 /**
  * Sign-in: people are added (or, with organizations, invited into theirs), or sign up while the
  * app takes sign-ups (then the page shows the way). With two-step sign-in on, the API answers
- * MFA_REQUIRED and the page asks for the code next.
+ * MFA_REQUIRED and the page asks for the code next. A passkey stands for both.
  */
 export function LoginPage() {
   const { t } = useTranslation();
@@ -57,6 +59,15 @@ export function LoginPage() {
         setStep('code');
         submit.reset();
       }
+    },
+  });
+
+  // No email first: the device knows whose passkeys it has, and asks which.
+  const passkey = useMutation({
+    mutationFn: signInWithPasskey,
+    onSuccess: (s) => {
+      session.start(s);
+      void navigate(from, { replace: true });
     },
   });
 
@@ -160,10 +171,29 @@ export function LoginPage() {
         <Link to="/forgot-password" className="self-start text-[13.5px]">
           {t('auth.forgot')}
         </Link>
-        <FormError error={submit.error} />
+        <FormError error={submit.error ?? (cancelled(passkey.error) ? null : passkey.error)} />
+        {cancelled(passkey.error) && (
+          <p role="status" className="text-[13.5px] text-muted">
+            {t('account.passkeys.cancelled')}
+          </p>
+        )}
         <Button type="submit" busy={submit.isPending} className="min-h-12 text-[15.5px]">
           {t('auth.submit')}
         </Button>
+        {browserSupportsWebAuthn() && (
+          <Button
+            variant="secondary"
+            icon="key"
+            className="min-h-12"
+            busy={passkey.isPending}
+            onClick={() => {
+              submit.reset();
+              passkey.mutate();
+            }}
+          >
+            {t('auth.passkey')}
+          </Button>
+        )}
       </form>
     </AuthLayout>
   );

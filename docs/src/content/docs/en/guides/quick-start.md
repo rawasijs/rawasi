@@ -110,6 +110,9 @@ basics:
 - **Inviting someone by email:** a link where they write their name and choose their password (it
   works once, for seven days).
 - **A forgotten password:** a six-digit code to the email or the mobile, once, for a few minutes.
+- **Signing in with a fingerprint or a face** (passkeys): each person adds their device under «حسابي» (my
+  account), then signs in with no password and no code. They work on the web app's address (`APP_URL`) alone:
+  change it, and people add their devices again. The phone app signs in with the password.
 - **Two-step sign-in:** an authenticator app and a QR code, with ten recovery codes for a lost
   phone.
 - **Devices:** «حسابي» lists every device signed in, and signs any of them out at once, not when its

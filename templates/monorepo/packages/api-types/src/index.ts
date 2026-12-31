@@ -79,6 +79,10 @@ export type ForgotPassword = Schemas['ForgotPasswordDto'];
 export type ResetPassword = Schemas['ResetPasswordDto'];
 export type ChangePassword = Schemas['ChangePasswordDto'];
 export type TwoFactorSetup = Schemas['TwoFactorSetupDto'];
+export type Passkey = Schemas['PasskeyDto'];
+export type PasskeyAsked = Schemas['PasskeyAskedDto'];
+export type AddPasskey = Schemas['AddPasskeyDto'];
+export type PasskeySignIn = Schemas['PasskeySignInDto'];
 export type RecoveryCodes = Schemas['RecoveryCodesDto'];
 export type DeviceSession = Schemas['DeviceSessionDto'];
 // rawasi:end accounts

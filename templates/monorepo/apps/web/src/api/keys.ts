@@ -22,6 +22,7 @@ export const keys = {
   problems: ['platform', 'problems'] as const,
   staffPermissions: ['platform', 'roles', 'permissions'] as const,
   sessions: ['sessions'] as const,
+  passkeys: ['passkeys'] as const,
   // rawasi:end accounts
   // rawasi:feature billing
   subscription: ['subscription'] as const,

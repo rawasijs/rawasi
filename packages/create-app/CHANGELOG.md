@@ -1,5 +1,42 @@
 # create-rawasi
 
+## 0.37.0
+
+### Minor Changes
+
+- 7a841dc: Signing in with a fingerprint, a face or the device's lock (passkeys), in the web app.
+  
+  - Each person adds their device under «حسابي» after their password, names and removes it there, and signs in from the sign-in page with nothing typed. The device checks who holds it, so it stands for the password and the two-step code. Up to 20 each.
+  - They are bound to the web app's address (`APP_URL`): a page that looks like it gets nothing. Only the public half is kept. The phone app signs in with the password as before.
+  - `POST /auth/passkeys/sign-in/options`, `POST /auth/passkeys/sign-in`, and a person's own under `/auth/passkeys`; two new tables, `passkeys` and `passkey_challenges`. New codes `PASSKEY_REFUSED` and `PASSKEY_LIMIT`.
+- b299a97: Payment links are paid in more ways: HyperPay (mada, Visa and Mastercard), and split with Tabby and Tamara.
+  
+  - **HyperPay** is a gateway like the others, its card form on a page of the API's under a strict policy.
+  - **Tabby and Tamara** are turned on beside the gateway, each by itself. The payer picks how to pay, and writes what the one they picked needs (Tabby: an address) for that payment alone.
+  - `GET /payment-links/pay/:token` says the `ways` it may be paid and what each `needs`; the checkout takes the `way`. A client that sends none is paid the first way, as before. `DELETE /payment-links/settings?provider=` turns one off alone. No new table.
+- a4f1ee1: More of the team's work in the phone app.
+  
+  - **Approvals:** what waits for me, deciding on it, and asking for something. **Payment links:** making one beside the customer, sending it by WhatsApp or any app, and whether it was paid. **The site's messages:** reading them and answering by WhatsApp, a call or an email. **WhatsApp:** the conversations and the replies within 24 hours. A notification of an approval or a payment opens it.
+  - **Fixed:** after moving to another organization, a list seen before (the invoices, a generated module's) still showed the last organization's rows. Every list starts again now. In a project made before, take `forgetLists` from `apps/mobile/src/store/paged.ts` and call it in `organizationChanged()`.
+- 7ce4c38: Webhooks: your other systems told of what happens, a new optional feature of the starter (`webhooks`; add it with `pnpm rawasi add webhooks`).
+  
+  - **In the settings,** the team writes a system's address and picks what it is told of. Each delivery is signed, tried again for 15 hours, and kept a month with how it was answered. A system that fails 20 times in a row is turned off, and whoever added it is told.
+  - **What there is to be told of:** payment links paid and refunded, approvals decided, invoices issued, and every generated module's records: `make:module` writes it into new ones. A module of your own joins with `WEBHOOKS`' `kind` and `happened`. Ids and statuses go out, never a person's name, mobile or email.
+  - `@rawasi/webhooks` ships its guidelines for AI coding tools, and `rawasi ai:install` writes a `rawasi-webhook` skill.
+- 66033b6: The admin (`apps/web`) in English too: whoever wants it chooses it from the look menu or the sign-in page, on their own device. Its direction, dates, amounts, icons and the API's messages turn with it; what people wrote stays as it is. Arabic is still what it opens in, and the phone app is in Arabic.
+  
+  - The words are in `packages/strings/src/en.ts`, beside `ar.ts`: TypeScript and a test say when one is missing. They are fetched only by whoever reads English.
+  - `make:page` writes a module's words in both files, the English from its fields' names. A project made before has the Arabic file alone, and `make:page` goes on as it did there.
+- 5728a4b: A calendar of the site's content, under «الموقع»: what went out and what is scheduled, pages and posts, day by day in Riyadh's time (a list on a phone).
+  
+  Whoever may publish drags a scheduled entry, or a draft post, onto its day and confirms the hour. `GET /cms/calendar?from=&to=` gives the pages and posts its person may see. No new table.
+
+### Patch Changes
+
+- Updated dependencies [7ce4c38]
+- Updated dependencies [66033b6]
+  - @rawasi/make@0.37.0
+
 ## 0.36.0
 
 ### Minor Changes

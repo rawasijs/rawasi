@@ -95,7 +95,8 @@ Its admin has the earlier shape: a record opens in a pane beside the list. The g
 writes its screens in the shape it has.
 :::
 
-Labels you don't give stay in English in `packages/strings/src/ar.ts`, and the command lists them.
+Labels you don't give stay in English in `packages/strings/src/ar.ts`, and the command lists them. The English
+admin's words are written in `en.ts` from the fields' names: change them there.
 The pages are the start of the feature's screens: change them freely, the generator never touches
 them again.
 

@@ -91,7 +91,7 @@ Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD` (the seed made that administrato
 <!-- rawasi:end accounts -->
 
 The name people see is `app.name` in
-`packages/strings/src/ar.ts`, `<title>` in `apps/web/index.html` and `expo.name` in
+`packages/strings/src/ar.ts` and `en.ts`, `<title>` in `apps/web/index.html` and `expo.name` in
 `apps/mobile/app.json` (with the phone app's `bundleIdentifier` and `package`: set yours before the
 first store build, they never change after it).
 

@@ -14,7 +14,7 @@ answered by the team is content too: the manager builds it in «النماذج»
 description: there is nothing to write in `apps/web`.
 
 1. Describe it in `apps/api/src/modules/cms/common/sections.ts`: its type and its fields.
-2. Name it, its fields and its options in `cms.sections` in `packages/strings/src/ar.ts`.
+2. Name it, its fields and its options in `cms.sections` in `packages/strings/src/ar.ts` and `en.ts`.
 3. Draw it in `apps/site/app/components/sections` and list it in `SECTIONS` (`index.tsx`): its texts in
    `Words` and `Heading`, so they are typed over in the editor; its pictures in `Photo` or `Film`; its
    buttons in `ContentLink`. With nothing to show yet, it draws nothing.

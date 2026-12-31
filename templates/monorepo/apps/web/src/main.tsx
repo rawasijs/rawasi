@@ -9,13 +9,15 @@ import { ToastProvider } from './components/Toast';
 import { startBrand } from './features/cms/brand';
 // rawasi:end cms
 import { startTheme } from './lib/theme';
-import './i18n';
+import { loadWords } from './i18n';
 import './styles/index.css';
 
 // rawasi:feature cms
 startBrand();
 // rawasi:end cms
 startTheme();
+// Its words did not arrive (no network): the app opens in Arabic rather than not at all.
+await loadWords().catch(() => undefined);
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>

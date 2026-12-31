@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Brand } from '@/layout/Brand';
+import { OtherLanguage } from '@/layout/LanguageChoice';
 
 /** The signed-out pages (sign-in, a reset, an invitation): the brand beside one narrow form. */
 export function AuthLayout({
@@ -20,6 +21,7 @@ export function AuthLayout({
       <section className="flex flex-[1_1_440px] flex-col justify-between gap-8 bg-nav px-[clamp(24px,5%,64px)] py-10 text-nav-ink">
         <div className="flex items-center gap-3">
           <Brand large />
+          <OtherLanguage className="ms-auto" />
         </div>
         <p className="max-w-[460px] font-display text-4xl font-semibold">{t('auth.headline')}</p>
         <p className="text-[13px] text-nav-muted">

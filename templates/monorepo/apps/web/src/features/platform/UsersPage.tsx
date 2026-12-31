@@ -2,6 +2,9 @@ import { useCan } from '@rawasi/react-hooks';
 import { useTranslation } from 'react-i18next';
 import type { User } from '@starter/api-types';
 import { activeTone, instantDate } from '@starter/shared';
+// rawasi:feature organizations
+import { COMMA } from '@starter/shared';
+// rawasi:end organizations
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { Chip } from '@/components/Chip';
@@ -41,7 +44,7 @@ export function UsersPage() {
       key: 'organizations',
       label: t('users.organizations'),
       className: 'text-muted',
-      cell: (u) => u.organizations.map((o) => o.name).join('، ') || t('users.noOrganizations'),
+      cell: (u) => u.organizations.map((o) => o.name).join(COMMA) || t('users.noOrganizations'),
     },
     // rawasi:end organizations
     {

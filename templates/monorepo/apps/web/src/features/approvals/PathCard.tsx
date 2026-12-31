@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { ApprovalRequestDetail } from '@starter/api-types';
-import { ago, approvalStepTone } from '@starter/shared';
+import { ago, approvalStepTone, COMMA } from '@starter/shared';
 import { Chip } from '@/components/Chip';
 import { Icon } from '@/components/Icon';
 import { Card, CardHeader } from '@/components/Layout';
@@ -28,7 +28,7 @@ export function PathCard({ steps }: { steps: Step[] }) {
                 <Chip tone={approvalStepTone[s.state]}>{t(`approvals.states.${s.state}`)}</Chip>
               </div>
               <p className="text-sm text-muted">
-                {s.approvers.map((a) => a.name ?? t('approvals.types.unknown')).join('، ')}
+                {s.approvers.map((a) => a.name ?? t('approvals.types.unknown')).join(COMMA)}
                 {s.approvers.length + s.required > 2 &&
                   ` · ${t('approvals.required', { count: s.required })}`}
               </p>

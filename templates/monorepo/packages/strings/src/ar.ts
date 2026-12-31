@@ -87,6 +87,7 @@ export const ar = {
     fold: 'صغّر القائمة',
     widen: 'وسّع القائمة',
     look: 'المظهر',
+    language: 'اللغة',
     themes: { light: 'فاتح', dark: 'ليلي', system: 'حسب الجهاز' },
     // rawasi:feature cms
     openSite: 'افتح الموقع',

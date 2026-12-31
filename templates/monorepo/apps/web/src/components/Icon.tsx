@@ -1,6 +1,10 @@
+import { LOCALE } from '@starter/shared';
 import { ICON_PATHS, type IconName } from '@starter/tokens';
 
 export type { IconName };
+
+/** Drawn for reading from the right: turned over for a language read from the left. */
+const ONE_WAY: ReadonlySet<IconName> = new Set(['back', 'forward', 'logout', 'rail', 'list']);
 
 /** One of the shared stroke icons, coloured by the text around it. */
 export function Icon({
@@ -23,7 +27,9 @@ export function Icon({
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className={className}
+      className={
+        LOCALE !== 'ar' && ONE_WAY.has(name) ? `-scale-x-100 ${className ?? ''}` : className
+      }
     >
       <path d={ICON_PATHS[name]} />
     </svg>

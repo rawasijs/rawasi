@@ -2,7 +2,12 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { ApprovalRequestDetail, CreateApprovalRequest } from '@starter/api-types';
-import { checkApprovalRequest, instantDate, type ApprovalRequestValues } from '@starter/shared';
+import {
+  type ApprovalRequestValues,
+  checkApprovalRequest,
+  COMMA,
+  instantDate,
+} from '@starter/shared';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 // rawasi:feature attachments
@@ -124,7 +129,7 @@ function NewRequest({ back }: { back: ListLink }) {
                 <li key={i}>
                   <span className="font-medium">{s.name}</span>
                   <span className="block text-muted">
-                    {s.approvers.map((a) => a.name ?? t('approvals.types.unknown')).join('، ')}
+                    {s.approvers.map((a) => a.name ?? t('approvals.types.unknown')).join(COMMA)}
                   </span>
                 </li>
               ))}

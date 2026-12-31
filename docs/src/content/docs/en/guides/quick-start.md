@@ -115,6 +115,9 @@ basics:
   change it, and people add their devices again. The phone app signs in with the password.
 - **Two-step sign-in:** an authenticator app and a QR code, with ten recovery codes for a lost
   phone.
+- **Arabic and English:** the admin is in Arabic, and in English for whoever chooses it, from the look menu or the
+  sign-in page, on their own device: its direction, dates and messages turn with it. What people write stays as
+  they wrote it. The phone app is in Arabic.
 - **Devices:** «حسابي» lists every device signed in, and signs any of them out at once, not when its
   token runs out.
 - **Subscription:** «اشتراكي» has the plans, payment on the gateway's page with the card kept, and

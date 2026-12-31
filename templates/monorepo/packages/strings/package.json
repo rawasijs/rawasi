@@ -3,9 +3,10 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Every word the apps show: the admin and the phone app in Arabic, the public site in Arabic and English",
+  "description": "Every word the apps show: the admin and the public site in Arabic and English, the phone app in Arabic",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./en": "./src/en.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

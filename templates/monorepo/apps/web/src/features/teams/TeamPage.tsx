@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import type { Team } from '@starter/api-types';
+import { COMMA } from '@starter/shared';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { checkWith } from '@/components/records/checkWith';
@@ -76,7 +77,7 @@ function TeamRecord({ team, back }: { team: Team | undefined; back: ListLink }) 
             row={team}
             facts={[
               [t('teams.people.title'), t('teams.members', { count: team.membersCount })],
-              [t('teams.leads'), team.leads.map((l) => l.name).join('، ') || t('teams.noLeads')],
+              [t('teams.leads'), team.leads.map((l) => l.name).join(COMMA) || t('teams.noLeads')],
             ]}
           />
         )

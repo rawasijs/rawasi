@@ -1,6 +1,6 @@
 import { useCan } from '@rawasi/react-hooks';
 import { useTranslation } from 'react-i18next';
-import { instantDate } from '@starter/shared';
+import { COMMA, instantDate } from '@starter/shared';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { ButtonLink } from '@/components/Button';
@@ -84,7 +84,7 @@ export function MembersPage() {
             key: 'teams',
             label: t('members.teams'),
             className: 'text-muted',
-            cell: (m) => m.teams.map((team) => team.name).join('، ') || '—',
+            cell: (m) => m.teams.map((team) => team.name).join(COMMA) || '—',
           },
           {
             key: 'joined',

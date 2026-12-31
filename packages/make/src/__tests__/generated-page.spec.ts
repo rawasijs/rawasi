@@ -274,6 +274,10 @@ describe.skipIf(!DB)('generated pages', () => {
     expect(ar).toContain("invoices: 'الفواتير',");
     expect(ar).toContain("number: 'رقم الفاتورة',");
     expect(ar).toContain("sent: 'مرسلة',");
+    // And in English from the fields' own names, for whoever reads the admin in it.
+    const en = readFileSync(join(project, 'packages/strings/src/en.ts'), 'utf8');
+    expect(en).toContain("invoices: 'Invoices',");
+    expect(en).toContain("number: 'Number',");
     expect(made.customers!.untranslated).toEqual([]);
     expect(made.invoices!.untranslated).toEqual(
       expect.arrayContaining(['invoices.fields.amount', 'invoices.values.status.paid']),

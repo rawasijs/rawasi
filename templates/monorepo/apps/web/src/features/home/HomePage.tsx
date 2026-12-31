@@ -2,7 +2,7 @@ import { useState, type ComponentType } from 'react';
 import { useCan } from '@rawasi/react-hooks';
 import { useTranslation } from 'react-i18next';
 import type { Strings } from '@starter/strings';
-import { civilDate, today } from '@starter/shared';
+import { civilDate, COMMA, today } from '@starter/shared';
 import { Button } from '@/components/Button';
 import { Dialog } from '@/components/Dialog';
 import { PageHeader } from '@/components/Layout';
@@ -108,7 +108,7 @@ export function HomePage() {
           <>
             {/* A name in English must not pull the count after it to its side. */}
             <bdi>{greeting}</bdi>
-            {waiting > 0 && `، ${t('home.waitingCount', { count: waiting })}`}
+            {waiting > 0 && `${COMMA}${t('home.waitingCount', { count: waiting })}`}
           </>
         }
         subtitle={civilDate(today())}

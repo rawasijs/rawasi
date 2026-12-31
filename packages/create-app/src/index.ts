@@ -363,16 +363,20 @@ export function createApp(options: CreateAppOptions): string {
 
 /** The name people see: the apps' copy, the web page's title and the API's emails. */
 function setTitle(target: string, title: string) {
-  const strings = join(target, 'packages/strings/src/ar.ts');
-  const before = `app: { name: '${STARTER_TITLE}' }`;
-  if (existsSync(strings))
-    writeFileSync(
-      strings,
-      readFileSync(strings, 'utf8').replace(
-        before,
-        `app: { name: '${title.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}' }`,
-      ),
-    );
+  for (const [file, starters] of [
+    ['ar.ts', STARTER_TITLE],
+    ['en.ts', 'The app'],
+  ] as const) {
+    const strings = join(target, 'packages/strings/src', file);
+    if (existsSync(strings))
+      writeFileSync(
+        strings,
+        readFileSync(strings, 'utf8').replace(
+          `app: { name: '${starters}' }`,
+          `app: { name: '${title.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}' }`,
+        ),
+      );
+  }
   // The API names the app in emails and authenticator apps (a `"` inside would end the value).
   const env = join(target, 'apps/api/.env.example');
   if (existsSync(env))

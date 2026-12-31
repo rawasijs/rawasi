@@ -217,6 +217,9 @@ The API checks every block (`validateBlocks`), and each problem comes back as
 
 - **Publishing is its own permission** (`cms-pages:publish`, `cms-posts:publish`): writers draft,
   editors decide what goes public.
+- **The calendar** («تقويم النشر»): the pages and posts that went out and those scheduled, day by day in
+  Riyadh's time. Whoever may publish drags a scheduled one, or a draft post, onto its day and confirms the hour.
+  On a phone it is a list of days.
 - **Every save keeps the version before it** (the last 30), any of them restorable.
 - **Nobody's change is lost:** a save sends the version it was opened at; if someone saved in
   between, it is refused (`CMS_EDIT_CONFLICT`) and the editor offers to open it again.

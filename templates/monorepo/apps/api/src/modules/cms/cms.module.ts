@@ -10,6 +10,11 @@ import { CMS_CATEGORIES_SERVICE } from './categories/interfaces/categories.servi
 import { CMS_CONTENT_REPOSITORY, CmsContentRepository } from './common/content.repository';
 import { CmsEntries } from './common/entries';
 import { MediaUrls } from './common/media-urls';
+import { CmsCalendarController } from './calendar/calendar.controller';
+import { CmsCalendarRepository } from './calendar/calendar.repository';
+import { CmsCalendarService } from './calendar/calendar.service';
+import { CMS_CALENDAR_REPOSITORY } from './calendar/interfaces/calendar.repository.interface';
+import { CMS_CALENDAR_SERVICE } from './calendar/interfaces/calendar.service.interface';
 import { CmsChecklistController } from './checklist/checklist.controller';
 import { CMS_CHECKLIST_REPOSITORY, CmsChecklistRepository } from './checklist/checklist.repository';
 import { CMS_CHECKLIST_SERVICE, CmsChecklistService } from './checklist/checklist.service';
@@ -135,6 +140,7 @@ import { CmsWordsService } from './words/words.service';
     CmsTrackingController,
     CmsWordsController,
     CmsLinksController,
+    CmsCalendarController,
     CmsChecklistController,
     CmsSeoController,
     CmsSectionsController,
@@ -170,6 +176,8 @@ import { CmsWordsService } from './words/words.service';
     { provide: CMS_TRACKING_SERVICE, useClass: CmsTrackingService },
     { provide: CMS_LINKS_REPOSITORY, useClass: CmsLinksRepository },
     { provide: CMS_LINKS_SERVICE, useClass: CmsLinksService },
+    { provide: CMS_CALENDAR_REPOSITORY, useClass: CmsCalendarRepository },
+    { provide: CMS_CALENDAR_SERVICE, useClass: CmsCalendarService },
     { provide: CMS_CHECKLIST_REPOSITORY, useClass: CmsChecklistRepository },
     { provide: CMS_CHECKLIST_SERVICE, useClass: CmsChecklistService },
     { provide: CMS_SEO_REPOSITORY, useClass: CmsSeoRepository },

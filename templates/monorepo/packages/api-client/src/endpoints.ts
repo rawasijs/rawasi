@@ -93,6 +93,7 @@ import type {
   // rawasi:feature cms
   BrokenLink,
   CmsCategory,
+  CmsCalendarEntry,
   CmsChecklist,
   CmsForm,
   CmsFormLookupQuery,
@@ -947,6 +948,9 @@ export function createCmsApi(http: HttpClient) {
       get: () => http.get<CmsOptions>('cms/options'),
       save: (body: CmsOptions) => http.put<CmsOptions>('cms/options', body),
     },
+    /** What went out and what will, by day (in Riyadh; both days with it). */
+    calendar: (query: { from: string; to: string }) =>
+      http.get<CmsCalendarEntry[]>('cms/calendar', { query }),
     checklist: () => http.get<CmsChecklist>('cms/checklist'),
     menus: {
       list: () => http.get<CmsMenu[]>('cms/menus'),

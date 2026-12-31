@@ -142,6 +142,7 @@ export type LinkSource = Schemas['LinkSourceDto'];
 export type BrokenLink = Schemas['BrokenLinkDto'];
 export type CmsOptions = Schemas['CmsOptionsDto'];
 export type SitePageOption = Schemas['SitePageOptionDto'];
+export type CmsCalendarEntry = Schemas['CmsCalendarEntryDto'];
 export type CmsChecklist = Schemas['CmsChecklistDto'];
 export type ChecklistKey = CmsChecklist['items'][number]['key'];
 export type CmsSettings = Schemas['CmsSettingsDto'];

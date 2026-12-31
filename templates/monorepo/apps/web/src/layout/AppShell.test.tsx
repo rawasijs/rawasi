@@ -104,8 +104,8 @@ describe('AppShell', () => {
   });
 
   it('shows a group with one page open to the person as that page', () => {
-    renderScreen(<AppShell />, { permissions: ['cms-posts:view'] });
-    expect(menu().getByRole('link', { name: 'المقالات' })).toBeInTheDocument();
+    renderScreen(<AppShell />, { permissions: ['cms-media:view'] });
+    expect(menu().getByRole('link', { name: 'الوسائط' })).toBeInTheDocument();
     expect(menu().queryByRole('button', { name: 'الموقع' })).not.toBeInTheDocument();
   });
   // rawasi:end cms

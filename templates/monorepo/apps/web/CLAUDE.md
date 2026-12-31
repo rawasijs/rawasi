@@ -121,7 +121,7 @@ page. The API does the work in the background; the dialog asks how it stands eve
 
 <!-- rawasi:feature cms -->
 
-**The site's content** is `features/cms`: the page builder (`builder/`: the parts' list,
+**The site's content** is `features/cms` (what goes out when is `calendar/`): the page builder (`builder/`: the parts' list,
 the site in a frame, a form for the chosen part), the post editor, what both keep of an entry
 (`entries/useEntry`: the draft, its steps back, its save), the identity (`look/`), search (`seo/`),
 measuring and the visitor's consent (`tracking/`),

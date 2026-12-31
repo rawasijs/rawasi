@@ -59,6 +59,7 @@ export const keys = {
     links: ['cms', 'links'] as const,
     options: ['cms', 'options'] as const,
     tracking: ['cms', 'tracking'] as const,
+    calendar: ['cms', 'calendar'] as const,
     checklist: ['cms', 'checklist'] as const,
     words: ['cms', 'words'] as const,
     /** What the public sees of the site: its name, logo and look. */

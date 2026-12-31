@@ -14392,6 +14392,71 @@
         }
       }
     },
+    "/api/v1/cms/calendar": {
+      "get": {
+        "operationId": "CmsCalendar_between",
+        "parameters": [
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "description": "The first day, in Riyadh",
+            "schema": {
+              "format": "date",
+              "example": "2026-12-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "description": "The last day; 62 days at most",
+            "schema": {
+              "format": "date",
+              "example": "2026-12-31",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CmsCalendarEntryDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Pages and posts (those I may see) by the day they went out, or will",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "any": [
+            "cms-pages:view",
+            "cms-posts:view"
+          ]
+        }
+      }
+    },
     "/api/v1/cms/checklist": {
       "get": {
         "operationId": "CmsChecklist_get",
@@ -33530,6 +33595,51 @@
           "target",
           "sources",
           "sourcesCount"
+        ]
+      },
+      "CmsCalendarEntryDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "page",
+              "post"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "published",
+              "scheduled"
+            ]
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "locale",
+          "state",
+          "at"
         ]
       },
       "ChecklistItemDto": {

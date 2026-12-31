@@ -3136,6 +3136,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cms/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pages and posts (those I may see) by the day they went out, or will */
+        get: operations["CmsCalendar_between"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cms/checklist": {
         parameters: {
             query?: never;
@@ -8486,6 +8503,19 @@ export interface components {
             sources: components["schemas"]["LinkSourceDto"][];
             /** @description All the places it is in */
             sourcesCount: number;
+        };
+        CmsCalendarEntryDto: {
+            /** @enum {string} */
+            kind: "page" | "post";
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @enum {string} */
+            locale: "ar" | "en";
+            /** @enum {string} */
+            state: "published" | "scheduled";
+            /** Format: date-time */
+            at: string;
         };
         ChecklistItemDto: {
             /**
@@ -18552,6 +18582,36 @@ export interface operations {
                         };
                     };
                 };
+            };
+        };
+    };
+    CmsCalendar_between: {
+        parameters: {
+            query: {
+                /** @description The first day, in Riyadh */
+                from: string;
+                /** @description The last day; 62 days at most */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsCalendarEntryDto"][];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

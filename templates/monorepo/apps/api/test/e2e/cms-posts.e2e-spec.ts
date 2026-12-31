@@ -279,4 +279,19 @@ describe('cms posts and the blog', () => {
     ).body as Page<unknown>;
     expect(revisions.meta.total).toBe(1);
   });
+
+  it('shows what went out and what is to come on a calendar, by the day in Riyadh', async () => {
+    const { id } = await post({ title: 'في موعده' }, '2099-05-31T21:30:00.000Z');
+    await post({ title: 'مسودة' });
+    const read = (query: string, token = admin) =>
+      http().get(`/api/v1/cms/calendar?${query}`).set(bearer(token));
+    const june = await read('from=2099-06-01&to=2099-06-30').expect(200);
+    expect(june.body).toEqual([
+      expect.objectContaining({ id, kind: 'post', state: 'scheduled', title: 'في موعده' }),
+    ]);
+    expect((await read('from=2099-05-01&to=2099-05-31').expect(200)).body).toEqual([]);
+    await read('from=2099-01-01&to=2099-06-01').expect(400);
+    await read('from=June&to=2099-06-01').expect(400);
+    await http().get('/api/v1/cms/calendar?from=2099-06-01&to=2099-06-30').expect(401);
+  });
 });

@@ -1,5 +1,6 @@
 // `rawasi mcp`: what an AI coding tool may ask about this project while it works on it, as an
 // MCP server on stdio. Read only: nothing here changes a file or a row.
+import { createHmac } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -75,6 +76,9 @@ function resolve(value: unknown, doc: OpenApi, depth = 6): unknown {
 const databaseName = (url: string | undefined) =>
   url ? (url.startsWith('mysql:') ? 'MySQL or MariaDB' : 'PostgreSQL') : 'DATABASE_URL is not set';
 
+/** What a statement that reads starts with; the database is what refuses the rest. */
+const READS = /^\(*\s*(select|with|show|explain|describe|desc|table|values)\b/i;
+
 /** The rows as JSON an AI can read: big integers as text, dates as ISO. */
 const rowsJson = (rows: unknown[]) =>
   JSON.stringify(rows, (_k, v: unknown) => (typeof v === 'bigint' ? v.toString() : v), 2);
@@ -88,9 +92,28 @@ interface ProjectClient extends RawClient {
   $disconnect(): Promise<void>;
 }
 
+/** The login `database_query` reads by, where DATABASE_URL's own may do more than read and write rows. */
+const READER = 'rawasi_reader';
+
+/**
+ * DATABASE_URL with the reader's login. Its password is made from DATABASE_URL's, so nothing is
+ * kept and every run makes the same one.
+ */
+function readerUrl(url: URL): URL {
+  const reader = new URL(url);
+  reader.username = READER;
+  reader.password = createHmac('sha256', url.password || 'none')
+    .update(`rawasi mcp ${url.username}`)
+    .digest('hex');
+  return reader;
+}
+
 /**
  * The default query: the project's own Prisma client (apps/api/src/generated/prisma), told to read
- * only and to stop after QUERY_SECONDS: the database itself refuses any write.
+ * only and to stop after QUERY_SECONDS: the database itself refuses any write. A transaction that
+ * only reads still lets a superuser run a program or read and write the server's files (`COPY … TO
+ * PROGRAM`, `pg_read_file`, `INTO OUTFILE`), and development databases are used as one: there the
+ * query runs as `rawasi_reader`, a login that may read the tables and nothing else.
  */
 export function prismaReadOnly(api: string): ReadOnlyQuery {
   return async (databaseUrl, sql) => {
@@ -102,13 +125,61 @@ export function prismaReadOnly(api: string): ReadOnlyQuery {
     const mysql = url.protocol === 'mysql:';
     // MySQL is told by the session, not inside a transaction: one connection, so the query is on it.
     if (mysql) url.searchParams.set('connection_limit', '1');
-    const prisma = new PrismaClient({ datasourceUrl: url.toString() });
-    try {
-      return await (mysql ? readFromMysql(prisma, sql) : readFromPostgres(prisma, sql));
-    } finally {
-      await prisma.$disconnect();
-    }
+    const using = async <T>(at: URL, work: (prisma: ProjectClient) => Promise<T>): Promise<T> => {
+      const prisma = new PrismaClient({ datasourceUrl: at.toString() });
+      try {
+        return await work(prisma);
+      } finally {
+        await prisma.$disconnect();
+      }
+    };
+    const reader = readerUrl(url);
+    const asReader = await using(url, (prisma) =>
+      mysql ? mysqlReader(prisma, url, reader) : postgresReader(prisma, reader),
+    );
+    return using(asReader ? reader : url, (prisma) =>
+      mysql ? readFromMysql(prisma, sql) : readFromPostgres(prisma, sql),
+    );
   };
+}
+
+/** Makes the reader where this login could reach past the tables; false: it cannot, use it. */
+async function postgresReader(prisma: ProjectClient, reader: URL): Promise<boolean> {
+  const [me] = await prisma.$queryRawUnsafe<{ reaches: boolean }[]>(
+    `SELECT bool_or(rolsuper OR rolname IN ('pg_execute_server_program', 'pg_read_server_files', 'pg_write_server_files')) AS reaches
+     FROM pg_roles WHERE pg_has_role(session_user, oid, 'MEMBER')`,
+  );
+  if (!me?.reaches) return false;
+  await prisma.$transaction(async (tx) => {
+    // Two queries at once make it once.
+    await tx.$executeRawUnsafe(`SELECT pg_advisory_xact_lock(hashtext('${READER}'))`);
+    const found = await tx.$queryRawUnsafe<unknown[]>(
+      `SELECT 1 FROM pg_roles WHERE rolname = '${READER}'`,
+    );
+    await tx.$executeRawUnsafe(
+      `${found.length ? 'ALTER' : 'CREATE'} ROLE ${READER} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD '${reader.password}'`,
+    );
+    await tx.$executeRawUnsafe(`GRANT pg_read_all_data TO ${READER}`);
+  });
+  return true;
+}
+
+async function mysqlReader(prisma: ProjectClient, url: URL, reader: URL): Promise<boolean> {
+  // Rights over the whole server (FILE, SUPER, CREATE USER…); USAGE is none.
+  const over = await prisma.$queryRawUnsafe<unknown[]>(
+    `SELECT 1 FROM information_schema.user_privileges
+     WHERE privilege_type <> 'USAGE' AND grantee = CONCAT('''', REPLACE(CURRENT_USER(), '@', '''@'''), '''') LIMIT 1`,
+  );
+  if (!over.length) return false;
+  const name = decodeURIComponent(url.pathname.slice(1)).replace(/`/g, '``');
+  // In a GRANT, `_` and `%` stand for any letters.
+  const database = name.replace(/[_%\\]/g, '\\$&');
+  await prisma.$executeRawUnsafe(
+    `CREATE USER IF NOT EXISTS '${READER}'@'%' IDENTIFIED BY '${reader.password}'`,
+  );
+  await prisma.$executeRawUnsafe(`ALTER USER '${READER}'@'%' IDENTIFIED BY '${reader.password}'`);
+  await prisma.$executeRawUnsafe(`GRANT SELECT, SHOW VIEW ON \`${database}\`.* TO '${READER}'@'%'`);
+  return true;
 }
 
 const readFromPostgres = (prisma: ProjectClient, sql: string) =>
@@ -259,7 +330,7 @@ export function devTools(options: DevToolsOptions): DevTool[] {
     },
     {
       name: 'database_query',
-      description: `Runs one SQL statement on the development database (DATABASE_URL in apps/api/.env), read only: the database refuses any write, and it stops after ${QUERY_SECONDS} seconds. It is written in the project’s own SQL (project_info says which database). At most ${QUERY_ROW_LIMIT} rows come back. Tables are snake_case (database_schema shows each model's).`,
+      description: `Runs one SQL statement on the development database (DATABASE_URL in apps/api/.env), read only: it runs as a login that may only read the tables, and it stops after ${QUERY_SECONDS} seconds. It is written in the project’s own SQL (project_info says which database). At most ${QUERY_ROW_LIMIT} rows come back. Tables are snake_case (database_schema shows each model's).`,
       inputSchema: {
         type: 'object',
         properties: { sql: { type: 'string', description: 'SELECT … (one statement)' } },
@@ -269,6 +340,7 @@ export function devTools(options: DevToolsOptions): DevTool[] {
         const sql = text(args, 'sql').replace(/;\s*$/, '');
         if (!sql) return 'Give the SQL to run';
         if (sql.includes(';')) return 'One statement at a time';
+        if (!READS.test(sql)) return 'Only a statement that reads: SELECT, WITH, SHOW, EXPLAIN…';
         const url = envOf(join(api, '.env')).DATABASE_URL;
         if (!url) return 'DATABASE_URL is not set in apps/api/.env';
         const rows = await (options.query ?? prismaReadOnly(api))(url, sql);

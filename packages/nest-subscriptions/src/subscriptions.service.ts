@@ -163,7 +163,8 @@ export class SubscriptionsService {
 
   /**
    * Subscribes: `trialing` with nothing to pay, or `incomplete` with the first invoice to pay on
-   * the gateway's page (`checkout`). One subscription at a time: an ended one may be followed.
+   * the gateway's page (`checkout`). One subscription at a time: an ended one may be followed, with
+   * no second trial (cancelling and subscribing again would make it endless) unless `trial` is true.
    */
   async subscribe(
     subscriberId: string,
@@ -178,7 +179,11 @@ export class SubscriptionsService {
       );
     }
     const started = await answer(() =>
-      subscribe(this.options.plans, choice, { today: this.today(), ...options }),
+      subscribe(this.options.plans, choice, {
+        today: this.today(),
+        ...options,
+        trial: options.trial ?? !current,
+      }),
     );
     const subscription: StoredSubscription = {
       ...started.subscription,
@@ -197,11 +202,20 @@ export class SubscriptionsService {
   /**
    * Changes plan, interval or quantity: a dearer choice now, its days left charged to the kept card
    * (or left to pay on the gateway's page); a cheaper one or another interval at the period's end.
+   * Refused while an invoice is open: what was asked for before is paid first.
    */
   async changePlan(
     subscriberId: string,
     choice: PlanChoice,
   ): Promise<{ subscription: StoredSubscription; invoice: StoredInvoice | null }> {
+    const found = await this.options.store.findBySubscriber(subscriberId);
+    if (found?.subscription.status === 'active') {
+      if (await this.options.store.openInvoice(found.subscription.id))
+        throw AppError.conflict(
+          'SUBSCRIPTION_NOT_CHANGEABLE',
+          'Pay the open invoice first, then change the plan',
+        );
+    }
     let made: SubscriptionChange<StoredSubscription> | undefined;
     const subscription = await this.updateBySubscriber(subscriberId, (s) => {
       made = changePlan(this.options.plans, s, choice, this.today());
@@ -635,10 +649,12 @@ export class SubscriptionsService {
     if (!(await this.options.store.saveInvoice(paid, 'open'))) {
       return (await this.options.store.findInvoice(invoice.id)) ?? paid;
     }
+    // Another invoice still open (two changes at once) stays due: this payment was not for it.
+    const owing = await this.options.store.openInvoice(invoice.subscriptionId);
     let subscription: StoredSubscription;
     try {
       subscription = await this.update(invoice.subscriptionId, (s) => ({
-        ...paymentSucceeded(s),
+        ...(owing && s.status !== 'canceled' ? s : paymentSucceeded(s)),
         ...(card ? { card } : {}),
       }));
     } catch (e) {

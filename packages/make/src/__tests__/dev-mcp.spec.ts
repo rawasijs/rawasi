@@ -156,6 +156,8 @@ describe('rawasi mcp’s tools', () => {
     expect(out).toContain('"n": "0"');
     expect(out).toContain('… 5 more rows');
     expect(await run.run({ sql: 'SELECT 1; DELETE FROM t' })).toBe('One statement at a time');
+    expect(await run.run({ sql: "COPY (SELECT 1) TO PROGRAM 'id'" })).toMatch(/Only a statement/);
+    expect(query).toHaveBeenCalledTimes(1);
   });
 
   it('serves them over MCP, each marked read only', async () => {
@@ -179,5 +181,19 @@ describe('rawasi mcp’s tools', () => {
     await expect(query(DB!, 'CREATE TABLE mcp_should_not_exist (id int)')).rejects.toThrow(
       /read-only/,
     );
+  });
+
+  it.runIf(DB)('never lets a query run a program or reach the server’s files', async () => {
+    const query = prismaReadOnly(STARTER_API);
+    for (const sql of [
+      "COPY (SELECT 1) TO PROGRAM 'true'",
+      "COPY (SELECT 1) TO '/tmp/rawasi-mcp-should-not-exist'",
+      "SELECT pg_read_file('/etc/hostname')",
+      `SELECT set_config('role', '${new URL(DB!).username}', true)`,
+    ])
+      await expect(query(DB!, sql), sql).rejects.toThrow(/permission denied/);
+    expect(await query(DB!, 'SELECT current_user::text AS me')).toEqual([{ me: 'rawasi_reader' }]);
+    // Several at once make one login.
+    await Promise.all([1, 2, 3].map(() => query(DB!, 'SELECT 1 AS n')));
   });
 });

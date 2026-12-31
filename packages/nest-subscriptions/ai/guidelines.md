@@ -9,4 +9,6 @@ The ready subscriptions module on @rawasi/subscriptions and @rawasi/payments.
   are still taken. Cards kept there are not charged again: those renewals are paid by link.
 - The gateway's webhook acts on each payment once; a second payment is logged to refund, never
   credited twice.
+- One trial for each subscriber: `subscribe()` after a cancellation makes an invoice, unless it is
+  given `trial: true`. The plan is not changed while an invoice is open (409).
 - Its error codes (`SUBSCRIPTIONS_ERROR_CODES`) join the project's own.

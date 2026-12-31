@@ -196,6 +196,13 @@ export function withoutPicks(
 }
 
 /**
+ * A body without its sections shown between dates: what is kept beside it is made when it is
+ * saved, so their words would be found before their day, and after it.
+ */
+const undated = (blocks: readonly Block[]) =>
+  blocks.filter((b) => b.type !== 'section' || !(b.style.from || b.style.to));
+
+/**
  * What is kept beside a body so lists and search never read it: summary, search text, minutes, the
  * pages of the site it leads to, and the records it names.
  */
@@ -206,9 +213,11 @@ export function derivedOf(
   extra: readonly string[] = [],
 ) {
   return {
-    excerpt: summary?.trim() || excerptOf(blocks, 200, SECTIONS),
+    excerpt: summary?.trim() || excerptOf(undated(blocks), 200, SECTIONS),
     searchText: searchKey(
-      [title, summary ?? '', ...extra, blocksToText(blocks, SECTIONS)].filter(Boolean).join(' '),
+      [title, summary ?? '', ...extra, blocksToText(undated(blocks), SECTIONS)]
+        .filter(Boolean)
+        .join(' '),
     ),
     readingMinutes: readingMinutes(blocks, undefined, SECTIONS),
     links: linksIn(sitePathsOf(hrefsOf(blocks))),

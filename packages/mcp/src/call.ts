@@ -43,10 +43,11 @@ export async function callTool(
     const v = args[name];
     if (v === undefined || v === null || v === '')
       throw new ToolInputError(`Missing path parameter: ${name}`);
-    path = path.replace(
-      `{${name}}`,
-      encodeURIComponent(typeof v === 'string' ? v : JSON.stringify(v)),
-    );
+    const segment = encodeURIComponent(typeof v === 'string' ? v : JSON.stringify(v));
+    // A URL drops these: `/teams/../members/1` is another route than the one that was confirmed.
+    if (segment === '.' || segment === '..')
+      throw new ToolInputError(`Not a value for a path parameter: ${name}`);
+    path = path.replace(`{${name}}`, () => segment);
   }
   const hasBody = tool.hasBody && args.body !== undefined;
   const res = await (options.fetch ?? fetch)(

@@ -1,3 +1,4 @@
+import type { Readable } from 'node:stream';
 import type { ListQuery } from '@rawasi/nest-common';
 import type { Paginated, Locale } from '@rawasi/shared';
 import type { PublicFormDto } from '../../forms/dto/form.dto';
@@ -21,7 +22,8 @@ export const CMS_SITE_SERVICE = Symbol('CMS_SITE_SERVICE');
 
 /** A file the site serves from the media library. */
 export interface MediaFile {
-  body: Uint8Array;
+  /** Its bytes, or a large one's as they are asked for. */
+  body: Uint8Array | Readable;
   mime: string;
   name: string;
   sha256: string;

@@ -62,6 +62,10 @@ exportReport() {}
 | `GET /subscriptions`                             | `subscriptions:manage` | Every subscription, for the people who run the service        |
 | `POST /subscriptions/invoices/:id/resolve`       | `subscriptions:manage` | An invoice set aside: `paid` or `unpaid`                      |
 
+A subscriber has one trial: subscribing again after a cancellation starts with an invoice (pass
+`trial: true` to `subscribe()` to give another). While an invoice is open the plan is not changed
+(409 `SUBSCRIPTION_NOT_CHANGEABLE`).
+
 Give `view` and `update` to everyone who pays and `manage` to the people who run the service, or
 rename them with `permissions`. Who pays is the user (`user.userId ?? user.id`); for subscriptions
 per organization, the organization the request acts in:

@@ -65,7 +65,9 @@ works on it. All its tools only read:
 - `database_schema`: the models, tables and fields from `schema.prisma`.
 - `database_query`: one SQL statement on the development database (`DATABASE_URL` in
   `apps/api/.env`), in a read-only transaction. The database itself refuses any write, with a limit
-  of five seconds and 100 rows.
+  of five seconds and 100 rows. Where that login is a superuser (as on a development machine), the
+  query runs as `rawasi_reader`, a login the tool makes in the database that reads the tables and can
+  neither run a program nor reach the server's files.
 - `permissions` and `error_codes`: the permission keys the routes need, and the error codes with
   what each means.
 - `package_docs`: the installed Rawasi packages' docs and guidelines at their versions, with a

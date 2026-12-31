@@ -37,6 +37,7 @@ function serviceWith(model: AiModel | null, repo: Partial<IAssistantRepository> 
     create: vi.fn().mockResolvedValue(conversation),
     messages: vi.fn().mockResolvedValue([]),
     append: vi.fn(),
+    takeProposal: vi.fn().mockResolvedValue(true),
     delete: vi.fn(),
     used: vi.fn().mockResolvedValue(0),
     spend: vi.fn(),
@@ -129,6 +130,13 @@ describe('AssistantService', () => {
     );
     await service.dismiss(caller, 'c1');
     expect(store.append).toHaveBeenCalledTimes(2);
+
+    // Pressed twice: the second finds it taken, and nothing runs again.
+    vi.mocked(store.takeProposal).mockResolvedValue(false);
+    await expect(service.confirm(caller, 'c1', 'p1')).rejects.toMatchObject({
+      response: { errors: [{ code: 'ASSISTANT_NO_PROPOSAL', meta: { pending: null } }] },
+    });
+    expect(tools.call).toHaveBeenCalledTimes(1);
   });
 
   it('cuts a long title or result without leaving half an emoji, which no database keeps', async () => {

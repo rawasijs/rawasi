@@ -169,7 +169,7 @@ export const like = { name: { contains: 'x', mode: 'insensitive' } };
 
     // MariaDB wherever it runs, on the port given; what the project wrote stays.
     expect(text(root, 'docker-compose.yml')).toContain('image: mariadb:11.8');
-    expect(text(root, 'docker-compose.yml')).toContain("ports: ['3307:3306']");
+    expect(text(root, 'docker-compose.yml')).toContain("ports: ['127.0.0.1:3307:3306']");
     expect(text(root, ci)).toContain('image: mariadb:11.8');
     expect(text(root, ci)).toContain('- run: echo ours');
     const pkg = JSON.parse(text(root, 'package.json')) as typeof manifest;
@@ -221,8 +221,8 @@ export const like = { name: { contains: 'x', mode: 'insensitive' } };
     // On the ports it had.
     const compose = text(root, 'docker-compose.yml');
     expect(compose).toContain('image: mariadb:11.8');
-    expect(compose).toContain("ports: ['3310:3306']");
-    expect(compose).toContain("ports: ['1025:1025', '8030:8025']");
+    expect(compose).toContain("ports: ['127.0.0.1:3310:3306']");
+    expect(compose).toContain("ports: ['127.0.0.1:1025:1025', '127.0.0.1:8030:8025']");
     expect(readManifest(root)).toMatchObject({ engine: 'mariadb', ports: { mysql: 3310 } });
   }, 300_000);
 

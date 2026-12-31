@@ -91,13 +91,12 @@ export class WebhooksService implements IWebhooksService {
 
   async update(me: WebhookCaller, id: string, dto: UpdateWebhookDto) {
     const before = await this.found(me.scopeId, id);
-    // What it is told of already stays, whoever changes the rest.
-    if (dto.events)
-      this.checkEvents(
-        me,
-        dto.events.filter((e) => !before.events.includes(e)),
-      );
-    if (dto.url && dto.url !== before.url) await this.checkUrl(dto.url);
+    const moved = dto.url !== undefined && dto.url !== before.url;
+    const told = dto.events ?? before.events;
+    // What it is told of already stays, whoever changes the rest; but only someone who may see all
+    // of it sends it elsewhere (what was sent before can be sent again to the new address).
+    this.checkEvents(me, moved ? told : told.filter((e) => !before.events.includes(e)));
+    if (moved) await this.checkUrl(dto.url!);
     const { name, url, events, isActive } = dto;
     const after = await this.repo.update(id, {
       ...(name === undefined ? {} : { name }),

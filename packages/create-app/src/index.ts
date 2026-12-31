@@ -703,13 +703,14 @@ function setDatabase(
   const compose = join(target, 'docker-compose.yml');
   if (o.database !== 'docker') rmSync(compose, { force: true });
   else if (existsSync(compose)) {
-    const host = (port: number | undefined, starter: number) => `'${port ?? starter}:${starter}'`;
+    const host = (port: number | undefined, starter: number) =>
+      `'127.0.0.1:${port ?? starter}:${starter}'`;
     writeFileSync(
       compose,
       readFileSync(compose, 'utf8')
-        .replace(`ports: ['${port}:${port}']`, `ports: [${host(o.ports[portKey], port)}]`)
+        .replace(`ports: ['127.0.0.1:${port}:${port}']`, `ports: [${host(o.ports[portKey], port)}]`)
         .replace(
-          `ports: ['1025:1025', '8025:8025']`,
+          `ports: ['127.0.0.1:1025:1025', '127.0.0.1:8025:8025']`,
           `ports: [${host(o.ports.smtp, 1025)}, ${host(o.ports.mailpit, 8025)}]`,
         ),
     );

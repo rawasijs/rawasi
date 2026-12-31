@@ -140,7 +140,8 @@ export async function* readSheet(
   if (!kind) throw new SheetFileError('SHEET_TYPE_NOT_SUPPORTED');
 
   let progress = 0;
-  const lines = (kind === 'xlsx' ? xlsxLines : csvLines)(path, (p) => (progress = p));
+  const onRead = (p: number) => (progress = p);
+  const lines = kind === 'xlsx' ? xlsxLines(path, onRead, maxColumns) : csvLines(path, onRead);
   let headers: string[] | undefined;
   let rows: SheetLine[] = [];
   let count = 0;

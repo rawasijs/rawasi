@@ -17,11 +17,11 @@
 	}
 	# rawasi:end connections
 	handle {
-		# rawasi:feature connections
-		# No other site may show the app inside its own page: a press on «allow» is meant here.
+		# No other site may show the app inside its own page: a press on a button is meant here.
 		header Content-Security-Policy "frame-ancestors 'none'"
 		header X-Frame-Options DENY
-		# rawasi:end connections
+		header X-Content-Type-Options nosniff
+		header Referrer-Policy strict-origin-when-cross-origin
 		root * /srv/web
 		try_files {path} /index.html
 		file_server

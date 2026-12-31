@@ -197,7 +197,8 @@ pnpm rawasi ai:update                        # after an upgrade; --check in CI
 
 - `project_info`: the features, the apps, the packages' versions, the settings' names.
 - `list_routes` and `route_details`: the API's routes.
-- `database_schema`, and `database_query` (read-only SQL on the development database).
+- `database_schema`, and `database_query` (read-only SQL on the development database;
+  where DATABASE_URL's login is a superuser, as `rawasi_reader`, one it makes that only reads the tables).
 - `permissions` and `error_codes`.
 - `package_docs`: the installed @rawasi packages' docs at their versions.
 

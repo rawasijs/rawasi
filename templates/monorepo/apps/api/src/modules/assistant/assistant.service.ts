@@ -232,12 +232,13 @@ export class AssistantService implements IAssistantService {
   ): Promise<AssistantProposalResultDto> {
     const conversation = await this.find(caller, conversationId);
     const proposal = conversation.proposal as AssistantProposalDto | null;
-    if (proposal?.id !== proposalId)
+    // Taken before it runs: a second press of Yes finds nothing left to run.
+    if (proposal?.id !== proposalId || !(await this.repo.takeProposal(conversation)))
       throw AppError.of(
         HttpStatus.CONFLICT,
         ERROR_CODES.ASSISTANT_NO_PROPOSAL,
         'No such change waits for a Yes',
-        { meta: { pending: proposal?.id ?? null } },
+        { meta: { pending: proposal && proposal.id !== proposalId ? proposal.id : null } },
       );
     const tool = this.tools.visible(caller.can).find((t) => t.name === proposal.tool);
     const out = tool

@@ -1,3 +1,4 @@
+import { Readable } from 'node:stream';
 import {
   Body,
   Controller,
@@ -87,6 +88,9 @@ import { CMS_SITE_SERVICE, type ICmsSiteService } from './interfaces/site.servic
 
 /** Contact messages one visitor may send a minute (all of them together without SITE_API_KEY). */
 export const CONTACT_LIMIT = { default: { limit: 10, ttl: 60_000 } };
+
+/** Pages seen, and addresses asked for in vain, counted for one address a minute. */
+export const COUNT_LIMIT = { default: { limit: 300, ttl: 60_000 } };
 
 /** The key search engines check the site's IndexNow announcements by. */
 export class IndexNowKeyDto {
@@ -215,6 +219,8 @@ export class CmsSiteController {
   }
 
   @Post('missing')
+  @SkipThrottle({ default: false })
+  @Throttle(COUNT_LIMIT)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary: 'An address the site does not have was asked for: counted, nothing about who asked',
@@ -290,6 +296,8 @@ export class CmsSiteController {
   }
 
   @Post('visits')
+  @SkipThrottle({ default: false })
+  @Throttle(COUNT_LIMIT)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'A page of the site was seen: counted for the day, nothing about who' })
   @ApiNoContentResponse()
@@ -331,9 +339,10 @@ export class CmsSiteController {
       res.status(HttpStatus.PARTIAL_CONTENT);
       res.setHeader('Content-Range', `bytes ${file.part.start}-${file.part.end}/${file.size}`);
     }
-    return new StreamableFile(file.body, {
+    const { body } = file;
+    return new StreamableFile(body instanceof Uint8Array ? Readable.from([body]) : body, {
       type: file.mime,
-      length: file.body.byteLength,
+      length: file.part ? file.part.end - file.part.start + 1 : file.size,
       disposition: contentDisposition(file.name, 'inline'),
     });
   }

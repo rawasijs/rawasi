@@ -1,3 +1,4 @@
+import { Readable } from 'node:stream';
 import type { ListQuery } from '@rawasi/nest-common';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
@@ -446,13 +447,34 @@ export class CmsSiteService implements ICmsSiteService {
     if (!media) return null;
     const { mime, name, sha256, size } = media;
     const part = partOf(range, size);
-    const whole = () => this.storage.get(media.key);
-    const body = !part
-      ? await whole()
-      : this.storage.getRange
-        ? await this.storage.getRange(media.key, part.start, part.end)
-        : ((await whole())?.subarray(part.start, part.end + 1) ?? null);
+    const body = await this.bytesOf(media.key, part ?? { start: 0, end: size - 1 }, size);
     return body ? { body, mime, name, sha256, size, part } : null;
+  }
+
+  /**
+   * A stretch of a file: read at once when it is small, else a piece at a time as the visitor takes
+   * it, so many slow visitors of a film never hold it whole in memory, each a copy.
+   */
+  private async bytesOf(key: string, { start, end }: { start: number; end: number }, size: number) {
+    const { storage } = this;
+    if (!storage.getRange || (start === 0 && end === size - 1 && size <= FILE_PIECE))
+      return (await storage.get(key))?.subarray(start, end + 1) ?? null;
+    const piece = (from: number) =>
+      storage.getRange!(key, from, Math.min(from + FILE_PIECE - 1, end));
+    // The first piece before the answer starts: a file that is gone is a 404.
+    const first = await piece(start);
+    if (!first || end - start < FILE_PIECE) return first;
+    return Readable.from(
+      (async function* () {
+        yield first;
+        for (let from = start + FILE_PIECE; from <= end; from += FILE_PIECE) {
+          const next = await piece(from);
+          if (!next) throw new Error(`The file ${key} went away while it was sent`);
+          yield next;
+        }
+      })(),
+      { objectMode: false },
+    );
   }
 
   /** 404, or CMS_MOVED when the address belonged to an entry that is live under another. */
@@ -561,6 +583,9 @@ export class CmsSiteService implements ICmsSiteService {
     };
   }
 }
+
+/** The most of a file held for one visitor at a time. */
+export const FILE_PIECE = 1024 * 1024;
 
 /** The one part of a file a `Range` header asks for (`bytes=0-`, `bytes=-500`), or null: all of it. */
 export function partOf(range: string | undefined, size: number) {

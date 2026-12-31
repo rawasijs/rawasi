@@ -119,6 +119,19 @@ describe('callTool', () => {
   const { tools } = toolsFromOpenApi(doc);
   const tool = (n: string) => tools.find((t) => t.name === n)!;
 
+  it('never lets a path parameter turn the call into another route', async () => {
+    const fetchMock = vi.fn();
+    for (const id of ['.', '..'])
+      await expect(
+        callTool(
+          tool('Tasks_remove'),
+          { id },
+          { baseUrl: 'http://x', headers: {}, fetch: fetchMock },
+        ),
+      ).rejects.toBeInstanceOf(ToolInputError);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('calls the route as the caller with path, query and body', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response('{"data":[]}', { status: 200 }));
     const r = await callTool(

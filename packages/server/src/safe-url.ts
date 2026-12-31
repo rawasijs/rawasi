@@ -59,7 +59,7 @@ function v6Groups(ip: string): number[] | null {
 /**
  * True for any address the server must not call on someone else's behalf: loopback, private,
  * link-local (cloud metadata), carrier-grade NAT, multicast, reserved, documentation ranges,
- * IPv6 unique-local, and IPv4 hidden inside IPv6 (mapped, NAT64).
+ * IPv6 unique-local and site-local, and IPv4 hidden inside IPv6 (mapped, NAT64, 6to4, Teredo).
  */
 export function isPrivateAddress(ip: string): boolean {
   const kind = isIP(ip.split('%')[0] ?? '');
@@ -74,8 +74,11 @@ export function isPrivateAddress(ip: string): boolean {
   if (allZeroTo(5) && g[5] === 0xffff) return isPrivateAddress(embeddedV4()); // ::ffff:a.b.c.d
   if (allZeroTo(6)) return true; // IPv4-compatible, deprecated
   if (a === 0x64 && b === 0xff9b) return isPrivateAddress(embeddedV4()); // NAT64
+  if (a === 0x2002) return true; // 6to4: any IPv4 inside, relays long gone
+  if (a === 0x2001 && b === 0) return true; // Teredo, the same
   if ((a & 0xfe00) === 0xfc00) return true; // fc00::/7 unique local
   if ((a & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
+  if ((a & 0xffc0) === 0xfec0) return true; // fec0::/10 site-local, deprecated
   if ((a & 0xff00) === 0xff00) return true; // multicast
   if (a === 0x2001 && b === 0x0db8) return true; // documentation
   return false;

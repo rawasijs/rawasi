@@ -141,7 +141,7 @@ export default function SubscriptionScreen() {
                     </Text>
                   </View>
                 )}
-                {plan.trialDays > 0 && !current ? (
+                {plan.trialDays > 0 && !s.mine?.subscription ? (
                   <Text variant="small" color="muted">
                     {t('subscription.trialDays', { count: plan.trialDays })}
                   </Text>

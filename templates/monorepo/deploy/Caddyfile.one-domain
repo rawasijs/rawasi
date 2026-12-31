@@ -8,6 +8,8 @@
 
 {$SITE_DOMAIN} {
 	encode zstd gzip
+	# Browsers come back over HTTPS alone, for a year.
+	header >Strict-Transport-Security max-age=31536000
 	handle /api/* {
 		reverse_proxy api:3000
 	}
@@ -29,6 +31,10 @@
 		file_server
 	}
 	handle {
+		header X-Content-Type-Options nosniff
+		header ?Referrer-Policy strict-origin-when-cross-origin
+		# Shown in a frame by no other site.
+		header ?Content-Security-Policy "frame-ancestors 'self'"
 		reverse_proxy site:3000
 	}
 }

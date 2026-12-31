@@ -24,6 +24,11 @@ export interface RedisThrottlerOptions {
    * so an outage never locks everyone out; `closed` blocks it, for sign-in and OTP routes.
    */
   onError?: 'open' | 'closed';
+  /**
+   * What counts while Redis is down, in place of `onError`: the throttler's own in-memory storage
+   * (`new ThrottlerStorageService()`), so an outage leaves each instance its own limits, not none.
+   */
+  fallback?: Pick<RedisThrottlerStorage, 'increment'>;
 }
 
 /**
@@ -39,6 +44,7 @@ export class RedisThrottlerStorage {
   private readonly logger = new Logger(RedisThrottlerStorage.name);
   private readonly prefix: string;
   private readonly onError: 'open' | 'closed';
+  private readonly fallback?: RedisThrottlerOptions['fallback'];
 
   constructor(
     private readonly redis: RedisLike,
@@ -46,6 +52,7 @@ export class RedisThrottlerStorage {
   ) {
     this.prefix = options.prefix ?? 'throttle';
     this.onError = options.onError ?? 'open';
+    this.fallback = options.fallback;
   }
 
   async increment(
@@ -86,10 +93,12 @@ export class RedisThrottlerStorage {
       return { totalHits, timeToExpire, isBlocked: false, timeToBlockExpire: 0 };
     } catch (error) {
       this.logger.warn(
-        `Rate limit check failed (Redis unavailable), failing ${this.onError}: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
+        `Rate limit check failed (Redis unavailable), ${
+          this.fallback ? 'counting in memory' : `failing ${this.onError}`
+        }: ${error instanceof Error ? error.message : String(error)}`,
       );
+      if (this.fallback)
+        return this.fallback.increment(key, ttl, limit, blockDuration, throttlerName);
       const seconds = toSeconds(ttl);
       return this.onError === 'open'
         ? { totalHits: 0, timeToExpire: seconds, isBlocked: false, timeToBlockExpire: 0 }

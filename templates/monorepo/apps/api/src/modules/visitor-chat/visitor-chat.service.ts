@@ -2,7 +2,7 @@ import { createHmac, randomUUID } from 'node:crypto';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { runAssistant, type AiMessage } from '@rawasi/ai';
 import type { ListQuery } from '@rawasi/nest-common';
-import { generateToken, hashToken, type Visitor } from '@rawasi/server';
+import { addressKey, generateToken, hashToken, type Visitor } from '@rawasi/server';
 import {
   businessToday,
   paginated,
@@ -324,7 +324,7 @@ export class VisitorChatService implements IVisitorChatService {
    */
   private async count(settings: ChatSettings, visitor: Visitor, now: Date): Promise<string> {
     const who = createHmac('sha256', this.env.JWT_SECRET)
-      .update(`visitor-chat:${visitor.ip ?? 'unknown'}`)
+      .update(`visitor-chat:${addressKey(visitor.ip) || 'unknown'}`)
       .digest('hex');
     const day = businessToday(now);
     if ((await this.repo.countQuestion(day, who)) > settings.questionsPerVisitor)

@@ -1,0 +1,41 @@
+# Updates proposed as pull requests: each week the small ones together, a security fix at once
+# (Settings → Advanced Security → Dependabot alerts and security updates).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: sunday
+      timezone: Asia/Riyadh
+    # A version is a few days old before it is proposed: a bad one is usually found by then.
+    cooldown:
+      default-days: 5
+    open-pull-requests-limit: 5
+    groups:
+      small:
+        update-types: [minor, patch]
+    ignore:
+      # Expo says which versions of these it works with: they move with it (`npx expo install --fix`).
+      - dependency-name: react
+      - dependency-name: react-dom
+      - dependency-name: react-native
+      - dependency-name: react-native-*
+      # A new major of these is a migration, made on its own.
+      - dependency-name: prisma
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@prisma/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      # The Node the project runs on, not the newest.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: Asia/Riyadh
+    groups:
+      actions:
+        patterns: ['*']

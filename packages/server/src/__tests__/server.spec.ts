@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assertSafeUrl, isPrivateAddress, UrlNotAllowedError } from '../safe-url';
 import { SecretBox } from '../secret-box';
+import { addressKey } from '../visitor';
 import { generateToken, hashToken, randomDigits, safeEqual, tokenPreview } from '../tokens';
 import {
   base32Decode,
@@ -281,5 +282,16 @@ describe('imageSize', () => {
     expect(imageSize(img([0xff, 0xd8, 0x00, 0x00, 0, 0, 0, 0, 0, 0, 0, 0]))).toBeNull();
     expect(imageSize(img(text('GIF89a'), le16(0), le16(0), [0, 0]))).toBeNull();
     expect(imageSize(new Uint8Array())).toBeNull();
+  });
+});
+
+describe('addressKey', () => {
+  it('counts an IPv4 as itself and an IPv6 by the /64 one customer has', () => {
+    expect(addressKey('203.0.113.7')).toBe('203.0.113.7');
+    expect(addressKey('::ffff:203.0.113.7')).toBe('203.0.113.7');
+    expect(addressKey('2a02:cb80:1:2::1')).toBe('2a02:cb80:1:2::/64');
+    expect(addressKey('2a02:cb80:1:2:ffff::9')).toBe(addressKey('2a02:cb80:1:2::1'));
+    expect(addressKey('2a02:cb80:1:3::1')).not.toBe(addressKey('2a02:cb80:1:2::1'));
+    expect(addressKey(undefined)).toBe('');
   });
 });

@@ -223,6 +223,10 @@ origin (or set `VITE_API_URL`, see `.env.example`), and every other path answere
 the browser's storage, so a reload keeps the session; when the API cannot be reached, the session is
 kept and the page offers to try again (`resumeSession`).
 
+The built page loads and calls only what `content-policy.ts` names (a Content-Security-Policy; not in
+`pnpm dev`): a font, a script or an API from another address is added there, or it is refused in
+production alone.
+
 The app may stand under a path of the site's own domain (`example.com/admin`): built with
 `VITE_BASE=/admin/` (`APP_PATH` in `deploy/.env` does it), its files and its router start there. So
 links go through the router and are written from `/`, a file of `public/` is read from

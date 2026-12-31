@@ -714,7 +714,7 @@ describe('the features kept', () => {
       /^model /m,
     );
     const api = readPkg(join(target, 'apps/api/package.json'));
-    for (const d of ['@rawasi/nest-auth', '@rawasi/server', 'jose', 'qrcode'])
+    for (const d of ['@rawasi/nest-auth', 'jose', 'qrcode'])
       expect(api.dependencies?.[d], d).toBeUndefined();
     expect(api.dependencies?.['@rawasi/nest-common']).toBeDefined();
     // Nor anyone to make up: `pnpm db:demo` is the accounts'.

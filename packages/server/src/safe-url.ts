@@ -39,7 +39,7 @@ function inV4Range(ip: string, base: string, bits: number): boolean {
 }
 
 /** Expands an IPv6 address to 8 groups of numbers. */
-function v6Groups(ip: string): number[] | null {
+export function v6Groups(ip: string): number[] | null {
   let text = ip.toLowerCase().split('%')[0] ?? '';
   const v4Tail = /(\d+\.\d+\.\d+\.\d+)$/.exec(text);
   if (v4Tail?.[1]) {

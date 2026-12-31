@@ -1,4 +1,5 @@
 import { isIP } from 'node:net';
+import { v6Groups } from './safe-url';
 import { hashToken, safeEqual } from './tokens';
 
 /**
@@ -80,4 +81,22 @@ export function visitorHeaders(
     ...(ip ? { [IP]: ip } : {}),
     ...(agent ? { [AGENT]: agent.slice(0, AGENT_MAX) } : {}),
   };
+}
+
+/**
+ * What a rate limit counts an address by. An IPv4 is itself; an IPv6 is its /64, the least one
+ * customer is given: counted one by one, a single line has more addresses than any limit.
+ */
+export function addressKey(ip: string | null | undefined): string {
+  if (!ip) return '';
+  if (isIP(ip) !== 6) return ip;
+  const g = v6Groups(ip);
+  if (!g) return ip;
+  // An IPv4 written as an IPv6 (::ffff:1.2.3.4) is the same visitor.
+  if (g.slice(0, 5).every((x) => x === 0) && g[5] === 0xffff)
+    return [g[6]! >> 8, g[6]! & 255, g[7]! >> 8, g[7]! & 255].join('.');
+  return `${g
+    .slice(0, 4)
+    .map((x) => x.toString(16))
+    .join(':')}::/64`;
 }

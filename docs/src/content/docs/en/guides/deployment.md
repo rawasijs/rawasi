@@ -130,7 +130,7 @@ The production settings in `api.env`:
 | `CORS_ORIGINS`       | the apps' origins, when they are not on the API's own origin                                                         |
 | `TRUST_PROXY_HOPS`   | `1` behind one load balancer                                                                                         |
 | `JOBS_DRIVER`        | `bullmq`, so background jobs survive restarts and retry                                                              |
-| `REDIS_URL`          | with `bullmq`: `redis://…`                                                                                           |
+| `REDIS_URL`          | with `bullmq`: `redis://…`. The rate limits are counted there too, one count for every instance                      |
 | `RATE_LIMIT`         | the requests one address may make a minute (300 unless set): one office is often one address                         |
 | `BACKUP_STATUS_FILE` | where the backup service says how it is doing (`deploy/compose.yml` sets it). Unset: the backups are not asked about |
 | `SITE_URL`           | the public site's address: previews and «view on the site» links open there                                          |
@@ -170,7 +170,9 @@ pnpm --filter @acme/web build
 The result is static files in `apps/web/dist`. Serve them from any static host, sending `/api` to
 the API on the same origin and answering every other path with `index.html`. When the API is on
 another origin, build with `VITE_API_URL=https://api.example.com/api/v1` and add the app's origin to
-`CORS_ORIGINS`. When the app is under a path of the site's domain, build it with `VITE_BASE=/admin/`,
+`CORS_ORIGINS`. The built page says what it may load and call (a Content-Security-Policy, in
+`apps/web/content-policy.ts`): add there anything you bring in from another address. When the app is
+under a path of the site's domain, build it with `VITE_BASE=/admin/`,
 and give the API and the site the whole address as `APP_URL`: `https://example.com/admin`.
 
 ## The public site

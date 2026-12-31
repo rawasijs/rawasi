@@ -49,6 +49,7 @@ export default defineConfig({
             { slug: 'guides/follow-ups' },
             { slug: 'guides/approvals' },
             { slug: 'guides/payment-links' },
+            { slug: 'guides/webhooks' },
             { slug: 'guides/activity-log' },
             { slug: 'guides/attachments' },
             { slug: 'guides/spreadsheets' },

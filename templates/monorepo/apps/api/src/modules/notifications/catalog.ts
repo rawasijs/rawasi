@@ -51,6 +51,16 @@ export const NOTIFICATION_CHOICES: readonly NotificationChoice[] = [
     channels: ['email', 'in_app'],
   },
   // rawasi:end payment-links
+  // rawasi:feature webhooks
+  {
+    key: TEMPLATES.webhookPaused.key,
+    label: {
+      ar: 'توقف نظام آخر عن استقبال الإشعارات',
+      en: 'Another system stopped taking webhooks',
+    },
+    channels: ['email', 'in_app'],
+  },
+  // rawasi:end webhooks
   // rawasi:feature approvals
   {
     key: TEMPLATES.approvalTurn.key,

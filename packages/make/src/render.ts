@@ -764,6 +764,7 @@ const titleOf = (label: Field | undefined): string =>
  * The service. `audited`: the project has the activity log (src/modules/audit), and the service
  * records each create, update and delete there (its resource, the record before and after).
  * `trashed`: it has the trash (src/modules/trash), where what is deleted waits to be brought back.
+ * `told`: it has the webhooks (src/modules/webhooks), and other systems may be told of each.
  */
 export function service(
   n: Names,
@@ -773,6 +774,7 @@ export function service(
   audited = false,
   sheets = false,
   trashed = false,
+  told = false,
 ): string {
   const sf = singularFile(n);
   const label = labelField(fields);
@@ -783,6 +785,9 @@ export function service(
   // An activity log entry: the resource, the record, what happened, in the organization.
   const record = (id: string, action: string, rows: string) =>
     `entityType: '${n.kebab}', entityId: ${id}, action: '${action}', ${rows}${scoped ? ', scopeId: organizationId' : ''}`;
+  // Other systems are told which record, never what is in it: they read that by their own key.
+  const tell = (action: string, id: string) =>
+    `    await this.webhooks.happened('${n.kebab}', '${action}', { ${scoped ? 'scopeId: organizationId, ' : ''}data: { ${id === 'id' ? 'id' : `id: ${id}`} } });`;
   return lines(
     `import { ${refs.length ? 'HttpStatus, ' : ''}Inject, Injectable } from '@nestjs/common';`,
     `import type { ListQuery${label ? ', LookupQueryDto' : ''} } from '@rawasi/nest-common';`,
@@ -798,19 +803,32 @@ export function service(
     audited
       ? "import { AUDIT, type IAuditTrail } from '../audit/interfaces/audit-trail.interface';"
       : null,
+    told
+      ? "import { WEBHOOKS, type IWebhooks } from '../webhooks/interfaces/webhooks.interface';"
+      : null,
     trashed ? "import { TRASH, type ITrash } from '../trash/interfaces/trash.interface';" : null,
     '',
     '@Injectable()',
     `export class ${n.pascal}Service implements I${n.pascal}Service {`,
-    audited || trashed
+    audited || trashed || told
       ? [
           '  constructor(',
           `    @Inject(${n.constant}_REPOSITORY) private readonly repo: I${n.pascal}Repository,`,
           audited ? '    @Inject(AUDIT) private readonly audit: IAuditTrail,' : null,
           trashed ? '    @Inject(TRASH) private readonly trash: ITrash,' : null,
+          told ? '    @Inject(WEBHOOKS) private readonly webhooks: IWebhooks,' : null,
           '  ) {}',
         ]
       : `  constructor(@Inject(${n.constant}_REPOSITORY) private readonly repo: I${n.pascal}Repository) {}`,
+    told
+      ? [
+          '',
+          '  /** What other systems may be told of these records (the team picks, under webhooks). */',
+          '  onModuleInit(): void {',
+          `    this.webhooks.kind('${n.kebab}');`,
+          '  }',
+        ]
+      : null,
     '',
     `  async list(${org}q: ListQuery<Filter${n.model}Dto>) {`,
     `    const { rows, total } = await this.repo.findPage(${a}{`,
@@ -855,10 +873,13 @@ export function service(
     '',
     `  async create(${org}dto: Create${n.model}Dto): Promise<${n.model}ResponseDto> {`,
     refs.map((r) => check(r, `dto.${r.field.name}`)),
-    audited
+    audited || told
       ? [
           `    const made = await this.repo.create(${a}dto);`,
-          `    await this.audit.record({ ${record('made.id', 'created', 'after: { ...made }')} });`,
+          audited
+            ? `    await this.audit.record({ ${record('made.id', 'created', 'after: { ...made }')} });`
+            : null,
+          told ? tell('created', 'made.id') : null,
           '    return made;',
         ]
       : `    return this.repo.create(${a}dto);`,
@@ -867,10 +888,13 @@ export function service(
     `  async update(${org}id: string, dto: Update${n.model}Dto): Promise<${n.model}ResponseDto> {`,
     audited ? `    const before = await this.get(${a}id);` : `    await this.get(${a}id);`,
     refs.map((r) => check(r, `dto.${r.field.name}`)),
-    audited
+    audited || told
       ? [
           `    const after = await this.repo.update(${a}id, dto);`,
-          `    await this.audit.record({ ${record('id', 'updated', 'before: { ...before }, after: { ...after }')} });`,
+          audited
+            ? `    await this.audit.record({ ${record('id', 'updated', 'before: { ...before }, after: { ...after }')} });`
+            : null,
+          told ? tell('updated', 'id') : null,
           '    return after;',
         ]
       : `    return this.repo.update(${a}id, dto);`,
@@ -898,6 +922,7 @@ export function service(
     audited
       ? `    await this.audit.record({ ${record('id', 'deleted', 'before: { ...before }')} });`
       : null,
+    told ? tell('deleted', 'id') : null,
     '  }',
     refs.length
       ? [
@@ -1147,6 +1172,7 @@ export function serviceSpec(
   audited = false,
   sheets = false,
   trashed = false,
+  told = false,
 ): string {
   const firstRef = refs[0];
   // In a module kept per organization, every call names it, and the repository is asked in it.
@@ -1165,6 +1191,7 @@ export function serviceSpec(
       ? "import type { IAuditTrail } from '../../audit/interfaces/audit-trail.interface';"
       : null,
     trashed ? "import { trashStub, TX } from '../../trash/tests/trash.stub';" : null,
+    told ? "import type { IWebhooks } from '../../webhooks/interfaces/webhooks.interface';" : null,
     '',
     scoped ? "const ORG = 'org-1';" : null,
     // An enum's sample must stay its literal ('apartment'), not widen to string.
@@ -1186,6 +1213,9 @@ export function serviceSpec(
     `  let service: ${n.pascal}Service;`,
     audited ? '  let audit: { record: ReturnType<typeof vi.fn> };' : null,
     trashed ? '  let trash: ReturnType<typeof trashStub>;' : null,
+    told
+      ? '  let webhooks: { kind: ReturnType<typeof vi.fn>; happened: ReturnType<typeof vi.fn> };'
+      : null,
     '',
     '  beforeEach(() => {',
     '    repo = {',
@@ -1202,12 +1232,14 @@ export function serviceSpec(
     '    };',
     audited ? '    audit = { record: vi.fn() };' : null,
     trashed ? '    trash = trashStub();' : null,
-    audited || trashed
+    told ? '    webhooks = { kind: vi.fn(), happened: vi.fn() };' : null,
+    audited || trashed || told
       ? [
           `    service = new ${n.pascal}Service(`,
           `      repo as unknown as I${n.pascal}Repository,`,
           audited ? '      audit as unknown as IAuditTrail,' : null,
           trashed ? '      trash,' : null,
+          told ? '      webhooks as unknown as IWebhooks,' : null,
           '    );',
         ]
       : `    service = new ${n.pascal}Service(repo as unknown as I${n.pascal}Repository);`,
@@ -1285,6 +1317,25 @@ export function serviceSpec(
           `    await service.remove(${o}'id-1');`,
           '    expect(audit.record).toHaveBeenLastCalledWith(',
           "      expect.objectContaining({ entityId: 'id-1', action: 'deleted' }),",
+          '    );',
+          '  });',
+        ]
+      : null,
+    told
+      ? [
+          '',
+          "  it('lets other systems be told of each change, by its id', async () => {",
+          '    service.onModuleInit();',
+          `    expect(webhooks.kind).toHaveBeenCalledWith('${n.kebab}');`,
+          `    await ${create('sample')};`,
+          `    await service.update(${o}'id-1', {});`,
+          `    await service.remove(${o}'id-1');`,
+          '    expect(webhooks.happened.mock.calls).toEqual(',
+          "      ['created', 'updated', 'deleted'].map((action) => [",
+          `        '${n.kebab}',`,
+          '        action,',
+          `        { ${scoped ? 'scopeId: ORG, ' : ''}data: { id: 'id-1' } },`,
+          '      ]),',
           '    );',
           '  });',
         ]

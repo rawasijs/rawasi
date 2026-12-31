@@ -16,6 +16,7 @@ export type FeatureName =
   | 'follow-ups'
   | 'approvals'
   | 'payment-links'
+  | 'webhooks'
   | 'places'
   | 'audit'
   | 'attachments'
@@ -36,6 +37,7 @@ export const FEATURE_NAMES: readonly FeatureName[] = [
   'follow-ups',
   'approvals',
   'payment-links',
+  'webhooks',
   'places',
   'audit',
   'attachments',
@@ -402,6 +404,20 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
     ],
     dependencies: { 'apps/api/package.json': ['@rawasi/payments'] },
     routes: ['/api/v1/payment-links'],
+    needs: ['accounts'],
+  },
+  // Other systems told of what happens (a link paid, an invoice issued, a generated module's records):
+  // where to and of what is the team's to say, each delivery signed and tried again.
+  webhooks: {
+    paths: [
+      'apps/api/src/modules/webhooks',
+      'apps/api/test/e2e/webhooks.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_webhooks',
+      'apps/web/src/features/webhooks',
+      'apps/web/src/components/CopyField.tsx',
+    ],
+    dependencies: { 'apps/api/package.json': ['@rawasi/webhooks'] },
+    routes: ['/api/v1/webhooks'],
     needs: ['accounts'],
   },
   // What an address is made of, in Arabic and in English: the countries, and the Kingdom's regions,

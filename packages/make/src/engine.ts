@@ -48,6 +48,8 @@ const STARTER: Readonly<Record<string, string>> = {
   PaymentLinkAttempt: 'provider providerPaymentId status',
   PaymentLinkRefund: 'reason:500 status problem:500',
   PaymentLinkGateway: 'provider',
+  WebhookEndpoint: 'name url:1000',
+  WebhookDelivery: 'event onceKey:250 status problem:500',
   Problem: 'place name message:500',
   TrashItem: 'type title:300',
   Session: 'device',

@@ -59,7 +59,7 @@ in a terminal and it asks.
   --features   the features to keep: all (default), none (the structure only: the apps and the
                API, no accounts), or some of
                accounts,organizations,billing,cms,marketing,follow-ups,approvals,
-               payment-links,places,audit,attachments,spreadsheets,invoicing,notifications,assistant,
+               payment-links,webhooks,places,audit,attachments,spreadsheets,invoicing,notifications,assistant,
                visitor-chat,articles,whatsapp,connections
                (accounts: sign-in, people, staff roles and permissions; organizations: each
                customer an organization with its members, roles, invitations and teams;
@@ -69,7 +69,8 @@ in a terminal and it asks.
                marketing: the campaigns' pages, where each request came from and what it cost;
                follow-ups: who goes back to each request, on which day, and what was said;
                approvals: requests that others agree to, step by step; payment-links: amounts
-               asked of customers, each paid from a link; places: countries, and the Kingdom's
+               asked of customers, each paid from a link; webhooks: your other systems told of
+               what happens, signed and tried again; places: countries, and the Kingdom's
                regions, governorates and cities in Arabic; audit: the activity log;
                attachments: files on any record; spreadsheets: lists in and out as Excel and CSV
                files; invoicing: tax invoices, credit notes and ZATCA;
@@ -111,7 +112,7 @@ Needs Node.js 22.12 or newer, and pnpm (it offers to install pnpm when it is mis
 create-rawasi add <feature...> [--dir <project>]
 
 Adds features to a project made without them (accounts, organizations, billing, cms, marketing,
-follow-ups, approvals, payment-links, places, audit, attachments, spreadsheets, invoicing, notifications, assistant, visitor-chat, articles, whatsapp,
+follow-ups, approvals, payment-links, webhooks, places, audit, attachments, spreadsheets, invoicing, notifications, assistant, visitor-chat, articles, whatsapp,
 connections; the ones they need come with them): the starter is made twice the way the project was, and what they
 change between the two is merged into its files, its own changes kept (git merge-file; lines both
 changed are marked <<<<<<< for you). New migrations run after the project's own, its .env gets the
@@ -442,6 +443,10 @@ const FEATURE_CHOICES: Record<FeatureName, { label: string; hint: string }> = {
   'payment-links': {
     label: 'Payment links',
     hint: 'an amount asked of a customer, paid from a link through your gateway; refunds and receipts',
+  },
+  webhooks: {
+    label: 'Webhooks',
+    hint: 'your other systems told of what happens (a link paid, a record added): signed, tried again',
   },
   places: {
     label: 'Countries and Saudi cities',

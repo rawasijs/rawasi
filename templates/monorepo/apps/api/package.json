@@ -55,6 +55,7 @@
     "@rawasi/spreadsheets": "workspace:^",
     "@rawasi/storage": "workspace:^",
     "@rawasi/subscriptions": "workspace:^",
+    "@rawasi/webhooks": "workspace:^",
     "@rawasi/whatsapp": "workspace:^",
     "@rawasi/zatca": "workspace:^",
     "bullmq": "^5.81.6",

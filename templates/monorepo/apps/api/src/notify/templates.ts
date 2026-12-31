@@ -232,6 +232,28 @@ export const TEMPLATES = {
     // rawasi:end notifications
   },
   // rawasi:end payment-links
+  // rawasi:feature webhooks
+  webhookPaused: {
+    key: 'webhooks.paused',
+    email: {
+      subject: { ar: 'توقف إرسال الإشعارات إلى {{name}}', en: '{{name}} is not told any more' },
+      body: {
+        ar: 'لم يستقبل {{name}} ما أرسله {{app}} مرات كثيرة متتالية، فأوقفنا الإرسال إليه.\n\nبعد إصلاحه جرّبه ثم شغّله من هنا:\n{{link}}',
+        en: '{{name}} did not take what {{app}} sent it, many times in a row, so it was turned off.\n\nOnce it is mended, try it and turn it on again here:\n{{link}}',
+      },
+    },
+    // rawasi:feature notifications
+    inApp: {
+      title: { ar: 'توقف إرسال الإشعارات إلى {{name}}', en: '{{name}} is not told any more' },
+      body: {
+        ar: 'لم يستقبلها مرات كثيرة متتالية.',
+        en: 'It did not take them, many times in a row.',
+      },
+      link: '/webhooks/{{id}}',
+    },
+    // rawasi:end notifications
+  },
+  // rawasi:end webhooks
   // rawasi:feature approvals
   approvalTurn: {
     key: 'approvals.turn',

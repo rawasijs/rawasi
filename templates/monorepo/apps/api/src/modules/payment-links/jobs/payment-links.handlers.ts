@@ -4,6 +4,9 @@ import { Notifier } from '@rawasi/notify';
 import { formatDateTime, formatMoney, isLocale, type Locale } from '@rawasi/shared';
 import { ENV, type Env } from '../../../config/env';
 import { TEMPLATES } from '../../../notify/templates';
+// rawasi:feature webhooks
+import { WEBHOOKS, type IWebhooks } from '../../webhooks/interfaces/webhooks.interface';
+// rawasi:end webhooks
 import {
   PAYMENT_LINKS_REPOSITORY,
   type IPaymentLinksRepository,
@@ -86,7 +89,19 @@ export class PaymentLinkPaidHandler implements JobHandler<PaymentLinkData> {
     @Inject(PAYMENT_LINKS_REPOSITORY) private readonly repo: IPaymentLinksRepository,
     private readonly registry: PaymentLinksRegistry,
     private readonly messages: PaymentLinkMessages,
+    // rawasi:feature webhooks
+    @Inject(WEBHOOKS) private readonly webhooks: IWebhooks,
+    // rawasi:end webhooks
   ) {}
+  // rawasi:feature webhooks
+
+  onModuleInit(): void {
+    this.webhooks.kind('payment-links', {
+      paid: { ar: 'وصل المبلغ', en: 'Paid' },
+      refunded: { ar: 'أُعيد المبلغ أو جزء منه', en: 'Refunded, all or part' },
+    });
+  }
+  // rawasi:end webhooks
 
   async handle({ linkId }: PaymentLinkData): Promise<void> {
     const link = await this.repo.byId(linkId);
@@ -94,6 +109,19 @@ export class PaymentLinkPaidHandler implements JobHandler<PaymentLinkData> {
     const { subjectType, subjectId, scopeId, amount } = link;
     if (subjectType && subjectId)
       await this.registry.kinds().get(subjectType)?.paid?.({ scopeId, subjectId, linkId, amount });
+    // rawasi:feature webhooks
+    await this.webhooks.happened('payment-links', 'paid', {
+      ...{ scopeId, once: linkId },
+      data: {
+        id: linkId,
+        reference: link.reference,
+        amount,
+        via: link.paidVia,
+        subjectType,
+        subjectId,
+      },
+    });
+    // rawasi:end webhooks
     if (link.payerEmail) await this.messages.toPayer(link, 'paymentReceipt', ['email']);
     // Whoever wrote the transfer down knows.
     if (link.paidVia === 'gateway') await this.messages.toMaker(link, 'paymentLinkPaid');
@@ -162,6 +190,9 @@ export class PaymentRefundedHandler implements JobHandler<PaymentRefundData> {
     @Inject(PAYMENT_LINKS_REPOSITORY) private readonly repo: IPaymentLinksRepository,
     private readonly registry: PaymentLinksRegistry,
     private readonly messages: PaymentLinkMessages,
+    // rawasi:feature webhooks
+    @Inject(WEBHOOKS) private readonly webhooks: IWebhooks,
+    // rawasi:end webhooks
   ) {}
 
   async handle({ refundId }: PaymentRefundData): Promise<void> {
@@ -175,6 +206,12 @@ export class PaymentRefundedHandler implements JobHandler<PaymentRefundData> {
         .kinds()
         .get(subjectType)
         ?.refunded?.({ scopeId, subjectId, linkId, amount });
+    // rawasi:feature webhooks
+    await this.webhooks.happened('payment-links', 'refunded', {
+      ...{ scopeId, once: refundId },
+      data: { id: linkId, reference: link.reference, amount, refundId, subjectType, subjectId },
+    });
+    // rawasi:end webhooks
     if (link.payerEmail) await this.messages.toPayer(link, 'paymentRefunded', ['email'], amount);
   }
 }

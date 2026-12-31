@@ -64,6 +64,10 @@ export const ERROR_CODES = {
   /** What became of the refund is known already. */
   PAYMENT_REFUND_SETTLED: 'PAYMENT_REFUND_SETTLED',
   // rawasi:end payment-links
+  // rawasi:feature webhooks
+  /** Not https, or an address that is not there or is inside the server's own network (`meta.reason`). */
+  WEBHOOK_URL_REFUSED: 'WEBHOOK_URL_REFUSED',
+  // rawasi:end webhooks
   // rawasi:feature approvals
   /** Fewer people than a step asks for may agree to it (`meta.step`). */
   APPROVAL_STEP_EMPTY: 'APPROVAL_STEP_EMPTY',

@@ -154,6 +154,9 @@ describe('TaxInvoicesService', () => {
       // rawasi:feature audit
       audit as unknown as IAuditTrail,
       // rawasi:end audit
+      // rawasi:feature webhooks
+      { kind: vi.fn(), happened: vi.fn() },
+      // rawasi:end webhooks
       trashStub(),
     );
   });

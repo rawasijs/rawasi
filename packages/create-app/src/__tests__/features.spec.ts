@@ -367,6 +367,7 @@ describe('the starter’s features', () => {
     [['follow-ups']],
     [['approvals']],
     [['payment-links']],
+    [['webhooks']],
     [['cms', 'marketing']],
     [['places']],
     [['billing', 'cms', 'marketing']],

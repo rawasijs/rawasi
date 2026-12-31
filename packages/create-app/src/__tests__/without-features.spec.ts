@@ -36,6 +36,7 @@ const VARIANTS: Variant[] = [
       '/api/v1/follow-ups',
       '/api/v1/approvals',
       '/api/v1/payment-links',
+      '/api/v1/webhooks',
       '/api/v1/countries',
       '/api/v1/cities',
       '/api/v1/audit',
@@ -99,6 +100,13 @@ const VARIANTS: Variant[] = [
     features: ['accounts', 'payment-links'],
     gone: ['/api/v1/approvals', '/api/v1/invoicing', '/api/v1/subscriptions', 'x-organization-id'],
     kept: ['/api/v1/payment-links/pay/{token}', '/api/v1/payment-links/{id}/refunds'],
+  },
+  {
+    name: 'accounts and webhooks (no organizations, nothing but the generated modules to tell of)',
+    apps: ['api', 'web'],
+    features: ['accounts', 'webhooks'],
+    gone: ['/api/v1/payment-links', '/api/v1/approvals', 'x-organization-id'],
+    kept: ['/api/v1/webhooks/events', '/api/v1/webhooks/{id}/deliveries'],
   },
   {
     name: 'accounts and connected programs (no organizations: the staff’s, by their role)',

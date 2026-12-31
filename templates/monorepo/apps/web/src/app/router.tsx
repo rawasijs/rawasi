@@ -386,6 +386,18 @@ const pages: RouteObject[] = [
     page(() => import('@/features/payment-links/PaymentLinkPage'), 'PaymentLinkPage'),
   ),
   // rawasi:end payment-links
+  // rawasi:feature webhooks
+  // Other systems told of what happens, and what each was told.
+  ...records(
+    'webhooks',
+    page(() => import('@/features/webhooks/WebhooksPage'), 'WebhooksPage'),
+    page(() => import('@/features/webhooks/WebhookPage'), 'WebhookPage'),
+  ),
+  {
+    path: 'webhooks/:id/deliveries',
+    lazy: page(() => import('@/features/webhooks/DeliveriesPage'), 'DeliveriesPage'),
+  },
+  // rawasi:end webhooks
   // rawasi:feature approvals
   // Requests that need others to agree, the kinds of them, and who stands in for whom.
   {

@@ -262,6 +262,15 @@ import type {
   StartCheckout,
   SendPaymentLink,
   // rawasi:end payment-links
+  // rawasi:feature webhooks
+  CreateWebhook,
+  UpdateWebhook,
+  Webhook,
+  WebhookDelivery,
+  WebhookKind,
+  WebhookTest,
+  WebhookWithSecret,
+  // rawasi:end webhooks
   // rawasi:feature approvals
   ApprovalCounts,
   ApprovalKind,
@@ -588,6 +597,9 @@ export function createApi(http: HttpClient) {
     // rawasi:feature payment-links
     paymentLinks: createPaymentLinksApi(http),
     // rawasi:end payment-links
+    // rawasi:feature webhooks
+    webhooks: createWebhooksApi(http),
+    // rawasi:end webhooks
     // rawasi:feature approvals
     approvals: createApprovalsApi(http),
     // rawasi:end approvals
@@ -1220,6 +1232,28 @@ export function createPaymentLinksApi(http: HttpClient) {
   };
 }
 // rawasi:end payment-links
+// rawasi:feature webhooks
+
+/** Other systems told of what happens here. */
+export function createWebhooksApi(http: HttpClient) {
+  const at = (id: string) => `webhooks/${id}`;
+  return {
+    kinds: () => http.get<WebhookKind[]>('webhooks/events'),
+    list: (query: SearchQuery = {}) => http.get<Page<Webhook>>('webhooks', { query }),
+    get: (id: string) => http.get<Webhook>(at(id)),
+    /** Its secret is in the answer, this once. */
+    create: (body: CreateWebhook) => http.post<WebhookWithSecret>('webhooks', body),
+    update: (id: string, body: UpdateWebhook) => http.patch<Webhook>(at(id), body),
+    remove: (id: string) => http.delete<void>(at(id)),
+    newSecret: (id: string) => http.post<WebhookWithSecret>(`${at(id)}/secret`),
+    test: (id: string) => http.post<WebhookTest>(`${at(id)}/test`),
+    deliveries: (id: string, query: SearchQuery & { status?: WebhookDelivery['status'] } = {}) =>
+      http.get<Page<WebhookDelivery>>(`${at(id)}/deliveries`, { query }),
+    again: (id: string, deliveryId: string) =>
+      http.post<void>(`${at(id)}/deliveries/${deliveryId}/send`),
+  };
+}
+// rawasi:end webhooks
 // rawasi:feature approvals
 
 /** What people ask for and others agree to, and the path of each kind of request. */

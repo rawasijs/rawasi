@@ -225,9 +225,9 @@ export const ar = {
     title: 'الإعدادات',
     subtitle: 'كل ما يُضبط مرة ويُترك، في مكان واحد.',
     groups: {
-      // rawasi:feature organizations|payment-links|approvals|invoicing|connections
+      // rawasi:feature organizations|payment-links|webhooks|approvals|invoicing|connections
       workspace: 'العمل',
-      // rawasi:end organizations|payment-links|approvals|invoicing|connections
+      // rawasi:end organizations|payment-links|webhooks|approvals|invoicing|connections
       // rawasi:feature cms
       site: 'الموقع',
       // rawasi:end cms
@@ -252,6 +252,12 @@ export const ar = {
         about: 'البوابة التي يصلك عن طريقها ما يدفعه عملاؤك من روابط الدفع، ومفاتيحها.',
       },
       // rawasi:end payment-links
+      // rawasi:feature webhooks
+      webhooks: {
+        name: 'إشعارات الأنظمة الأخرى',
+        about: 'أبلغ نظامًا آخر عندك فورًا بما يحدث هنا، مثل رابط دُفع أو سجل أُضيف.',
+      },
+      // rawasi:end webhooks
       // rawasi:feature approvals
       approvals: {
         name: 'أنواع الطلبات والموافقات',
@@ -1289,6 +1295,10 @@ export const ar = {
     PAYMENT_NOT_REFUNDABLE: 'لا يُعاد أكثر مما بقي من المبلغ المدفوع.',
     PAYMENT_REFUND_SETTLED: 'عُرفت نتيجة هذه الإعادة من قبل. حدّث الصفحة.',
     // rawasi:end payment-links
+    // rawasi:feature webhooks
+    WEBHOOK_URL_REFUSED:
+      'تعذّر الوصول إلى هذا العنوان أو لا يُسمح به. تأكد منه، ويجب أن يبدأ بـ https.',
+    // rawasi:end webhooks
     // rawasi:feature approvals
     APPROVAL_STEP_EMPTY:
       'خطوة «{{step}}» لا يوجد فيها من يكفي للموافقة. راجع مسار هذا النوع من الإعدادات.',
@@ -3082,6 +3092,64 @@ export const ar = {
     print: 'اطبع الإيصال',
   },
   // rawasi:end payment-links
+  // rawasi:feature webhooks
+  webhooks: {
+    title: 'إشعارات الأنظمة الأخرى',
+    subtitle: 'حين يحدث شيء هنا يُرسل فورًا إلى نظام آخر عندك، مثل المحاسبة أو Zapier.',
+    add: 'أضف نظامًا',
+    empty: 'لا نظام يُبلَّغ بعد. أضف عنوان نظامك واختر ما يهمه.',
+    searchPlaceholder: 'ابحث باسم النظام',
+    system: 'النظام',
+    events: 'يُبلَّغ بـ',
+    count: '{{count}} من الأحداث',
+    active: 'يُرسل إليه',
+    activeHint: 'أوقفه متى شئت: ما يحدث وهو متوقف لا يُرسل إليه بعدها.',
+    off: 'متوقف',
+    paused: 'أوقفه التطبيق',
+    pausedText:
+      'لم يستقبل هذا النظام ما أُرسل إليه مرات كثيرة متتالية، فتوقف الإرسال. بعد إصلاحه جرّبه ثم شغّله.',
+    name: 'اسم النظام',
+    namePlaceholder: 'مثل: نظام المحاسبة',
+    url: 'العنوان الذي يستقبل',
+    urlHint: 'يبدأ بـ https، ويعطيك إياه النظام الآخر.',
+    badUrl: 'اكتب عنوانًا يبدأ بـ https://',
+    noEvents: 'اختر حدثًا واحدًا على الأقل.',
+    noKinds: 'لا يوجد ما يُبلَّغ عنه بعد.',
+    eventsHint: 'يصله رقم السجل ونوع الحدث، بلا أسماء ولا جوالات. ويقرأ الباقي بمفتاحه.',
+    removeText: 'لن يُبلَّغ بشيء بعدها، ويُحذف ما أُرسل إليه من السجل.',
+    created: 'أُضيف النظام',
+    secret: 'مفتاح التوقيع',
+    secretText:
+      'انسخه الآن إلى النظام الآخر، فلن يظهر مرة أخرى. به يتأكد أن الإشعار من تطبيقك: كل إشعار موقّع في x-webhook-signature.',
+    newSecret: 'مفتاح جديد',
+    newSecretTitle: 'مفتاح توقيع جديد؟',
+    newSecretText: 'يتوقف المفتاح الحالي فورًا، ويرفض النظام الآخر الإشعارات حتى تضع فيه الجديد.',
+    newSecretConfirm: 'نعم، أنشئ جديدًا',
+    test: 'أرسل تجربة',
+    testOk: 'وصلت التجربة، ورد النظام بأنه استلمها.',
+    testFailed: 'لم تصل: {{problem}}',
+    problems: {
+      timeout: 'لم يرد خلال 10 ثوانٍ',
+      network: 'تعذّر الوصول إلى العنوان',
+      redirect: 'العنوان يحوّل إلى عنوان آخر، اكتب الأخير',
+      http: 'رد بخطأ {{status}}',
+      address: 'العنوان غير مسموح',
+      off: 'كان متوقفًا',
+    },
+    deliveries: {
+      title: 'ما أُرسل',
+      subtitle: 'كل ما أُرسل إلى {{name}} خلال 30 يومًا، وكيف رد.',
+      empty: 'لم يُرسل إليه شيء بعد.',
+      event: 'الحدث',
+      status: 'الحالة',
+      statuses: { waiting: 'يُعاد إرساله', delivered: 'وصل', failed: 'لم يصل' },
+      attempts: 'المحاولات',
+      when: 'متى',
+      again: 'أعد إرساله',
+      sent: 'أُعيد إرساله.',
+    },
+  },
+  // rawasi:end webhooks
   // rawasi:feature approvals
   approvals: {
     title: 'الموافقات',

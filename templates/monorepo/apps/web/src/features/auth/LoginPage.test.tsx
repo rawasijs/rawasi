@@ -7,7 +7,18 @@ import { LoginPage } from './LoginPage';
 
 vi.mock('@/api/client', async (original) => ({
   ...(await original<typeof Client>()),
-  api: { auth: { login: vi.fn(), signUpStatus: vi.fn().mockResolvedValue({ open: false }) } },
+  api: {
+    auth: {
+      ...{ login: vi.fn(), passkeys: { ask: vi.fn(), signIn: vi.fn() } },
+      signUpStatus: vi.fn().mockResolvedValue({ open: false }),
+    },
+  },
+}));
+vi.mock('@simplewebauthn/browser', () => ({
+  browserSupportsWebAuthn: () => true,
+  startAuthentication: vi.fn().mockResolvedValue({ id: 'cred' }),
+  startRegistration: vi.fn(),
+  WebAuthnError: Error,
 }));
 
 describe('LoginPage', () => {
@@ -35,6 +46,21 @@ describe('LoginPage', () => {
       device: undefined,
     });
     expect(await screen.findByRole('alert')).toHaveTextContent('البريد أو كلمة المرور غير صحيحة.');
+  });
+
+  it('signs in with a passkey and nothing typed, and says when it was refused', async () => {
+    const { api } = await import('@/api/client');
+    const { HttpError } = await import('@rawasi/http');
+    vi.mocked(api.auth.passkeys.ask).mockResolvedValue({ id: 'c1', options: { challenge: 'x' } });
+    vi.mocked(api.auth.passkeys.signIn).mockRejectedValue(
+      new HttpError({ status: 401, code: 'PASSKEY_REFUSED', message: 'x' }),
+    );
+    renderScreen(<LoginPage />, { path: '/login' });
+    await userEvent.click(screen.getByRole('button', { name: 'ادخل بالبصمة أو الوجه' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('لم يُقبل الدخول بالبصمة');
+    expect(api.auth.passkeys.signIn).toHaveBeenCalledWith({
+      ...{ id: 'c1', response: { id: 'cred' }, device: undefined },
+    });
   });
 
   it('asks for the authenticator code when the API wants it, and sends it with the password', async () => {

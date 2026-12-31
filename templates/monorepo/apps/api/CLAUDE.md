@@ -31,7 +31,10 @@ prisma/            # schema.prisma, one migration per table, seed.ts (idempotent
 `MFA_REQUIRED`, then `code`), sessions (one per signed-in device; the access token carries its id
 and is refused the moment it ends), password reset (a code made and sent by the `send-reset-code`
 job, so the answer never says whether the account exists) and change, two-step sign-in (the secret
-sealed with `ENCRYPTION_KEYS`, a code never accepted twice, recovery codes, a few tries per person).
+sealed with `ENCRYPTION_KEYS`, a code never accepted twice, recovery codes, a few tries per person),
+passkeys (WebAuthn with @simplewebauthn: bound to `APP_URL`'s host, the device always checks who holds it, so
+one stands for the password and the code; a challenge is answered once; `test/e2e/device.ts` is a device in
+software).
 What a person may do is what their staff role (`users.roleId`, edited under `/platform/roles`)
 holds, or everything for `isAdmin`; every account is under `/platform/users`. `SIGN_UP=open` lets
 anyone sign up (`/auth/sign-up`: an account holding no role until one is given); closed, the staff

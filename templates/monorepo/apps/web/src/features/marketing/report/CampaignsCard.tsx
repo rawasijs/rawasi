@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import type { CampaignResults, ChannelResults } from '@starter/api-types';
+import { COMMA } from '@starter/shared';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { Select } from '@/components/Field';
@@ -44,7 +45,7 @@ export function CampaignsCard({ from, to }: { from: string; to: string }) {
   const nameOf = (c: ChannelResults) =>
     c.channel ? channelName(c.channel) : t('marketing.unknown');
   const rowOf = (c: CampaignResults): ResultsRow => {
-    const channels = c.channels.map(nameOf).join('، ');
+    const channels = c.channels.map(nameOf).join(COMMA);
     const several = c.channels.length > 1;
     const alone = !several && channels;
     return {

@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import type { CmsPageSummary, CmsPostSummary } from '@starter/api-types';
-import { ago, instantDate, PUBLISH_STATES, SITE_LOCALES } from '@starter/shared';
+import { ago, COMMA, instantDate, PUBLISH_STATES, SITE_LOCALES } from '@starter/shared';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { IconButton } from '@/components/Button';
@@ -93,7 +93,7 @@ export function EntriesPage({ kind }: { kind: EntryKind }) {
       cell: (r) =>
         'category' in r
           ? (r.category?.name ?? '—')
-          : r.translatedTo.map((l) => t(`cms.locales.${l}`)).join('، ') || '—',
+          : r.translatedTo.map((l) => t(`cms.locales.${l}`)).join(COMMA) || '—',
     },
   ];
   return (

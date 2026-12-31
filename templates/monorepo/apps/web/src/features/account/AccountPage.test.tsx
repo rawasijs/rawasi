@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DeviceSession, Me, Page } from '@starter/api-types';
+import type * as Browser from '@simplewebauthn/browser';
 import type * as Client from '@/api/client';
 import { renderScreen } from '@/test/render';
 import { AccountPage } from './AccountPage';
@@ -15,11 +16,22 @@ vi.mock('@/api/client', async (original) => {
         me: vi.fn(),
         password: { change: vi.fn() },
         twoFactor: { setup: vi.fn(), enable: vi.fn(), disable: vi.fn() },
+        passkeys: {
+          list: vi.fn().mockResolvedValue([]),
+          ...{ start: vi.fn(), add: vi.fn(), remove: vi.fn() },
+        },
         sessions: { list: vi.fn(), end: vi.fn(), endOthers: vi.fn() },
       },
     },
   };
 });
+
+// The device's own question is the browser's: here it is answered at once.
+vi.mock('@simplewebauthn/browser', async (original) => ({
+  ...(await original<typeof Browser>()),
+  browserSupportsWebAuthn: () => true,
+  startRegistration: vi.fn().mockResolvedValue({ id: 'cred' }),
+}));
 
 const me = (twoFactor: boolean): Me => ({
   id: 'u1',
@@ -61,6 +73,42 @@ describe('AccountPage', () => {
     vi.mocked(api.auth.sessions.list).mockResolvedValue(
       page([device({ id: 'here', device: 'Safari · iPhone', current: true }), device({})]),
     );
+  });
+
+  it('adds this device as a passkey after the password, and removes one', async () => {
+    const { api } = await import('@/api/client');
+    const { startRegistration } = await import('@simplewebauthn/browser');
+    vi.mocked(api.auth.passkeys.list).mockResolvedValue([
+      { id: 'p1', name: 'Safari · iPhone', createdAt: '2026-12-01T09:00:00Z', lastUsedAt: null },
+    ]);
+    vi.mocked(api.auth.passkeys.start).mockResolvedValue({ id: 'c1', options: { challenge: 'x' } });
+    vi.mocked(startRegistration).mockRejectedValueOnce(
+      Object.assign(new Error('closed'), { name: 'NotAllowedError' }),
+    );
+    renderScreen(<AccountPage />);
+    const card = await screen.findByRole('region', { name: 'الدخول بالبصمة أو الوجه' });
+    await userEvent.click(within(card).getByRole('button', { name: 'أضف هذا الجهاز' }));
+    const dialog = await screen.findByRole('dialog', { name: 'تأكد أنك أنت' });
+    await userEvent.type(within(dialog).getByLabelText('كلمة المرور'), 'secret-pass');
+    const go = () => userEvent.click(within(dialog).getByRole('button', { name: 'أكمل' }));
+    await go();
+    // Closing the device's question is no failure.
+    expect(await within(dialog).findByText('لم يكتمل على جهازك. جرّب من جديد.')).toBeVisible();
+    await go();
+    await waitFor(() => {
+      expect(api.auth.passkeys.add).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'c1', response: { id: 'cred' } }),
+      );
+    });
+    expect(api.auth.passkeys.start).toHaveBeenLastCalledWith('secret-pass');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'أزل Safari · iPhone' }));
+    await userEvent.click(
+      within(await screen.findByRole('dialog', { name: /^إزالة/ })).getByRole('button', {
+        name: 'أزل',
+      }),
+    );
+    expect(api.auth.passkeys.remove).toHaveBeenCalledWith('p1');
   });
 
   it('lists my devices, and signs another one out', async () => {

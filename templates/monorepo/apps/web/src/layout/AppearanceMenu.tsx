@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/Icon';
+import { LanguageChoice } from './LanguageChoice';
 import { setTheme, THEMES, useTheme } from '@/lib/theme';
 
 /** Light, dark, or as the device is set: this browser's choice. */
@@ -56,6 +57,7 @@ export function AppearanceMenu() {
               {t(`shell.themes.${name}`)}
             </label>
           ))}
+          <LanguageChoice />
         </fieldset>
       )}
     </div>

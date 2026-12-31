@@ -330,6 +330,10 @@ const pages: RouteObject[] = [
     lazy: page(() => import('@/features/cms/CmsEntriesPages'), 'CmsPageEditorPage'),
   },
   {
+    path: 'cms/calendar',
+    lazy: page(() => import('@/features/cms/calendar/CmsCalendarPage'), 'CmsCalendarPage'),
+  },
+  {
     path: 'cms/look',
     handle: { focus: true },
     lazy: page(() => import('@/features/cms/look/CmsLookPage'), 'CmsLookPage'),

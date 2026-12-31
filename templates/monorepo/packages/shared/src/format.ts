@@ -65,3 +65,12 @@ export function fileSize(bytes: number): string {
   const [size, unit] = bytes < 1024 ** 3 ? [bytes / 1024 ** 2, 'MB'] : [bytes / 1024 ** 3, 'GB'];
   return `${size.toFixed(1).replace(/\.0$/, '')} ${unit}`;
 }
+
+/** Between names one after another: «سارة، خالد», “Sara, Khaled” (`names.join(COMMA)`). */
+export const COMMA = LOCALE === 'ar' ? '، ' : ', ';
+
+/** Between steps, the way the language is read. */
+export const THEN = LOCALE === 'ar' ? ' ← ' : ' → ';
+
+/** Somebody's own words inside a sentence: «كذا», “so”. */
+export const quoted = (text: string) => (LOCALE === 'ar' ? `«${text}»` : `“${text}”`);

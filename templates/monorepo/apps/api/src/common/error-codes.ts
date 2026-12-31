@@ -41,6 +41,10 @@ export const ERROR_CODES = {
   MFA_NOT_ENABLED: 'MFA_NOT_ENABLED',
   /** Turning two-step sign-in on before its setup (the secret) was started. */
   MFA_SETUP_REQUIRED: 'MFA_SETUP_REQUIRED',
+  /** What the device signed is not right, is out of time, or is of a passkey removed since. */
+  PASSKEY_REFUSED: 'PASSKEY_REFUSED',
+  /** More than a person may keep. */
+  PASSKEY_LIMIT: 'PASSKEY_LIMIT',
   ROLE_NAME_TAKEN: 'ROLE_NAME_TAKEN',
   ROLE_IN_USE: 'ROLE_IN_USE',
   UNKNOWN_PERMISSION: 'UNKNOWN_PERMISSION',

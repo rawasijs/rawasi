@@ -76,6 +76,12 @@ export const GROUPS: NavGroup[] = [
         permission: 'cms-shared-sections:view',
       },
       { to: '/cms/posts', key: 'cmsPosts', icon: 'post', permission: 'cms-posts:view' },
+      {
+        to: '/cms/calendar',
+        key: 'cmsCalendar',
+        icon: 'calendar',
+        permission: 'cms-posts:view',
+      },
       // rawasi:feature articles
       { to: '/cms/articles', key: 'articles', icon: 'spark', permission: 'cms-articles:view' },
       // rawasi:end articles

@@ -49,6 +49,11 @@ e2e/              # admin.spec.ts (Playwright, against the real API)
   address's search says what is open here (the page picked in «الظهور في البحث»), `wholeAddress` asks
   before that changes too.
 - **Forms:** react-hook-form + zod; the API's field errors (`fieldError`) show under their field.
+- **Two languages:** Arabic, and English for whoever chooses it on their device (`lib/language.ts`; the page
+  loads again in it). A word goes in `ar.ts` and `en.ts` of `@starter/strings` (TypeScript and
+  `i18n/words.test.ts` say what is missing); dates, amounts and names go through `@starter/shared`, whose
+  `LOCALE` is the page's; `COMMA`, `THEN` and `quoted` for what stands between words. Never a word, a comma or an
+  arrow of one language in a component, nor `left`/`right` in a class (`start`/`end`).
 - **Text** is a key in `@starter/strings`; an API error is shown by its `errors[].code`
   (`errors.<CODE>`), never by its message text. Dates through the `@starter/shared` formatters.
 - **The home page** (`features/home`): cards in `BLOCKS` (a feature's card lives in its own folder),
@@ -121,7 +126,7 @@ page. The API does the work in the background; the dialog asks how it stands eve
 
 <!-- rawasi:feature cms -->
 
-**The site's content** is `features/cms`: the page builder (`builder/`: the parts' list,
+**The site's content** is `features/cms` (what goes out when is `calendar/`): the page builder (`builder/`: the parts' list,
 the site in a frame, a form for the chosen part), the post editor, what both keep of an entry
 (`entries/useEntry`: the draft, its steps back, its save), the identity (`look/`), search (`seo/`),
 measuring and the visitor's consent (`tracking/`),

@@ -113,6 +113,12 @@ export class AuthService implements IAuthService {
     return this.startSession(candidate.id, dto.device ?? null);
   }
 
+  async signInAs(userId: string, device: string | null): Promise<SessionDto> {
+    if (!(await this.repo.findSessionUser(userId))) throw signInAgain();
+    await this.repo.recordLogin(userId, this.now());
+    return this.startSession(userId, device);
+  }
+
   async refresh(refreshToken: string): Promise<SessionDto> {
     const result = await this.refreshTokens.rotate(refreshToken, this.now());
     if (!result.ok) throw signInAgain();

@@ -3,6 +3,7 @@ import { useCan } from '@rawasi/react-hooks';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { ConfigureZatca, InvoicingSeller, ZatcaState } from '@starter/api-types';
+import { COMMA } from '@starter/shared';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { Button } from '@/components/Button';
@@ -125,7 +126,7 @@ function SellerCard({ seller }: { seller: InvoicingSeller }) {
                   .map((g) =>
                     t(`invoicing.sellerForm.gaps.${g as 'legalName'}`, { defaultValue: g }),
                   )
-                  .join('، '),
+                  .join(COMMA),
               })}
             </p>
           )}

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { COMMA } from '@starter/shared';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { RecordsPage } from '@/components/records/RecordsPage';
@@ -30,7 +31,7 @@ export function TeamsPage() {
           key: 'leads',
           label: t('teams.leads'),
           className: 'text-muted',
-          cell: (r) => r.leads.map((l) => l.name).join('، ') || t('teams.noLeads'),
+          cell: (r) => r.leads.map((l) => l.name).join(COMMA) || t('teams.noLeads'),
         },
       ]}
       removeText={t('teams.remove.text')}

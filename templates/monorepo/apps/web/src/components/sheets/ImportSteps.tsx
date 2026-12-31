@@ -3,7 +3,7 @@ import { HttpError } from '@rawasi/http';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { SheetColumnMatch, SheetImportDetail } from '@starter/api-types';
-import { whole } from '@starter/shared';
+import { COMMA, whole } from '@starter/shared';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { saveFile } from '@/lib/save-file';
@@ -261,7 +261,7 @@ function ColumnsStep({
       {missing.length > 0 && (
         // Said from the start (the field may be past the scroll), and as an error once asked to check.
         <p role={checked ? 'alert' : undefined} className={checked ? 'text-danger' : 'text-muted'}>
-          {t('sheets.missing', { fields: missing.map((f) => f.label).join('، ') })}
+          {t('sheets.missing', { fields: missing.map((f) => f.label).join(COMMA) })}
         </p>
       )}
       <div className="flex flex-wrap justify-end gap-2.5">

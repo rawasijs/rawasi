@@ -145,7 +145,8 @@ delete), their routes, menu link and test; in `apps/mobile` the list and form sc
 store slice, a test and a link under «المزيد». A project made with 0.34 or older gets the web screens in
 its own shape (a record opens in a pane beside the list). Each field gets its control: text, numbers, money in riyals, yes/no, dates, a fixed
 list, a Saudi mobile, a picker for a ref. What a person may not do is not shown to them. Labels
-not given stay in English in `packages/strings/src/ar.ts`, and the command lists them. The pages
+not given stay in English in `packages/strings/src/ar.ts`, and the command lists them; the English words go
+in `en.ts` beside it, from the fields' names. The pages
 are the start of the feature's screens: change them freely, the generator never touches them
 again.
 

@@ -169,9 +169,10 @@ describe('createApp', () => {
       ios: { bundleIdentifier: 'sa.rentapp.app', supportsTablet: true },
       android: { package: 'sa.rentapp.app' },
     });
-    expect(readFileSync(join(target, 'packages/strings/src/ar.ts'), 'utf8')).toContain(
-      "app: { name: 'مؤجّر \\'برو\\'' }",
-    );
+    for (const words of ['ar.ts', 'en.ts'])
+      expect(readFileSync(join(target, 'packages/strings/src', words), 'utf8')).toContain(
+        "app: { name: 'مؤجّر \\'برو\\'' }",
+      );
     expect(readFileSync(join(target, 'apps/web/index.html'), 'utf8')).toContain(
       "<title>مؤجّر 'برو'</title>",
     );

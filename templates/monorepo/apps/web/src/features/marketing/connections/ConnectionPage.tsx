@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import type { UpdateMarketingConnection } from '@starter/api-types';
-import { ago, whole } from '@starter/shared';
+import { ago, COMMA, quoted, whole } from '@starter/shared';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { Button } from '@/components/Button';
@@ -130,7 +130,7 @@ function ConnectionRecord({
           name="enabled"
           label={t('marketing.connections.enabled', { name })}
           hint={t('marketing.connections.events', {
-            events: c.events.map((e) => t(`marketing.deliveries.events.${e}`)).join('، '),
+            events: c.events.map((e) => t(`marketing.deliveries.events.${e}`)).join(COMMA),
           })}
         />
         {isWebhook && (
@@ -207,7 +207,7 @@ function SiteCode({ connection: { code }, name }: { connection: Connection; name
           {tracking}
         </Link>
       ) : (
-        !code && `«${tracking}»`
+        !code && quoted(tracking)
       )}
     </p>
   );

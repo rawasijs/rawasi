@@ -29,6 +29,7 @@ export const pathOf = (e: { path: string }) => sitePathOf(e.path) ?? '/';
 export function refreshEntries(client: QueryClient, kind: EntryKind) {
   const also = [
     keys.cms.links,
+    keys.cms.calendar,
     // rawasi:feature marketing
     // A campaign's page is in their list and its numbers too.
     keys.marketing,

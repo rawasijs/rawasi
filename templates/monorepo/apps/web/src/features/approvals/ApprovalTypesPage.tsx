@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { activeTone } from '@starter/shared';
+import { activeTone, THEN } from '@starter/shared';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { Chip } from '@/components/Chip';
@@ -35,7 +35,7 @@ export function ApprovalTypesPage() {
           key: 'steps',
           label: t('approvals.types.stepsColumn'),
           className: 'text-muted',
-          cell: (x) => x.steps.map((s) => s.name).join(' ← '),
+          cell: (x) => x.steps.map((s) => s.name).join(THEN),
         },
       ]}
       removeText={t('approvals.types.removeText')}

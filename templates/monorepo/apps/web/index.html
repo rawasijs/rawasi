@@ -14,6 +14,16 @@
       rel="stylesheet"
     />
     <title>التطبيق</title>
+    <script>
+      // The language chosen on this device (src/lib/language.ts), before anything is drawn or loaded.
+      try {
+        if (localStorage.getItem('app.language') === '"en"')
+          Object.assign(document.documentElement, { lang: 'en', dir: 'ltr' }).dataset.language =
+            'en';
+      } catch {
+        // Storage is blocked: the app's first language.
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

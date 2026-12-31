@@ -78,6 +78,7 @@ const FILES = {
   clientPackage: 'packages/api-client/package.json',
   shared: 'packages/shared/src/index.ts',
   strings: 'packages/strings/src/ar.ts',
+  english: 'packages/strings/src/en.ts',
   router: 'apps/web/src/app/router.tsx',
   menu: 'apps/web/src/layout/links.ts',
   keys: 'apps/web/src/api/keys.ts',
@@ -238,6 +239,14 @@ export async function makePage(o: MakePageOptions): Promise<PageMade> {
       [PAGE_MARKERS.nav, navEntry(p, title)],
       [PAGE_MARKERS.pages, stringsSection({ ...spec, fields: named }, p, title, labels)],
     ),
+    // A project made before the admin spoke English has the Arabic words alone.
+    ...(existsSync(path(FILES.english)) && {
+      [FILES.english]: edit(
+        FILES.english,
+        [PAGE_MARKERS.nav, navEntry(p, humanize(p.camel))],
+        [PAGE_MARKERS.pages, stringsSection(spec, p, humanize(p.camel), new Map())],
+      ),
+    }),
     [FILES.router]: edit(FILES.router, [
       PAGE_MARKERS.routes,
       recordPages

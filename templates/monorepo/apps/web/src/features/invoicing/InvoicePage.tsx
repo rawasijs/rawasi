@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { TaxInvoice, InvoicingSeller } from '@starter/api-types';
-import { instantDate, invoiceStatusTone, money, zatcaTone } from '@starter/shared';
+import { COMMA, instantDate, invoiceStatusTone, money, zatcaTone } from '@starter/shared';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { Button, ButtonLink } from '@/components/Button';
@@ -352,7 +352,7 @@ function Document({
   >;
   const address = (a: AddressParts | undefined) =>
     a
-      ? [a.buildingNumber, a.street, a.district, a.city, a.postalCode].filter(Boolean).join('، ')
+      ? [a.buildingNumber, a.street, a.district, a.city, a.postalCode].filter(Boolean).join(COMMA)
       : '';
   return (
     <Card className="flex flex-col gap-5 p-5" aria-label={invoice.number ?? undefined}>

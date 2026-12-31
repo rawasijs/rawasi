@@ -4897,6 +4897,219 @@
         "x-person-only": true
       }
     },
+    "/api/v1/auth/passkeys/sign-in/options": {
+      "post": {
+        "operationId": "Passkeys_ask",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyAskedDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "summary": "What a device is asked to sign, to sign in with a passkey",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/passkeys/sign-in": {
+      "post": {
+        "operationId": "Passkeys_signIn",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeySignInDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "PASSKEY_REFUSED"
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "summary": "Sign in with a passkey: no password, and no code after it",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/passkeys": {
+      "get": {
+        "operationId": "Passkeys_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PasskeyDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "My passkeys, the newest first",
+        "tags": [
+          "auth"
+        ],
+        "x-person-only": true
+      },
+      "post": {
+        "operationId": "Passkeys_add",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPasskeyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "PASSKEY_REFUSED"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Keep the passkey this device made",
+        "tags": [
+          "auth"
+        ],
+        "x-person-only": true
+      }
+    },
+    "/api/v1/auth/passkeys/options": {
+      "post": {
+        "operationId": "Passkeys_start",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartPasskeyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyAskedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CURRENT_PASSWORD_WRONG"
+          },
+          "409": {
+            "description": "PASSKEY_LIMIT"
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "What this device is asked, to make a passkey; my password first",
+        "tags": [
+          "auth"
+        ],
+        "x-person-only": true
+      }
+    },
+    "/api/v1/auth/passkeys/{id}": {
+      "delete": {
+        "operationId": "Passkeys_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "It signs nobody in any more",
+        "tags": [
+          "auth"
+        ],
+        "x-person-only": true
+      }
+    },
     "/api/v1/organization": {
       "get": {
         "operationId": "Organization_get",
@@ -14175,6 +14388,71 @@
             "cms-options:view",
             "cms-seo:view",
             "cms-settings:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/cms/calendar": {
+      "get": {
+        "operationId": "CmsCalendar_between",
+        "parameters": [
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "description": "The first day, in Riyadh",
+            "schema": {
+              "format": "date",
+              "example": "2026-12-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "description": "The last day; 62 days at most",
+            "schema": {
+              "format": "date",
+              "example": "2026-12-31",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CmsCalendarEntryDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Pages and posts (those I may see) by the day they went out, or will",
+        "tags": [
+          "cms"
+        ],
+        "x-permissions": {
+          "any": [
+            "cms-pages:view",
+            "cms-posts:view"
           ]
         }
       }
@@ -26445,6 +26723,110 @@
           "recoveryCodes"
         ]
       },
+      "PasskeyAskedDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Sent back with the device’s answer; good once, for five minutes"
+          },
+          "options": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "As the browser takes it (WebAuthn’s options, in JSON)"
+          }
+        },
+        "required": [
+          "id",
+          "options"
+        ]
+      },
+      "PasskeySignInDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The `id` it was asked with"
+          },
+          "response": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The device’s answer, as the browser gives it (WebAuthn, in JSON)"
+          },
+          "device": {
+            "type": "string",
+            "example": "Chrome · Windows"
+          }
+        },
+        "required": [
+          "id",
+          "response"
+        ]
+      },
+      "PasskeyDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "createdAt",
+          "lastUsedAt"
+        ]
+      },
+      "StartPasskeyDto": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "description": "My password: whoever holds a device left open adds none"
+          }
+        },
+        "required": [
+          "password"
+        ]
+      },
+      "AddPasskeyDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The `id` it was asked with"
+          },
+          "response": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The device’s answer, as the browser gives it (WebAuthn, in JSON)"
+          },
+          "name": {
+            "type": "string",
+            "example": "Chrome · Android",
+            "description": "To know it by later"
+          }
+        },
+        "required": [
+          "id",
+          "response",
+          "name"
+        ]
+      },
       "OrganizationResponseDto": {
         "type": "object",
         "properties": {
@@ -33213,6 +33595,51 @@
           "target",
           "sources",
           "sourcesCount"
+        ]
+      },
+      "CmsCalendarEntryDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "page",
+              "post"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "published",
+              "scheduled"
+            ]
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "locale",
+          "state",
+          "at"
         ]
       },
       "ChecklistItemDto": {

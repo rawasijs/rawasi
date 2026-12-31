@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import type { AuditEntry, AuditQuery } from '@starter/api-types';
+import { THEN, LOCALE } from '@starter/shared';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 import { FilterTabs } from '@/components/Filters';
@@ -151,7 +152,9 @@ function Row({ entry }: { entry: AuditEntry }) {
             {entry.changes.slice(0, SHOWN_CHANGES).map((c) => (
               <li key={c.field}>
                 <span className="font-semibold">{c.field}</span>:{' '}
-                <span className="text-muted">{shownValue(c.from)}</span> ← {shownValue(c.to)}
+                <span className="text-muted">{shownValue(c.from)}</span>
+                {THEN}
+                {shownValue(c.to)}
               </li>
             ))}
             {entry.changes.length > SHOWN_CHANGES && (
@@ -163,7 +166,7 @@ function Row({ entry }: { entry: AuditEntry }) {
         )}
       </td>
       <td role="cell" data-phone="label" data-label={t('audit.when')} className="num text-muted">
-        {formatDateTime(entry.at, 'ar')}
+        {formatDateTime(entry.at, LOCALE)}
       </td>
     </tr>
   );

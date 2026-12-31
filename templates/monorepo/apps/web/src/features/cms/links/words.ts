@@ -2,6 +2,7 @@ import { readLink, type LinkParts } from '@rawasi/cms';
 import { useTranslation } from 'react-i18next';
 import type { LinkKind, LinkState, LinkTarget } from '@starter/api-types';
 import type { Tone } from '@starter/shared';
+import { quoted } from '@starter/shared';
 import type { IconName } from '@/components/Icon';
 import { useLinksHere } from './context';
 
@@ -113,7 +114,7 @@ export function useLinkWords() {
             icon: WAY_ICONS.whatsapp,
             title: t('cms.links.ways.whatsapp'),
             ...own(parts.number),
-            ...(parts.text && { note: `«${parts.text}»`, ltr: false }),
+            ...(parts.text && { note: quoted(parts.text), ltr: false }),
           };
         case 'phone':
           return {

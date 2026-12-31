@@ -42,6 +42,9 @@ export const ar = {
     marketingPages: 'صفحات الحملات',
     marketingSpends: 'الإنفاق الإعلاني',
     // rawasi:end marketing
+    // rawasi:feature payment-links
+    paymentLinks: 'روابط الدفع',
+    // rawasi:end payment-links
     // rawasi:feature approvals
     approvals: 'الموافقات',
     // rawasi:end approvals
@@ -222,9 +225,9 @@ export const ar = {
     title: 'الإعدادات',
     subtitle: 'كل ما يُضبط مرة ويُترك، في مكان واحد.',
     groups: {
-      // rawasi:feature organizations|approvals|invoicing|connections
+      // rawasi:feature organizations|payment-links|approvals|invoicing|connections
       workspace: 'العمل',
-      // rawasi:end organizations|approvals|invoicing|connections
+      // rawasi:end organizations|payment-links|approvals|invoicing|connections
       // rawasi:feature cms
       site: 'الموقع',
       // rawasi:end cms
@@ -243,6 +246,12 @@ export const ar = {
       // rawasi:feature billing
       subscription: { name: 'الاشتراك', about: 'باقة المنشأة وفواتيرها وطريقة دفعها.' },
       // rawasi:end billing
+      // rawasi:feature payment-links
+      paymentLinks: {
+        name: 'بوابة الدفع لعملائك',
+        about: 'البوابة التي يصلك عن طريقها ما يدفعه عملاؤك من روابط الدفع، ومفاتيحها.',
+      },
+      // rawasi:end payment-links
       // rawasi:feature approvals
       approvals: {
         name: 'أنواع الطلبات والموافقات',
@@ -920,6 +929,9 @@ export const ar = {
         update: 'تعديل',
         delete: 'حذف',
         publish: 'نشر',
+        // rawasi:feature payment-links
+        refund: 'إعادة المبالغ',
+        // rawasi:end payment-links
         // rawasi:feature approvals
         'view-all': 'عرض طلبات الجميع',
         // rawasi:end approvals
@@ -1266,6 +1278,16 @@ export const ar = {
     TRASH_TAKEN: 'أخذ اسمَه أو عنوانَه سجل آخر. غيّره هناك أولًا، ثم استرجعه.',
     TRASH_PARENT_GONE: 'السجل الذي يتبعه محذوف أيضًا. استرجع ذاك أولًا.',
     // rawasi:end accounts
+    // rawasi:feature payment-links
+    PAYMENT_LINK_NOT_PENDING: 'هذا الرابط لا ينتظر الدفع: دُفع أو أُلغي.',
+    PAYMENT_LINK_EXPIRED: 'انتهت مدة هذا الرابط.',
+    PAYMENT_LINK_PAID: 'دُفع هذا من قبل.',
+    PAYMENT_LINK_NOTHING: 'لا يوجد مبلغ يُدفع هنا.',
+    PAYMENT_GATEWAY_OFF: 'الدفع الإلكتروني غير متاح الآن. تواصل مع من أرسل لك الرابط.',
+    PAYMENT_GATEWAY_FAILED: 'لم تستجب بوابة الدفع. جرّب بعد قليل.',
+    PAYMENT_NOT_REFUNDABLE: 'لا يُعاد أكثر مما بقي من المبلغ المدفوع.',
+    PAYMENT_REFUND_SETTLED: 'عُرفت نتيجة هذه الإعادة من قبل. حدّث الصفحة.',
+    // rawasi:end payment-links
     // rawasi:feature approvals
     APPROVAL_STEP_EMPTY:
       'خطوة «{{step}}» لا يوجد فيها من يكفي للموافقة. راجع مسار هذا النوع من الإعدادات.',
@@ -2857,6 +2879,158 @@ export const ar = {
     },
   },
   // rawasi:end marketing
+  // rawasi:feature payment-links
+  paymentLinks: {
+    title: 'روابط الدفع',
+    subtitle: 'اطلب من عميلك مبلغًا برابط يفتحه ويدفع منه، وتابع ما دُفع وما ينتظر.',
+    add: 'رابط جديد',
+    empty: 'لا روابط دفع هنا.',
+    searchPlaceholder: 'ابحث بالاسم أو الجوال أو الرقم المرجعي',
+    statusLabel: 'الحالة',
+    statuses: {
+      pending: 'ينتظر الدفع',
+      paid: 'مدفوع',
+      refunded: 'أُعيد كاملًا',
+      cancelled: 'ملغى',
+    },
+    expired: 'انتهت مدته',
+    partly: 'أُعيد جزء منه',
+    payer: 'العميل',
+    description: 'مقابل',
+    amount: 'المبلغ',
+    asked: 'أُنشئ',
+    reference: 'الرقم المرجعي',
+    summary: { pending: 'ينتظر الدفع', paid: 'وصل هذا الشهر' },
+    offline: 'لم تُربط بوابة دفع بعد، فلن يستطيع عملاؤك الدفع من الروابط.',
+    offlineLink: 'اربطها الآن',
+    form: {
+      payerName: 'اسم العميل',
+      payerPhone: 'جواله',
+      payerEmail: 'بريده',
+      payerEmailHint: 'يصله عليه الإيصال بعد الدفع.',
+      description: 'مقابل ماذا',
+      descriptionHint: 'كما يقرؤه العميل في صفحة الدفع.',
+      amountHint: 'شامل الضريبة.',
+      payBy: 'آخر يوم للدفع',
+      payByHint: 'اتركه فارغًا ليبقى الرابط مفتوحًا.',
+      pastDay: 'اختر اليوم أو يومًا بعده.',
+      submit: 'أنشئ الرابط',
+      made: 'الرابط جاهز. أرسله إلى عميلك.',
+    },
+    share: {
+      title: 'أرسله إلى العميل',
+      link: 'رابط الدفع',
+      whatsapp: 'واتساب',
+      email: 'أرسله بالبريد',
+      sms: 'أرسله برسالة جوال',
+      sent: 'أُرسل الرابط.',
+      message: 'مرحبًا {{name}}، هذا رابط دفع {{amount}} مقابل {{description}}:\n{{url}}',
+      open: 'افتح صفحة الدفع',
+    },
+    waiting: 'لم يُدفع بعد. إن قال العميل إنه دفع فاسأل البوابة.',
+    check: 'اسأل البوابة',
+    checked: 'لا دفعة بعد عند البوابة.',
+    markPaid: 'وصل المبلغ بطريقة أخرى',
+    markPaidTitle: 'تسجيل مبلغ وصل بطريقة أخرى',
+    markPaidText: 'حوالة أو نقد: يُسجَّل الرابط مدفوعًا، ولا يستطيع العميل الدفع منه بعدها.',
+    markPaidNote: 'كيف وصل',
+    markPaidPlaceholder: 'حوالة بنكية، 22 ديسمبر',
+    markPaidSubmit: 'سجّله مدفوعًا',
+    cancel: 'ألغِ الرابط',
+    cancelTitle: 'إلغاء رابط {{name}}؟',
+    cancelText: 'لن يستطيع العميل الدفع منه بعد الإلغاء.',
+    cancelConfirm: 'نعم، ألغه',
+    cancelled: 'أُلغي الرابط.',
+    payment: {
+      title: 'الدفع',
+      at: 'دُفع',
+      via: 'الطريقة',
+      manual: 'خارج البوابة',
+      note: 'ملاحظة',
+      operation: 'رقم العملية',
+      by: 'أنشأه',
+      record: 'السجل',
+    },
+    extra: 'دفع العميل هذا الرابط مرتين. أعد له الثانية من لوحة {{provider}}، ورقمها: {{id}}',
+    refund: {
+      title: 'ما أُعيد للعميل',
+      do: 'أعد المبلغ',
+      dialog: 'إعادة مبلغ إلى {{name}}',
+      amount: 'المبلغ المُعاد',
+      left: 'بقي {{amount}} يمكن إعادته.',
+      tooMuch: 'أكثر مما بقي: {{amount}}.',
+      reason: 'السبب',
+      gatewayNote: 'يعود إلى بطاقة العميل عن طريق {{provider}}، وقد يحتاج البنك أيامًا.',
+      manualNote: 'وصل هذا المبلغ خارج البوابة: أعده بنفسك، ويُسجَّل هنا فقط.',
+      submit: 'أعد المبلغ',
+      done: 'سُجّل طلب الإعادة.',
+      statuses: {
+        waiting: 'ينتظر الموافقة',
+        unsent: 'لم يصل إلى البوابة',
+        sending: 'قيد الإرسال',
+        unknown: 'لم تؤكده البوابة',
+        done: 'أُعيد',
+        failed: 'رفضته البوابة',
+        refused: 'لم يُوافق عليه',
+      },
+      again: 'أرسله من جديد',
+      unsure: 'ابحث عن هذه الإعادة في لوحة البوابة، ثم سجّل ما وجدت:',
+      wasMade: 'أُعيد فعلًا',
+      wasNot: 'لم يُعَد',
+    },
+    settings: {
+      title: 'بوابة الدفع لعملائك',
+      subtitle: 'ما يدفعه عملاؤك يصل إلى حسابك في البوابة مباشرة. اربط حسابك وجرّبه.',
+      on: 'تستقبل الدفع',
+      off: 'لا بوابة مربوطة',
+      provider: 'البوابة',
+      providers: {
+        moyasar: 'المفتاح السري من لوحة ميسر ← الإعدادات ← مفاتيح API.',
+        tap: 'المفتاح السري من لوحة تاب ← goSell ← مفاتيح API.',
+        paytabs: 'رقم الملف ومفتاح الخادم من لوحة PayTabs ← المطورون.',
+        test: 'للتجربة أثناء التطوير: صفحة دفع لا تخصم شيئًا.',
+      },
+      testName: 'بوابة تجريبية',
+      webhookHint:
+        'في ميسر ضعه في إعدادات حسابك، ليُسجَّل الدفع حتى لو أغلق العميل الصفحة. تاب و PayTabs يصلهما وحده.',
+      try: 'جرّب المفاتيح',
+      turnOff: 'أوقف الدفع الإلكتروني',
+      turnOffText: 'لن يستطيع عملاؤك الدفع من الروابط. ما كتبته يبقى محفوظًا لإعادة ما دُفع.',
+      turnedOff: 'توقف الدفع الإلكتروني.',
+    },
+    card: {
+      title: 'الدفع',
+      none: 'لم يُطلب دفعه برابط بعد.',
+      make: 'أنشئ رابط دفع',
+      open: 'افتح الرابط',
+    },
+  },
+  pay: {
+    title: 'صفحة الدفع',
+    hello: 'مرحبًا {{name}}',
+    asks: '{{seller}} تطلب منك',
+    vat: 'شامل الضريبة',
+    for: 'مقابل',
+    reference: 'الرقم المرجعي',
+    payBy: 'آخر يوم للدفع',
+    pay: 'ادفع الآن',
+    safe: 'تدفع في صفحة البوابة الآمنة، ولا تصلنا بيانات بطاقتك.',
+    offline: 'الدفع الإلكتروني غير متاح الآن. تواصل مع {{seller}}.',
+    checking: 'نتأكد من الدفع…',
+    notYet: 'لم يصلنا تأكيد الدفع. إن خُصم المبلغ فانتظر دقائق ثم حدّث الصفحة، ولا تدفع مرة أخرى.',
+    refresh: 'تحقق من جديد',
+    paid: 'وصل المبلغ، شكرًا لك',
+    paidAt: 'دُفع',
+    refunded: 'أُعيد لك المبلغ',
+    refundedPart: 'أُعيد لك منه {{amount}}',
+    cancelled: 'أُلغي هذا الرابط',
+    expired: 'انتهت مدة هذا الرابط',
+    ask: 'تواصل مع {{seller}} إن احتجت رابطًا جديدًا.',
+    notFound: 'هذا الرابط غير صحيح',
+    notFoundText: 'تأكد من نسخه كاملًا كما وصلك.',
+    print: 'اطبع الإيصال',
+  },
+  // rawasi:end payment-links
   // rawasi:feature approvals
   approvals: {
     title: 'الموافقات',

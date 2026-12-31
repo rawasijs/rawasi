@@ -49,6 +49,9 @@ export const LINKS: NavItem[] = [
   // rawasi:feature follow-ups
   { to: '/follow-ups', key: 'followUps', icon: 'calendar', permission: 'follow-ups:view' },
   // rawasi:end follow-ups
+  // rawasi:feature payment-links
+  { to: '/payment-links', key: 'paymentLinks', icon: 'card', permission: 'payment-links:view' },
+  // rawasi:end payment-links
   // rawasi:feature approvals
   { to: '/approvals', key: 'approvals', icon: 'check', permission: 'approvals:view' },
   // rawasi:end approvals

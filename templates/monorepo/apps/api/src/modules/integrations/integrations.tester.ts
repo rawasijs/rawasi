@@ -8,16 +8,16 @@ import {
   type EmailSender,
   type SmsSender,
 } from '@rawasi/notify';
-// rawasi:feature billing
-import { PaymentError } from '@rawasi/payments';
-// rawasi:end billing
 import type { Env } from '../../config/env';
 import { ConsoleSender, emailSender, smsSender } from '../../notify/senders';
 import { TEMPLATES } from '../../notify/templates';
 // rawasi:feature billing
-import { gatewayFor } from '../../payments/gateway';
+import { gatewayFor, gatewayKeys } from '../../payments/gateway';
 // rawasi:end billing
 import { check, type Check } from './common/checks';
+// rawasi:feature billing
+import { tryGateway } from './common/gateway';
+// rawasi:end billing
 import type { ServiceName } from './common/services';
 
 /** Who tries it: the message goes to them, never to someone else. */
@@ -27,12 +27,6 @@ export interface Trying {
   locale: 'ar' | 'en';
 }
 
-// rawasi:feature billing
-/** A payment no gateway has: what it answers tells whether it took the keys. */
-const NO_PAYMENT = 'connection-test';
-const TEST_KEY = /^sk_test_/;
-
-// rawasi:end billing
 /** Tries some settings, saved or not yet: a message goes to whoever tries them. */
 @Injectable()
 export class IntegrationTester {
@@ -78,19 +72,7 @@ export class IntegrationTester {
   // rawasi:feature billing
   private async payments(env: Env): Promise<Check> {
     if (env.PAYMENT_DRIVER === 'none') return check('warn', 'OFF');
-    try {
-      await gatewayFor(env).lookup(NO_PAYMENT);
-    } catch (e) {
-      if (!(e instanceof PaymentError)) throw e;
-      if (e.code === 'PAYMENT_PROVIDER_UNREACHABLE') return check('fail', 'GATEWAY_UNREACHABLE');
-      // PayTabs refuses a key in words, not in the status.
-      if (e.code === 'PAYMENT_NOT_CONFIGURED' || /authenti|authoriz|credential/i.test(e.reason))
-        return check('fail', 'GATEWAY_KEYS_REFUSED', { said: e.reason });
-    }
-    if (TEST_KEY.test(env.PAYMENT_SECRET_KEY ?? '')) return check('warn', 'GATEWAY_TEST_KEYS');
-    if (env.PAYMENT_DRIVER === 'moyasar' && !env.PAYMENT_WEBHOOK_SECRET)
-      return check('warn', 'WEBHOOK_SECRET_MISSING');
-    return check('ok', 'GATEWAY_OK');
+    return tryGateway(gatewayFor(env), env.PAYMENT_DRIVER, gatewayKeys(env));
   }
 
   // rawasi:end billing

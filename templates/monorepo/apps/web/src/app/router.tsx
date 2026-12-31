@@ -374,6 +374,18 @@ const pages: RouteObject[] = [
     lazy: page(() => import('@/features/marketing/connections/DeliveriesPage'), 'DeliveriesPage'),
   },
   // rawasi:end marketing
+  // rawasi:feature payment-links
+  // Amounts asked of customers, and the gateway they are paid through.
+  {
+    path: 'payment-links/settings',
+    lazy: page(() => import('@/features/payment-links/PaymentSettingsPage'), 'PaymentSettingsPage'),
+  },
+  ...records(
+    'payment-links',
+    page(() => import('@/features/payment-links/PaymentLinksPage'), 'PaymentLinksPage'),
+    page(() => import('@/features/payment-links/PaymentLinkPage'), 'PaymentLinkPage'),
+  ),
+  // rawasi:end payment-links
   // rawasi:feature approvals
   // Requests that need others to agree, the kinds of them, and who stands in for whom.
   {
@@ -423,6 +435,13 @@ export const router = createBrowserRouter(
         { path: '/invite', lazy: page(() => import('@/features/auth/InvitePage'), 'InvitePage') },
         // rawasi:end organizations
         // rawasi:end accounts
+        // rawasi:feature payment-links
+        // A payment link, for whoever has it: no sign-in.
+        {
+          path: '/pay/:token',
+          lazy: page(() => import('@/features/payment-links/PayPage'), 'PayPage'),
+        },
+        // rawasi:end payment-links
         // The shell and its pages.
         {
           // rawasi:feature accounts

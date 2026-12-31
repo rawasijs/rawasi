@@ -38,7 +38,9 @@ Never write a module by hand: generate it, then add its business rules.
    the project has organizations. With the `follow-ups` feature, a record someone goes back to (a
    booking, a quotation) joins them (the `rawasi-follow-up` skill) rather than keep who has it and a
    next call of its own; with `approvals`, one that others must agree to first (an expense, a discount)
-   asks through `APPROVALS` (the `rawasi-approval` skill), never an `approved_by` of its own; with `marketing`, one that adverts bring joins the report
+   asks through `APPROVALS` (the `rawasi-approval` skill), never an `approved_by` of its own; with
+   `payment-links`, one that a customer pays for asks through `PAYMENT_LINKS` (`rawasi-payment-link`),
+   never a gateway of its own; with `marketing`, one that adverts bring joins the report
    (`rawasi-marketing`).
 6. **Test the rules:** a case in the service spec for each rule, and the e2e spec's routes (200,
    401, 403, 400, 404, and another organization seeing nothing). Records for a test come from the

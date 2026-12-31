@@ -190,6 +190,10 @@ model User {
   recoveryCodes          RecoveryCode[]
   problemsResolved       Problem[]
   trashed                TrashItem[]
+  // rawasi:feature payment-links
+  paymentLinksMade       PaymentLink[]
+  paymentRefundsAsked    PaymentLinkRefund[]
+  // rawasi:end payment-links
   // rawasi:feature approvals
   approvalsAsked         ApprovalRequest[]
   approvalsHandedOver    ApprovalDelegation[]    @relation("ApprovalDelegationOf")
@@ -2049,3 +2053,118 @@ model ApprovalDelegation {
 }
 
 // rawasi:end approvals
+
+// rawasi:feature payment-links
+/// An amount asked of a customer, paid from its link (modules/payment-links). Kept for good: money
+/// records are cancelled, never deleted.
+model PaymentLink {
+  /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
+  searchText        String?              @map("search_text") @db.LongText
+  /// The payer's name as it sounds, kept by the database too: found in either language (`nameSearch`).
+  soundText         String?              @map("sound_text") @db.LongText
+  id                String               @id @default(uuid()) @db.Char(36)
+  /// The organization, or `default` in an app without them.
+  scopeId           String               @map("scope_id") @db.VarChar(255)
+  /// What people call it: `PL-7K2M9Q`.
+  reference         String               @unique @db.VarChar(255)
+  /// What its link ends with (`/pay/<token>`): whoever has it may pay, so it is long and random.
+  token             String               @unique @db.VarChar(255)
+  /// The record it is for, where a module of the app asks for its money.
+  subjectType       String?              @map("subject_type") @db.VarChar(255)
+  subjectId         String?              @map("subject_id") @db.VarChar(255)
+  /// That record, while this link of it waits or is paid: one at a time.
+  openOf            String?              @unique @map("open_of") @db.VarChar(255)
+  payerName         String               @map("payer_name") @db.VarChar(255)
+  payerPhone        String?              @map("payer_phone") @db.VarChar(255)
+  payerEmail        String?              @map("payer_email") @db.VarChar(255)
+  description       String               @db.VarChar(255)
+  /// Halalas, VAT included.
+  amount            Int
+  /// `pending`, `paid`, `refunded` (all of it) or `cancelled`.
+  status            String               @default("pending") @db.VarChar(255)
+  /// The last day it may be paid on; null for any.
+  payBy             DateTime?            @map("pay_by") @db.Date
+  paidAt            DateTime?            @map("paid_at") @db.DateTime(3)
+  /// `gateway`, or `manual` for a transfer or cash someone recorded.
+  paidVia           String?              @map("paid_via") @db.VarChar(255)
+  paidNote          String?              @map("paid_note") @db.VarChar(500)
+  /// The gateway that took it, and its own ids for it (a refund needs them).
+  provider          String?              @db.VarChar(255)
+  providerPaymentId String?              @map("provider_payment_id") @db.VarChar(255)
+  providerReference Json?                @map("provider_reference")
+  /// Halalas given back.
+  refundedAmount    Int                  @default(0) @map("refunded_amount")
+  createdById       String?              @map("created_by_id") @db.Char(36)
+  createdBy         User?                @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt         DateTime             @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt         DateTime             @updatedAt @map("updated_at") @db.DateTime(3)
+  attempts          PaymentLinkAttempt[]
+  refunds           PaymentLinkRefund[]
+
+  @@index([scopeId, status, createdAt])
+  @@index([scopeId, createdAt])
+  @@index([scopeId, subjectType, subjectId])
+  @@index([createdById])
+  @@map("payment_links")
+}
+
+/// A page of the gateway opened to pay a link: its payer may open several.
+model PaymentLinkAttempt {
+  id                String      @id @default(uuid()) @db.Char(36)
+  linkId            String      @map("link_id") @db.Char(36)
+  link              PaymentLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  provider          String      @db.VarChar(255)
+  providerPaymentId String      @map("provider_payment_id") @db.VarChar(255)
+  /// The gateway's ids for it, as `lookup` and a refund need them.
+  reference         Json
+  /// `open`, `paid`, or `extra`: paid too, after the link was: to be given back.
+  status            String      @default("open") @db.VarChar(255)
+  createdAt         DateTime    @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@unique([provider, providerPaymentId])
+  @@index([linkId, createdAt])
+  @@map("payment_link_attempts")
+}
+
+/// Money given back from a paid link, all of it or part.
+model PaymentLinkRefund {
+  id            String      @id @default(uuid()) @db.Char(36)
+  linkId        String      @map("link_id") @db.Char(36)
+  link          PaymentLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  /// Halalas.
+  amount        Int
+  reason        String      @db.VarChar(500)
+  /// `waiting` (for an approval), `sending`, `unknown` (sent, and no answer), `done`, `failed` or `refused`.
+  status        String      @db.VarChar(255)
+  /// The gateway's own words when it failed, for the staff.
+  problem       String?     @db.VarChar(500)
+  requestedById String?     @map("requested_by_id") @db.Char(36)
+  requestedBy   User?       @relation(fields: [requestedById], references: [id], onDelete: SetNull)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.DateTime(3)
+  settledAt     DateTime?   @map("settled_at") @db.DateTime(3)
+
+  @@index([linkId, createdAt])
+  @@index([requestedById])
+  @@map("payment_link_refunds")
+}
+
+/// The gateway a scope takes its money through, its keys sealed. One used before is kept: what it
+/// took is refunded there.
+model PaymentLinkGateway {
+  id        String   @id @default(uuid()) @db.Char(36)
+  scopeId   String   @map("scope_id") @db.VarChar(255)
+  provider  String   @db.VarChar(255)
+  /// What is not a secret, by field.
+  values    Json
+  /// The keys, sealed (SecretBox).
+  secret    String?  @db.LongText
+  /// The scope's id while it is the one in use: one at a time.
+  activeOf  String?  @unique @map("active_of") @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@unique([scopeId, provider])
+  @@map("payment_link_gateways")
+}
+
+// rawasi:end payment-links

@@ -246,6 +246,21 @@ import type {
   UpdateInvoicingSeller,
   ZatcaState,
   // rawasi:end invoicing
+  // rawasi:feature payment-links
+  AskForRecord,
+  CreatePaymentLink,
+  PayCheckout,
+  PaymentGatewaySettings,
+  PaymentGatewayTest,
+  PaymentLink,
+  PaymentLinkDetail,
+  PaymentLinksQuery,
+  PaymentLinksSummary,
+  PayPage,
+  RefundPaymentLink,
+  SavePaymentGateway,
+  SendPaymentLink,
+  // rawasi:end payment-links
   // rawasi:feature approvals
   ApprovalCounts,
   ApprovalKind,
@@ -569,6 +584,9 @@ export function createApi(http: HttpClient) {
     // rawasi:feature marketing
     marketing: createMarketingApi(http),
     // rawasi:end marketing
+    // rawasi:feature payment-links
+    paymentLinks: createPaymentLinksApi(http),
+    // rawasi:end payment-links
     // rawasi:feature approvals
     approvals: createApprovalsApi(http),
     // rawasi:end approvals
@@ -1156,6 +1174,46 @@ export function createConnectionsApi(http: HttpClient, at: 'connections' | 'plat
   };
 }
 // rawasi:end connections
+// rawasi:feature payment-links
+
+/** What the team asks its customers for, and the page they pay it on. */
+export function createPaymentLinksApi(http: HttpClient) {
+  const at = (id: string) => `payment-links/${id}`;
+  return {
+    list: (query: PaymentLinksQuery = {}) =>
+      http.get<Page<PaymentLink>>('payment-links', { query }),
+    summary: () => http.get<PaymentLinksSummary>('payment-links/summary'),
+    get: (id: string) => http.get<PaymentLinkDetail>(at(id)),
+    create: (body: CreatePaymentLink) => http.post<PaymentLinkDetail>('payment-links', body),
+    /** A record's own link: the one that waits, or a new one. */
+    forRecord: (body: AskForRecord) => http.post<PaymentLinkDetail>('payment-links/records', body),
+    send: (id: string, body: SendPaymentLink) => http.post<void>(`${at(id)}/send`, body),
+    /** Asks the gateway now whether it was paid. */
+    check: (id: string) => http.post<PaymentLinkDetail>(`${at(id)}/check`),
+    markPaid: (id: string, note: string) =>
+      http.post<PaymentLinkDetail>(`${at(id)}/mark-paid`, { note }),
+    cancel: (id: string) => http.post<PaymentLinkDetail>(`${at(id)}/cancel`),
+    refund: (id: string, body: RefundPaymentLink) =>
+      http.post<PaymentLinkDetail>(`${at(id)}/refunds`, body),
+    sendRefund: (id: string, refundId: string) =>
+      http.post<PaymentLinkDetail>(`${at(id)}/refunds/${refundId}/send`),
+    settleRefund: (id: string, refundId: string, outcome: 'done' | 'failed') =>
+      http.post<PaymentLinkDetail>(`${at(id)}/refunds/${refundId}/settle`, { outcome }),
+    settings: () => http.get<PaymentGatewaySettings>('payment-links/settings'),
+    saveSettings: (body: SavePaymentGateway) =>
+      http.put<PaymentGatewaySettings>('payment-links/settings', body),
+    testSettings: (body: SavePaymentGateway) =>
+      http.post<PaymentGatewayTest>('payment-links/settings/test', body),
+    turnOff: () => http.delete<PaymentGatewaySettings>('payment-links/settings'),
+    /** For whoever has the link. */
+    pay: {
+      view: (token: string) => http.get<PayPage>(`payment-links/pay/${token}`),
+      checkout: (token: string) => http.post<PayCheckout>(`payment-links/pay/${token}/checkout`),
+      confirm: (token: string) => http.post<PayPage>(`payment-links/pay/${token}/confirm`),
+    },
+  };
+}
+// rawasi:end payment-links
 // rawasi:feature approvals
 
 /** What people ask for and others agree to, and the path of each kind of request. */

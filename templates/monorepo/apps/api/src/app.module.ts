@@ -56,6 +56,9 @@ import { FollowUpsModule } from './modules/follow-ups/follow-ups.module';
 // rawasi:feature invoicing
 import { InvoicingModule } from './modules/invoicing/invoicing.module';
 // rawasi:end invoicing
+// rawasi:feature payment-links
+import { PaymentLinksModule } from './modules/payment-links/payment-links.module';
+// rawasi:end payment-links
 // rawasi:feature approvals
 import { ApprovalsModule } from './modules/approvals/approvals.module';
 // rawasi:end approvals
@@ -152,6 +155,10 @@ import { TeamsModule } from './modules/teams/teams.module';
     // CSV and Excel files in and out of the modules' lists, rows checked in the background.
     SpreadsheetsModule,
     // rawasi:end spreadsheets
+    // rawasi:feature payment-links
+    // Amounts asked of customers, each paid from a link; a module's record by @Inject(PAYMENT_LINKS).
+    PaymentLinksModule,
+    // rawasi:end payment-links
     // rawasi:feature approvals
     // What needs others to agree: asked for by people, or by a module with @Inject(APPROVALS).
     ApprovalsModule,

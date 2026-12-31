@@ -27,6 +27,8 @@ A project made with notifications (the `notifications` feature: on by default, o
   by email and in the app (with [follow-ups](../follow-ups/)).
 - **A request waits for them, theirs was approved or refused, and what waits, every morning:** to whoever
   decides or asked, by email and in the app (with [approvals](../approvals/)).
+- **A payment link they made was paid, or paid twice:** to whoever made it, by email and in the app (with
+  [payment links](../payment-links/)).
 
 ## A new notification
 

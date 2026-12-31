@@ -51,6 +51,7 @@ Claude Code skills, written for the features your project has:
 - `rawasi-marketing`: a booking or a payment of your own in the marketing report, and told to the platforms (with marketing).
 - `rawasi-follow-up`: a record of your own given to someone, who goes back to it on its day (with follow-ups).
 - `rawasi-approval`: a record of your own that goes on only once the right people agree (with approvals).
+- `rawasi-payment-link`: a record of your own that a customer pays for from a link (with payment links).
 
 ## The project's MCP server
 

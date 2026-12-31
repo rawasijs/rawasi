@@ -8,8 +8,8 @@ import { MEMBERS, testProject, type TestProject } from './project';
 /**
  * Projects made without the features the starter can leave out: with accounts only
  * (organizations, subscriptions, the site's content and so the public site left out), with a site
- * that nothing is advertised for, with follow-ups and no site to follow the messages of, with approvals
- * and with outside programs and no organizations, and with the structure only (accounts left out too). Laid out by Prettier as the CLI does, each must still
+ * that nothing is advertised for, with follow-ups and no site to follow the messages of, with approvals,
+ * payment links or outside programs and no organizations, and with the structure only (accounts left out too). Laid out by Prettier as the CLI does, each must still
  * compile, pass its linters and its tests, and its types must be the API's document's. With
  * CREATE_TEST_DATABASE_URL (an empty database), the API's e2e tests run too, one of them checking
  * its cut openapi.json against its code.
@@ -35,6 +35,7 @@ const VARIANTS: Variant[] = [
       '/api/v1/marketing',
       '/api/v1/follow-ups',
       '/api/v1/approvals',
+      '/api/v1/payment-links',
       '/api/v1/countries',
       '/api/v1/cities',
       '/api/v1/audit',
@@ -91,6 +92,13 @@ const VARIANTS: Variant[] = [
     features: ['accounts', 'approvals'],
     gone: ['/api/v1/follow-ups', '/api/v1/notifications', 'x-organization-id'],
     kept: ['/api/v1/approvals/requests/{id}/decision', '/api/v1/approvals/types'],
+  },
+  {
+    name: 'accounts and payment links (no organizations or subscriptions, nobody to approve refunds)',
+    apps: ['api', 'web'],
+    features: ['accounts', 'payment-links'],
+    gone: ['/api/v1/approvals', '/api/v1/invoicing', '/api/v1/subscriptions', 'x-organization-id'],
+    kept: ['/api/v1/payment-links/pay/{token}', '/api/v1/payment-links/{id}/refunds'],
   },
   {
     name: 'accounts and connected programs (no organizations: the staff’s, by their role)',

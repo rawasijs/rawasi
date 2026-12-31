@@ -19,6 +19,9 @@ import { fillMarketing } from './marketing';
 import { fillSiteFollowUps } from './site-follow-ups';
 // rawasi:end cms
 // rawasi:end follow-ups
+// rawasi:feature payment-links
+import { fillPaymentLinks } from './payment-links';
+// rawasi:end payment-links
 // rawasi:feature approvals
 import { fillApprovals } from './approvals';
 // rawasi:end approvals
@@ -85,6 +88,9 @@ export async function fillDemo(given: {
   await fillSiteFollowUps(demo);
   // rawasi:end cms
   // rawasi:end follow-ups
+  // rawasi:feature payment-links
+  await fillPaymentLinks(demo);
+  // rawasi:end payment-links
   // rawasi:feature approvals
   await fillApprovals(demo);
   // rawasi:end approvals

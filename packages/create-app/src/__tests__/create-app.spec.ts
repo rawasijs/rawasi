@@ -789,6 +789,7 @@ describe('the features kept', () => {
       'marketing',
       'follow-ups',
       'approvals',
+      'payment-links',
       'places',
       'audit',
       'attachments',

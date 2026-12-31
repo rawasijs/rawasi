@@ -44,6 +44,13 @@ export const NOTIFICATION_CHOICES: readonly NotificationChoice[] = [
     channels: ['email', 'in_app'],
   },
   // rawasi:end invoicing
+  // rawasi:feature payment-links
+  {
+    key: TEMPLATES.paymentLinkPaid.key,
+    label: { ar: 'دُفع رابط أنشأته', en: 'A payment link I made was paid' },
+    channels: ['email', 'in_app'],
+  },
+  // rawasi:end payment-links
   // rawasi:feature approvals
   {
     key: TEMPLATES.approvalTurn.key,

@@ -89,6 +89,16 @@ A record of the project's own that needs a yes (an expense, a discount, a refund
 (`apps/api/CLAUDE.md`).
 
 <!-- rawasi:end approvals -->
+<!-- rawasi:feature payment-links -->
+
+## Payment links
+
+An amount asked of a customer, paid from a link they open: kept in `apps/api/src/modules/payment-links`,
+shown in `apps/web` under «روابط الدفع», the payer's page at `/pay/<token>`. A record of the project's own that
+a customer pays for (a booking, a quotation) asks with `paymentLinks.ask(…)`: never a gateway, a webhook or a
+"paid" switch of its own (`apps/api/CLAUDE.md`, `apps/web/CLAUDE.md`).
+
+<!-- rawasi:end payment-links -->
 <!-- rawasi:feature connections -->
 
 ## Outside programs

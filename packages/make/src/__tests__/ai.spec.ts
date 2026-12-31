@@ -74,14 +74,19 @@ describe('ai:install', () => {
 
   it('gives the site’s skill to a project with a site, and each skill says when to use it', () => {
     const site = '.claude/skills/rawasi-site/SKILL.md';
-    root = project(['accounts', 'cms', 'marketing', 'follow-ups', 'approvals']);
+    root = project(['accounts', 'cms', 'marketing', 'follow-ups', 'approvals', 'payment-links']);
     install();
     // The CMS without its public site: nothing there to change.
     expect(existsSync(join(root, site))).toBe(false);
     put(root, 'apps/site/package.json', '{"name":"@acme/site"}');
     install();
     expect(existsSync(join(root, site))).toBe(true);
-    for (const skill of ['rawasi-marketing', 'rawasi-follow-up', 'rawasi-approval'])
+    for (const skill of [
+      'rawasi-marketing',
+      'rawasi-follow-up',
+      'rawasi-approval',
+      'rawasi-payment-link',
+    ])
       expect(existsSync(join(root, `.claude/skills/${skill}/SKILL.md`)), skill).toBe(true);
     for (const skill of Object.keys(AI_SKILLS)) {
       const text = readFileSync(join(MAKE, 'ai/skills', skill, 'SKILL.md'), 'utf8');

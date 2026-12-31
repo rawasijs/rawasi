@@ -413,6 +413,298 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payment-links/pay/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a payment link asks for */
+        get: operations["Pay_view"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-links/pay/{token}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Where the payer goes to pay it: a page of the gateway */
+        post: operations["Pay_checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-links/pay/{token}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The payer is back from the gateway: it is asked whether they paid */
+        post: operations["Pay_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-links/webhook/{scope}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Where a gateway says what became of a payment */
+        post: operations["Pay_webhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payment links, the newest first; a record’s with its kind and id */
+        get: operations["PaymentLinks_list"];
+        put?: never;
+        /** Ask someone for an amount: it gets a link to pay it from */
+        post: operations["PaymentLinks_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-links/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What waits to be paid, and what came this month */
+        get: operations["PaymentLinks_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-links/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The gateway the links’ money is taken through */
+        get: operations["PaymentLinks_settings"];
+        /** Set the gateway and its keys: used at once */
+        put: operations["PaymentLinks_saveSettings"];
+        post?: never;
+        /** Take no payments online; what was paid may still be given back */
+        delete: operations["PaymentLinks_turnOff"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-links/settings/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask the gateway whether it takes these keys, saved or not */
+        post: operations["PaymentLinks_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-links/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A record’s link: the one that waits, or a new one for what it is */
+        post: operations["PaymentLinks_askForRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-links/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A payment link, how it was paid, and what was given back */
+        get: operations["PaymentLinks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-links/{id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send it to its payer, by email or SMS */
+        post: operations["PaymentLinks_send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-links/{id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask the gateway now whether it was paid */
+        post: operations["PaymentLinks_check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-links/{id}/mark-paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write down money that came another way: a transfer, cash */
+        post: operations["PaymentLinks_markPaid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-links/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask for it no more: its link takes no payment */
+        post: operations["PaymentLinks_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-links/{id}/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give back all of it or part, through the gateway that took it */
+        post: operations["PaymentLinks_refund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-links/{id}/refunds/{refundId}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send again a refund the gateway never got */
+        post: operations["PaymentLinks_sendRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-links/{id}/refunds/{refundId}/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say what became of a refund whose answer was lost */
+        post: operations["PaymentLinks_settleRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/approvals/types": {
         parameters: {
             query?: never;
@@ -4892,6 +5184,234 @@ export interface components {
         CheckSheetImportDto: {
             /** @description A field left out stays empty */
             columns: components["schemas"]["SheetColumnMatchDto"][];
+        };
+        PayPageDto: {
+            reference: string;
+            /** @description Who asks for it */
+            seller: string;
+            payerName: string;
+            description: string;
+            /** @description Halalas, VAT included */
+            amount: number;
+            refundedAmount: number;
+            /** @enum {string} */
+            status: "pending" | "paid" | "refunded" | "cancelled";
+            /** Format: date */
+            payBy: string | null;
+            expired: boolean;
+            /** Format: date-time */
+            paidAt: string | null;
+            /** @description It may be paid here: a gateway is set */
+            online: boolean;
+        };
+        PayCheckoutDto: {
+            /** @description The gateway’s page: send the payer there */
+            redirectUrl: string;
+        };
+        PaymentLinkDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example PL-7K2M9QX */
+            reference: string;
+            /** @description What is sent to the payer */
+            url: string;
+            payerName: string;
+            payerPhone: string | null;
+            payerEmail: string | null;
+            description: string;
+            /** @description Halalas, VAT included */
+            amount: number;
+            refundedAmount: number;
+            /** @enum {string} */
+            status: "pending" | "paid" | "refunded" | "cancelled";
+            /** Format: date */
+            payBy: string | null;
+            /** @description It waits, and its last day has gone by */
+            expired: boolean;
+            /** Format: date-time */
+            paidAt: string | null;
+            /** @enum {string|null} */
+            paidVia: "gateway" | "manual" | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PaymentTotalDto: {
+            count: number;
+            /** @description Halalas */
+            amount: number;
+        };
+        PaymentLinksSummaryDto: {
+            /** @description What waits to be paid */
+            pending: components["schemas"]["PaymentTotalDto"];
+            /** @description What came this month (Riyadh), less what was given back of it */
+            paid: components["schemas"]["PaymentTotalDto"];
+            /** @description A gateway is set: a payer may pay */
+            online: boolean;
+        };
+        PaymentGatewayFieldDto: {
+            key: string;
+            /** @enum {string} */
+            kind: "text" | "secret";
+            required: boolean;
+            /** @description What is kept; the end of it only, for a secret */
+            value: string | null;
+        };
+        PaymentGatewayProviderDto: {
+            /** @enum {string} */
+            name: "moyasar" | "tap" | "paytabs" | "test";
+            fields: components["schemas"]["PaymentGatewayFieldDto"][];
+        };
+        PaymentGatewaySettingsDto: {
+            /** @enum {string|null} */
+            provider: "moyasar" | "tap" | "paytabs" | "test" | null;
+            providers: components["schemas"]["PaymentGatewayProviderDto"][];
+            /** @description Where the gateway tells of a payment: written in its dashboard */
+            webhookUrl: string;
+        };
+        SavePaymentGatewayDto: {
+            /** @enum {string} */
+            provider: "moyasar" | "tap" | "paytabs" | "test";
+            /** @description By field; a secret left out or empty stays as it was */
+            values?: {
+                [key: string]: string;
+            };
+        };
+        PaymentGatewayTestDto: {
+            /** @enum {string} */
+            result: "ok" | "warn" | "fail";
+            /** @enum {string} */
+            code: "OFF" | "EMAIL_SENT" | "SMS_SENT" | "SEND_FAILED" | "PRETEND" | "MOBILE_MISSING" | "GATEWAY_OK" | "GATEWAY_TEST_KEYS" | "WEBHOOK_SECRET_MISSING" | "GATEWAY_KEYS_REFUSED" | "GATEWAY_UNREACHABLE";
+            meta: {
+                [key: string]: string;
+            };
+        };
+        CreatePaymentLinkDto: {
+            /** @example سارة العتيبي */
+            payerName: string;
+            /** @example 0551234567 */
+            payerPhone?: string | null;
+            /** @example sara@example.com */
+            payerEmail?: string | null;
+            /**
+             * @description As the payer reads it
+             * @example دفعة أولى من تصميم الموقع
+             */
+            description: string;
+            /**
+             * @description Halalas, VAT included (150000 is 1,500.00 riyals)
+             * @example 150000
+             */
+            amount: number;
+            /**
+             * Format: date
+             * @description The last day it may be paid on; any day when left out
+             * @example 2027-01-31
+             */
+            payBy?: string | null;
+        };
+        PaymentPersonDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        PaymentRefundDto: {
+            /** Format: uuid */
+            id: string;
+            amount: number;
+            reason: string;
+            /** @enum {string} */
+            status: "waiting" | "unsent" | "sending" | "unknown" | "done" | "failed" | "refused";
+            /** @description What the gateway said against it */
+            problem: string | null;
+            requestedBy: components["schemas"]["PaymentPersonDto"] | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            settledAt: string | null;
+        };
+        ExtraPaymentDto: {
+            provider: string;
+            /** @description The gateway’s own id, to find it in its dashboard */
+            providerPaymentId: string;
+        };
+        PaymentRecordDto: {
+            /** @description In the caller’s language */
+            label: string;
+            /** @description Its page in the web app */
+            page: string;
+        };
+        PaymentLinkDetailDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example PL-7K2M9QX */
+            reference: string;
+            /** @description What is sent to the payer */
+            url: string;
+            payerName: string;
+            payerPhone: string | null;
+            payerEmail: string | null;
+            description: string;
+            /** @description Halalas, VAT included */
+            amount: number;
+            refundedAmount: number;
+            /** @enum {string} */
+            status: "pending" | "paid" | "refunded" | "cancelled";
+            /** Format: date */
+            payBy: string | null;
+            /** @description It waits, and its last day has gone by */
+            expired: boolean;
+            /** Format: date-time */
+            paidAt: string | null;
+            /** @enum {string|null} */
+            paidVia: "gateway" | "manual" | null;
+            /** Format: date-time */
+            createdAt: string;
+            paidNote: string | null;
+            /** @description The gateway that took it */
+            provider: string | null;
+            providerPaymentId: string | null;
+            /** @description What may still be given back */
+            refundable: number;
+            refunds: components["schemas"]["PaymentRefundDto"][];
+            /** @description Paid again after it was paid: to be given back in the gateway’s dashboard */
+            extra: components["schemas"]["ExtraPaymentDto"][];
+            /** @description The record it is for */
+            record: components["schemas"]["PaymentRecordDto"] | null;
+            createdBy: components["schemas"]["PaymentPersonDto"] | null;
+        };
+        AskForRecordDto: {
+            /**
+             * @description The kind of record
+             * @example bookings
+             */
+            subjectType: string;
+            subjectId: string;
+        };
+        SendPaymentLinkDto: {
+            channels: ("email" | "sms")[];
+        };
+        MarkPaidDto: {
+            /**
+             * @description How it was paid, for the books
+             * @example حوالة بنكية، 22 ديسمبر
+             */
+            note: string;
+        };
+        RefundPaymentLinkDto: {
+            /**
+             * @description Halalas; all that is left when left out
+             * @example 50000
+             */
+            amount?: number;
+            /** @example أُلغي الموعد */
+            reason: string;
+        };
+        SettleRefundDto: {
+            /**
+             * @description What the gateway’s dashboard says of it
+             * @enum {string}
+             */
+            outcome: "done" | "failed";
         };
         ApproverDto: {
             /** @enum {string} */
@@ -11142,6 +11662,599 @@ export interface operations {
                 content?: never;
             };
             /** @description INVALID_TRANSITION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Pay_view: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayPageDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Pay_checkout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayCheckoutDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PAYMENT_LINK_NOT_PENDING, PAYMENT_LINK_EXPIRED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PAYMENT_GATEWAY_OFF */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Pay_confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayPageDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Pay_webhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Taken: acted on, or nothing to do */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not from the gateway */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PaymentLinks_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                status?: "pending" | "paid" | "refunded" | "cancelled";
+                /** @description A record’s own links: its kind, with `subjectId` */
+                subjectType?: string;
+                subjectId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PaymentLinkDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    PaymentLinks_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePaymentLinkDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentLinkDetailDto"];
+                };
+            };
+        };
+    };
+    PaymentLinks_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentLinksSummaryDto"];
+                };
+            };
+        };
+    };
+    PaymentLinks_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentGatewaySettingsDto"];
+                };
+            };
+        };
+    };
+    PaymentLinks_saveSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePaymentGatewayDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentGatewaySettingsDto"];
+                };
+            };
+        };
+    };
+    PaymentLinks_turnOff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentGatewaySettingsDto"];
+                };
+            };
+        };
+    };
+    PaymentLinks_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePaymentGatewayDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentGatewayTestDto"];
+                };
+            };
+        };
+    };
+    PaymentLinks_askForRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskForRecordDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentLinkDetailDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PAYMENT_LINK_PAID, PAYMENT_LINK_NOTHING */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PaymentLinks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentLinkDetailDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PaymentLinks_send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendPaymentLinkDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PAYMENT_LINK_NOT_PENDING */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PaymentLinks_check: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentLinkDetailDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PaymentLinks_markPaid: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkPaidDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentLinkDetailDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PAYMENT_LINK_NOT_PENDING */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PaymentLinks_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentLinkDetailDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PAYMENT_LINK_NOT_PENDING */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PaymentLinks_refund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundPaymentLinkDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentLinkDetailDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PAYMENT_NOT_REFUNDABLE, APPROVAL_STEP_EMPTY */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PaymentLinks_sendRefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                refundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentLinkDetailDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PAYMENT_REFUND_SETTLED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PaymentLinks_settleRefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                refundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettleRefundDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentLinkDetailDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PAYMENT_REFUND_SETTLED */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -448,6 +448,24 @@ export interface FollowedRecord {
 // rawasi:end follow-ups
 
 // rawasi:types — `pnpm rawasi make:page` adds each page's types above this line
+// rawasi:feature payment-links
+
+// Amounts asked of customers, each paid from its link.
+export type PaymentLink = Schemas['PaymentLinkDto'];
+export type PaymentLinkDetail = Schemas['PaymentLinkDetailDto'];
+export type PaymentLinksQuery = QueryOf<'/api/v1/payment-links'>;
+export type PaymentLinksSummary = Schemas['PaymentLinksSummaryDto'];
+export type CreatePaymentLink = Schemas['CreatePaymentLinkDto'];
+export type AskForRecord = Schemas['AskForRecordDto'];
+export type SendPaymentLink = Schemas['SendPaymentLinkDto'];
+export type RefundPaymentLink = Schemas['RefundPaymentLinkDto'];
+export type PaymentRefund = Schemas['PaymentRefundDto'];
+export type PaymentGatewaySettings = Schemas['PaymentGatewaySettingsDto'];
+export type SavePaymentGateway = Schemas['SavePaymentGatewayDto'];
+export type PaymentGatewayTest = Schemas['PaymentGatewayTestDto'];
+export type PayPage = Schemas['PayPageDto'];
+export type PayCheckout = Schemas['PayCheckoutDto'];
+// rawasi:end payment-links
 // rawasi:feature approvals
 
 // Requests that need others to agree.

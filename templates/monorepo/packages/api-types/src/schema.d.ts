@@ -36,6 +36,227 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/problems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What broke and is not resolved (or what was), the last met first */
+        get: operations["Problems_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/problems/server": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The server: its last backup, and what is left of its disk */
+        get: operations["Problems_server"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/problems/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A page of the web app broke: told by the app itself */
+        post: operations["Problems_reportPage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/problems/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of them, with the calls it happened in */
+        get: operations["Problems_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/problems/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** It is fixed: met again, it opens again and the staff are told */
+        post: operations["Problems_resolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What was deleted, the latest first, of the kinds I may see */
+        get: operations["PlatformTrash_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/trash/types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The kinds of records there are, with how many of each */
+        get: operations["PlatformTrash_types"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/trash/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bring it back as it was, with what was deleted with it */
+        post: operations["PlatformTrash_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/trash/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete it for good, its files too */
+        delete: operations["PlatformTrash_purge"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What was deleted, the latest first, of the kinds I may see */
+        get: operations["Trash_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trash/types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The kinds of records there are, with how many of each */
+        get: operations["Trash_types"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trash/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bring it back as it was, with what was deleted with it */
+        post: operations["Trash_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trash/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete it for good, its files too */
+        delete: operations["Trash_purge"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/attachments": {
         parameters: {
             query?: never;
@@ -4237,6 +4458,149 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ProblemResolverDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        ProblemDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            source: "api" | "job" | "web" | "backup" | "server";
+            /**
+             * @description A route, a job or a page
+             * @example GET /api/v1/invoices/:id
+             */
+            place: string;
+            /**
+             * @description The error’s kind, or a code of the server’s own checks (BACKUP_LATE)
+             * @example TypeError
+             */
+            name: string;
+            message: string;
+            /** @description How many times it was met */
+            count: number;
+            /** @description The last request it was met in */
+            requestId: string | null;
+            /** Format: date-time */
+            firstAt: string;
+            /** Format: date-time */
+            lastAt: string;
+            /** Format: date-time */
+            resolvedAt: string | null;
+            /** @description Null for a check of the server that passes again by itself */
+            resolvedBy: components["schemas"]["ProblemResolverDto"] | null;
+        };
+        BackupHealthDto: {
+            /** Format: date-time */
+            lastAt: string | null;
+            /** @description The size of the last one, in bytes */
+            bytes: number;
+            /** @description How many are kept on the server */
+            count: number;
+            /**
+             * Format: date-time
+             * @description When one was last loaded into a database of its own, to know that it works
+             */
+            restoreTriedAt: string | null;
+            /** @description Whether a copy goes off the server */
+            offsite: boolean;
+            /** Format: date-time */
+            offsiteAt: string | null;
+            /** @enum {string|null} */
+            error: "database" | "files" | "restore" | "offsite" | null;
+        };
+        DiskHealthDto: {
+            /** @description Bytes left */
+            free: number;
+            /** @description Bytes in all */
+            total: number;
+            low: boolean;
+        };
+        ServerHealthDto: {
+            /** @description Whether this server takes backups itself (BACKUP_STATUS_FILE) */
+            backups: boolean;
+            /** @description Null before the first one */
+            backup: components["schemas"]["BackupHealthDto"] | null;
+            disk: components["schemas"]["DiskHealthDto"] | null;
+        };
+        ReportPageErrorDto: {
+            /** @example /members */
+            path: string;
+            /** @example TypeError */
+            name: string;
+            message: string;
+            stack?: string;
+        };
+        ProblemDetailDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            source: "api" | "job" | "web" | "backup" | "server";
+            /**
+             * @description A route, a job or a page
+             * @example GET /api/v1/invoices/:id
+             */
+            place: string;
+            /**
+             * @description The error’s kind, or a code of the server’s own checks (BACKUP_LATE)
+             * @example TypeError
+             */
+            name: string;
+            message: string;
+            /** @description How many times it was met */
+            count: number;
+            /** @description The last request it was met in */
+            requestId: string | null;
+            /** Format: date-time */
+            firstAt: string;
+            /** Format: date-time */
+            lastAt: string;
+            /** Format: date-time */
+            resolvedAt: string | null;
+            /** @description Null for a check of the server that passes again by itself */
+            resolvedBy: components["schemas"]["ProblemResolverDto"] | null;
+            /** @description The calls it happened in */
+            stack: string | null;
+        };
+        TrashPersonDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        TrashItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example cms-pages */
+            type: string;
+            /**
+             * @description The kind of record in the caller’s language
+             * @example صفحات الموقع
+             */
+            typeLabel: string;
+            /** @description The record’s own id, which it comes back with */
+            entityId: string;
+            /** @description What people know it by */
+            title: string;
+            /** Format: date-time */
+            deletedAt: string;
+            deletedBy: components["schemas"]["TrashPersonDto"] | null;
+            /**
+             * Format: date-time
+             * @description When it goes for good by itself
+             */
+            expiresAt: string;
+            /** @description Whether the caller may restore it, or delete it for good */
+            editable: boolean;
+        };
+        TrashTypeDto: {
+            /** @example cms-pages */
+            type: string;
+            /** @example صفحات الموقع */
+            label: string;
+            count: number;
+        };
         AttachmentUploaderDto: {
             /** Format: uuid */
             id: string;
@@ -9627,6 +9991,350 @@ export interface operations {
             };
             /** @description A dependency does not answer */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Problems_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                state?: "open" | "resolved";
+                source?: "api" | "job" | "web" | "backup" | "server";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProblemDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    Problems_server: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerHealthDto"];
+                };
+            };
+        };
+    };
+    Problems_reportPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportPageErrorDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Problems_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Problems_resolve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PlatformTrash_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description One kind of record: its resource */
+                type?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TrashItemDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    PlatformTrash_types: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrashTypeDto"][];
+                };
+            };
+        };
+    };
+    PlatformTrash_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description TRASH_TAKEN, TRASH_PARENT_GONE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PlatformTrash_purge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Trash_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                /** @description One kind of record: its resource */
+                type?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TrashItemDto"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            limit: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    Trash_types: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrashTypeDto"][];
+                };
+            };
+        };
+    };
+    Trash_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description TRASH_TAKEN, TRASH_PARENT_GONE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    Trash_purge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

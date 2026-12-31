@@ -198,6 +198,21 @@ const pages: RouteObject[] = [
     path: 'platform/integrations',
     lazy: page(() => import('@/features/integrations/IntegrationsPage'), 'IntegrationsPage'),
   },
+  // rawasi:feature organizations
+  { path: 'trash', lazy: page(() => import('@/features/trash/TrashPage'), 'TrashPage') },
+  // rawasi:end organizations
+  {
+    path: 'platform/trash',
+    lazy: page(() => import('@/features/trash/TrashPage'), 'PlatformTrashPage'),
+  },
+  {
+    path: 'platform/problems',
+    lazy: page(() => import('@/features/problems/ProblemsPage'), 'ProblemsPage'),
+  },
+  {
+    path: 'platform/problems/:id',
+    lazy: page(() => import('@/features/problems/ProblemPage'), 'ProblemPage'),
+  },
   ...records(
     'platform/roles',
     page(() => import('@/features/platform/StaffRolesPage'), 'StaffRolesPage'),

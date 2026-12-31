@@ -34,6 +34,9 @@ export const SETTINGS: SettingsGroup[] = [
         permission: 'organization:view',
       },
       // rawasi:end organizations
+      // rawasi:feature organizations
+      { to: '/trash', key: 'trash', icon: 'trash', permission: 'trash:view' },
+      // rawasi:end organizations
       // rawasi:feature billing
       { to: '/subscription', key: 'subscription', icon: 'card', permission: 'subscriptions:view' },
       // rawasi:end billing
@@ -116,6 +119,13 @@ export const SETTINGS: SettingsGroup[] = [
         icon: 'mail',
         permission: 'integrations:view',
       },
+      {
+        to: '/platform/trash',
+        key: 'platformTrash',
+        icon: 'trash',
+        permission: 'platform-trash:view',
+      },
+      { to: '/platform/problems', key: 'problems', icon: 'alert', permission: 'problems:view' },
       // rawasi:feature connections
       // rawasi:feature organizations
       {

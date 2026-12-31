@@ -57,3 +57,11 @@ export const today = (now = new Date()) => businessToday(now);
 
 /** The letters for a person's picture, of the first name and the last: «عبد الله محمد» → «ع م». */
 export const initialsOf = nameInitials;
+
+/** A size as people read it: 820 B, 14 KB, 2.4 MB, 38 GB. */
+export function fileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 ** 2) return `${Math.round(bytes / 1024)} KB`;
+  const [size, unit] = bytes < 1024 ** 3 ? [bytes / 1024 ** 2, 'MB'] : [bytes / 1024 ** 3, 'GB'];
+  return `${size.toFixed(1).replace(/\.0$/, '')} ${unit}`;
+}

@@ -3,6 +3,7 @@ import type { ListQuery, LookupQueryDto, SearchPaginationQueryDto } from '@rawas
 import { paginated } from '@rawasi/shared';
 import { AppError, ERROR_CODES } from '../../common/error-codes';
 import { isUniqueViolation } from '../../database/prisma-errors';
+import { TRASH, type ITrash } from '../trash/interfaces/trash.interface';
 import type {
   AddTeamMemberDto,
   CreateTeamDto,
@@ -21,7 +22,10 @@ const nameTaken = () =>
 /** Teams: groups of an organization's members, one name each, its members from that organization only. */
 @Injectable()
 export class TeamsService implements ITeamsService {
-  constructor(@Inject(TEAMS_REPOSITORY) private readonly teams: ITeamsRepository) {}
+  constructor(
+    @Inject(TEAMS_REPOSITORY) private readonly teams: ITeamsRepository,
+    @Inject(TRASH) private readonly trash: ITrash,
+  ) {}
 
   async list(organizationId: string, q: ListQuery<SearchPaginationQueryDto>) {
     const { rows, total } = await this.teams.findPage(organizationId, {
@@ -69,8 +73,11 @@ export class TeamsService implements ITeamsService {
   }
 
   async remove(organizationId: string, id: string) {
-    await this.get(organizationId, id);
-    await this.teams.delete(organizationId, id);
+    const { name } = await this.get(organizationId, id);
+    await this.trash.remove(
+      { type: 'teams', model: 'Team', id, title: name, organizationId },
+      (tx) => this.teams.delete(organizationId, id, tx),
+    );
   }
 
   async members(organizationId: string, id: string, q: ListQuery<SearchPaginationQueryDto>) {

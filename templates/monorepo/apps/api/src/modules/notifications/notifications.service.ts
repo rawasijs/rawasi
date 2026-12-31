@@ -2,6 +2,7 @@ import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import type { Channel } from '@rawasi/notify';
 import { paginated, type Paginated } from '@rawasi/shared';
 import { CLOCK, type Clock } from '../../common/clock';
+import type { Actor } from '../../common/authority';
 import { AppError, ERROR_CODES } from '../../common/error-codes';
 import { isOptional, NOTIFICATION_CHOICES } from './catalog';
 import type {
@@ -50,11 +51,14 @@ export class NotificationsService implements INotificationsService {
     return { count: await this.repo.markRead(userId, ids ?? 'all', this.now()) };
   }
 
-  async preferences(userId: string): Promise<NotificationPreferenceDto[]> {
+  async preferences(actor: Actor): Promise<NotificationPreferenceDto[]> {
     const off = new Set(
-      (await this.repo.optOuts(userId)).map((o) => `${o.templateKey}|${o.channel}`),
+      (await this.repo.optOuts(actor.userId)).map((o) => `${o.templateKey}|${o.channel}`),
     );
-    return NOTIFICATION_CHOICES.map((c) => ({
+    const offered = NOTIFICATION_CHOICES.filter(
+      (c) => !c.permission || actor.isAdmin || actor.permissions.includes(c.permission),
+    );
+    return offered.map((c) => ({
       key: c.key,
       labelAr: c.label.ar,
       labelEn: c.label.en ?? c.label.ar,
@@ -66,7 +70,7 @@ export class NotificationsService implements INotificationsService {
   }
 
   async setPreference(
-    userId: string,
+    actor: Actor,
     dto: SetNotificationPreferenceDto,
   ): Promise<NotificationPreferenceDto[]> {
     if (!isOptional(dto.templateKey, dto.channel as Channel))
@@ -76,8 +80,8 @@ export class NotificationsService implements INotificationsService {
         'This notification always goes out on this channel',
         { field: 'templateKey' },
       );
-    await this.repo.setOptOut(userId, dto.templateKey, dto.channel, !dto.enabled);
-    return this.preferences(userId);
+    await this.repo.setOptOut(actor.userId, dto.templateKey, dto.channel, !dto.enabled);
+    return this.preferences(actor);
   }
 
   addDevice(userId: string, token: string, platform: string | null): Promise<void> {

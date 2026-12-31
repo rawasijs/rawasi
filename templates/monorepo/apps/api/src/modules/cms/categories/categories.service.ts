@@ -6,6 +6,7 @@ import { AppError, ERROR_CODES } from '../../../common/error-codes';
 import { ENV, type Env } from '../../../config/env';
 import { isUniqueViolation } from '../../../database/prisma-errors';
 import { sitePath, slugTaken } from '../common/content';
+import { TRASH, type ITrash } from '../../trash/interfaces/trash.interface';
 import type {
   CmsCategoryDto,
   CmsCategoryFilterDto,
@@ -26,6 +27,7 @@ export class CmsCategoriesService implements ICmsCategoriesService {
   constructor(
     @Inject(CMS_CATEGORIES_REPOSITORY) private readonly categories: ICmsCategoriesRepository,
     @Inject(ENV) private readonly env: Env,
+    @Inject(TRASH) private readonly trash: ITrash,
   ) {}
 
   async list(q: ListQuery<CmsCategoryFilterDto>) {
@@ -97,7 +99,10 @@ export class CmsCategoriesService implements ICmsCategoriesService {
         'Posts are filed under this category',
         { meta: { postsCount: category.postsCount } },
       );
-    await this.categories.delete(id);
+    await this.trash.remove(
+      { type: 'cms-categories', model: 'CmsCategory', id, title: category.name },
+      (tx) => this.categories.delete(id, tx),
+    );
   }
 
   /** The slug given (refused when taken), or the name's, numbered when taken. */

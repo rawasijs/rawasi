@@ -29,6 +29,10 @@ export const ERROR_CODES = {
   USER_ABOVE_YOU: 'USER_ABOVE_YOU',
   /** Nobody who may do everything would be left. */
   LAST_ADMIN: 'LAST_ADMIN',
+  /** Bringing back a record whose name or address another has now. */
+  TRASH_TAKEN: 'TRASH_TAKEN',
+  /** Bringing back a record before the one it belongs to (`meta.model`). */
+  TRASH_PARENT_GONE: 'TRASH_PARENT_GONE',
   /** Giving or taking a permission one does not hold (`meta.keys`). */
   PERMISSION_NOT_YOURS: 'PERMISSION_NOT_YOURS',
   /** Changing my password: the current one I typed is wrong. */

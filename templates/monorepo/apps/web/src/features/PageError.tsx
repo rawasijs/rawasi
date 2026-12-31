@@ -4,6 +4,9 @@ import { useRouteError } from 'react-router';
 import { Button, ButtonLink } from '@/components/Button';
 import { IconTile } from '@/components/Icon';
 import { Skeleton } from '@/components/States';
+// rawasi:feature accounts
+import { useReport } from '@/lib/useReport';
+// rawasi:end accounts
 import { PageLoadError, reloadOnce } from '@/lib/loadPage';
 
 /**
@@ -15,6 +18,9 @@ export function PageError() {
   const error = useRouteError();
   const notLoaded = error instanceof PageLoadError;
   const [trying, setTrying] = useState(notLoaded);
+  // rawasi:feature accounts
+  useReport(error, notLoaded);
+  // rawasi:end accounts
 
   useEffect(() => {
     if (!notLoaded) return;

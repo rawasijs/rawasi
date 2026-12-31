@@ -1,5 +1,6 @@
 import { MemoryStorageDriver } from '@rawasi/storage';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { trashStub, TX } from '../../trash/tests/trash.stub';
 import type { Env } from '../../../config/env';
 // rawasi:feature audit
 import type { IAuditTrail } from '../../audit/interfaces/audit-trail.interface';
@@ -32,6 +33,7 @@ describe('AttachmentsService', () => {
   let repo: { [K in keyof IAttachmentsRepository]: ReturnType<typeof vi.fn> };
   let storage: MemoryStorageDriver;
   let service: AttachmentsService;
+  let trash: ReturnType<typeof trashStub>;
   // rawasi:feature audit
   let audit: { record: ReturnType<typeof vi.fn> };
   // rawasi:end audit
@@ -48,6 +50,7 @@ describe('AttachmentsService', () => {
     // rawasi:feature audit
     audit = { record: vi.fn() };
     // rawasi:end audit
+    trash = trashStub();
     service = new AttachmentsService(
       repo as unknown as IAttachmentsRepository,
       storage,
@@ -56,6 +59,7 @@ describe('AttachmentsService', () => {
       // rawasi:feature audit
       audit as unknown as IAuditTrail,
       // rawasi:end audit
+      trash,
     );
   });
 
@@ -129,7 +133,12 @@ describe('AttachmentsService', () => {
       // rawasi:end organizations
       'a1',
     );
-    expect(repo.delete).toHaveBeenCalledWith('a1');
+    expect(repo.delete).toHaveBeenCalledWith('a1', TX);
+    // Its file waits in the storage, until it is gone from the trash too.
+    expect(trash.kept).toMatchObject([{ id: 'a1', files: [row().storageKey] }]);
+    expect(await storage.get(row().storageKey)).not.toBeNull();
+    service.onModuleInit();
+    await trash.hooks.mock.calls[0]![1].purge!([row().storageKey]);
     expect(await storage.get(row().storageKey)).toBeNull();
     repo.findById.mockResolvedValue(null);
     await expect(

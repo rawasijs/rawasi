@@ -11,6 +11,7 @@ import {
   sarInput,
   today,
   whole,
+  fileSize,
 } from './format';
 
 describe('money and its input', () => {
@@ -87,5 +88,12 @@ describe('dates, mobiles and names', () => {
     expect(initialsOf('Admin User')).toBe('AU');
     // Never half a character.
     expect(initialsOf('😀 محمد')).toBe('م');
+  });
+
+  it('says a size', () => {
+    expect(fileSize(820)).toBe('820 B');
+    expect(fileSize(14_336)).toBe('14 KB');
+    expect(fileSize(2_516_582)).toBe('2.4 MB');
+    expect(fileSize(38 * 1024 ** 3)).toBe('38 GB');
   });
 });

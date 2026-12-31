@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../../database/prisma.service';
+import { PrismaService, type Db } from '../../database/prisma.service';
 import type {
   AttachmentRow,
   IAttachmentsRepository,
@@ -81,7 +81,7 @@ export class AttachmentsRepository implements IAttachmentsRepository {
     return this.prisma.attachment.create({ data, select: SELECT });
   }
 
-  async delete(id: string): Promise<void> {
-    await this.prisma.attachment.delete({ where: { id } });
+  async delete(id: string, db: Db = this.prisma): Promise<void> {
+    await db.attachment.delete({ where: { id } });
   }
 }

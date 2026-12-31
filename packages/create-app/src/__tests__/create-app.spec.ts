@@ -1167,8 +1167,8 @@ describe('the production stack (deploy/)', () => {
       expect(compose, s).toContain(`\n  ${s}`);
     expect(read(target, 'Caddyfile')).toContain('{$SITE_DOMAIN} {');
     expect(read(target, '.env.example')).toMatch(/^SITE_DOMAIN=/m);
-    for (const f of ['compose.yml', 'Caddyfile', 'Caddyfile.one-domain', '.env.example'])
-      expect(read(target, f), f).not.toContain('rawasi:app');
+    for (const f of readdirSync(join(target, 'deploy')))
+      expect(read(target, f), f).not.toContain('rawasi:');
     expect(existsSync(join(target, 'apps/web/Dockerfile'))).toBe(true);
     expect(readPkg(join(target, 'package.json')).scripts!['prod:up']).toContain(
       'deploy/compose.yml',
@@ -1220,6 +1220,40 @@ describe('the production stack (deploy/)', () => {
     expect(read(target, 'Caddyfile.one-domain')).toContain('handle_path {$APP_PATH}/* {');
   });
 
+  it.each([
+    ['postgresql', 'postgres:16-alpine', 'pg_dump'],
+    ['mysql', 'mysql:8.4', 'mysqldump --set-gtid-purged'],
+    ['mariadb', 'mariadb:11.8', 'mariadb-dump'],
+  ] as const)('backs %s up with the tools of its own image', (engine, image, dump) => {
+    const d = mkdtempSync(join(tmpdir(), 'create-backup-'));
+    dirs.push(d);
+    const target = createApp({
+      targetDir: join(d, 'acme'),
+      templateDir: STARTER,
+      version: '1.0.0',
+      engine,
+    });
+    const dockerfile = read(target, 'backup.Dockerfile');
+    expect(dockerfile.match(/^FROM .*/gm)).toEqual([`FROM ${image}`]);
+    expect(read(target, 'compose.yml')).toContain(`image: ${image}`);
+    const script = read(target, 'backup.sh');
+    expect(script).toContain(dump);
+    // One database's commands, and a script the shell reads.
+    expect(script.match(/^db_dump\(\)/gm)).toHaveLength(1);
+    execFileSync('sh', ['-n', join(target, 'deploy/backup.sh')]);
+    const { scripts } = readPkg(join(target, 'package.json'));
+    expect(scripts!['prod:backup']).toContain('exec backup backup now');
+    expect(existsSync(join(target, 'scripts/restore.mjs'))).toBe(true);
+    // The name is checked before anything else is touched.
+    writeFileSync(join(target, 'deploy/.env'), '');
+    expect(() =>
+      execFileSync('node', ['scripts/restore.mjs', '../x', '--yes'], {
+        cwd: target,
+        stdio: 'pipe',
+      }),
+    ).toThrow(/is not a backup/);
+  });
+
   it('starts without an email provider: none, until it is set in the admin', () => {
     const target = make();
     const args = ['--domain', 'app.acme.sa', '--site-domain', 'acme.sa', '--email', 'ops@acme.sa'];
@@ -1228,6 +1262,8 @@ describe('the production stack (deploy/)', () => {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     expect(read(target, '.env')).toMatch(/^EMAIL_DRIVER=none$/m);
+    // What the backups' copy off the server is encrypted with.
+    expect(read(target, '.env')).toMatch(/^BACKUP_PASSWORD=[\w-]{43}$/m);
   });
 });
 

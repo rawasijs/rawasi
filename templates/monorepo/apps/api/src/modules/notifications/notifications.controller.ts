@@ -17,6 +17,7 @@ import {
   type Principal,
 } from '@rawasi/nest-auth';
 import { ApiPaginatedResponse } from '@rawasi/nest-common';
+import { actorOf } from '../../common/authority';
 import { PERMISSIONS } from '../../common/permissions';
 import {
   NotificationDeliveriesQueryDto,
@@ -72,7 +73,7 @@ export class NotificationsController {
   @ApiOperation({ summary: 'The notifications I may turn off, and on which channels I get them' })
   @ApiOkResponse({ type: [NotificationPreferenceDto] })
   preferences(@CurrentPrincipal() me: Principal) {
-    return this.notifications.preferences(me.userId);
+    return this.notifications.preferences(actorOf(me));
   }
 
   @Put('preferences')
@@ -80,7 +81,7 @@ export class NotificationsController {
   @ApiOperation({ summary: 'Turn one notification on or off on one channel' })
   @ApiOkResponse({ type: [NotificationPreferenceDto] })
   setPreference(@CurrentPrincipal() me: Principal, @Body() body: SetNotificationPreferenceDto) {
-    return this.notifications.setPreference(me.userId, body);
+    return this.notifications.setPreference(actorOf(me), body);
   }
 
   @Post('devices')

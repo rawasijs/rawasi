@@ -7,6 +7,7 @@ import type { IMarketing } from '../../../marketing/conversions/interfaces/marke
 // rawasi:feature follow-ups
 import type { IFollowUps } from '../../../follow-ups/interfaces/follow-ups.interface';
 // rawasi:end follow-ups
+import { trashStub } from '../../../trash/tests/trash.stub';
 import { NOW, testEnv, type Mocked } from '../../common/tests/fixtures';
 import type { ICmsMessagesRepository } from '../interfaces/messages.repository.interface';
 import { MessageReceivedHandler } from '../jobs/message-received.handler';
@@ -68,6 +69,7 @@ describe('CmsMessagesService', () => {
       // rawasi:feature follow-ups
       followUps as unknown as IFollowUps,
       // rawasi:end follow-ups
+      trashStub(),
     );
   });
 

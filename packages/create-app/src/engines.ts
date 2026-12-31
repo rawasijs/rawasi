@@ -119,8 +119,8 @@ export function databaseOf(engine: Engine, database: Database | undefined): Data
   return database ?? databases[0]!;
 }
 
-/** Whether a file's comments start with `#`: YAML, .env files. */
-const HASH = /\.(ya?ml|example)$/;
+/** Whether a file's comments start with `#`: YAML, .env files, shell scripts, Dockerfiles. */
+const HASH = /\.(ya?ml|example|sh|Dockerfile)$/;
 
 /**
  * A starter's file with its `rawasi:engine <name>` blocks settled (`mysql|mariadb`: for either).

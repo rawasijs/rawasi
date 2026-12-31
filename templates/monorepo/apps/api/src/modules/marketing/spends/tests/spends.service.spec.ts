@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // rawasi:feature audit
 import type { IAuditTrail } from '../../../audit/interfaces/audit-trail.interface';
 // rawasi:end audit
+import { trashStub } from '../../../trash/tests/trash.stub';
 import type { MarketingSpendDto } from '../dto/spend.dto';
 import type { IMarketingSpendsRepository } from '../interfaces/spends.repository.interface';
 import { MarketingSpendsService } from '../spends.service';
@@ -47,6 +48,7 @@ describe('MarketingSpendsService', () => {
       // rawasi:feature audit
       audit as unknown as IAuditTrail,
       // rawasi:end audit
+      trashStub(),
     );
   });
 

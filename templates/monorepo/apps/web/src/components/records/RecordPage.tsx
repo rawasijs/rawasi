@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 import { ago, instantDate } from '@starter/shared';
+import { TRASHES } from '@/api/keys';
 import { Button, ButtonLink } from '@/components/Button';
 import { ConfirmDialog } from '@/components/Dialog';
 import { Facts } from '@/components/Facts';
@@ -172,7 +173,7 @@ export function RecordPage({
         queryKey,
         predicate: (q) => q.queryKey[queryKey.length] !== row?.id,
       });
-      for (const key of also) void client.invalidateQueries({ queryKey: key });
+      for (const key of [...also, ...TRASHES]) void client.invalidateQueries({ queryKey: key });
       await navigate(back?.to ?? '/', { replace: true, state: back?.state });
     },
   });

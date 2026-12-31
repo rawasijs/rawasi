@@ -37,6 +37,9 @@ const INTERNAL: ApiErrorItem = {
 
 interface HttpRequestLike {
   id?: string;
+  method?: string;
+  /** The route that answered, as Express matched it (`/api/v1/users/:id`). */
+  route?: { path?: unknown };
   originalUrl?: string;
   url?: string;
   headers?: Record<string, string | string[] | undefined>;
@@ -59,6 +62,20 @@ export interface AllExceptionsFilterOptions {
    * passes its own function to cover its codes.
    */
   translate?: false | ((code: string, locale: Locale, serverMessage: string) => string);
+  /**
+   * Told of every answer of 500 and above, after it is logged: to keep it, and tell someone. It is
+   * not waited for, and what it throws is logged: the caller gets their answer either way.
+   */
+  onError?: (exception: unknown, at: FailedRequest) => void;
+}
+
+/** The request an unexpected error happened in. Never its body, its headers or its query. */
+export interface FailedRequest {
+  status: number;
+  method: string;
+  /** As it is declared (`/api/v1/users/:id`): the address without its query when none matched. */
+  route: string;
+  requestId: string;
 }
 
 /** Provide options when the filter is registered through DI (`{ provide: APP_FILTER, useClass: AllExceptionsFilter }`). */
@@ -88,6 +105,14 @@ export class AllExceptionsFilter implements ExceptionFilter {
     return items.map((i) => (i.field ? i : { ...i, message: fn(i.code, locale, i.message) }));
   }
 
+  private report(exception: unknown, at: FailedRequest): void {
+    try {
+      this.options.onError?.(exception, at);
+    } catch (e) {
+      this.logger.error('onError failed', e instanceof Error ? e.stack : String(e));
+    }
+  }
+
   catch(exception: unknown, host: ArgumentsHost): void {
     const ctx = host.switchToHttp();
     const res = ctx.getResponse<HttpResponseLike>();
@@ -108,6 +133,13 @@ export class AllExceptionsFilter implements ExceptionFilter {
         `Unhandled error on ${path} (requestId=${requestId})`,
         exception instanceof Error ? exception.stack : String(exception),
       );
+      const route = req.route?.path;
+      this.report(exception, {
+        status,
+        method: req.method ?? '',
+        route: typeof route === 'string' ? route : path.split('?')[0]!,
+        requestId,
+      });
     }
 
     const body: ApiErrorBody = {

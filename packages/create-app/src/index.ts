@@ -171,14 +171,17 @@ const TEXT = new Set([
   '.css',
   '.html',
   '.example',
+  '.sh',
+  // deploy/: backup.Dockerfile, Caddyfile.one-domain
+  '.Dockerfile',
+  '.one-domain',
   // Migrations: a table's column that only a feature has sits in its block.
   '.sql',
   '',
 ]);
 
 /** Whether the starter's file at `path` is text it may change (code, settings, docs, schema). */
-const isText = (path: string) =>
-  TEXT.has(extname(path)) || basename(path) === 'Dockerfile' || path.endsWith('.prisma');
+const isText = (path: string) => TEXT.has(extname(path)) || path.endsWith('.prisma');
 
 /**
  * Whether a starter path is left behind: see `SKIP`, plus the generated Prisma client, the public

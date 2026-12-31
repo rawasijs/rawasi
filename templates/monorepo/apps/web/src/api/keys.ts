@@ -4,6 +4,7 @@ export const keys = {
   organization: ['organization'] as const,
   members: ['members'] as const,
   teams: ['teams'] as const,
+  trash: ['trash'] as const,
   roles: ['roles'] as const,
   permissions: ['roles', 'permissions'] as const,
   invitations: ['invitations'] as const,
@@ -17,6 +18,8 @@ export const keys = {
   users: ['platform', 'users'] as const,
   staffRoles: ['platform', 'roles'] as const,
   integrations: ['integrations'] as const,
+  platformTrash: ['platform', 'trash'] as const,
+  problems: ['platform', 'problems'] as const,
   staffPermissions: ['platform', 'roles', 'permissions'] as const,
   sessions: ['sessions'] as const,
   // rawasi:end accounts
@@ -95,3 +98,13 @@ export const keys = {
   // rawasi:end whatsapp
   // rawasi:keys — `pnpm rawasi make:page` adds each page's key above this line
 };
+// rawasi:feature accounts
+
+/** Where what is deleted goes: read again after a delete. */
+export const TRASHES = [
+  // rawasi:feature organizations
+  keys.trash,
+  // rawasi:end organizations
+  keys.platformTrash,
+];
+// rawasi:end accounts

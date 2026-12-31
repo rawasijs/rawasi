@@ -61,6 +61,13 @@ export class Env {
   REFRESH_TOKEN_DAYS = 7;
   // rawasi:end accounts
 
+  // rawasi:feature accounts
+  /** Where the backup service says how it is doing (deploy/): the staff are told when it stops. */
+  @IsOptional()
+  @IsString()
+  BACKUP_STATUS_FILE?: string;
+
+  // rawasi:end accounts
   @IsOptional()
   @Transform(list)
   @IsString({ each: true })

@@ -27,7 +27,15 @@ import type {
   StaffRoleOption,
   TwoFactorSetup,
   UpdateStaffRole,
+  Problem,
+  ProblemDetail,
+  ProblemsQuery,
+  ReportPageError,
+  ServerHealth,
   SetUserAccess,
+  TrashItem,
+  TrashQuery,
+  TrashType,
   UpdateUser,
   User,
   UserAccess,
@@ -339,6 +347,19 @@ const SENDING_TIMEOUT_MS = 45_000;
 const FILE_TIMEOUT_MS = 15 * 60_000;
 
 // rawasi:end spreadsheets|cms
+// rawasi:feature accounts
+/** What was deleted, for 30 days: brought back, or gone for good. */
+export function createTrashApi(http: HttpClient, at: 'trash' | 'platform/trash') {
+  return {
+    list: (query: TrashQuery = {}) => http.get<Page<TrashItem>>(at, { query }),
+    types: () => http.get<TrashType[]>(`${at}/types`),
+    restore: (id: string) => http.post<void>(`${at}/${id}/restore`),
+    purge: (id: string) => http.delete<void>(`${at}/${id}`),
+  };
+}
+export type TrashApi = ReturnType<typeof createTrashApi>;
+
+// rawasi:end accounts
 export function createApi(http: HttpClient) {
   return {
     /** Whether the API answers (`ready`: and its database). */
@@ -400,6 +421,8 @@ export function createApi(http: HttpClient) {
         http.put<MemberAccess>(`members/${id}/access`, body),
       remove: (id: string) => http.delete<void>(`members/${id}`),
     },
+    /** What was deleted in the organization. */
+    trash: createTrashApi(http, 'trash'),
     teams: {
       list: (query: SearchQuery = {}) => http.get<Page<Team>>('teams', { query }),
       lookup: (query: LookupQuery = {}) => http.get<Page<TeamOption>>('teams/lookup', { query }),
@@ -487,6 +510,17 @@ export function createApi(http: HttpClient) {
         update: (id: string, body: UpdateStaffRole) =>
           http.patch<StaffRole>(`platform/roles/${id}`, body),
         remove: (id: string) => http.delete<void>(`platform/roles/${id}`),
+      },
+      /** What was deleted of the app's own. */
+      trash: createTrashApi(http, 'platform/trash'),
+      /** What broke, the server's backups and disk; a page of the web app tells of its own error. */
+      problems: {
+        list: (query: ProblemsQuery = {}) =>
+          http.get<Page<Problem>>('platform/problems', { query }),
+        get: (id: string) => http.get<ProblemDetail>(`platform/problems/${id}`),
+        resolve: (id: string) => http.post<ProblemDetail>(`platform/problems/${id}/resolve`),
+        server: () => http.get<ServerHealth>('platform/problems/server'),
+        reportPage: (body: ReportPageError) => http.post<void>('platform/problems/pages', body),
       },
     },
     // rawasi:end accounts

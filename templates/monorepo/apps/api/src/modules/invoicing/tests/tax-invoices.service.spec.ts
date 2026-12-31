@@ -4,6 +4,7 @@ import type { JobQueue } from '@rawasi/nest-jobs';
 // rawasi:feature audit
 import type { IAuditTrail } from '../../audit/interfaces/audit-trail.interface';
 // rawasi:end audit
+import { trashStub } from '../../trash/tests/trash.stub';
 import type { Db } from '../../../database/prisma.service';
 import type { SaveTaxInvoiceDto } from '../dto/invoice.dto';
 import { TaxInvoicesService } from '../tax-invoices.service';
@@ -153,6 +154,7 @@ describe('TaxInvoicesService', () => {
       // rawasi:feature audit
       audit as unknown as IAuditTrail,
       // rawasi:end audit
+      trashStub(),
     );
   });
 

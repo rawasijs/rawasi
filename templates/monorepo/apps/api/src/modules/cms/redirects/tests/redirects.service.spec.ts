@@ -1,3 +1,4 @@
+import { trashStub } from '../../../trash/tests/trash.stub';
 import { Prisma } from '../../../../generated/prisma';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { linksService, NOW, type Mocked } from '../../common/tests/fixtures';
@@ -39,6 +40,7 @@ describe('CmsRedirectsService', () => {
       repo as unknown as ICmsRedirectsRepository,
       missing as unknown as ICmsMissingRepository,
       links as unknown as ICmsLinksService,
+      trashStub(),
     );
   });
 

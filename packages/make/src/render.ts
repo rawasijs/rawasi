@@ -752,9 +752,18 @@ export function responseDto(n: Names, fields: Field[]): string {
 
 // ── Service, controller, module ───────────────────────────────────────────────
 
+/** What a deleted record is called in the trash: its name, or the day it was made. */
+const titleOf = (label: Field | undefined): string =>
+  !label
+    ? 'before.createdAt.toISOString().slice(0, 10)'
+    : label.optional
+      ? `before.${label.name} ?? id`
+      : `before.${label.name}`;
+
 /**
  * The service. `audited`: the project has the activity log (src/modules/audit), and the service
  * records each create, update and delete there (its resource, the record before and after).
+ * `trashed`: it has the trash (src/modules/trash), where what is deleted waits to be brought back.
  */
 export function service(
   n: Names,
@@ -763,6 +772,7 @@ export function service(
   scoped = false,
   audited = false,
   sheets = false,
+  trashed = false,
 ): string {
   const sf = singularFile(n);
   const label = labelField(fields);
@@ -788,14 +798,16 @@ export function service(
     audited
       ? "import { AUDIT, type IAuditTrail } from '../audit/interfaces/audit-trail.interface';"
       : null,
+    trashed ? "import { TRASH, type ITrash } from '../trash/interfaces/trash.interface';" : null,
     '',
     '@Injectable()',
     `export class ${n.pascal}Service implements I${n.pascal}Service {`,
-    audited
+    audited || trashed
       ? [
           '  constructor(',
           `    @Inject(${n.constant}_REPOSITORY) private readonly repo: I${n.pascal}Repository,`,
-          '    @Inject(AUDIT) private readonly audit: IAuditTrail,',
+          audited ? '    @Inject(AUDIT) private readonly audit: IAuditTrail,' : null,
+          trashed ? '    @Inject(TRASH) private readonly trash: ITrash,' : null,
           '  ) {}',
         ]
       : `  constructor(@Inject(${n.constant}_REPOSITORY) private readonly repo: I${n.pascal}Repository) {}`,
@@ -866,9 +878,18 @@ export function service(
     '',
     '  /** Refused while other records still point at it (their foreign keys restrict). */',
     `  async remove(${org}id: string): Promise<void> {`,
-    audited ? `    const before = await this.get(${a}id);` : `    await this.get(${a}id);`,
+    audited || trashed
+      ? `    const before = await this.get(${a}id);`
+      : `    await this.get(${a}id);`,
     '    try {',
-    `      await this.repo.delete(${a}id);`,
+    trashed
+      ? [
+          '      await this.trash.remove(',
+          `        { type: '${n.kebab}', model: '${n.model}', id, title: ${titleOf(label)}${scoped ? ', organizationId' : ''} },`,
+          `        (tx) => this.repo.delete(${a}id, tx),`,
+          '      );',
+        ]
+      : `      await this.repo.delete(${a}id);`,
     '    } catch (e) {',
     '      if (isForeignKeyViolation(e))',
     `        throw AppError.conflict(ERROR_CODES.CONFLICT, 'Other records still point at it: remove them first');`,
@@ -1125,6 +1146,7 @@ export function serviceSpec(
   scoped = false,
   audited = false,
   sheets = false,
+  trashed = false,
 ): string {
   const firstRef = refs[0];
   // In a module kept per organization, every call names it, and the repository is asked in it.
@@ -1142,6 +1164,7 @@ export function serviceSpec(
     audited
       ? "import type { IAuditTrail } from '../../audit/interfaces/audit-trail.interface';"
       : null,
+    trashed ? "import { trashStub, TX } from '../../trash/tests/trash.stub';" : null,
     '',
     scoped ? "const ORG = 'org-1';" : null,
     // An enum's sample must stay its literal ('apartment'), not widen to string.
@@ -1162,6 +1185,7 @@ export function serviceSpec(
     `  let repo: { [K in keyof I${n.pascal}Repository]: ReturnType<typeof vi.fn> };`,
     `  let service: ${n.pascal}Service;`,
     audited ? '  let audit: { record: ReturnType<typeof vi.fn> };' : null,
+    trashed ? '  let trash: ReturnType<typeof trashStub>;' : null,
     '',
     '  beforeEach(() => {',
     '    repo = {',
@@ -1177,11 +1201,13 @@ export function serviceSpec(
     refs.map((r) => `      ${relationName(r.field)}Exists: vi.fn().mockResolvedValue(true),`),
     '    };',
     audited ? '    audit = { record: vi.fn() };' : null,
-    audited
+    trashed ? '    trash = trashStub();' : null,
+    audited || trashed
       ? [
           `    service = new ${n.pascal}Service(`,
           `      repo as unknown as I${n.pascal}Repository,`,
-          '      audit as unknown as IAuditTrail,',
+          audited ? '      audit as unknown as IAuditTrail,' : null,
+          trashed ? '      trash,' : null,
           '    );',
         ]
       : `    service = new ${n.pascal}Service(repo as unknown as I${n.pascal}Repository);`,
@@ -1234,7 +1260,8 @@ export function serviceSpec(
     '',
     "  it('deletes', async () => {",
     `    await service.remove(${o}'id-1');`,
-    `    expect(repo.delete).toHaveBeenCalledWith(${o}'id-1');`,
+    `    expect(repo.delete).toHaveBeenCalledWith(${o}'id-1'${trashed ? ', TX' : ''});`,
+    trashed ? `    expect(trash.kept).toMatchObject([{ type: '${n.kebab}', id: 'id-1' }]);` : null,
     '  });',
     '',
     "  it('refuses to delete what other records point at', async () => {",

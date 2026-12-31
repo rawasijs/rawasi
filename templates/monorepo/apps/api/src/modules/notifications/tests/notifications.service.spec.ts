@@ -12,6 +12,7 @@ import { NotificationsService } from '../notifications.service';
 
 const NOW = new Date('2027-01-10T09:00:00Z');
 const choice = NOTIFICATION_CHOICES[0];
+const ADMIN = { userId: 'u1', isAdmin: true, permissions: [] };
 
 function serviceWith(repo: Partial<INotificationsRepository>) {
   return new NotificationsService(repo as INotificationsRepository, () => NOW);
@@ -56,9 +57,9 @@ describe('NotificationsService', () => {
       .mockResolvedValue([{ templateKey: choice.key, channel: choice.channels[0] }]);
     const setOptOut = vi.fn();
     const service = serviceWith({ optOuts, setOptOut });
-    const prefs = await service.preferences('u1');
+    const prefs = await service.preferences(ADMIN);
     expect(prefs[0]!.channels[0]).toEqual({ channel: choice.channels[0], enabled: false });
-    await service.setPreference('u1', {
+    await service.setPreference(ADMIN, {
       templateKey: choice.key,
       channel: choice.channels[0]!,
       enabled: false,
@@ -66,9 +67,17 @@ describe('NotificationsService', () => {
     expect(setOptOut).toHaveBeenCalledWith('u1', choice.key, choice.channels[0], true);
   });
 
+  it('offers the staff’s choices to nobody else', async () => {
+    const service = serviceWith({ optOuts: vi.fn().mockResolvedValue([]) });
+    const keys = async (permissions: string[]) =>
+      (await service.preferences({ userId: 'u2', isAdmin: false, permissions })).map((c) => c.key);
+    expect(await keys([])).not.toContain('problems.found');
+    expect(await keys(['problems:view'])).toContain('problems.found');
+  });
+
   it('refuses to turn off what always goes out', async () => {
     await expect(
-      serviceWith({}).setPreference('u1', {
+      serviceWith({}).setPreference(ADMIN, {
         templateKey: 'auth.reset-code',
         channel: 'sms',
         enabled: false,

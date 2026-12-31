@@ -1,3 +1,4 @@
+import type { Db } from '../../../database/prisma.service';
 import type { AttachmentDto } from '../dto/attachment.dto';
 
 export const ATTACHMENTS_REPOSITORY = Symbol('ATTACHMENTS_REPOSITORY');
@@ -42,5 +43,5 @@ export interface IAttachmentsRepository {
     entityId: string,
   ): Promise<number>;
   create(data: NewAttachment): Promise<AttachmentRow>;
-  delete(id: string): Promise<void>;
+  delete(id: string, db?: Db): Promise<void>;
 }

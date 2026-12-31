@@ -103,6 +103,8 @@ pnpm dev:mobile                      # Expo: the phone app, on the same Wi-Fi as
 pnpm rawasi doctor                   # what is missing to run (Node, packages, .env, database, ports), with each fix
 pnpm ai:update                       # after upgrading the @rawasi packages: the AI tools' rules and skills again
 pnpm prod:init && pnpm prod:up       # production on one server with Docker (deploy/): HTTPS, migrations, seed
+pnpm prod:backup / pnpm prod:backups # there: a backup now (one is taken every night), and what there is
+pnpm prod:restore <name>             # there: the database and the files back to one of them
 pnpm db:migrate                      # after changing prisma/schema.prisma: a new migration
 pnpm api:types                       # after an API change: openapi.json → packages/api-types
 # rawasi:feature accounts

@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import type { ListQuery, PaginationQueryDto } from '@rawasi/nest-common';
 import { paginated } from '@rawasi/shared';
 import { IndexNow } from '../seo/indexnow/indexnow';
@@ -23,6 +23,7 @@ import type { PublishDto } from '../common/content.dto';
 import type { CmsEntryLookupQueryDto } from '../pages/dto/page.dto';
 import { CmsEntries, type EntrySnapshot } from '../common/entries';
 import { MediaUrls } from '../common/media-urls';
+import { TRASH, type ITrash } from '../../trash/interfaces/trash.interface';
 import type {
   CmsPostDto,
   CmsPostFilterDto,
@@ -43,7 +44,7 @@ import type { ICmsPostsService } from './interfaces/posts.service.interface';
  * flag for the home page. Published like pages, with `publish` as its own permission.
  */
 @Injectable()
-export class CmsPostsService implements ICmsPostsService {
+export class CmsPostsService implements ICmsPostsService, OnModuleInit {
   constructor(
     @Inject(CMS_POSTS_REPOSITORY) private readonly posts: ICmsPostsRepository,
     private readonly entries: CmsEntries,
@@ -51,6 +52,7 @@ export class CmsPostsService implements ICmsPostsService {
     private readonly prisma: PrismaService,
     @Inject(CLOCK) private readonly now: Clock,
     private readonly indexNow: IndexNow,
+    @Inject(TRASH) private readonly trash: ITrash,
   ) {}
 
   async list(q: ListQuery<CmsPostFilterDto>) {
@@ -217,12 +219,25 @@ export class CmsPostsService implements ICmsPostsService {
     return after;
   }
 
+  onModuleInit(): void {
+    this.trash.hooks('cms-posts', {
+      restored: async (id) => this.indexNow.changed('post', null, await this.row(id)),
+    });
+  }
+
   async remove(id: string): Promise<void> {
     const gone = await this.row(id);
-    await this.prisma.$transaction(async (tx) => {
-      await this.entries.forget('post', id, tx);
-      await this.posts.delete(id, tx);
-    });
+    await this.trash.remove(
+      {
+        ...{ type: 'cms-posts', model: 'CmsPost', id, title: gone.title },
+        // Its history: a revision names its post without a relation.
+        also: [{ model: 'CmsRevision', where: { kind: 'post', entryId: id } }],
+      },
+      async (tx) => {
+        await this.entries.forget('post', id, tx);
+        await this.posts.delete(id, tx);
+      },
+    );
     await this.indexNow.changed('post', gone, null);
   }
 

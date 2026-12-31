@@ -1,5 +1,6 @@
 import { newSection, type SectionBlock } from '@rawasi/cms';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { trashStub, TX } from '../../../trash/tests/trash.stub';
 import type { ICmsContentRepository } from '../../common/content.repository';
 import { SECTIONS } from '../../common/sections';
 import { contentRepo, entriesWith, mediaRow, NOW, type Mocked } from '../../common/tests/fixtures';
@@ -44,6 +45,7 @@ describe('CmsSharedSectionsService', () => {
       sections as unknown as ICmsSharedSectionsRepository,
       content as unknown as ICmsContentRepository,
       entriesWith(content),
+      trashStub(),
     );
   });
 
@@ -99,6 +101,6 @@ describe('CmsSharedSectionsService', () => {
     });
     content.usedIn.mockResolvedValue([]);
     await service.remove('s1');
-    expect(sections.delete).toHaveBeenCalledWith('s1');
+    expect(sections.delete).toHaveBeenCalledWith('s1', TX);
   });
 });

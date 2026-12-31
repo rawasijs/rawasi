@@ -8,6 +8,7 @@ import { asJson, checkBlocks, derivedOf, editConflict, inUse, recordOf } from '.
 import { CMS_CONTENT_REPOSITORY, type ICmsContentRepository } from '../common/content.repository';
 import { CmsEntries } from '../common/entries';
 import { SHARED_LIST, SHARED_SECTION } from '../common/shared-blocks';
+import { TRASH, type ITrash } from '../../trash/interfaces/trash.interface';
 import type {
   CmsSharedSectionDto,
   CmsSharedSectionFilterDto,
@@ -34,6 +35,7 @@ export class CmsSharedSectionsService implements ICmsSharedSectionsService {
     private readonly sections: ICmsSharedSectionsRepository,
     @Inject(CMS_CONTENT_REPOSITORY) private readonly content: ICmsContentRepository,
     private readonly entries: CmsEntries,
+    @Inject(TRASH) private readonly trash: ITrash,
   ) {}
 
   async list(q: ListQuery<CmsSharedSectionFilterDto>) {
@@ -95,10 +97,13 @@ export class CmsSharedSectionsService implements ICmsSharedSectionsService {
   }
 
   async remove(id: string): Promise<void> {
-    await this.row(id);
+    const { name } = await this.row(id);
     const uses = await this.content.usedIn(SHARED_LIST, id);
     if (uses.length > 0) throw inUse('Pages still show this section', uses);
-    await this.sections.delete(id);
+    await this.trash.remove(
+      { type: 'cms-shared-sections', model: 'CmsSharedSection', id, title: name },
+      (tx) => this.sections.delete(id, tx),
+    );
   }
 
   /** One section, checked as a page's are, with what is kept beside it. */

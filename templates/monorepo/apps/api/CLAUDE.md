@@ -296,6 +296,22 @@ go through `PAYMENT_GATEWAYS`: a feature never reads the drivers itself, nor kee
 Another provider is a case in `notify/senders.ts` or `payments/gateway.ts`, and its fields in
 `integrations/common/services.ts`. A mail server's name that leads inside the network is refused.
 
+`problems` is what breaks while nobody looks: an answer of 500 (`configureApp`'s `onError`), a job that
+failed for good (`JobsModule`'s `onRun`), a page of the web app, the nightly backups
+(`BACKUP_STATUS_FILE`) and the disk (the hourly `watch-server`). Each is kept once (`problems`, by its
+fingerprint) with how often it was met, and never with what the person sent; whoever holds
+`problems:view` is told once, and again when it comes back after «resolved». An error thrown on purpose
+(an `AppError`, any `HttpException` but a 500) is not one. What a feature notices itself, it reports
+with `@Inject(PROBLEMS)`: `problems.report(problemOf('job', 'what it was doing', error))`.
+
+`trash` keeps what is deleted for 30 days, as it was. A service deletes with
+`trash.remove({ type, model, id, title }, (tx) => this.repo.delete(id, tx))` (`@Inject(TRASH)`), never
+with the repository alone: `type` is the resource, and whoever may see it there sees it in the trash,
+whoever may delete it may bring it back. What goes with the record (`onDelete: Cascade`) and what
+pointed at it (`SetNull`) is read from the schema itself; rows tied to it without a relation are named
+in `also`, its files in `files` (left in the storage until `hooks`' `purge`). Accounts, roles and the
+visitors' chats do not go there: they are gone at once.
+
 <!-- rawasi:end accounts -->
 
 <!-- rawasi:feature notifications -->

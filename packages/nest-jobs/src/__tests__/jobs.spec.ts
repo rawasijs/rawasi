@@ -141,6 +141,7 @@ describe('JobsModule (inline)', () => {
     await jobs.enqueue(DOOMED, {});
     await jobs.drain();
     expect(runs).toMatchObject([{ attempt: 1, status: 'failed', error: 'booking is gone' }]);
+    expect(runs[0]!.cause).toBeInstanceOf(PermanentJobError);
     await app.close();
   });
 

@@ -9,6 +9,7 @@ import {
 } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
+import { TRASHES } from '@/api/keys';
 import { Button, ButtonLink, IconButton } from '@/components/Button';
 import { ConfirmDialog } from '@/components/Dialog';
 import { Select } from '@/components/Field';
@@ -175,7 +176,7 @@ export function RecordsPage<T extends { id: string }>({
     mutationFn: (r: T) => source.remove!(r.id),
     onSuccess: () => {
       void changed();
-      for (const key of also) void client.invalidateQueries({ queryKey: key });
+      for (const key of [...also, ...TRASHES]) void client.invalidateQueries({ queryKey: key });
       toast(t('common.remove.done'));
       setRemoving(null);
     },

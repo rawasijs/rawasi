@@ -48,10 +48,13 @@ Every command runs at the project's root.
 
 ## Deploying
 
-| Command          | What it does                                                                        |
-| ---------------- | ----------------------------------------------------------------------------------- |
-| `pnpm prod:init` | On the server: asks the domains and emails, writes `deploy/.env` with fresh secrets |
-| `pnpm prod:up`   | Builds and starts it all over HTTPS; again to deploy a new version                  |
-| `pnpm prod:logs` | What it is doing on the server                                                      |
+| Command                    | What it does                                                                        |
+| -------------------------- | ----------------------------------------------------------------------------------- |
+| `pnpm prod:init`           | On the server: asks the domains and emails, writes `deploy/.env` with fresh secrets |
+| `pnpm prod:up`             | Builds and starts it all over HTTPS; again to deploy a new version                  |
+| `pnpm prod:logs`           | What it is doing on the server                                                      |
+| `pnpm prod:backup`         | A backup now (one is taken every night)                                             |
+| `pnpm prod:backups`        | The backups there are, on the server and off it                                     |
+| `pnpm prod:restore <name>` | The database and the files back to one of them, after backing up what is there      |
 
 The details are in [Deployment](../../guides/deployment/).

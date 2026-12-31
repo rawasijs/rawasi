@@ -13,6 +13,7 @@ import {
   CMS_MISSING_REPOSITORY,
   type ICmsMissingRepository,
 } from '../missing/interfaces/missing.repository.interface';
+import { TRASH, type ITrash } from '../../trash/interfaces/trash.interface';
 import type {
   CmsRedirectDto,
   CreateCmsRedirectDto,
@@ -38,6 +39,7 @@ export class CmsRedirectsService implements ICmsRedirectsService {
     @Inject(CMS_REDIRECTS_REPOSITORY) private readonly redirects: ICmsRedirectsRepository,
     @Inject(CMS_MISSING_REPOSITORY) private readonly missing: ICmsMissingRepository,
     @Inject(CMS_LINKS_SERVICE) private readonly links: ICmsLinksService,
+    @Inject(TRASH) private readonly trash: ITrash,
   ) {}
 
   async list(q: ListQuery<SearchPaginationQueryDto>) {
@@ -65,8 +67,11 @@ export class CmsRedirectsService implements ICmsRedirectsService {
   }
 
   async remove(id: string): Promise<void> {
-    await this.row(id);
-    await this.redirects.delete(id);
+    const { fromPath } = await this.row(id);
+    await this.trash.remove(
+      { type: 'cms-redirects', model: 'CmsRedirect', id, title: fromPath },
+      (tx) => this.redirects.delete(id, tx),
+    );
   }
 
   async resolve(path: string): Promise<string | null> {

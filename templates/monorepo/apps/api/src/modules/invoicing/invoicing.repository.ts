@@ -89,8 +89,8 @@ export class InvoicingRepository implements IInvoicingRepository {
     return tx.invoicingInvoice.findFirstOrThrow({ where: { id, sellerId }, include: INCLUDE });
   }
 
-  async delete(sellerId: string, id: string): Promise<void> {
-    await this.prisma.invoicingInvoice.deleteMany({ where: { id, sellerId, status: 'draft' } });
+  async delete(sellerId: string, id: string, db: Db = this.prisma): Promise<void> {
+    await db.invoicingInvoice.deleteMany({ where: { id, sellerId, status: 'draft' } });
   }
 
   async nextNumber(sellerId: string, series: string, period: string, tx: Db): Promise<number> {

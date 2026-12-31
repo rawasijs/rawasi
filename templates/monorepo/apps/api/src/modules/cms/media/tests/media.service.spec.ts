@@ -1,5 +1,6 @@
 import { MemoryStorageDriver } from '@rawasi/storage';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { trashStub, TX } from '../../../trash/tests/trash.stub';
 import { MediaUrls } from '../../common/media-urls';
 import { mediaRow, NOW, testEnv, type Mocked } from '../../common/tests/fixtures';
 import type { ICmsMediaRepository } from '../interfaces/media.repository.interface';
@@ -18,6 +19,7 @@ describe('CmsMediaService', () => {
   let repo: Mocked<ICmsMediaRepository>;
   let storage: MemoryStorageDriver;
   let service: CmsMediaService;
+  let trash: ReturnType<typeof trashStub>;
 
   beforeEach(() => {
     repo = {
@@ -38,12 +40,14 @@ describe('CmsMediaService', () => {
     };
     storage = new MemoryStorageDriver();
     const env = testEnv({ MEDIA_MAX_MB: '1' });
+    trash = trashStub();
     service = new CmsMediaService(
       repo as unknown as ICmsMediaRepository,
       storage,
       new MediaUrls(env),
       env,
       () => NOW,
+      trash,
     );
   });
 
@@ -131,7 +135,12 @@ describe('CmsMediaService', () => {
     repo.usage.mockResolvedValue({ pages: 0, posts: 0, shared: 0, logo: false });
     await storage.put('cms/2026/12/m1.png', new Uint8Array([1]), { contentType: 'image/png' });
     await service.remove('m1');
-    expect(repo.delete).toHaveBeenCalledWith('m1');
+    expect(repo.delete).toHaveBeenCalledWith('m1', TX);
+    // Its file waits in the storage, until it is gone from the trash too.
+    expect(trash.kept).toMatchObject([{ id: 'm1', files: ['cms/2026/12/m1.png'] }]);
+    expect(await storage.get('cms/2026/12/m1.png')).not.toBeNull();
+    service.onModuleInit();
+    await trash.hooks.mock.calls[0]![1].purge!(['cms/2026/12/m1.png']);
     expect(storage.files.size).toBe(0);
   });
 

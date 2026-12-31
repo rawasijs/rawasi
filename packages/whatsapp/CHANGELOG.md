@@ -1,5 +1,12 @@
 # @rawasi/whatsapp
 
+## 0.36.0
+
+### Patch Changes
+
+- Updated dependencies [6dffddc]
+  - @rawasi/server@0.36.0
+
 ## 0.35.0
 
 ### Patch Changes

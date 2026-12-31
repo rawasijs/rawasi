@@ -1,5 +1,15 @@
 # @rawasi/nest-whatsapp
 
+## 0.36.0
+
+### Patch Changes
+
+- Updated dependencies [3030723]
+  - @rawasi/nest-common@0.36.0
+  - @rawasi/nest-auth@0.36.0
+  - @rawasi/whatsapp@0.36.0
+  - @rawasi/shared@0.36.0
+
 ## 0.35.0
 
 ### Patch Changes

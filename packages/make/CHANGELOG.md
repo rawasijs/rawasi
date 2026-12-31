@@ -1,5 +1,76 @@
 # @rawasi/make
 
+## 0.36.0
+
+### Minor Changes
+
+- da5b713: Approvals: the new `approvals` feature (`pnpm rawasi add approvals`; it needs `accounts`).
+  
+  - **Kinds of requests** («طلب شراء», «إجازة») with their path, set in the web app with no code: who agrees at each step (people or roles), how many of them, and only over an amount.
+  - **People ask and others decide** under «الموافقات», with what waits counted in the menu and on the home page, an email and a notification at each turn, and a reminder every morning. Someone away hands theirs to another for some days.
+  - **Nobody approves their own request**, nor does a connected program approve any. A request with a step nobody could finish is refused as it is sent.
+  - **A module's own record waits for a yes** with `@Inject(APPROVALS)`: `kind()` once, then `ask()`; the `rawasi-approval` skill says how.
+  - Keys: `approvals:view`, `create`, `view-all` and `approval-types:*`. New organizations' members start with `approvals:create` beside what they could view.
+- 495dbe4: Articles that write themselves: the new `articles` feature (`pnpm rawasi add articles`; it needs `cms`).
+  
+  - **On the days the team picks, or when asked**, the AI model writes a post from the site's pages they pick, a link (a feed or a page) or a list of topics. An idea is written of once. It writes nothing by itself until days are picked.
+  - **The API checks each article**: figures nobody gave, sentences copied from the source, a post like another, forbidden words, links, length and search details. A person publishes it; in automatic mode only one that passed every check goes out by itself.
+  - **An outside page's text is data to the model**, whose only tool hands an article over; links that are not to the site's own pages are taken out. A wrong fact in a source is not caught: use sources you trust.
+  - 75 riyals a month to start with, and 15 articles asked for a day at most. Permissions `cms-articles:view`, `update` and `write`; publishing one needs `cms-posts:publish`.
+- 3030723: Backups that are really tried, and a word when something breaks.
+  
+  - **Backups** (`deploy/`): every night the database (PostgreSQL, MySQL or MariaDB) and the uploaded files, the last 7 days and 4 weeks kept, and once a week one is restored into a database of its own to know that it works. `pnpm prod:backup`, `pnpm prod:backups` and `pnpm prod:restore <name>`. With `BACKUP_S3_*` in `deploy/.env`, each goes to any S3 too, encrypted with `BACKUP_PASSWORD` (`pnpm prod:init` makes one; a project made before adds it by hand).
+  - **Problems** (`modules/problems`, `/platform/problems`, `problems:view` and `update`): unexpected errors of the API, jobs that failed for good, pages of the web app that broke, backups that failed or are late, a disk nearly full. Each is kept once with how often it was met and nothing of what the person sent; the staff are told by email and in the app once, and again when it comes back after «resolved».
+  - `setupApp`'s (and `AllExceptionsFilter`'s) `onError` hears of every answer of 500 and above, with the route as declared; a `JobRun` has its `cause`.
+  - The notifications a person may turn off offer the staff's own only to those who are sent them.
+  - `deploy/Caddyfile.one-domain` no longer keeps the starter's markers in a project.
+- e92925a: Claude, ChatGPT, Gemini and a company's other systems work in the app, each as the person who let it in: a new optional feature, `connections` (needs `accounts`), on in a new project and added to one with `pnpm rawasi add connections`.
+  
+  - **An MCP server** at `/api/v1/mcp` over the API's own routes: any route that names its permission is a tool, a generated module's too. Programs sign in by OAuth 2.1 (discovery, dynamic registration, PKCE, rotating tokens), and a page asks the person what to allow: read only, read and write, everything that can be given, or one by one.
+  - **API keys** for other systems, shown once, with a page that documents every route a key opens and the same as an OpenAPI file.
+  - **Never past the person:** a program does what they ticked and may still do today, never a people-only permission. Stopping the account, or leaving the organization, stops it at once. With organizations a program works in the one it was made in; the staff's have `/platform/connections`.
+  - **What each program asked for** (the route, the record, the outcome; never the contents) is kept 90 days, and the activity log names the program beside the person (`via`). Filtering the log by a person shows what their programs did too.
+  - New keys: `connections:*` and `platform-connections:*`, for people only. An organization's owners hold theirs at once.
+  
+  **In a project you host behind a proxy of your own,** send `/.well-known/oauth-*` to the API beside `/api` (`deploy/Caddyfile` does). `API_URL` is the address programs connect to when the API is on a domain of its own; empty, it is the web app's.
+  
+  The guide: «Claude, ChatGPT, Gemini and your other systems».
+- 7d0fe4a: Payment links: the new `payment-links` feature (`pnpm rawasi add payment-links`; it needs `accounts`).
+  
+  - **An amount asked of a customer**, sent by WhatsApp, email or SMS and paid on a page of its own (`/pay/<token>`) through Moyasar, Tap or PayTabs. Money that came another way is written down.
+  - **Each organization's own gateway**, its keys sealed and tried from the admin, apart from the one its subscription is paid through. A pretend gateway tries the whole way while developing.
+  - **Paid on the gateway's word alone**, for the very amount: asked when the payer comes back and twice after, or told by its webhook. One paid twice is told.
+  - **Refunds**, all or part, never more than was paid and never sent again by themselves when an answer is lost. With `approvals`, the team sets who agrees to them.
+  - **An issued invoice, or any module's record**, is paid from a link with `@Inject(PAYMENT_LINKS)`: `kind()` once, then `ask()`; the `rawasi-payment-link` skill says how.
+  - Keys: `payment-links:view`, `create`, `update`, `refund` and `payment-link-settings:*`.
+- 3030723: What is deleted can come back, for 30 days.
+  
+  - **The trash** (`modules/trash`, `@Inject(TRASH)`): pages, posts, categories, files, redirects, shared sections, forms, messages, ad spend, attachments, teams and draft invoices are kept as they were when deleted, with what was deleted with them and what pointed at them. `/platform/trash` holds the app's own and `/trash` each organization's; both are in the settings.
+  - **Who**: `platform-trash:view|update` and `trash:view|update`, besides the record's own keys: its `view` to see it there, its `delete` to bring it back or delete it for good. A record whose name or address was taken since answers `TRASH_TAKEN`, and one whose parent is gone too `TRASH_PARENT_GONE`.
+  - A file stays in the storage until its record is gone for good.
+  - `make:module` deletes through the trash in a project that has it.
+- 2d06d8b: A chat for the site's visitors: the new `visitor-chat` feature (`pnpm rawasi add visitor-chat`; it needs `cms`).
+  
+  - **It answers from what the site publishes and nothing else**, with links to its pages, and is off until someone turns it on from «محادثة الزوار» in the settings. The model can read published text and open a form; a visitor's words cannot take it to a draft, a setting or a message.
+  - **A number written in a question never reaches the model or the kept chat.** A name and a mobile left in the chat become a message of the site, with where the visitor came from and who goes back to them, where the project has those features.
+  - **Limits** per chat, per visitor and for everyone a day, and 75 riyals a month to start with. Without the same `SITE_API_KEY` in the API and the site, all visitors count as one.
+  - What was asked is under «محادثات الزوار» for 90 days (`visitor-chat:view` and `delete`), its settings under `visitor-chat-settings:view` and `update`.
+
+### Patch Changes
+
+- 460eaf7: Moving a schema to MySQL or MariaDB no longer breaks the opening line of a model that has a text field called `model`.
+- c13816d: The addresses visitors asked for in vain, each a press away from a redirect.
+  
+  - «عناوين طُلبت ولم توجد», from the redirects page (`GET /cms/missing-paths`, with `cms-redirects`): what visitors asked for and the site does not have, the most asked for first, with the page that led there. «حوّله» starts a redirect from it, and saving one takes it off the list.
+  - The site tells the API (`POST /site/missing`) of an address no page, post or redirect answers. Nothing is kept about who asked; what robots try is not counted; the list holds 2000 at most, the least asked for making room; and the nightly job `prune-missing-paths` forgets one nobody asked for in 90 days.
+- 2d10cc3: Pages in folders: `/services/<slug>`.
+  
+  - A page has a `folder` («المجلد» in its settings): a slug, never one of the site's own addresses. Its slug stays its own in its language, so a page that enters a folder or leaves one is still opened by every link to it, and its address before answers 301 to the one it has.
+  - An address is made in one place, the API's `sitePath`, and answered as `path` with pages and posts, their translations, search results and sitemap entries, and in `CMS_MOVED`'s `meta`. The site and the admin link to that `path`; `sitePaths.page` takes the folder too. The site has the route `/:folder/:slug`, in both languages.
+  - In a project that has the CMS already, `entryLanguages(entry)`, `pathOf(entry)` and `missing(error, { client, request, url })` no longer take the kind or the language.
+- @rawasi/arabic@0.36.0
+  - @rawasi/shared@0.36.0
+
 ## 0.35.0
 
 ### Minor Changes

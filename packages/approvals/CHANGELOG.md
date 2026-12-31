@@ -1,5 +1,11 @@
 # @rawasi/approvals
 
+## 0.36.0
+
+### Minor Changes
+
+- da5b713: Standing in for someone (`actor.actingFor`) gives nobody their own request to approve, nor a second say on a step they already decided on. Before, whoever asked could approve it in the place of an approver who handed theirs over. The package now ships its guidelines for AI coding tools.
+
 ## 0.35.0
 
 No changes in this release.

@@ -6,7 +6,7 @@ import { CmsOptionsService } from '../options.service';
 describe('readOptions', () => {
   it('is the site’s usual before anything is saved, or when what is saved is not options', () => {
     for (const stored of [undefined, null, {}, [], 'x', { pages: 'x', buttons: 1, closed: [] }])
-      expect(readOptions(stored as never)).toEqual(DEFAULT_OPTIONS);
+      expect(readOptions(stored)).toEqual(DEFAULT_OPTIONS);
   });
 
   it('keeps what was saved, gives a page added since its usual, and drops one the site lost', () => {

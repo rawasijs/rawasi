@@ -125,7 +125,7 @@ describe('Settings', () => {
         parse: parsers.string(),
       }),
     ).toThrow(/public/);
-    expect(() => new Settings({ definitions: [aiKey as never], store: new MemoryStore() })).toThrow(
+    expect(() => new Settings({ definitions: [aiKey], store: new MemoryStore() })).toThrow(
       /sealer/,
     );
   });

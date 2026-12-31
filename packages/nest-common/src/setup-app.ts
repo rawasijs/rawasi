@@ -55,6 +55,8 @@ export function setupApp(app: INestApplication, options: SetupAppOptions = {}): 
       exceptionFactory: validationExceptionFactory,
     }),
   );
-  app.useGlobalFilters(new AllExceptionsFilter({ translate: options.translateErrors, onError: options.onError }));
+  app.useGlobalFilters(
+    new AllExceptionsFilter({ translate: options.translateErrors, onError: options.onError }),
+  );
   app.enableShutdownHooks();
 }

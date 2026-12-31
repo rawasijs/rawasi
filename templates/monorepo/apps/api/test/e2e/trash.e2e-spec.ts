@@ -18,7 +18,9 @@ import {
   // rawasi:end cms
   resetDatabase,
   tokenFor,
+  // rawasi:feature places|cms
   type ErrorBody,
+  // rawasi:end places|cms
 } from './harness';
 
 const URL = '/api/v1/platform/trash';
@@ -38,9 +40,13 @@ describe('the trash', () => {
   const prisma = new PrismaClient();
   let app: INestApplication<App>;
   let admin: string;
+  // rawasi:feature organizations
   let adminId: string;
+  // rawasi:end organizations
   const http = () => request(app.getHttpServer());
+  // rawasi:feature places|cms
   const code = (res: { body: unknown }) => (res.body as ErrorBody).errors[0]!.code;
+  // rawasi:end places|cms
   const list = async (url = URL, token = admin) =>
     (await http().get(url).set(bearer(token)).expect(200)).body as Listed;
   const only = async (url = URL) => {
@@ -50,8 +56,10 @@ describe('the trash', () => {
   };
 
   beforeAll(async () => {
-    const seed = await resetDatabase(prisma);
-    adminId = seed.users.admin.id;
+    await resetDatabase(prisma);
+    // rawasi:feature organizations
+    adminId = (await prisma.user.findUniqueOrThrow({ where: { email: 'admin@example.com' } })).id;
+    // rawasi:end organizations
     app = await createTestApp();
     admin = await tokenFor(app, prisma, 'admin@example.com');
   });

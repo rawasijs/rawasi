@@ -1,5 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
 import { AppError, ERROR_CODES } from '../../../common/error-codes';
+import { generatedColumns } from '../../../database/engine';
 import type { Db } from '../../../database/prisma.service';
 import { Prisma } from '../../../generated/prisma';
 
@@ -41,14 +42,8 @@ const modelOf = (name: string): Model => {
 const tableOf = (db: Db, model: string): Table =>
   (db as unknown as Record<string, Table>)[model[0]!.toLowerCase() + model.slice(1)]!;
 
-/** The columns the app writes: not a relation, nor what the database keeps by itself. */
 const columnsOf = (model: Model): Field[] =>
-  model.fields.filter(
-    (f) =>
-      f.kind !== 'object' &&
-      f.kind !== 'unsupported' &&
-      !(typeof f.default === 'object' && 'name' in f.default && f.default.name === 'dbgenerated'),
-  );
+  model.fields.filter((f) => f.kind !== 'object' && f.kind !== 'unsupported');
 const keyOf = (model: Model): readonly string[] =>
   model.primaryKey?.fields ?? model.fields.filter((f) => f.isId).map((f) => f.name);
 /** Its relations that hold the key of another record. */
@@ -149,6 +144,7 @@ const decodeSome = (model: Model, values: Row): Values => decode(model, values);
  * longer there is left empty where it may be; where it may not, it cannot come back before that does.
  */
 export async function putBack(tx: Db, { rows, links }: Snapshot): Promise<void> {
+  const kept = await generatedColumns(tx);
   const later: Snapshot['links'] = [];
   const back = new Map<string, Values[]>();
   const isBack = (model: string, where: Values) =>
@@ -177,7 +173,15 @@ export async function putBack(tx: Db, { rows, links }: Snapshot): Promise<void> 
         });
       for (const f of empty) row[f] = null;
     }
-    await tableOf(tx, name).create({ data: row });
+    const own = columnsOf(model).filter(
+      (f) => f.name in row && !kept.has(`${model.dbName ?? name}.${f.dbName ?? f.name}`),
+    );
+    await tableOf(tx, name).create({
+      data: pick(
+        row,
+        own.map((f) => f.name),
+      ),
+    });
     back.set(name, [...(back.get(name) ?? []), row]);
   }
   for (const { model: name, where, data } of [...later, ...links]) {

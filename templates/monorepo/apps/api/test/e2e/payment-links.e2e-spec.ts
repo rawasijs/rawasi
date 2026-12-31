@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import {
   PaymentError,
+  type CreatePaymentInput,
   type PaymentEvent,
   type PaymentProvider,
   type PaymentSession,
@@ -56,7 +57,13 @@ interface Link {
 
 /** A gateway that does as it is told, and remembers what it was asked. */
 class StandIn implements PaymentProvider {
-  readonly provider = 'tap';
+  constructor(readonly provider = 'tap') {}
+  /** What it was asked for, last. */
+  asked: CreatePaymentInput | null = null;
+  /** It has no page of its own: a form instead (HyperPay). */
+  form = false;
+  /** What its next page answers with. */
+  decline: PaymentError | null = null;
   outcomes = new Map<string, PaymentEvent['outcome']>();
   amounts = new Map<string, number>();
   refunds: RefundInput[] = [];
@@ -64,10 +71,23 @@ class StandIn implements PaymentProvider {
   refuse: PaymentError | null = null;
   private made = 0;
 
-  createPayment({ amount }: { amount: number }): Promise<PaymentSession> {
+  createPayment(input: CreatePaymentInput): Promise<PaymentSession> {
+    const { amount } = input;
+    this.asked = input;
+    const { decline } = this;
+    this.decline = null;
+    if (decline) return Promise.reject(decline);
     const id = `chg_${++this.made}_${Date.now()}`;
     this.outcomes.set(id, 'pending');
     this.amounts.set(id, amount);
+    if (this.form)
+      return Promise.resolve({
+        ...{ id, reference: { method: input.method! } },
+        widget: {
+          scriptUrl: `https://eu-test.oppwa.com/v1/paymentWidgets.js?checkoutId=${id}`,
+          ...{ integrity: 'sha384-abc', brands: 'MADA' },
+        },
+      });
     return Promise.resolve({ id, reference: { id }, redirectUrl: `https://gateway.test/${id}` });
   }
   lookup(paymentId: string): Promise<PaymentEvent> {
@@ -96,6 +116,7 @@ class StandIn implements PaymentProvider {
 describe('payment links', () => {
   const prisma = new PrismaClient();
   const gateway = new StandIn();
+  const others = new Map(['hyperpay', 'tabby', 'tamara'].map((n) => [n, new StandIn(n)]));
   let app: INestApplication<App>;
   let admin: string;
   const http = () => request(app.getHttpServer());
@@ -146,7 +167,9 @@ describe('payment links', () => {
 
   beforeAll(async () => {
     await resetDatabase(prisma);
-    app = await createTestApp((b) => b.overrideProvider(PROVIDER_FROM).useValue(() => gateway));
+    app = await createTestApp((b) =>
+      b.overrideProvider(PROVIDER_FROM).useValue((name: string) => others.get(name) ?? gateway),
+    );
     admin = await tokenFor(app, prisma, 'admin@example.com');
   });
   beforeEach(async () => {
@@ -286,6 +309,102 @@ describe('payment links', () => {
     // What was taken before is still given back there.
     await post(`${link.id}/refunds`, { reason: 'أُلغي' }).expect(200);
     expect(gateway.refunds).toHaveLength(1);
+  });
+
+  const putOn = (provider: string, values: Record<string, string>) =>
+    http().put(`${URL}/settings`).set(as()).send({ provider, values }).expect(200);
+  const start = (link: Link, body: object) =>
+    http()
+      .post(`${URL}/${payPath(link)}/checkout`)
+      .send(body);
+
+  it('is split by those set beside the gateway, once the payer says what they need', async () => {
+    const [tabby, tamara] = [others.get('tabby')!, others.get('tamara')!];
+    await putOn('tabby', { secretKey: 'sk_1', merchantCode: 'shop', category: 'Services' });
+    const settings = await putOn('tamara', { apiToken: 't' });
+    const on = (body: unknown) =>
+      (body as { providers: { name: string; on: boolean }[] }).providers
+        .filter((p) => p.on)
+        .map((p) => p.name);
+    expect(settings.body).toMatchObject({ provider: 'tap' });
+    expect(on(settings.body)).toEqual(['tap', 'tabby', 'tamara']);
+
+    const link = await ask({ payerPhone: '0551110001' });
+    const page = await http()
+      .get(`${URL}/${payPath(link)}`)
+      .expect(200);
+    expect((page.body as { ways: unknown }).ways).toEqual([
+      { way: 'online', needs: [] },
+      { way: 'tabby', needs: ['email', 'city', 'street', 'postcode'] },
+      { way: 'tamara', needs: [] },
+    ]);
+    const lacking = await start(link, { way: 'tabby', email: 'a@example.com' }).expect(400);
+    expect((lacking.body as ErrorBody).errors.map((e) => e.field)).toEqual([
+      ...['city', 'street', 'postcode'],
+    ]);
+    const all = {
+      ...{ way: 'tabby', email: 'a@example.com', phone: '0559999999' },
+      ...{ city: 'الرياض', street: 'العليا', postcode: '12345' },
+    };
+    tabby.decline = new PaymentError('PAYMENT_DECLINED', 'tabby', 'not this one');
+    const declined = await start(link, all).expect(409);
+    expect(code(declined)).toBe('PAYMENT_WAY_DECLINED');
+    await start(link, all).expect(200);
+    await sent(app);
+    // The link's own word of its payer stands; a stranger's does not take its place.
+    expect(tabby.asked).toMatchObject({
+      customer: { phone: '+966551110001', email: 'a@example.com' },
+      shipping: { city: 'الرياض', postcode: '12345' },
+      items: [{ quantity: 1, unitAmount: 150_000, category: 'Services' }],
+      history: { paidOrders: 0 },
+    });
+    tabby.outcomes.set([...tabby.outcomes.keys()].at(-1)!, 'succeeded');
+    expect((await back(link)).status).toBe('paid');
+    await post(`${link.id}/refunds`, { reason: 'أُلغي', amount: 100 }).expect(200);
+    expect(tabby.refunds).toHaveLength(1);
+
+    // What they paid before is said the next time.
+    await start(await ask({ payerPhone: '0551110001' }), { way: 'tamara' }).expect(200);
+    expect(tamara.asked!.history).toMatchObject({ paidOrders: 1 });
+    expect(tamara.asked!.history!.lastPaidAt).toBeDefined();
+
+    // Turned off alone, the rest as it was; one that is off is no way to pay.
+    const left = await http().delete(`${URL}/settings?provider=tabby`).set(as()).expect(200);
+    expect(on(left.body)).toEqual(['tap', 'tamara']);
+    expect(code(await start(await ask(), all))).toBe('PAYMENT_GATEWAY_OFF');
+    await http().delete(`${URL}/settings`).set(as()).expect(200);
+    expect(on((await http().get(`${URL}/settings`).set(as())).body)).toEqual([]);
+  });
+
+  it('is paid on a form of the gateway’s, on a page of the API’s', async () => {
+    const hyperpay = others.get('hyperpay')!;
+    hyperpay.form = true;
+    const none = await http()
+      .put(`${URL}/settings`)
+      .set(as())
+      .send({ provider: 'hyperpay', values: { accessToken: 'k' } })
+      .expect(400);
+    expect((none.body as ErrorBody).errors[0]!.field).toBe('madaEntity');
+    const entity = '8a8294174b7ecb28014b9699220015ca';
+    const set = await putOn('hyperpay', { accessToken: 'k', madaEntity: entity });
+    // It takes the other's place: one at a time.
+    expect(set.body).toMatchObject({ provider: 'hyperpay' });
+    const link = await ask();
+    const res = await start(link, {}).expect(200);
+    await sent(app);
+    expect(hyperpay.asked!.method).toBe('mada');
+    const to = new globalThis.URL((res.body as { redirectUrl: string }).redirectUrl).pathname;
+    const page = await http().get(to).expect(200);
+    expect(page.headers['content-type']).toContain('text/html');
+    expect(page.headers['content-security-policy']).toContain('https://eu-test.oppwa.com');
+    expect(page.text).toContain('class="paymentWidgets" data-brands="MADA"');
+    // Another link's form is not this one's.
+    const other = await ask();
+    const elsewhere = `${URL}/${payPath(other)}/card/${to.split('/').at(-1)!}`;
+    expect((await http().get(elsewhere).expect(303)).headers.location).toBe(other.url);
+    hyperpay.outcomes.set([...hyperpay.outcomes.keys()].at(-1)!, 'succeeded');
+    expect((await back(link)).status).toBe('paid');
+    expect((await http().get(to).expect(303)).headers.location).toBe(link.url);
   });
 
   it('gives back what was paid, never more, however many ask at once', async () => {

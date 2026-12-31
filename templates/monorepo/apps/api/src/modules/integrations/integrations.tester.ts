@@ -16,7 +16,7 @@ import { gatewayFor, gatewayKeys } from '../../payments/gateway';
 // rawasi:end billing
 import { check, type Check } from './common/checks';
 // rawasi:feature billing
-import { tryGateway } from './common/gateway';
+import { hintsOf, tryGateway } from './common/gateway';
 // rawasi:end billing
 import type { ServiceName } from './common/services';
 
@@ -72,7 +72,7 @@ export class IntegrationTester {
   // rawasi:feature billing
   private async payments(env: Env): Promise<Check> {
     if (env.PAYMENT_DRIVER === 'none') return check('warn', 'OFF');
-    return tryGateway(gatewayFor(env), env.PAYMENT_DRIVER, gatewayKeys(env));
+    return tryGateway(gatewayFor(env), hintsOf(env.PAYMENT_DRIVER, gatewayKeys(env)));
   }
 
   // rawasi:end billing

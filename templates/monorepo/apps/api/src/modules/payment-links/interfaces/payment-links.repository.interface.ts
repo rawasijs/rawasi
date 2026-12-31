@@ -51,6 +51,12 @@ export interface RefundRow {
   createdAt: Date;
   settledAt: Date | null;
 }
+export interface PayerHistory {
+  since: Date;
+  paid: number;
+  firstPaidAt: Date | null;
+  lastPaidAt: Date | null;
+}
 export interface GatewayRow {
   provider: string;
   values: Record<string, string>;
@@ -144,10 +150,12 @@ export interface IPaymentLinksRepository {
   ): Promise<boolean>;
 
   gateways(scopeId: string): Promise<GatewayRow[]>;
-  /** Kept and put in use. */
-  saveGateway(scopeId: string, g: Omit<GatewayRow, 'active'>): Promise<void>;
-  /** None in use: what is kept stays, for the refunds of what it took. */
-  turnOff(scopeId: string): Promise<void>;
+  /** Kept and put in use: in the place of the one that is, or `beside` it. */
+  saveGateway(scopeId: string, g: Omit<GatewayRow, 'active'>, beside: boolean): Promise<void>;
+  /** One, or all, no longer in use: what is kept stays, for the refunds of what it took. */
+  turnOff(scopeId: string, provider?: string): Promise<void>;
+  /** What this link's payer, by their mobile or email, paid here before. */
+  payerHistory(link: LinkRow): Promise<PayerHistory>;
 
   /** Who asks for the money, as its payer reads it. */
   scopeName(scopeId: string): Promise<string | null>;

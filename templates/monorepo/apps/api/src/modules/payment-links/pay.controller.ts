@@ -1,9 +1,13 @@
+import { randomBytes } from 'node:crypto';
 import {
+  Body,
   Controller,
   Get,
   HttpCode,
   HttpStatus,
+  Inject,
   Param,
+  ParseUUIDPipe,
   Post,
   Req,
   Res,
@@ -24,10 +28,13 @@ import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { Public } from '@rawasi/nest-auth';
 import { formatMoney } from '@rawasi/shared';
 import { AppError, ERROR_CODES } from '../../common/error-codes';
+import { ENV, type Env } from '../../config/env';
+import { cardPage, cardPagePolicy } from './card-page';
 import { TOKEN } from './common/link';
-import { PayCheckoutDto, PayPageDto } from './dto/payment-link.dto';
+import { PayCheckoutDto, PayPageDto, StartCheckoutDto } from './dto/payment-link.dto';
 import { PaymentCheckoutService } from './payment-checkout.service';
 import { TestGateway } from './test-gateway';
+import { payUrl } from './urls';
 
 /** How often one address may open a link, and ask the gateway for a page. */
 const VIEW_LIMIT = { default: { limit: 60, ttl: 60_000 } };
@@ -46,6 +53,7 @@ export class PayController {
   constructor(
     private readonly checkouts: PaymentCheckoutService,
     private readonly test: TestGateway,
+    @Inject(ENV) private readonly env: Env,
   ) {}
 
   @Get('pay/:token')
@@ -63,10 +71,35 @@ export class PayController {
   @ApiOperation({ summary: 'Where the payer goes to pay it: a page of the gateway' })
   @ApiOkResponse({ type: PayCheckoutDto })
   @ApiNotFoundResponse()
-  @ApiConflictResponse({ description: 'PAYMENT_LINK_NOT_PENDING, PAYMENT_LINK_EXPIRED' })
+  @ApiConflictResponse({
+    description: 'PAYMENT_LINK_NOT_PENDING, PAYMENT_LINK_EXPIRED, PAYMENT_WAY_DECLINED',
+  })
   @ApiServiceUnavailableResponse({ description: 'PAYMENT_GATEWAY_OFF' })
-  checkout(@Param('token') token: string) {
-    return this.checkouts.checkout(known(token));
+  checkout(@Param('token') token: string, @Body() dto: StartCheckoutDto) {
+    return this.checkouts.checkout(known(token), dto);
+  }
+
+  /** The gateway's card form, for one that has no page of its own (HyperPay). */
+  @Get('pay/:token/card/:attempt')
+  @Throttle(VIEW_LIMIT)
+  @ApiExcludeEndpoint()
+  async card(
+    @Param('token') token: string,
+    @Param('attempt', ParseUUIDPipe) attempt: string,
+    @Res({ passthrough: true }) res: Answer,
+  ): Promise<StreamableFile | undefined> {
+    const form = await this.checkouts.cardForm(known(token), attempt);
+    // Paid, or left open too long: the link's own page says so, or opens another.
+    if (!form) {
+      res.redirect(HttpStatus.SEE_OTHER, payUrl(this.env, token));
+      return undefined;
+    }
+    const nonce = randomBytes(16).toString('base64');
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Security-Policy', cardPagePolicy(form, nonce));
+    return new StreamableFile(Buffer.from(cardPage(form, nonce)), {
+      type: 'text/html; charset=utf-8',
+    });
   }
 
   @Post('pay/:token/confirm')

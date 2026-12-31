@@ -259,6 +259,7 @@ import type {
   PayPage,
   RefundPaymentLink,
   SavePaymentGateway,
+  StartCheckout,
   SendPaymentLink,
   // rawasi:end payment-links
   // rawasi:feature approvals
@@ -1204,11 +1205,16 @@ export function createPaymentLinksApi(http: HttpClient) {
       http.put<PaymentGatewaySettings>('payment-links/settings', body),
     testSettings: (body: SavePaymentGateway) =>
       http.post<PaymentGatewayTest>('payment-links/settings/test', body),
-    turnOff: () => http.delete<PaymentGatewaySettings>('payment-links/settings'),
+    /** One of them, by its name; all when none is named. */
+    turnOff: (provider?: SavePaymentGateway['provider']) =>
+      http.delete<PaymentGatewaySettings>(
+        `payment-links/settings${provider ? `?provider=${provider}` : ''}`,
+      ),
     /** For whoever has the link. */
     pay: {
       view: (token: string) => http.get<PayPage>(`payment-links/pay/${token}`),
-      checkout: (token: string) => http.post<PayCheckout>(`payment-links/pay/${token}/checkout`),
+      checkout: (token: string, body: StartCheckout = {}) =>
+        http.post<PayCheckout>(`payment-links/pay/${token}/checkout`, body),
       confirm: (token: string) => http.post<PayPage>(`payment-links/pay/${token}/confirm`),
     },
   };

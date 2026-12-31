@@ -1,17 +1,23 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsObject, ValidateIf } from 'class-validator';
+import { IsIn, IsObject, IsOptional, ValidateIf } from 'class-validator';
 import {
   CHECK_CODES,
   TEST_RESULTS,
   type CheckCode,
   type TestResult,
 } from '../../integrations/common/checks';
-import { PROVIDER_NAMES, type ProviderName } from '../common/providers';
+import {
+  FIELD_KINDS,
+  PROVIDER_NAMES,
+  type FieldKind,
+  type ProviderName,
+} from '../common/providers';
 
 export class PaymentGatewayFieldDto {
   @ApiProperty() key: string;
-  @ApiProperty({ enum: ['text', 'secret'] }) kind: 'text' | 'secret';
+  @ApiProperty({ enum: FIELD_KINDS }) kind: FieldKind;
   @ApiProperty() required: boolean;
+  @ApiProperty({ type: [String], description: 'What a `choice` is chosen from' }) choices: string[];
   @ApiProperty({
     type: String,
     nullable: true,
@@ -21,10 +27,16 @@ export class PaymentGatewayFieldDto {
 }
 export class PaymentGatewayProviderDto {
   @ApiProperty({ enum: PROVIDER_NAMES }) name: ProviderName;
+  @ApiProperty({ description: 'It splits the amount, on beside the gateway in use' })
+  splits: boolean;
+  @ApiProperty({ description: 'In use now' }) on: boolean;
   @ApiProperty({ type: [PaymentGatewayFieldDto] }) fields: PaymentGatewayFieldDto[];
 }
 export class PaymentGatewaySettingsDto {
-  @ApiProperty({ enum: PROVIDER_NAMES, nullable: true, type: String })
+  @ApiProperty({
+    ...{ enum: PROVIDER_NAMES, nullable: true, type: String },
+    description: 'The gateway in use; those that split say so by themselves (`on`)',
+  })
   provider: ProviderName | null;
   @ApiProperty({ type: [PaymentGatewayProviderDto] }) providers: PaymentGatewayProviderDto[];
   @ApiProperty({ description: 'Where the gateway tells of a payment: written in its dashboard' })
@@ -44,6 +56,13 @@ export class SavePaymentGatewayDto {
   @ValidateIf((_, v) => v !== undefined)
   @IsObject()
   values?: Record<string, string>;
+}
+
+export class TurnOffPaymentGatewayDto {
+  @ApiPropertyOptional({ enum: PROVIDER_NAMES, description: 'This one alone; all when left out' })
+  @IsOptional()
+  @IsIn(PROVIDER_NAMES)
+  provider?: ProviderName;
 }
 
 export class PaymentGatewayTestDto {

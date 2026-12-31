@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import type { Env } from '../../../config/env';
+import { cardPage, cardPagePolicy } from '../card-page';
 import { dayAt, isExpired, namesOf, newReference, newToken, TOKEN } from '../common/link';
-import { problemsOf, providerWith } from '../common/providers';
+import {
+  needsOf,
+  problemsOf,
+  providerHints,
+  providerWith,
+  triedWith,
+  waysOf,
+} from '../common/providers';
 import type { RefundRow } from '../interfaces/payment-links.repository.interface';
 import { leftOf } from '../payment-refunds.service';
 import { TestGateway } from '../test-gateway';
-import { payUrl, webhookUrl } from '../urls';
+import { cardPageUrl, payUrl, webhookUrl } from '../urls';
 
 const env = (more: Partial<Env> = {}) =>
   ({ APP_URL: 'https://example.com/admin/', NODE_ENV: 'test', ...more }) as Env;
@@ -62,6 +70,64 @@ describe('its gateways', () => {
       'paytabs',
     );
     expect(providerWith('test', {}, test)).toBe(test);
+  });
+
+  it('open the ways each is paid by, and say what those need of the payer', () => {
+    const entity = '8a8294174b7ecb28014b9699220015ca';
+    const hyperpay = { accessToken: 'k', mode: 'test', cardEntity: entity };
+    expect(problemsOf('hyperpay', { accessToken: 'k', mode: 'test' }).map((p) => p.field)).toEqual([
+      'madaEntity',
+    ]);
+    expect(problemsOf('hyperpay', { ...hyperpay, mode: 'other' }).map((p) => p.field)).toEqual([
+      'mode',
+    ]);
+    expect(problemsOf('hyperpay', hyperpay)).toEqual([]);
+    expect(waysOf('hyperpay', hyperpay)).toEqual(['card']);
+    expect(waysOf('hyperpay', { ...hyperpay, madaEntity: entity })).toEqual(['mada', 'card']);
+    expect(triedWith('hyperpay', hyperpay)).toEqual([{ method: 'card' }]);
+    expect(triedWith('tap', {})).toEqual([undefined]);
+    expect([waysOf('tap', {}), waysOf('tabby', {}), waysOf('tamara', {})]).toEqual([
+      ...[['online'], ['tabby'], ['tamara']],
+    ]);
+    expect(needsOf('online')).toEqual([]);
+    expect(needsOf('tamara')).toEqual(['phone']);
+    expect(needsOf('tabby')).toContain('postcode');
+    const test = new TestGateway(env());
+    for (const name of ['hyperpay', 'tabby', 'tamara'] as const)
+      expect(providerWith(name, {}, test).provider).toBe(name);
+  });
+
+  it('say which keys are for trying, and which will not be heard', () => {
+    expect(providerHints('tabby', { secretKey: 'sk_test_1' })).toEqual({
+      ...{ testKeys: true, unheard: true },
+    });
+    expect(providerHints('tamara', { mode: 'live', notificationToken: 'n' })).toEqual({
+      ...{ testKeys: false, unheard: false },
+    });
+    expect(providerHints('hyperpay', { mode: 'test' }).testKeys).toBe(true);
+    expect(providerHints('moyasar', { secretKey: 'sk_live_1' }).unheard).toBe(true);
+    expect(providerHints('test', {}).testKeys).toBe(true);
+  });
+
+  it('that has no page of its own is given one: its form alone, and nothing written in it', () => {
+    const form = {
+      scriptUrl: 'https://eu-test.oppwa.com/v1/paymentWidgets.js?checkoutId=1&x=2',
+      ...{ integrity: 'sha384-abc', brands: 'MADA', amount: 150_000 },
+      returnUrl: 'https://example.com/pay/x?back=1',
+      ...{ description: '<script>alert(1)</script>', seller: 'شركة "الأفق"' },
+    };
+    const page = cardPage(form, 'n0nce');
+    expect(page).not.toContain('<script>alert');
+    expect(page).toContain('checkoutId=1&amp;x=2');
+    expect(page).toContain('integrity="sha384-abc"');
+    expect(page).toContain('data-brands="MADA"');
+    expect(cardPage({ ...form, integrity: null }, 'n')).not.toContain('integrity=');
+    const policy = cardPagePolicy(form, 'n0nce');
+    expect(policy).toContain("default-src 'none'");
+    expect(policy).toContain("script-src 'nonce-n0nce' https://eu-test.oppwa.com;");
+    expect(cardPageUrl(env(), 'tok', 'a1')).toBe(
+      'https://example.com/api/v1/payment-links/pay/tok/card/a1',
+    );
   });
 
   it('pretends to be paid only as its page is pressed, and never in production', async () => {

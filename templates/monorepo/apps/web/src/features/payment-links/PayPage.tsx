@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router';
-import type { PayPage as Asked } from '@starter/api-types';
+import type { PayPage as Asked, StartCheckout } from '@starter/api-types';
 import { civilDate, instantDate } from '@starter/shared';
 import { api } from '@/api/client';
 import { Button } from '@/components/Button';
@@ -10,6 +10,7 @@ import { Facts } from '@/components/Facts';
 import { Icon, type IconName } from '@/components/Icon';
 import { Card } from '@/components/Layout';
 import { FormError, Skeleton } from '@/components/States';
+import { PayWays } from './PayWays';
 import { useSar } from './words';
 
 /** Set on the way back from the gateway: whether it was paid is asked, never read from here. */
@@ -37,7 +38,7 @@ export function PayPage() {
     onSuccess: (now) => client.setQueryData(key, now),
   });
   const pay = useMutation({
-    mutationFn: () => api.paymentLinks.pay.checkout(token),
+    mutationFn: (body: StartCheckout) => api.paymentLinks.pay.checkout(token, body),
     onSuccess: ({ redirectUrl }) => window.location.assign(redirectUrl),
   });
   const link = q.data;
@@ -84,18 +85,14 @@ export function PayPage() {
         )}
         {waits &&
           (link.online ? (
-            <>
-              <Button
-                icon="lock"
-                variant={back ? 'secondary' : 'primary'}
-                // It stays busy while the browser leaves for the gateway: a second press opens no other.
-                busy={pay.isPending || pay.isSuccess}
-                onClick={() => pay.mutate()}
-              >
-                {t('pay.pay')}
-              </Button>
-              <p className="text-center text-[13px] text-faint">{t('pay.safe')}</p>
-            </>
+            <PayWays
+              ways={link.ways}
+              // It stays busy while the browser leaves for the gateway: a second press opens no other.
+              busy={pay.isPending || pay.isSuccess}
+              again={back}
+              error={pay.error}
+              onPay={(body) => pay.mutate(body)}
+            />
           ) : (
             <p className="text-center text-muted">{t('pay.offline', { seller: link.seller })}</p>
           ))}

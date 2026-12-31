@@ -262,6 +262,10 @@ production. What holds whatever is changed:
 - **A refund holds its amount from the moment it is asked for**, and one whose answer was lost is never sent
   again by itself: a person says what the gateway's dashboard shows.
 
+- **One gateway is in use, and Tabby and Tamara beside it** (`common/providers.ts`: the fields of each, the
+  ways it opens to the payer, what each way needs of them). HyperPay's card form is on a page of the API's
+  (`card-page.ts`), under a policy that lets in the gateway's script alone.
+
 **A record of the project's own that a customer pays for** is a kind, told once as its module starts:
 
 ```ts

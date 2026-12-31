@@ -25,6 +25,7 @@ import {
   type LinkStatus,
   type RefundStatus,
 } from '../common/link';
+import { PAY_WAYS, PAYER_DETAILS, type PayerDetail, type PayWay } from '../common/providers';
 
 const CIVIL_DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const KIND = /^[a-z][a-z0-9-]*$/;
@@ -233,6 +234,18 @@ export class PaymentLinksSummaryDto {
 }
 
 /** A link as whoever has it sees it. */
+export class PayWayDto {
+  @ApiProperty({
+    ...{ enum: PAY_WAYS },
+    description: '`online` is the gateway’s own page, with whatever it offers',
+  })
+  way: PayWay;
+  @ApiProperty({
+    ...{ enum: PAYER_DETAILS, isArray: true },
+    description: 'What it needs of the payer that the link does not say: sent with the checkout',
+  })
+  needs: PayerDetail[];
+}
 export class PayPageDto {
   @ApiProperty() reference: string;
   @ApiProperty({ description: 'Who asks for it' }) seller: string;
@@ -245,6 +258,45 @@ export class PayPageDto {
   @ApiProperty() expired: boolean;
   @ApiProperty({ type: String, format: 'date-time', nullable: true }) paidAt: Date | null;
   @ApiProperty({ description: 'It may be paid here: a gateway is set' }) online: boolean;
+  @ApiProperty({ type: [PayWayDto] }) ways: PayWayDto[];
+}
+
+export class StartCheckoutDto {
+  @ApiPropertyOptional({ enum: PAY_WAYS, description: 'The first of its ways when left out' })
+  @IsOptional()
+  @IsIn(PAY_WAYS)
+  way?: PayWay;
+
+  @ApiPropertyOptional({ example: 'sara@example.com' })
+  @IsOptional()
+  @Transform(trim)
+  @IsEmail()
+  @MaxLength(200)
+  email?: string;
+
+  @ApiPropertyOptional({ example: '0551234567' })
+  @IsOptional()
+  @IsSaudiMobile()
+  phone?: string;
+
+  @ApiPropertyOptional({ example: 'الرياض' })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(100)
+  city?: string;
+
+  @ApiPropertyOptional({ example: 'طريق الملك فهد' })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(200)
+  street?: string;
+
+  @ApiPropertyOptional({ example: '12345' })
+  @IsOptional()
+  @Matches(/^\d{5}$/)
+  postcode?: string;
 }
 export class PayCheckoutDto {
   @ApiProperty({ description: 'The gateway’s page: send the payer there' })

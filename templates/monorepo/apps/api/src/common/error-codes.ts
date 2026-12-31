@@ -58,6 +58,8 @@ export const ERROR_CODES = {
   /** No gateway is set: nobody can pay online. */
   PAYMENT_GATEWAY_OFF: 'PAYMENT_GATEWAY_OFF',
   PAYMENT_GATEWAY_FAILED: 'PAYMENT_GATEWAY_FAILED',
+  /** Tabby or Tamara will not split it for this payer: the other ways are open. */
+  PAYMENT_WAY_DECLINED: 'PAYMENT_WAY_DECLINED',
   PAYMENT_NOT_REFUNDABLE: 'PAYMENT_NOT_REFUNDABLE',
   /** What became of the refund is known already. */
   PAYMENT_REFUND_SETTLED: 'PAYMENT_REFUND_SETTLED',

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { money } from '@starter/shared';
+import type { Strings } from '@starter/strings';
 
 export const LINK_STATUSES = ['pending', 'paid', 'refunded', 'cancelled'] as const;
 
@@ -13,7 +14,5 @@ export function useSar() {
 export function useGatewayName() {
   const { t } = useTranslation();
   return (name: string) =>
-    name === 'moyasar' || name === 'tap' || name === 'paytabs'
-      ? t(`integrations.providers.${name}.name`)
-      : t('paymentLinks.settings.testName');
+    t(`paymentLinks.settings.names.${name as keyof Strings['paymentLinks']['settings']['names']}`);
 }

@@ -5185,6 +5185,15 @@ export interface components {
             /** @description A field left out stays empty */
             columns: components["schemas"]["SheetColumnMatchDto"][];
         };
+        PayWayDto: {
+            /**
+             * @description `online` is the gateway’s own page, with whatever it offers
+             * @enum {string}
+             */
+            way: "online" | "mada" | "card" | "tabby" | "tamara";
+            /** @description What it needs of the payer that the link does not say: sent with the checkout */
+            needs: ("email" | "phone" | "city" | "street" | "postcode")[];
+        };
         PayPageDto: {
             reference: string;
             /** @description Who asks for it */
@@ -5203,6 +5212,24 @@ export interface components {
             paidAt: string | null;
             /** @description It may be paid here: a gateway is set */
             online: boolean;
+            ways: components["schemas"]["PayWayDto"][];
+        };
+        StartCheckoutDto: {
+            /**
+             * @description The first of its ways when left out
+             * @enum {string}
+             */
+            way?: "online" | "mada" | "card" | "tabby" | "tamara";
+            /** @example sara@example.com */
+            email?: string;
+            /** @example 0551234567 */
+            phone?: string;
+            /** @example الرياض */
+            city?: string;
+            /** @example طريق الملك فهد */
+            street?: string;
+            /** @example 12345 */
+            postcode?: string;
         };
         PayCheckoutDto: {
             /** @description The gateway’s page: send the payer there */
@@ -5251,26 +5278,35 @@ export interface components {
         PaymentGatewayFieldDto: {
             key: string;
             /** @enum {string} */
-            kind: "text" | "secret";
+            kind: "text" | "secret" | "choice";
             required: boolean;
+            /** @description What a `choice` is chosen from */
+            choices: string[];
             /** @description What is kept; the end of it only, for a secret */
             value: string | null;
         };
         PaymentGatewayProviderDto: {
             /** @enum {string} */
-            name: "moyasar" | "tap" | "paytabs" | "test";
+            name: "moyasar" | "tap" | "paytabs" | "hyperpay" | "tabby" | "tamara" | "test";
+            /** @description It splits the amount, on beside the gateway in use */
+            splits: boolean;
+            /** @description In use now */
+            on: boolean;
             fields: components["schemas"]["PaymentGatewayFieldDto"][];
         };
         PaymentGatewaySettingsDto: {
-            /** @enum {string|null} */
-            provider: "moyasar" | "tap" | "paytabs" | "test" | null;
+            /**
+             * @description The gateway in use; those that split say so by themselves (`on`)
+             * @enum {string|null}
+             */
+            provider: "moyasar" | "tap" | "paytabs" | "hyperpay" | "tabby" | "tamara" | "test" | null;
             providers: components["schemas"]["PaymentGatewayProviderDto"][];
             /** @description Where the gateway tells of a payment: written in its dashboard */
             webhookUrl: string;
         };
         SavePaymentGatewayDto: {
             /** @enum {string} */
-            provider: "moyasar" | "tap" | "paytabs" | "test";
+            provider: "moyasar" | "tap" | "paytabs" | "hyperpay" | "tabby" | "tamara" | "test";
             /** @description By field; a secret left out or empty stays as it was */
             values?: {
                 [key: string]: string;
@@ -11706,7 +11742,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartCheckoutDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -11722,7 +11762,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description PAYMENT_LINK_NOT_PENDING, PAYMENT_LINK_EXPIRED */
+            /** @description PAYMENT_LINK_NOT_PENDING, PAYMENT_LINK_EXPIRED, PAYMENT_WAY_DECLINED */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -11913,7 +11953,10 @@ export interface operations {
     };
     PaymentLinks_turnOff: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description This one alone; all when left out */
+                provider?: "moyasar" | "tap" | "paytabs" | "hyperpay" | "tabby" | "tamara" | "test";
+            };
             header?: never;
             path?: never;
             cookie?: never;

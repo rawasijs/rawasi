@@ -1543,6 +1543,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartCheckoutDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -1558,7 +1568,7 @@
             "description": ""
           },
           "409": {
-            "description": "PAYMENT_LINK_NOT_PENDING, PAYMENT_LINK_EXPIRED"
+            "description": "PAYMENT_LINK_NOT_PENDING, PAYMENT_LINK_EXPIRED, PAYMENT_WAY_DECLINED"
           },
           "503": {
             "description": "PAYMENT_GATEWAY_OFF"
@@ -1930,7 +1940,26 @@
       },
       "delete": {
         "operationId": "PaymentLinks_turnOff",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "provider",
+            "required": false,
+            "in": "query",
+            "description": "This one alone; all when left out",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "moyasar",
+                "tap",
+                "paytabs",
+                "hyperpay",
+                "tabby",
+                "tamara",
+                "test"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -23440,6 +23469,40 @@
           "columns"
         ]
       },
+      "PayWayDto": {
+        "type": "object",
+        "properties": {
+          "way": {
+            "type": "string",
+            "enum": [
+              "online",
+              "mada",
+              "card",
+              "tabby",
+              "tamara"
+            ],
+            "description": "`online` is the gateway’s own page, with whatever it offers"
+          },
+          "needs": {
+            "type": "array",
+            "description": "What it needs of the payer that the link does not say: sent with the checkout",
+            "items": {
+              "type": "string",
+              "enum": [
+                "email",
+                "phone",
+                "city",
+                "street",
+                "postcode"
+              ]
+            }
+          }
+        },
+        "required": [
+          "way",
+          "needs"
+        ]
+      },
       "PayPageDto": {
         "type": "object",
         "properties": {
@@ -23488,6 +23551,12 @@
           "online": {
             "type": "boolean",
             "description": "It may be paid here: a gateway is set"
+          },
+          "ways": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayWayDto"
+            }
           }
         },
         "required": [
@@ -23501,8 +23570,45 @@
           "payBy",
           "expired",
           "paidAt",
-          "online"
+          "online",
+          "ways"
         ]
+      },
+      "StartCheckoutDto": {
+        "type": "object",
+        "properties": {
+          "way": {
+            "type": "string",
+            "enum": [
+              "online",
+              "mada",
+              "card",
+              "tabby",
+              "tamara"
+            ],
+            "description": "The first of its ways when left out"
+          },
+          "email": {
+            "type": "string",
+            "example": "sara@example.com"
+          },
+          "phone": {
+            "type": "string",
+            "example": "0551234567"
+          },
+          "city": {
+            "type": "string",
+            "example": "الرياض"
+          },
+          "street": {
+            "type": "string",
+            "example": "طريق الملك فهد"
+          },
+          "postcode": {
+            "type": "string",
+            "example": "12345"
+          }
+        }
       },
       "PayCheckoutDto": {
         "type": "object",
@@ -23662,11 +23768,19 @@
             "type": "string",
             "enum": [
               "text",
-              "secret"
+              "secret",
+              "choice"
             ]
           },
           "required": {
             "type": "boolean"
+          },
+          "choices": {
+            "description": "What a `choice` is chosen from",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "value": {
             "type": "string",
@@ -23678,6 +23792,7 @@
           "key",
           "kind",
           "required",
+          "choices",
           "value"
         ]
       },
@@ -23690,8 +23805,19 @@
               "moyasar",
               "tap",
               "paytabs",
+              "hyperpay",
+              "tabby",
+              "tamara",
               "test"
             ]
+          },
+          "splits": {
+            "type": "boolean",
+            "description": "It splits the amount, on beside the gateway in use"
+          },
+          "on": {
+            "type": "boolean",
+            "description": "In use now"
           },
           "fields": {
             "type": "array",
@@ -23702,6 +23828,8 @@
         },
         "required": [
           "name",
+          "splits",
+          "on",
           "fields"
         ]
       },
@@ -23714,9 +23842,13 @@
               "moyasar",
               "tap",
               "paytabs",
+              "hyperpay",
+              "tabby",
+              "tamara",
               "test"
             ],
-            "nullable": true
+            "nullable": true,
+            "description": "The gateway in use; those that split say so by themselves (`on`)"
           },
           "providers": {
             "type": "array",
@@ -23744,6 +23876,9 @@
               "moyasar",
               "tap",
               "paytabs",
+              "hyperpay",
+              "tabby",
+              "tamara",
               "test"
             ]
           },

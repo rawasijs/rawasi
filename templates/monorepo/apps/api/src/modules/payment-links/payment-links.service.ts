@@ -82,11 +82,11 @@ export class PaymentLinksService implements IPaymentLinksService {
   async summary(me: PaymentCaller) {
     // The month as Riyadh has it: its first day begins there three hours before it does in UTC.
     const month = new Date(`${businessToday(this.now()).slice(0, 7)}-01T00:00:00+03:00`);
-    const [totals, gateway] = await Promise.all([
+    const [totals, ways] = await Promise.all([
       this.repo.summary(me.scopeId, month, this.unseen(me)),
-      this.gateways.current(me.scopeId),
+      this.gateways.ways(me.scopeId),
     ]);
-    return { ...totals, online: gateway !== null };
+    return { ...totals, online: ways.length > 0 };
   }
 
   async get(me: PaymentCaller, id: string): Promise<PaymentLinkDetailDto> {

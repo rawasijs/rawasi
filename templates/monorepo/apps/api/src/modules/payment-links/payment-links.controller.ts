@@ -32,6 +32,7 @@ import {
   PaymentGatewaySettingsDto,
   PaymentGatewayTestDto,
   SavePaymentGatewayDto,
+  TurnOffPaymentGatewayDto,
 } from './dto/payment-gateway.dto';
 import {
   AskForRecordDto,
@@ -114,8 +115,12 @@ export class PaymentLinksController {
   @RequirePermissions(SETTINGS.update)
   @ApiOperation({ summary: 'Take no payments online; what was paid may still be given back' })
   @ApiOkResponse({ type: PaymentGatewaySettingsDto })
-  turnOff(@CurrentPrincipal() me: Principal, @Req() request: unknown) {
-    return this.gateways.turnOff(accessOf(me, request).scopeId);
+  turnOff(
+    @CurrentPrincipal() me: Principal,
+    @Req() request: unknown,
+    @Query() q: TurnOffPaymentGatewayDto,
+  ) {
+    return this.gateways.turnOff(accessOf(me, request).scopeId, q.provider);
   }
 
   @Post('settings/test')

@@ -465,6 +465,8 @@ export type SavePaymentGateway = Schemas['SavePaymentGatewayDto'];
 export type PaymentGatewayTest = Schemas['PaymentGatewayTestDto'];
 export type PayPage = Schemas['PayPageDto'];
 export type PayCheckout = Schemas['PayCheckoutDto'];
+export type PayWay = Schemas['PayWayDto'];
+export type StartCheckout = Schemas['StartCheckoutDto'];
 // rawasi:end payment-links
 // rawasi:feature approvals
 

@@ -11,7 +11,7 @@ const LOCAL = 'http://localhost:*';
  */
 export function contentPolicy(html: string, apiUrl?: string): string {
   // The page's own small scripts, each known by its hash.
-  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script[^>]*>/gi)].map(
     ([, code]) =>
       `'sha256-${createHash('sha256').update(code!.replace(/\r\n/g, '\n')).digest('base64')}'`,
   );

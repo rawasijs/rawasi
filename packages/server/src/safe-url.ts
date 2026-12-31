@@ -41,11 +41,10 @@ function inV4Range(ip: string, base: string, bits: number): boolean {
 /** Expands an IPv6 address to 8 groups of numbers. */
 export function v6Groups(ip: string): number[] | null {
   let text = ip.toLowerCase().split('%')[0] ?? '';
-  const v4Tail = /(\d+\.\d+\.\d+\.\d+)$/.exec(text);
-  if (v4Tail?.[1]) {
-    const n = v4ToInt(v4Tail[1]);
-    text =
-      text.slice(0, -v4Tail[1].length) + `${(n >>> 16).toString(16)}:${(n & 0xffff).toString(16)}`;
+  const last = text.slice(text.lastIndexOf(':') + 1);
+  if (isIP(last) === 4) {
+    const n = v4ToInt(last);
+    text = text.slice(0, -last.length) + `${(n >>> 16).toString(16)}:${(n & 0xffff).toString(16)}`;
   }
   const [head, tail] = text.split('::');
   const h = head ? head.split(':') : [];

@@ -16,6 +16,7 @@ import {
   CMS_MESSAGES_SERVICE,
   type ICmsMessagesService,
 } from '../messages/interfaces/messages.service.interface';
+import { TRASH, type ITrash } from '../../trash/interfaces/trash.interface';
 import { messageOf, readAnswers } from './answers';
 import type {
   CmsFormDto,
@@ -58,6 +59,7 @@ export class CmsFormsService implements ICmsFormsService {
     @Inject(CMS_FORMS_REPOSITORY) private readonly forms: ICmsFormsRepository,
     @Inject(CMS_CONTENT_REPOSITORY) private readonly content: ICmsContentRepository,
     @Inject(CMS_MESSAGES_SERVICE) private readonly messages: ICmsMessagesService,
+    @Inject(TRASH) private readonly trash: ITrash,
   ) {}
 
   async list(q: ListQuery<SearchPaginationQueryDto>) {
@@ -122,10 +124,12 @@ export class CmsFormsService implements ICmsFormsService {
   }
 
   async remove(id: string): Promise<void> {
-    await this.row(id);
+    const { name } = await this.row(id);
     const uses = await this.usesOf(id, await this.forms.contactId());
     if (uses.length > 0) throw inUse('The site still shows this form', uses);
-    await this.forms.delete(id);
+    await this.trash.remove({ type: 'cms-forms', model: 'CmsForm', id, title: name }, (tx) =>
+      this.forms.delete(id, tx),
+    );
   }
 
   async shown(ids: readonly string[], locale: Locale): Promise<PublicFormDto[]> {

@@ -1,4 +1,8 @@
 import type { JobSchedule } from '@rawasi/nest-jobs';
+// rawasi:feature accounts
+import { WATCH_SERVER } from '../modules/problems/jobs/watch-server.job';
+import { EMPTY_TRASH } from '../modules/trash/jobs/empty-trash.job';
+// rawasi:end accounts
 // rawasi:feature billing
 import { RUN_RENEWALS } from '../modules/billing/jobs/run-renewals.job';
 // rawasi:end billing
@@ -33,6 +37,12 @@ import { TIDY_CONNECTIONS } from '../modules/connections/jobs/tidy-connections.j
  * truth: a schedule removed here is removed from Redis at the next start.
  */
 export const SCHEDULES: JobSchedule[] = [
+  // rawasi:feature accounts
+  // Every hour: the backups and the disk looked at, the staff told of what broke.
+  { job: WATCH_SERVER, cron: '5 * * * *' },
+  // Every night: what was deleted 30 days ago, gone for good.
+  { job: EMPTY_TRASH, cron: '10 4 * * *' },
+  // rawasi:end accounts
   // rawasi:feature billing
   // Every morning: subscriptions renewed and charged, failed charges tried again.
   { job: RUN_RENEWALS, cron: '10 6 * * *' },

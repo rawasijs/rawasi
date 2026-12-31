@@ -24,7 +24,7 @@ JobsModule.forRoot({
   driver: env.NODE_ENV === 'test' ? 'inline' : 'bullmq',
   connection: env.REDIS_URL,
   schedules: [{ job: RELEASE_DEPOSITS, cron: '0 * * * *' }], // Asia/Riyadh unless timezone is given
-  onRun: (run) => jobRuns.record(run), // optional: a job_runs table, alerts
+  onRun: (run) => jobRuns.record(run), // optional: a job_runs table, alerts; `run.cause` is what was thrown
 });
 
 // anywhere

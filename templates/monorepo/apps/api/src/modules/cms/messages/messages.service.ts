@@ -20,6 +20,7 @@ import { followUpState } from '../../follow-ups/state';
 // rawasi:end follow-ups
 import { asJson } from '../common/content';
 import type { Answer } from '../forms/answers';
+import { TRASH, type ITrash } from '../../trash/interfaces/trash.interface';
 import type {
   CmsMessageDto,
   CmsMessageFilterDto,
@@ -54,6 +55,7 @@ export class CmsMessagesService implements ICmsMessagesService {
     // rawasi:feature follow-ups
     @Inject(FOLLOW_UPS) private readonly followUps: IFollowUps,
     // rawasi:end follow-ups
+    @Inject(TRASH) private readonly trash: ITrash,
   ) {}
 
   async list(q: ListQuery<CmsMessageFilterDto>) {
@@ -87,8 +89,16 @@ export class CmsMessagesService implements ICmsMessagesService {
   }
 
   async remove(id: string): Promise<void> {
-    await this.row(id);
-    await this.messages.delete(id);
+    const { name, subject } = await this.row(id);
+    await this.trash.remove(
+      {
+        type: 'cms-messages',
+        model: 'CmsMessage',
+        id,
+        title: subject ? `${name}: ${subject}` : name,
+      },
+      (tx) => this.messages.delete(id, tx),
+    );
   }
 
   async receive(

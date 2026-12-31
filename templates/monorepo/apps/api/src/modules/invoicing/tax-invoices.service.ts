@@ -3,7 +3,14 @@ import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import type { HtmlToPdf } from '@rawasi/invoicing';
 import type { ListQuery } from '@rawasi/nest-common';
 import { JOB_QUEUE, type JobQueue } from '@rawasi/nest-jobs';
-import { businessToday, formatSequence, paginated, zatcaQr, type Paginated } from '@rawasi/shared';
+import {
+  businessToday,
+  formatMoney,
+  formatSequence,
+  paginated,
+  zatcaQr,
+  type Paginated,
+} from '@rawasi/shared';
 import {
   nextInChain,
   riyadhClock,
@@ -19,6 +26,7 @@ import { Prisma } from '../../generated/prisma';
 // rawasi:feature audit
 import { AUDIT, type IAuditTrail } from '../audit/interfaces/audit-trail.interface';
 // rawasi:end audit
+import { TRASH, type ITrash } from '../trash/interfaces/trash.interface';
 import type {
   ExemptionReasonDto,
   LookupExemptionReasonDto,
@@ -182,6 +190,7 @@ export class TaxInvoicesService implements ITaxInvoicesService {
     // rawasi:feature audit
     @Inject(AUDIT) private readonly audit: IAuditTrail,
     // rawasi:end audit
+    @Inject(TRASH) private readonly trash: ITrash,
   ) {}
 
   async list(sellerId: string, q: ListTaxInvoicesDto): Promise<Paginated<TaxInvoiceSummaryDto>> {
@@ -240,7 +249,18 @@ export class TaxInvoicesService implements ITaxInvoicesService {
 
   async remove(sellerId: string, id: string): Promise<void> {
     const before = await this.draft(sellerId, id);
-    await this.repo.delete(sellerId, id);
+    await this.trash.remove(
+      {
+        type: TAX_INVOICES_RESOURCE,
+        model: 'InvoicingInvoice',
+        id,
+        title: (before.buyer as BuyerInput).name?.trim() || formatMoney(before.grandTotal, 'ar'),
+        // rawasi:feature organizations
+        organizationId: sellerId,
+        // rawasi:end organizations
+      },
+      (tx) => this.repo.delete(sellerId, id, tx),
+    );
     // rawasi:feature audit
     await this.audit.record({
       entityType: TAX_INVOICES_RESOURCE,

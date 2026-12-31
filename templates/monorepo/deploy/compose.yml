@@ -3,6 +3,7 @@
 # front with certificates from Let's Encrypt. On the server, in the project's folder:
 #   pnpm prod:init     # deploy/.env: the domains, fresh secrets, the first administrator
 #   pnpm prod:up       # builds and starts it all; run it again to deploy a new version
+#   pnpm prod:backup   # a backup now (one is taken every night); pnpm prod:restore brings one back
 # The domains must point at the server, and ports 80 and 443 be open.
 name: ${PROJECT_NAME:-app}
 
@@ -24,6 +25,7 @@ x-api: &api
     REDIS_URL: redis://redis:6379
     JOBS_DRIVER: bullmq
     TRUST_PROXY_HOPS: '1'
+    BACKUP_STATUS_FILE: /app/backup-status/backup.json
     # rawasi:app site
     # APP_PATH: where the app is on the site's domain (/admin); empty on a domain of its own.
     # rawasi:app-end site
@@ -125,7 +127,10 @@ services:
   api:
     <<: *api
     restart: unless-stopped
-    volumes: [storage:/app/storage]
+    volumes:
+      - storage:/app/storage
+      # What the backup service writes about itself: BACKUP_STATUS_FILE.
+      - backup-status:/app/backup-status:ro
     depends_on:
       seed: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
@@ -134,6 +139,33 @@ services:
       interval: 5s
       timeout: 3s
       retries: 30
+
+  # The database and the uploaded files, every night (backup.sh): kept here, and on another server
+  # once BACKUP_S3_BUCKET is set. BACKUP_DIR puts them in a folder of this server, or another disk.
+  backup:
+    build: { context: .., dockerfile: deploy/backup.Dockerfile }
+    image: ${PROJECT_NAME:-app}-backup
+    restart: unless-stopped
+    init: true
+    environment:
+      PROJECT_NAME: ${PROJECT_NAME:-app}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+      BACKUP_HOUR: ${BACKUP_HOUR:-3}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
+      BACKUP_KEEP_WEEKS: ${BACKUP_KEEP_WEEKS:-4}
+      BACKUP_PASSWORD: ${BACKUP_PASSWORD:-}
+      BACKUP_S3_PROVIDER: ${BACKUP_S3_PROVIDER:-}
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      BACKUP_S3_REGION: ${BACKUP_S3_REGION:-}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      BACKUP_S3_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY_ID:-}
+      BACKUP_S3_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_ACCESS_KEY:-}
+    volumes:
+      - ${BACKUP_DIR:-backups}:/backups
+      - storage:/storage
+      - backup-status:/status
+    depends_on:
+      api: { condition: service_healthy }
 
   # rawasi:app web
   # The web app's files, copied into the volume Caddy serves.
@@ -203,6 +235,8 @@ volumes:
   # rawasi:engine-end mariadb
   redis:
   storage:
+  backups:
+  backup-status:
   web:
   caddy-data:
   caddy-config:

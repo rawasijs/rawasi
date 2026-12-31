@@ -5,6 +5,7 @@ import { AppError, ERROR_CODES } from '../../../common/error-codes';
 // rawasi:feature audit
 import { AUDIT, type IAuditTrail } from '../../audit/interfaces/audit-trail.interface';
 // rawasi:end audit
+import { TRASH, type ITrash } from '../../trash/interfaces/trash.interface';
 import type {
   CreateMarketingSpendDto,
   MarketingSpendDto,
@@ -25,6 +26,7 @@ export class MarketingSpendsService implements IMarketingSpendsService {
     // rawasi:feature audit
     @Inject(AUDIT) private readonly audit: IAuditTrail,
     // rawasi:end audit
+    @Inject(TRASH) private readonly trash: ITrash,
   ) {}
 
   async list(q: ListQuery<MarketingSpendFilterDto>) {
@@ -90,7 +92,15 @@ export class MarketingSpendsService implements IMarketingSpendsService {
 
   async remove(id: string): Promise<void> {
     const gone = await this.get(id);
-    await this.spends.delete(id);
+    await this.trash.remove(
+      {
+        type: 'marketing-spends',
+        model: 'MarketingSpend',
+        id,
+        title: [gone.campaign ?? gone.channel, gone.startsOn].join(' · '),
+      },
+      (tx) => this.spends.delete(id, tx),
+    );
     // rawasi:feature audit
     await this.audit.record({
       entityType: 'marketing-spends',

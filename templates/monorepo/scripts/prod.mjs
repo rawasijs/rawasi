@@ -106,6 +106,8 @@ const set = {
   DATABASE_PASSWORD: randomBytes(24).toString('hex'),
   JWT_SECRET: randomBytes(48).toString('base64url'),
   ENCRYPTION_KEYS: `k1:${randomBytes(32).toString('base64')}`,
+  // Encrypts the backups' copy off this server (BACKUP_S3_*).
+  BACKUP_PASSWORD: randomBytes(32).toString('base64url'),
   SITE_API_KEY: randomBytes(32).toString('base64url'),
   ADMIN_EMAIL: adminEmail,
   ADMIN_PASSWORD: adminPassword,
@@ -139,4 +141,8 @@ ports 80 and 443, then:
 
   pnpm prod:up        # builds and starts it all (again to deploy a new version)
   pnpm prod:logs      # what it is doing
+
+A backup is taken every night, on this server. For a copy that outlives the server, fill in
+BACKUP_S3_* in ${ENV}. Keep a copy of ${ENV} itself in your password manager: without its
+ENCRYPTION_KEYS and BACKUP_PASSWORD, a backup brought back on another server is not whole.
 `);

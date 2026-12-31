@@ -193,7 +193,7 @@ function Note({ record, note }: { record: FollowedRecord; note: FollowUpEntry })
       <ConfirmDialog
         open={asking}
         title={t('followUps.story.removeTitle')}
-        text={t('common.remove.text')}
+        text={t('common.remove.final')}
         confirm={t('common.remove.confirm')}
         busy={remove.isPending}
         error={remove.error}

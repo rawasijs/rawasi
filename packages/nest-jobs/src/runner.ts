@@ -43,7 +43,7 @@ export async function runOnce<T>(
       startedAt,
       durationMs: hooks.now().getTime() - startedAt.getTime(),
       requestId: ctx.requestId,
-      ...(error ? { error: describe(error) } : {}),
+      ...(error ? { error: describe(error), cause: error } : {}),
     };
     try {
       await hooks.onRun?.(run);

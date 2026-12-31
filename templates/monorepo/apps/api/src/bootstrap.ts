@@ -7,6 +7,9 @@ import { documentOrganizationHeader } from '@rawasi/nest-organizations';
 import { ORGANIZATION_KEYS } from './common/permissions';
 // rawasi:end organizations
 import type { Env } from './config/env';
+// rawasi:feature accounts
+import { PROBLEMS, type IProblems } from './modules/problems/interfaces/problems.interface';
+// rawasi:end accounts
 // rawasi:feature assistant|connections
 import type { OpenApiDoc } from '@rawasi/mcp';
 // rawasi:end assistant|connections
@@ -34,6 +37,9 @@ export function configureApp(app: INestApplication, env: Env): void {
     // Every request's text cleaned before validation: direction marks and zero-width spaces
     // pasted from chats removed, trimmed, Arabic digits in numeric values read as Latin.
     cleanInput: true,
+    // rawasi:feature accounts
+    onError: (error, at) => app.get<IProblems>(PROBLEMS).request(error, at),
+    // rawasi:end accounts
   });
   // rawasi:feature assistant|connections
   const document = openApiDocument(app) as unknown as OpenApiDoc;

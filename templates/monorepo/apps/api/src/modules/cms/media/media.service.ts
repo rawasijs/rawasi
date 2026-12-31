@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import type { ListQuery, PaginationQueryDto } from '@rawasi/nest-common';
 import {
   cleanSvg,
@@ -19,6 +19,7 @@ import { missing } from '../common/content';
 import { MediaUrls } from '../common/media-urls';
 import { slicesOf } from '../common/slices';
 import { CMS_STORAGE } from '../common/storage';
+import { TRASH, type ITrash } from '../../trash/interfaces/trash.interface';
 import type {
   CmsMediaDto,
   CmsMediaFilterDto,
@@ -42,7 +43,7 @@ export { uploadedName };
  * file the site still shows is not deleted.
  */
 @Injectable()
-export class CmsMediaService implements ICmsMediaService {
+export class CmsMediaService implements ICmsMediaService, OnModuleInit {
   private readonly logger = new Logger(CmsMediaService.name);
 
   constructor(
@@ -51,6 +52,7 @@ export class CmsMediaService implements ICmsMediaService {
     private readonly urls: MediaUrls,
     @Inject(ENV) private readonly env: Env,
     @Inject(CLOCK) private readonly now: Clock,
+    @Inject(TRASH) private readonly trash: ITrash,
   ) {}
 
   async list(q: ListQuery<CmsMediaFilterDto>) {
@@ -194,6 +196,14 @@ export class CmsMediaService implements ICmsMediaService {
     return this.dto(row);
   }
 
+  onModuleInit(): void {
+    this.trash.hooks('cms-media', {
+      purge: async (files) => {
+        for (const key of files) await this.storage.delete(key);
+      },
+    });
+  }
+
   async remove(id: string): Promise<void> {
     const media = await this.row(id);
     const usage = await this.media.usage(id);
@@ -206,13 +216,11 @@ export class CmsMediaService implements ICmsMediaService {
           meta: usage,
         },
       );
-    await this.media.delete(id);
-    try {
-      await this.storage.delete(media.key);
-    } catch (e) {
-      // The row is gone, so nothing serves the file: a leftover to clean, not an error to show.
-      this.logger.warn(`Media ${id}: the file ${media.key} was not deleted (${String(e)})`);
-    }
+    // The file itself stays in the storage until the trash is emptied of it.
+    await this.trash.remove(
+      { type: 'cms-media', model: 'CmsMedia', id, title: media.name, files: [media.key] },
+      (tx) => this.media.delete(id, tx),
+    );
   }
 
   private async row(id: string): Promise<LibraryRow> {

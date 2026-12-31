@@ -32,6 +32,758 @@
         ]
       }
     },
+    "/api/v1/platform/problems": {
+      "get": {
+        "operationId": "Problems_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "open",
+              "type": "string",
+              "enum": [
+                "open",
+                "resolved"
+              ]
+            }
+          },
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "api",
+                "job",
+                "web",
+                "backup",
+                "server"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ProblemDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "What broke and is not resolved (or what was), the last met first",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "problems:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/platform/problems/server": {
+      "get": {
+        "operationId": "Problems_server",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerHealthDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The server: its last backup, and what is left of its disk",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "problems:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/platform/problems/pages": {
+      "post": {
+        "operationId": "Problems_reportPage",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportPageErrorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "A page of the web app broke: told by the app itself",
+        "tags": [
+          "platform"
+        ],
+        "x-person-only": true
+      }
+    },
+    "/api/v1/platform/problems/{id}": {
+      "get": {
+        "operationId": "Problems_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "One of them, with the calls it happened in",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "problems:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/platform/problems/{id}/resolve": {
+      "post": {
+        "operationId": "Problems_resolve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "It is fixed: met again, it opens again and the staff are told",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "problems:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/platform/trash": {
+      "get": {
+        "operationId": "PlatformTrash_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "description": "One kind of record: its resource",
+            "schema": {
+              "example": "cms-pages",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TrashItemDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "What was deleted, the latest first, of the kinds I may see",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "platform-trash:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/platform/trash/types": {
+      "get": {
+        "operationId": "PlatformTrash_types",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TrashTypeDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "The kinds of records there are, with how many of each",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "platform-trash:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/platform/trash/{id}/restore": {
+      "post": {
+        "operationId": "PlatformTrash_restore",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "TRASH_TAKEN, TRASH_PARENT_GONE"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Bring it back as it was, with what was deleted with it",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "platform-trash:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/platform/trash/{id}": {
+      "delete": {
+        "operationId": "PlatformTrash_purge",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Delete it for good, its files too",
+        "tags": [
+          "platform"
+        ],
+        "x-permissions": {
+          "all": [
+            "platform-trash:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/trash": {
+      "get": {
+        "operationId": "Trash_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "description": "One kind of record: its resource",
+            "schema": {
+              "example": "cms-pages",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TrashItemDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "What was deleted, the latest first, of the kinds I may see",
+        "tags": [
+          "trash"
+        ],
+        "x-permissions": {
+          "all": [
+            "trash:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/trash/types": {
+      "get": {
+        "operationId": "Trash_types",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TrashTypeDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "The kinds of records there are, with how many of each",
+        "tags": [
+          "trash"
+        ],
+        "x-permissions": {
+          "all": [
+            "trash:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/trash/{id}/restore": {
+      "post": {
+        "operationId": "Trash_restore",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "TRASH_TAKEN, TRASH_PARENT_GONE"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Bring it back as it was, with what was deleted with it",
+        "tags": [
+          "trash"
+        ],
+        "x-permissions": {
+          "all": [
+            "trash:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/trash/{id}": {
+      "delete": {
+        "operationId": "Trash_purge",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Delete it for good, its files too",
+        "tags": [
+          "trash"
+        ],
+        "x-permissions": {
+          "all": [
+            "trash:update"
+          ]
+        }
+      }
+    },
     "/api/v1/attachments": {
       "get": {
         "operationId": "Attachments_list",
@@ -19921,6 +20673,408 @@
       }
     },
     "schemas": {
+      "ProblemResolverDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "ProblemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "api",
+              "job",
+              "web",
+              "backup",
+              "server"
+            ]
+          },
+          "place": {
+            "type": "string",
+            "example": "GET /api/v1/invoices/:id",
+            "description": "A route, a job or a page"
+          },
+          "name": {
+            "type": "string",
+            "example": "TypeError",
+            "description": "The error’s kind, or a code of the server’s own checks (BACKUP_LATE)"
+          },
+          "message": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number",
+            "description": "How many times it was met"
+          },
+          "requestId": {
+            "type": "string",
+            "nullable": true,
+            "description": "The last request it was met in"
+          },
+          "firstAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "resolvedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "resolvedBy": {
+            "nullable": true,
+            "description": "Null for a check of the server that passes again by itself",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProblemResolverDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "place",
+          "name",
+          "message",
+          "count",
+          "requestId",
+          "firstAt",
+          "lastAt",
+          "resolvedAt",
+          "resolvedBy"
+        ]
+      },
+      "BackupHealthDto": {
+        "type": "object",
+        "properties": {
+          "lastAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "bytes": {
+            "type": "number",
+            "description": "The size of the last one, in bytes"
+          },
+          "count": {
+            "type": "number",
+            "description": "How many are kept on the server"
+          },
+          "restoreTriedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When one was last loaded into a database of its own, to know that it works"
+          },
+          "offsite": {
+            "type": "boolean",
+            "description": "Whether a copy goes off the server"
+          },
+          "offsiteAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "error": {
+            "type": "string",
+            "enum": [
+              "database",
+              "files",
+              "restore",
+              "offsite"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "lastAt",
+          "bytes",
+          "count",
+          "restoreTriedAt",
+          "offsite",
+          "offsiteAt",
+          "error"
+        ]
+      },
+      "DiskHealthDto": {
+        "type": "object",
+        "properties": {
+          "free": {
+            "type": "number",
+            "description": "Bytes left"
+          },
+          "total": {
+            "type": "number",
+            "description": "Bytes in all"
+          },
+          "low": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "free",
+          "total",
+          "low"
+        ]
+      },
+      "ServerHealthDto": {
+        "type": "object",
+        "properties": {
+          "backups": {
+            "type": "boolean",
+            "description": "Whether this server takes backups itself (BACKUP_STATUS_FILE)"
+          },
+          "backup": {
+            "nullable": true,
+            "description": "Null before the first one",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BackupHealthDto"
+              }
+            ]
+          },
+          "disk": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DiskHealthDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "backups",
+          "backup",
+          "disk"
+        ]
+      },
+      "ReportPageErrorDto": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "example": "/members"
+          },
+          "name": {
+            "type": "string",
+            "example": "TypeError"
+          },
+          "message": {
+            "type": "string"
+          },
+          "stack": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "name",
+          "message"
+        ]
+      },
+      "ProblemDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "api",
+              "job",
+              "web",
+              "backup",
+              "server"
+            ]
+          },
+          "place": {
+            "type": "string",
+            "example": "GET /api/v1/invoices/:id",
+            "description": "A route, a job or a page"
+          },
+          "name": {
+            "type": "string",
+            "example": "TypeError",
+            "description": "The error’s kind, or a code of the server’s own checks (BACKUP_LATE)"
+          },
+          "message": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number",
+            "description": "How many times it was met"
+          },
+          "requestId": {
+            "type": "string",
+            "nullable": true,
+            "description": "The last request it was met in"
+          },
+          "firstAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "resolvedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "resolvedBy": {
+            "nullable": true,
+            "description": "Null for a check of the server that passes again by itself",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProblemResolverDto"
+              }
+            ]
+          },
+          "stack": {
+            "type": "string",
+            "nullable": true,
+            "description": "The calls it happened in"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "place",
+          "name",
+          "message",
+          "count",
+          "requestId",
+          "firstAt",
+          "lastAt",
+          "resolvedAt",
+          "resolvedBy",
+          "stack"
+        ]
+      },
+      "TrashPersonDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "TrashItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "example": "cms-pages"
+          },
+          "typeLabel": {
+            "type": "string",
+            "description": "The kind of record in the caller’s language",
+            "example": "صفحات الموقع"
+          },
+          "entityId": {
+            "type": "string",
+            "description": "The record’s own id, which it comes back with"
+          },
+          "title": {
+            "type": "string",
+            "description": "What people know it by"
+          },
+          "deletedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deletedBy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TrashPersonDto"
+              }
+            ]
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When it goes for good by itself"
+          },
+          "editable": {
+            "type": "boolean",
+            "description": "Whether the caller may restore it, or delete it for good"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "typeLabel",
+          "entityId",
+          "title",
+          "deletedAt",
+          "deletedBy",
+          "expiresAt",
+          "editable"
+        ]
+      },
+      "TrashTypeDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "example": "cms-pages"
+          },
+          "label": {
+            "type": "string",
+            "example": "صفحات الموقع"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "count"
+        ]
+      },
       "AttachmentUploaderDto": {
         "type": "object",
         "properties": {

@@ -19,6 +19,40 @@ export const TEMPLATES = {
       },
     },
   },
+  problemFound: {
+    key: 'problems.found',
+    email: {
+      subject: { ar: 'عطل في {{app}}: {{what}}', en: 'A problem in {{app}}: {{what}}' },
+      body: {
+        ar: 'حدث عطل في {{app}}.\n\nالعطل: {{what}}\nالمكان: {{where}}\n\nالتفاصيل:\n{{link}}\n\nلا تصلك رسالة أخرى عنه إلا إذا عاد بعد أن تعلّمه محلولًا.',
+        en: 'Something broke in {{app}}.\n\nWhat: {{what}}\nWhere: {{where}}\n\nThe details:\n{{link}}\n\nYou get no other message about it, unless it comes back after you mark it resolved.',
+      },
+    },
+    // rawasi:feature notifications
+    inApp: {
+      title: { ar: 'عطل: {{what}}', en: 'A problem: {{what}}' },
+      body: { ar: '{{where}}', en: '{{where}}' },
+      link: '/platform/problems{{page}}',
+    },
+    // rawasi:end notifications
+  },
+  problemsFound: {
+    key: 'problems.many',
+    email: {
+      subject: { ar: '{{count}} أعطال في {{app}}', en: '{{count}} problems in {{app}}' },
+      body: {
+        ar: 'أعطال جديدة في {{app}}: {{count}}\n\nآخرها: {{what}}\nالمكان: {{where}}\n\nكلها هنا:\n{{link}}',
+        en: 'New problems in {{app}}: {{count}}\n\nThe last: {{what}}\nWhere: {{where}}\n\nAll of them:\n{{link}}',
+      },
+    },
+    // rawasi:feature notifications
+    inApp: {
+      title: { ar: '{{count}} أعطال جديدة', en: '{{count}} new problems' },
+      body: { ar: '{{what}}', en: '{{what}}' },
+      link: '/platform/problems',
+    },
+    // rawasi:end notifications
+  },
   resetCode: {
     key: 'auth.reset-code',
     email: {

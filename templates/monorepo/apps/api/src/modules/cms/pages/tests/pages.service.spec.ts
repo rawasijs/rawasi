@@ -1,6 +1,7 @@
 import type { Block } from '@rawasi/cms';
 import type { JobQueue } from '@rawasi/nest-jobs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { trashStub } from '../../../trash/tests/trash.stub';
 import type { PrismaService } from '../../../../database/prisma.service';
 import type { ICmsContentRepository } from '../../common/content.repository';
 import { IndexNow } from '../../seo/indexnow/indexnow';
@@ -70,6 +71,7 @@ describe('CmsPagesService', () => {
       fakePrisma<PrismaService>(),
       () => NOW,
       indexNow,
+      trashStub(),
     );
   });
 

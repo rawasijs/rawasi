@@ -60,6 +60,16 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     platform: ['manage'],
   },
   // rawasi:end billing
+  // rawasi:feature organizations
+  // What was deleted in the organization (modules/trash), besides each record's own keys: seeing
+  // one needs its `view`, bringing it back or deleting it for good its `delete`.
+  {
+    resource: 'trash',
+    label: { ar: 'المحذوفات', en: 'Deleted records' },
+    actions: ['view', 'update'],
+    peopleOnly: ['update'],
+  },
+  // rawasi:end organizations
   // rawasi:feature audit
   {
     resource: 'audit',
@@ -159,6 +169,21 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     },
     actions: ['view', 'update'],
     peopleOnly: ['update'],
+    platform: ['view', 'update'],
+  },
+  // What was deleted of the app's own (its site, its settings), besides each record's own keys.
+  {
+    resource: 'platform-trash',
+    label: { ar: 'محذوفات التطبيق', en: 'Deleted records of the app' },
+    actions: ['view', 'update'],
+    peopleOnly: ['update'],
+    platform: ['view', 'update'],
+  },
+  // What broke in the app, its jobs, its backups (modules/problems): whoever sees them is told.
+  {
+    resource: 'problems',
+    label: { ar: 'الأعطال والنسخ الاحتياطي', en: 'Problems and backups' },
+    actions: ['view', 'update'],
     platform: ['view', 'update'],
   },
   // rawasi:feature connections
@@ -461,6 +486,7 @@ export const PERMISSION_SECTIONS: readonly PermissionSection[] = [
       'members',
       'roles',
       'teams',
+      'trash',
       'organizations',
       // rawasi:end organizations
       // rawasi:feature billing
@@ -469,6 +495,8 @@ export const PERMISSION_SECTIONS: readonly PermissionSection[] = [
       'users',
       'staff-roles',
       'integrations',
+      'problems',
+      'platform-trash',
       // rawasi:feature connections
       'connections',
       // rawasi:feature organizations
@@ -493,6 +521,15 @@ export const sectionOf = (resource: string): PermissionSection =>
 export const CATALOG_BY_SECTION: readonly PermissionResource[] = PERMISSION_SECTIONS.flatMap((s) =>
   PERMISSION_CATALOG.filter((r) => sectionOf(r.resource) === s),
 );
+
+/** A kind of record as people call it: the words of its permissions; its key where it has none. */
+export const labelOf = (resource: string): { ar: string; en: string } => {
+  const label = PERMISSION_CATALOG.find((r) => r.resource === resource)?.label;
+  return { ar: label?.ar ?? resource, en: label?.en ?? label?.ar ?? resource };
+};
+
+export const isResource = (name: string): boolean =>
+  PERMISSION_CATALOG.some((r) => r.resource === name);
 
 export const PERMISSION_KEYS: readonly string[] = catalogKeys(PERMISSION_CATALOG);
 export const PEOPLE_ONLY: readonly string[] = peopleOnlyKeys(PERMISSION_CATALOG);
@@ -524,6 +561,7 @@ export const PERMISSIONS = {
     update: 'teams:update',
     delete: 'teams:delete',
   },
+  trash: { view: 'trash:view', update: 'trash:update' },
   // rawasi:end organizations
   // rawasi:feature billing
   subscriptions: {
@@ -612,6 +650,8 @@ export const PERMISSIONS = {
     update: 'users:update',
     delete: 'users:delete',
   },
+  platformTrash: { view: 'platform-trash:view', update: 'platform-trash:update' },
+  problems: { view: 'problems:view', update: 'problems:update' },
   integrations: { view: 'integrations:view', update: 'integrations:update' },
   staffRoles: {
     view: 'staff-roles:view',

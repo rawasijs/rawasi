@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { trashStub, TX } from '../../trash/tests/trash.stub';
 import type { ITeamsRepository, TeamView } from '../interfaces/teams.repository.interface';
 import { TeamsService } from '../teams.service';
 
@@ -42,7 +43,7 @@ describe('TeamsService', () => {
       setLead: vi.fn(),
       removeMember: vi.fn(),
     };
-    service = new TeamsService(repo as unknown as ITeamsRepository);
+    service = new TeamsService(repo as unknown as ITeamsRepository, trashStub());
   });
 
   it('creates, renames and deletes inside the organization, one name each', async () => {
@@ -56,7 +57,7 @@ describe('TeamsService', () => {
     await service.update('o1', 't1', { description: 'Sales' });
     expect(repo.update).toHaveBeenCalledWith('o1', 't1', { description: 'Sales' });
     await service.remove('o1', 't1');
-    expect(repo.delete).toHaveBeenCalledWith('o1', 't1');
+    expect(repo.delete).toHaveBeenCalledWith('o1', 't1', TX);
     repo.findById.mockResolvedValueOnce(null);
     await expect(service.get('o1', 'elsewhere')).rejects.toMatchObject({ status: 404 });
   });

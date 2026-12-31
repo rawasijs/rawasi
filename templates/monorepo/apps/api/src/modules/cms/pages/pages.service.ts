@@ -1,4 +1,4 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import type { Block } from '@rawasi/cms';
 import type { ListQuery, PaginationQueryDto } from '@rawasi/nest-common';
 import { paginated, truncateText, type Locale } from '@rawasi/shared';
@@ -22,6 +22,7 @@ import type { PageFrame } from '../common/cms.constants';
 import type { PublishDto } from '../common/content.dto';
 import { CmsEntries, type EntrySnapshot } from '../common/entries';
 import { MediaUrls } from '../common/media-urls';
+import { TRASH, type ITrash } from '../../trash/interfaces/trash.interface';
 import type {
   CmsPageDto,
   CmsPageFilterDto,
@@ -47,7 +48,7 @@ import {
  * permission), each save kept as a revision, an address that changes still leading to the page.
  */
 @Injectable()
-export class CmsPagesService implements ICmsPagesService {
+export class CmsPagesService implements ICmsPagesService, OnModuleInit {
   constructor(
     @Inject(CMS_PAGES_REPOSITORY) private readonly pages: ICmsPagesRepository,
     @Inject(CMS_SETTINGS_REPOSITORY) private readonly settings: ICmsSettingsRepository,
@@ -56,6 +57,7 @@ export class CmsPagesService implements ICmsPagesService {
     private readonly prisma: PrismaService,
     @Inject(CLOCK) private readonly now: Clock,
     private readonly indexNow: IndexNow,
+    @Inject(TRASH) private readonly trash: ITrash,
   ) {}
 
   async list(q: ListQuery<CmsPageFilterDto>) {
@@ -256,12 +258,25 @@ export class CmsPagesService implements ICmsPagesService {
     return after;
   }
 
+  onModuleInit(): void {
+    this.trash.hooks('cms-pages', {
+      restored: async (id) => this.indexNow.changed('page', null, await this.row(id)),
+    });
+  }
+
   async remove(id: string): Promise<void> {
     const gone = await this.row(id);
-    await this.prisma.$transaction(async (tx) => {
-      await this.entries.forget('page', id, tx);
-      await this.pages.delete(id, tx);
-    });
+    await this.trash.remove(
+      {
+        ...{ type: 'cms-pages', model: 'CmsPage', id, title: gone.title },
+        // Its history: a revision names its page without a relation.
+        also: [{ model: 'CmsRevision', where: { kind: 'page', entryId: id } }],
+      },
+      async (tx) => {
+        await this.entries.forget('page', id, tx);
+        await this.pages.delete(id, tx);
+      },
+    );
     await this.indexNow.changed('page', gone, null);
   }
 

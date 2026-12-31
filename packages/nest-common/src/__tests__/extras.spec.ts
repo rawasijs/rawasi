@@ -205,6 +205,42 @@ describe('AllExceptionsFilter through DI', () => {
   });
 });
 
+describe('onError', () => {
+  it('hears of every 500 with the route as declared, never of a 4xx, nor breaks the answer', async () => {
+    const { AllExceptionsFilter } = await import('../all-exceptions.filter');
+    const heard: unknown[] = [];
+    const answer = (e: unknown, onError = (...args: unknown[]) => void heard.push(args)) => {
+      const status = vi.fn(() => ({ json: vi.fn() }));
+      const host = {
+        switchToHttp: () => ({
+          getResponse: () => ({ status }),
+          getRequest: () => ({
+            method: 'GET',
+            originalUrl: '/api/users/7?email=a',
+            route: { path: '/api/users/:id' },
+            id: 'r1',
+            headers: {},
+          }),
+        }),
+      };
+      const filter = new AllExceptionsFilter({ onError });
+      (filter as unknown as { logger: { error: () => void } }).logger.error = () => undefined;
+      filter.catch(e, host as never);
+      return status;
+    };
+    const error = new TypeError('x');
+    answer(error);
+    answer(new NotFoundException());
+    expect(heard).toEqual([
+      [error, { status: 500, method: 'GET', route: '/api/users/:id', requestId: 'r1' }],
+    ]);
+    const status = answer(error, () => {
+      throw new Error('the hook broke');
+    });
+    expect(status).toHaveBeenCalledWith(500);
+  });
+});
+
 describe('deliberate 5xx', () => {
   it('keeps an AppError’s code on a 502 but still hides unexpected errors', async () => {
     const { AllExceptionsFilter } = await import('../all-exceptions.filter');

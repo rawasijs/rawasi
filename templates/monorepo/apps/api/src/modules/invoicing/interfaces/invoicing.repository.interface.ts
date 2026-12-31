@@ -28,7 +28,7 @@ export interface IInvoicingRepository {
   find(sellerId: string, id: string, tx?: Db): Promise<InvoiceRow | null>;
   create(sellerId: string, data: InvoiceData, tx?: Db): Promise<InvoiceRow>;
   update(sellerId: string, id: string, data: Partial<InvoiceData>, tx?: Db): Promise<InvoiceRow>;
-  delete(sellerId: string, id: string): Promise<void>;
+  delete(sellerId: string, id: string, db?: Db): Promise<void>;
 
   /** The next number of a series in a period (gapless: inside `issuing`). */
   nextNumber(sellerId: string, series: string, period: string, tx: Db): Promise<number>;

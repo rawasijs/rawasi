@@ -1,4 +1,4 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { DOCUMENT_TYPES } from '@rawasi/server';
 import { storeUpload, UploadRejectedError, type StorageDriver } from '@rawasi/storage';
 import { CLOCK, type Clock } from '../../common/clock';
@@ -9,6 +9,7 @@ import { uploadedName } from '../../common/uploaded-name';
 // rawasi:feature audit
 import { AUDIT, type IAuditTrail } from '../audit/interfaces/audit-trail.interface';
 // rawasi:end audit
+import { TRASH, type ITrash } from '../trash/interfaces/trash.interface';
 import type { AttachmentDto, AttachmentTargetDto } from './dto/attachment.dto';
 import {
   ATTACHMENTS_REPOSITORY,
@@ -42,7 +43,7 @@ export function cleanFileName(name: string): string {
  * record.
  */
 @Injectable()
-export class AttachmentsService implements IAttachmentsService {
+export class AttachmentsService implements IAttachmentsService, OnModuleInit {
   constructor(
     @Inject(ATTACHMENTS_REPOSITORY) private readonly repo: IAttachmentsRepository,
     @Inject(ATTACHMENTS_STORAGE) private readonly storage: StorageDriver,
@@ -51,6 +52,7 @@ export class AttachmentsService implements IAttachmentsService {
     // rawasi:feature audit
     @Inject(AUDIT) private readonly audit: IAuditTrail,
     // rawasi:end audit
+    @Inject(TRASH) private readonly trash: ITrash,
   ) {}
 
   async list(
@@ -174,6 +176,14 @@ export class AttachmentsService implements IAttachmentsService {
     return { name: row.fileName, mime: row.contentType, body };
   }
 
+  onModuleInit(): void {
+    this.trash.hooks('attachments', {
+      purge: async (files) => {
+        for (const key of files) await this.storage.delete(key);
+      },
+    });
+  }
+
   async remove(
     // rawasi:feature organizations
     organizationId: string,
@@ -186,8 +196,20 @@ export class AttachmentsService implements IAttachmentsService {
       // rawasi:end organizations
       id,
     );
-    await this.repo.delete(row.id);
-    await this.storage.delete(row.storageKey);
+    // The file itself stays in the storage until the trash is emptied of it.
+    await this.trash.remove(
+      {
+        type: 'attachments',
+        model: 'Attachment',
+        id,
+        title: row.fileName,
+        files: [row.storageKey],
+        // rawasi:feature organizations
+        organizationId,
+        // rawasi:end organizations
+      },
+      (tx) => this.repo.delete(row.id, tx),
+    );
     // rawasi:feature audit
     await this.audit.record({
       entityType: row.entityType,

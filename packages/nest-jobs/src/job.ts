@@ -89,6 +89,8 @@ export interface JobRun {
   durationMs: number;
   /** The error's message (never its stack or the payload). */
   error?: string;
+  /** What was thrown, for a hook that keeps where it happened. */
+  cause?: unknown;
   requestId: string;
 }
 

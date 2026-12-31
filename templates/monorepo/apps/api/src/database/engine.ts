@@ -30,6 +30,24 @@ export async function serverProblem(
     : undefined;
 }
 
+/**
+ * The columns the database keeps by itself (`search_text`), as `table.column`: a write that names one
+ * is refused. Asked of the database, since on MySQL the schema does not say which they are.
+ */
+export async function generatedColumns(
+  db: Pick<Prisma.TransactionClient, '$queryRaw'>,
+): Promise<ReadonlySet<string>> {
+  const rows =
+    engine() === 'mysql'
+      ? await db.$queryRaw<{ name: string }[]>`
+          SELECT CONCAT(table_name, '.', column_name) AS name FROM information_schema.columns
+          WHERE table_schema = DATABASE() AND generation_expression <> ''`
+      : await db.$queryRaw<{ name: string }[]>`
+          SELECT table_name || '.' || column_name AS name FROM information_schema.columns
+          WHERE table_schema = current_schema() AND is_generated = 'ALWAYS'`;
+  return new Set(rows.map((r) => r.name));
+}
+
 /** An id inside raw SQL: PostgreSQL compares a uuid column with nothing but a uuid. */
 export const uuid = (id: string): Prisma.Sql =>
   engine() === 'mysql' ? Prisma.sql`${id}` : Prisma.sql`${id}::uuid`;

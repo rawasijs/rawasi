@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { trashStub } from '../../../trash/tests/trash.stub';
 import { testEnv, NOW, type Mocked } from '../../common/tests/fixtures';
 import { CmsCategoriesService } from '../categories.service';
 import type {
@@ -33,7 +34,11 @@ describe('CmsCategoriesService', () => {
       update: vi.fn(),
       delete: vi.fn(),
     };
-    service = new CmsCategoriesService(repo as unknown as ICmsCategoriesRepository, testEnv());
+    service = new CmsCategoriesService(
+      repo as unknown as ICmsCategoriesRepository,
+      testEnv(),
+      trashStub(),
+    );
   });
 
   it('names its slug after the name, numbered when taken', async () => {

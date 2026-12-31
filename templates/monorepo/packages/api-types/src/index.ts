@@ -56,6 +56,18 @@ export type StaffPermissionGroup = Schemas['PermissionResourceDto'];
 /** A resource of the permission catalog, as a role editor shows it (any kind of role). */
 export type PermissionGroup = Pick<StaffPermissionGroup, 'resource' | 'label' | 'section' | 'keys'>;
 
+// What was deleted: an organization's, or the app's own.
+export type TrashItem = Schemas['TrashItemDto'];
+export type TrashType = Schemas['TrashTypeDto'];
+export type TrashQuery = QueryOf<'/api/v1/platform/trash'>;
+
+// What broke, and how the server is doing.
+export type Problem = Schemas['ProblemDto'];
+export type ProblemDetail = Schemas['ProblemDetailDto'];
+export type ProblemsQuery = QueryOf<'/api/v1/platform/problems'>;
+export type ServerHealth = Schemas['ServerHealthDto'];
+export type ReportPageError = Schemas['ReportPageErrorDto'];
+
 // Who sends the emails and the text messages.
 export type IntegrationService = Schemas['IntegrationServiceDto'];
 export type IntegrationField = Schemas['IntegrationFieldDto'];

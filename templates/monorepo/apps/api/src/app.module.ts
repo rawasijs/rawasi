@@ -70,6 +70,9 @@ import { OrganizationsModule } from './modules/organizations/organizations.modul
 // rawasi:end organizations
 // rawasi:feature accounts
 import { PlatformModule } from './modules/platform/platform.module';
+import { PROBLEMS, type IProblems } from './modules/problems/interfaces/problems.interface';
+import { ProblemsModule } from './modules/problems/problems.module';
+import { TrashModule } from './modules/trash/trash.module';
 import { IntegrationsModule } from './modules/integrations/integrations.module';
 // rawasi:end accounts
 // rawasi:feature places
@@ -108,14 +111,34 @@ import { TeamsModule } from './modules/teams/teams.module';
         // rawasi:end cms
       }),
     }),
+    // rawasi:feature accounts
+    // What breaks while nobody looks, kept once each, and the staff told of it.
+    ProblemsModule,
+    // What is deleted, kept 30 days: services delete with @Inject(TRASH).
+    TrashModule,
+    // rawasi:end accounts
     // Background jobs: inject JOB_QUEUE to enqueue; handlers are providers marked @HandlesJob.
     JobsModule.forRootAsync({
-      inject: [ENV],
-      useFactory: (env: Env) => ({
+      inject: [
+        ENV,
+        // rawasi:feature accounts
+        PROBLEMS,
+        // rawasi:end accounts
+      ],
+      useFactory: (
+        env: Env,
+        // rawasi:feature accounts
+        problems: IProblems,
+        // rawasi:end accounts
+      ) => ({
         driver: env.JOBS_DRIVER,
         connection: env.REDIS_URL,
         prefix: 'jobs',
         schedules: SCHEDULES,
+        // rawasi:feature accounts
+        // One that failed for good is a problem the staff hear of.
+        onRun: (run) => problems.job(run),
+        // rawasi:end accounts
       }),
     }),
     // rawasi:feature attachments

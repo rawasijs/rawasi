@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { trashStub, TX } from '../../../trash/tests/trash.stub';
 import { contentRepo, NOW, type Mocked } from '../../common/tests/fixtures';
 import type { ICmsContentRepository } from '../../common/content.repository';
 import type { ICmsMessagesService } from '../../messages/interfaces/messages.service.interface';
@@ -56,6 +57,7 @@ describe('CmsFormsService', () => {
       forms as unknown as ICmsFormsRepository,
       content as unknown as ICmsContentRepository,
       messages as unknown as ICmsMessagesService,
+      trashStub(),
     );
   });
   const reasons = (dtoFields: FormFieldDto[]) =>
@@ -130,7 +132,7 @@ describe('CmsFormsService', () => {
     content.usedIn.mockResolvedValue([]);
     forms.contactId.mockResolvedValue(null);
     await service.remove('f1');
-    expect(forms.delete).toHaveBeenCalledWith('f1');
+    expect(forms.delete).toHaveBeenCalledWith('f1', TX);
   });
 
   it('is asked in the visitor’s language, Arabic where there is no English', async () => {

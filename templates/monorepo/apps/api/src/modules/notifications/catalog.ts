@@ -1,14 +1,15 @@
 import type { Channel } from '@rawasi/notify';
 import type { Localized } from '@rawasi/shared';
-// rawasi:feature billing|invoicing|follow-ups|articles
+import { PERMISSIONS } from '../../common/permissions';
 import { TEMPLATES } from '../../notify/templates';
-// rawasi:end billing|invoicing|follow-ups|articles
 
 /** A notification people may turn off, and on which channels. */
 export interface NotificationChoice {
   key: string;
   label: Localized;
   channels: readonly Channel[];
+  /** The key without which nobody is sent it: the choice is not offered to them either. */
+  permission?: string;
 }
 
 /**
@@ -17,6 +18,18 @@ export interface NotificationChoice {
  * template's key here.
  */
 export const NOTIFICATION_CHOICES: readonly NotificationChoice[] = [
+  {
+    key: TEMPLATES.problemFound.key,
+    label: { ar: 'عطل في التطبيق', en: 'Something broke in the app' },
+    channels: ['email', 'in_app'],
+    permission: PERMISSIONS.problems.view,
+  },
+  {
+    key: TEMPLATES.problemsFound.key,
+    label: { ar: 'عدة أعطال معًا', en: 'Several problems at once' },
+    channels: ['email', 'in_app'],
+    permission: PERMISSIONS.problems.view,
+  },
   // rawasi:feature billing
   {
     key: TEMPLATES.invoiceDue.key,
@@ -48,11 +61,13 @@ export const NOTIFICATION_CHOICES: readonly NotificationChoice[] = [
     key: TEMPLATES.articleWaiting.key,
     label: { ar: 'مقالة كُتبت وتنتظر موافقتي', en: 'An article waits for my approval' },
     channels: ['email', 'in_app'],
+    permission: PERMISSIONS.cmsArticles.view,
   },
   {
     key: TEMPLATES.articlesStopped.key,
     label: { ar: 'لم تُكتب مقالة اليوم', en: 'The day’s article was not written' },
     channels: ['email', 'in_app'],
+    permission: PERMISSIONS.cmsArticles.view,
   },
   // rawasi:end articles
 ];

@@ -53,6 +53,7 @@ model Organization {
   createdAt    DateTime           @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt    DateTime           @updatedAt @map("updated_at") @db.DateTime(3)
   roles        OrganizationRole[]
+  trash        TrashItem[]
   members      Membership[]
   teams        Team[]
   invitations  Invitation[]
@@ -187,6 +188,8 @@ model User {
   refreshTokens          RefreshToken[]
   sessions               Session[]
   recoveryCodes          RecoveryCode[]
+  problemsResolved       Problem[]
+  trashed                TrashItem[]
   // rawasi:end accounts
   // rawasi:feature organizations
   memberships            Membership[]
@@ -295,6 +298,63 @@ model RecoveryCode {
 
   @@unique([userId, codeHash])
   @@map("recovery_codes")
+}
+
+/// Something that broke, once however often it was met (modules/problems). Never what a person sent.
+model Problem {
+  id           String    @id @default(uuid()) @db.Char(36)
+  /// The same for the same error in the same place.
+  fingerprint  String    @unique @db.VarChar(255)
+  /// `api`, `job`, `web`, `backup` or `server`.
+  source       String    @db.LongText
+  /// `GET /api/v1/invoices/:id`, a job's name, a page's address.
+  place        String    @db.VarChar(255)
+  /// The error's kind, or a code of the server's own checks (`BACKUP_LATE`).
+  name         String    @db.VarChar(255)
+  message      String    @db.VarChar(500)
+  stack        String?   @db.LongText
+  count        Int       @default(1)
+  /// The last request it was met in: the same in the server's log.
+  requestId    String?   @map("request_id") @db.LongText
+  firstAt      DateTime  @map("first_at") @db.DateTime(3)
+  lastAt       DateTime  @map("last_at") @db.DateTime(3)
+  /// When the staff were told; null while they are to be.
+  toldAt       DateTime? @map("told_at") @db.DateTime(3)
+  resolvedAt   DateTime? @map("resolved_at") @db.DateTime(3)
+  /// Null when one of the server's checks passed again by itself.
+  resolvedById String?   @map("resolved_by_id") @db.Char(36)
+  resolvedBy   User?     @relation(fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([resolvedAt, lastAt])
+  @@index([toldAt])
+  @@map("problems")
+}
+
+/// Something deleted, as it was, for 30 days (modules/trash): what it takes to bring it back.
+model TrashItem {
+  id             String        @id @default(uuid()) @db.Char(36)
+  /// Its resource (`cms-pages`): whose permissions say who sees it and who brings it back.
+  type           String        @db.VarChar(255)
+  entityId       String        @map("entity_id") @db.LongText
+  title          String        @db.VarChar(300)
+  // rawasi:feature organizations
+  /// The organization it was in; null for the app's own.
+  organizationId String?       @map("organization_id") @db.Char(36)
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  // rawasi:end organizations
+  /// The record and what was deleted with it (`Snapshot`).
+  data           Json
+  /// Its files in the storage, deleted when it goes for good.
+  files          Json          @default("[]")
+  deletedAt      DateTime      @map("deleted_at") @db.DateTime(3)
+  deletedById    String?       @map("deleted_by_id") @db.Char(36)
+  deletedBy      User?         @relation(fields: [deletedById], references: [id], onDelete: SetNull)
+
+  // rawasi:feature organizations
+  @@index([organizationId, deletedAt])
+  // rawasi:end organizations
+  @@index([deletedAt])
+  @@map("trash_items")
 }
 
 /// Who sends the emails and the text messages, as set in the admin; the server's `.env` without one.

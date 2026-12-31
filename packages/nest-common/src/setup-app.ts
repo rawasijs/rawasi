@@ -17,6 +17,8 @@ export interface SetupAppOptions {
   trustProxyHops?: number;
   /** Error message translation (see AllExceptionsFilterOptions); default on. */
   translateErrors?: AllExceptionsFilterOptions['translate'];
+  /** Told of every answer of 500 and above (see AllExceptionsFilterOptions). */
+  onError?: AllExceptionsFilterOptions['onError'];
   /**
    * Clean every request's text before validation (`CleanInputPipe`): direction marks and
    * zero-width spaces from pasted text removed, values trimmed, Arabic digits in numeric values
@@ -53,6 +55,8 @@ export function setupApp(app: INestApplication, options: SetupAppOptions = {}): 
       exceptionFactory: validationExceptionFactory,
     }),
   );
-  app.useGlobalFilters(new AllExceptionsFilter({ translate: options.translateErrors }));
+  app.useGlobalFilters(
+    new AllExceptionsFilter({ translate: options.translateErrors, onError: options.onError }),
+  );
   app.enableShutdownHooks();
 }

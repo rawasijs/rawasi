@@ -41,6 +41,8 @@ const STARTER: Readonly<Record<string, string>> = {
   OrganizationRole: 'description:300',
   Team: 'description:300',
   User: 'name passwordHash',
+  Problem: 'place name message:500',
+  TrashItem: 'type title:300',
   Session: 'device',
   OtpChallenge: 'codeHash',
   Subscription: 'plan interval',

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ORGANIZATION_KEYS } from '../../../common/permissions';
+import { forMember, ORGANIZATION_KEYS } from '../../../common/permissions';
 import type { Env } from '../../../config/env';
 import type { PrismaService } from '../../../database/prisma.service';
 import type { IOrganizationsRepository } from '../interfaces/organizations.repository.interface';
@@ -74,7 +74,7 @@ describe('OrganizationsService', () => {
       ['Member', false, true],
     ]);
     expect(roles[1]!.permissions).toEqual([...ORGANIZATION_KEYS]);
-    expect(roles[2]!.permissions.every((k) => k.endsWith(':view'))).toBe(true);
+    expect(roles[2]!.permissions).toEqual(ORGANIZATION_KEYS.filter(forMember));
     expect(ownerId).toBe('u1');
     expect(db).toBe(tx);
   });

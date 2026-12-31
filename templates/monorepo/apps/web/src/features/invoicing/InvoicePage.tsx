@@ -15,6 +15,9 @@ import { Card, PageHeader, TableBox } from '@/components/Layout';
 import { QrCode } from '@/components/QrCode';
 import { ErrorState, FormError, Skeleton } from '@/components/States';
 import { useToast } from '@/components/useToast';
+// rawasi:feature payment-links
+import { PaymentCard } from '@/features/payment-links/PaymentCard';
+// rawasi:end payment-links
 import { fieldError } from '@/lib/errors';
 
 /** An invoice or a credit note: printable, and what can be done with it now. */
@@ -46,6 +49,13 @@ export function InvoicePage() {
             actions={<Actions invoice={q.data} />}
           />
           <ZatcaNotes invoice={q.data} />
+          {/* rawasi:feature payment-links */}
+          {q.data.kind === 'invoice' && q.data.status === 'issued' && (
+            <div className="print:hidden">
+              <PaymentCard record={{ subjectType: 'invoicing-invoices', subjectId: q.data.id }} />
+            </div>
+          )}
+          {/* rawasi:end payment-links */}
           <Document invoice={q.data} seller={seller.data} />
         </>
       )}

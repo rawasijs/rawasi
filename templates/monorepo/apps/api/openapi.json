@@ -1496,6 +1496,1989 @@
         }
       }
     },
+    "/api/v1/payment-links/pay/{token}": {
+      "get": {
+        "operationId": "Pay_view",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayPageDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "summary": "What a payment link asks for",
+        "tags": [
+          "payment-links"
+        ]
+      }
+    },
+    "/api/v1/payment-links/pay/{token}/checkout": {
+      "post": {
+        "operationId": "Pay_checkout",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayCheckoutDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "PAYMENT_LINK_NOT_PENDING, PAYMENT_LINK_EXPIRED"
+          },
+          "503": {
+            "description": "PAYMENT_GATEWAY_OFF"
+          }
+        },
+        "summary": "Where the payer goes to pay it: a page of the gateway",
+        "tags": [
+          "payment-links"
+        ]
+      }
+    },
+    "/api/v1/payment-links/pay/{token}/confirm": {
+      "post": {
+        "operationId": "Pay_confirm",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayPageDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "summary": "The payer is back from the gateway: it is asked whether they paid",
+        "tags": [
+          "payment-links"
+        ]
+      }
+    },
+    "/api/v1/payment-links/webhook/{scope}": {
+      "post": {
+        "operationId": "Pay_webhook",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Taken: acted on, or nothing to do"
+          },
+          "401": {
+            "description": "Not from the gateway"
+          }
+        },
+        "summary": "Where a gateway says what became of a payment",
+        "tags": [
+          "payment-links"
+        ]
+      }
+    },
+    "/api/v1/payment-links": {
+      "get": {
+        "operationId": "PaymentLinks_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "paid",
+                "refunded",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "subjectType",
+            "required": false,
+            "in": "query",
+            "description": "A record’s own links: its kind, with `subjectId`",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subjectId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PaymentLinkDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Payment links, the newest first; a record’s with its kind and id",
+        "tags": [
+          "payment-links"
+        ],
+        "x-permissions": {
+          "all": [
+            "payment-links:view"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "PaymentLinks_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePaymentLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentLinkDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Ask someone for an amount: it gets a link to pay it from",
+        "tags": [
+          "payment-links"
+        ],
+        "x-permissions": {
+          "all": [
+            "payment-links:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/payment-links/summary": {
+      "get": {
+        "operationId": "PaymentLinks_summary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentLinksSummaryDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "What waits to be paid, and what came this month",
+        "tags": [
+          "payment-links"
+        ],
+        "x-permissions": {
+          "all": [
+            "payment-links:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/payment-links/settings": {
+      "get": {
+        "operationId": "PaymentLinks_settings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentGatewaySettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "The gateway the links’ money is taken through",
+        "tags": [
+          "payment-links"
+        ],
+        "x-permissions": {
+          "all": [
+            "payment-link-settings:view"
+          ]
+        }
+      },
+      "put": {
+        "operationId": "PaymentLinks_saveSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePaymentGatewayDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentGatewaySettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Set the gateway and its keys: used at once",
+        "tags": [
+          "payment-links"
+        ],
+        "x-permissions": {
+          "all": [
+            "payment-link-settings:update"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "PaymentLinks_turnOff",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentGatewaySettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Take no payments online; what was paid may still be given back",
+        "tags": [
+          "payment-links"
+        ],
+        "x-permissions": {
+          "all": [
+            "payment-link-settings:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/payment-links/settings/test": {
+      "post": {
+        "operationId": "PaymentLinks_test",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePaymentGatewayDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentGatewayTestDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Ask the gateway whether it takes these keys, saved or not",
+        "tags": [
+          "payment-links"
+        ],
+        "x-permissions": {
+          "all": [
+            "payment-link-settings:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/payment-links/records": {
+      "post": {
+        "operationId": "PaymentLinks_askForRecord",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskForRecordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentLinkDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "PAYMENT_LINK_PAID, PAYMENT_LINK_NOTHING"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "A record’s link: the one that waits, or a new one for what it is",
+        "tags": [
+          "payment-links"
+        ],
+        "x-permissions": {
+          "all": [
+            "payment-links:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/payment-links/{id}": {
+      "get": {
+        "operationId": "PaymentLinks_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentLinkDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "A payment link, how it was paid, and what was given back",
+        "tags": [
+          "payment-links"
+        ],
+        "x-permissions": {
+          "all": [
+            "payment-links:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/payment-links/{id}/send": {
+      "post": {
+        "operationId": "PaymentLinks_send",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendPaymentLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "PAYMENT_LINK_NOT_PENDING"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Send it to its payer, by email or SMS",
+        "tags": [
+          "payment-links"
+        ],
+        "x-permissions": {
+          "all": [
+            "payment-links:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/payment-links/{id}/check": {
+      "post": {
+        "operationId": "PaymentLinks_check",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentLinkDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Ask the gateway now whether it was paid",
+        "tags": [
+          "payment-links"
+        ],
+        "x-permissions": {
+          "all": [
+            "payment-links:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/payment-links/{id}/mark-paid": {
+      "post": {
+        "operationId": "PaymentLinks_markPaid",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkPaidDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentLinkDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "PAYMENT_LINK_NOT_PENDING"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Write down money that came another way: a transfer, cash",
+        "tags": [
+          "payment-links"
+        ],
+        "x-permissions": {
+          "all": [
+            "payment-links:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/payment-links/{id}/cancel": {
+      "post": {
+        "operationId": "PaymentLinks_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentLinkDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "PAYMENT_LINK_NOT_PENDING"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Ask for it no more: its link takes no payment",
+        "tags": [
+          "payment-links"
+        ],
+        "x-permissions": {
+          "all": [
+            "payment-links:update"
+          ]
+        }
+      }
+    },
+    "/api/v1/payment-links/{id}/refunds": {
+      "post": {
+        "operationId": "PaymentLinks_refund",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundPaymentLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentLinkDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "PAYMENT_NOT_REFUNDABLE, APPROVAL_STEP_EMPTY"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Give back all of it or part, through the gateway that took it",
+        "tags": [
+          "payment-links"
+        ],
+        "x-permissions": {
+          "all": [
+            "payment-links:refund"
+          ]
+        }
+      }
+    },
+    "/api/v1/payment-links/{id}/refunds/{refundId}/send": {
+      "post": {
+        "operationId": "PaymentLinks_sendRefund",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "refundId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentLinkDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "PAYMENT_REFUND_SETTLED"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Send again a refund the gateway never got",
+        "tags": [
+          "payment-links"
+        ],
+        "x-permissions": {
+          "all": [
+            "payment-links:refund"
+          ]
+        }
+      }
+    },
+    "/api/v1/payment-links/{id}/refunds/{refundId}/settle": {
+      "post": {
+        "operationId": "PaymentLinks_settleRefund",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "refundId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettleRefundDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentLinkDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "PAYMENT_REFUND_SETTLED"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Say what became of a refund whose answer was lost",
+        "tags": [
+          "payment-links"
+        ],
+        "x-permissions": {
+          "all": [
+            "payment-links:refund"
+          ]
+        }
+      }
+    },
+    "/api/v1/approvals/types": {
+      "get": {
+        "operationId": "ApprovalTypes_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "active",
+            "required": false,
+            "in": "query",
+            "description": "Only what I may ask for now",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ApprovalTypeDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "The kinds of requests; `active=true`: those I may ask for now",
+        "tags": [
+          "approvals"
+        ],
+        "x-permissions": {
+          "any": [
+            "approval-types:view",
+            "approvals:create"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "ApprovalTypes_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateApprovalTypeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalTypeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ALREADY_EXISTS"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Add a kind of request, with who agrees to it step by step",
+        "tags": [
+          "approvals"
+        ],
+        "x-permissions": {
+          "all": [
+            "approval-types:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/approvals/kinds": {
+      "get": {
+        "operationId": "ApprovalTypes_kinds",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ApprovalKindDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "The app’s own records that may need an approval first",
+        "tags": [
+          "approvals"
+        ],
+        "x-permissions": {
+          "all": [
+            "approval-types:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/approvals/approvers": {
+      "get": {
+        "operationId": "ApprovalTypes_approvers",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ApproverOptionDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Who a step may be given to: the roles, then the people",
+        "tags": [
+          "approvals"
+        ],
+        "x-permissions": {
+          "any": [
+            "approval-types:view",
+            "approvals:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/approvals/types/{id}": {
+      "get": {
+        "operationId": "ApprovalTypes_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalTypeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "A kind of request and its path",
+        "tags": [
+          "approvals"
+        ],
+        "x-permissions": {
+          "all": [
+            "approval-types:view"
+          ]
+        }
+      },
+      "patch": {
+        "operationId": "ApprovalTypes_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateApprovalTypeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalTypeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "ALREADY_EXISTS"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Change it: requests asked for before keep the path they had",
+        "tags": [
+          "approvals"
+        ],
+        "x-permissions": {
+          "all": [
+            "approval-types:update"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "ApprovalTypes_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Delete it: what was asked for stays",
+        "tags": [
+          "approvals"
+        ],
+        "x-permissions": {
+          "all": [
+            "approval-types:delete"
+          ]
+        }
+      }
+    },
+    "/api/v1/approvals/requests": {
+      "get": {
+        "operationId": "Approvals_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "required": false,
+            "in": "query",
+            "description": "Waiting for me, asked for by me, or everyone’s (`approvals:view-all`)",
+            "schema": {
+              "default": "mine",
+              "type": "string",
+              "enum": [
+                "waiting",
+                "mine",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "approved",
+                "rejected",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "typeId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ApprovalRequestDto"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Requests: mine (the newest first), those that wait for me (the oldest first), or all",
+        "tags": [
+          "approvals"
+        ],
+        "x-permissions": {
+          "all": [
+            "approvals:view"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "Approvals_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateApprovalRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalRequestDetailDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "APPROVAL_STEP_EMPTY"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Ask for something: it goes to the first who agree",
+        "tags": [
+          "approvals"
+        ],
+        "x-permissions": {
+          "all": [
+            "approvals:create"
+          ]
+        }
+      }
+    },
+    "/api/v1/approvals/counts": {
+      "get": {
+        "operationId": "Approvals_counts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalCountsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "How many wait for me, and how many of mine wait for others",
+        "tags": [
+          "approvals"
+        ],
+        "x-permissions": {
+          "all": [
+            "approvals:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/approvals/delegation": {
+      "get": {
+        "operationId": "Approvals_delegation",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyApprovalDelegationDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Who decides in my place while I am away",
+        "tags": [
+          "approvals"
+        ],
+        "x-permissions": {
+          "all": [
+            "approvals:view"
+          ]
+        }
+      },
+      "put": {
+        "operationId": "Approvals_setDelegation",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetApprovalDelegationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyApprovalDelegationDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Hand what waits for me to someone, from a day to a day",
+        "tags": [
+          "approvals"
+        ],
+        "x-permissions": {
+          "all": [
+            "approvals:view"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "Approvals_endDelegation",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "I am back: nobody decides in my place",
+        "tags": [
+          "approvals"
+        ],
+        "x-permissions": {
+          "all": [
+            "approvals:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/approvals/requests/{id}": {
+      "get": {
+        "operationId": "Approvals_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalRequestDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "A request, its steps, and what each person decided",
+        "tags": [
+          "approvals"
+        ],
+        "x-permissions": {
+          "all": [
+            "approvals:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/approvals/requests/{id}/decision": {
+      "post": {
+        "operationId": "Approvals_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideApprovalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalRequestDetailDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "APPROVAL_NOT_ALLOWED, APPROVAL_SELF"
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "APPROVAL_NOT_PENDING, APPROVAL_ALREADY_DECIDED"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Agree to it, or refuse it and say why",
+        "tags": [
+          "approvals"
+        ],
+        "x-permissions": {
+          "all": [
+            "approvals:view"
+          ]
+        }
+      }
+    },
+    "/api/v1/approvals/requests/{id}/cancel": {
+      "post": {
+        "operationId": "Approvals_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalRequestDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "APPROVAL_NOT_PENDING"
+          }
+        },
+        "security": [
+          {
+            "access-token": [],
+            "organization": []
+          },
+          {
+            "api-key": [],
+            "organization": []
+          }
+        ],
+        "summary": "Withdraw my own request, while it waits",
+        "tags": [
+          "approvals"
+        ],
+        "x-permissions": {
+          "all": [
+            "approvals:create"
+          ]
+        }
+      }
+    },
     "/api/v1/audit": {
       "get": {
         "operationId": "Audit_list",
@@ -21455,6 +23438,1436 @@
         },
         "required": [
           "columns"
+        ]
+      },
+      "PayPageDto": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string"
+          },
+          "seller": {
+            "type": "string",
+            "description": "Who asks for it"
+          },
+          "payerName": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Halalas, VAT included"
+          },
+          "refundedAmount": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "paid",
+              "refunded",
+              "cancelled"
+            ]
+          },
+          "payBy": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "expired": {
+            "type": "boolean"
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "online": {
+            "type": "boolean",
+            "description": "It may be paid here: a gateway is set"
+          }
+        },
+        "required": [
+          "reference",
+          "seller",
+          "payerName",
+          "description",
+          "amount",
+          "refundedAmount",
+          "status",
+          "payBy",
+          "expired",
+          "paidAt",
+          "online"
+        ]
+      },
+      "PayCheckoutDto": {
+        "type": "object",
+        "properties": {
+          "redirectUrl": {
+            "type": "string",
+            "description": "The gateway’s page: send the payer there"
+          }
+        },
+        "required": [
+          "redirectUrl"
+        ]
+      },
+      "PaymentLinkDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string",
+            "example": "PL-7K2M9QX"
+          },
+          "url": {
+            "type": "string",
+            "description": "What is sent to the payer"
+          },
+          "payerName": {
+            "type": "string"
+          },
+          "payerPhone": {
+            "type": "string",
+            "nullable": true
+          },
+          "payerEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Halalas, VAT included"
+          },
+          "refundedAmount": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "paid",
+              "refunded",
+              "cancelled"
+            ]
+          },
+          "payBy": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "expired": {
+            "type": "boolean",
+            "description": "It waits, and its last day has gone by"
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "paidVia": {
+            "type": "string",
+            "enum": [
+              "gateway",
+              "manual"
+            ],
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "url",
+          "payerName",
+          "payerPhone",
+          "payerEmail",
+          "description",
+          "amount",
+          "refundedAmount",
+          "status",
+          "payBy",
+          "expired",
+          "paidAt",
+          "paidVia",
+          "createdAt"
+        ]
+      },
+      "PaymentTotalDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Halalas"
+          }
+        },
+        "required": [
+          "count",
+          "amount"
+        ]
+      },
+      "PaymentLinksSummaryDto": {
+        "type": "object",
+        "properties": {
+          "pending": {
+            "description": "What waits to be paid",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentTotalDto"
+              }
+            ]
+          },
+          "paid": {
+            "description": "What came this month (Riyadh), less what was given back of it",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentTotalDto"
+              }
+            ]
+          },
+          "online": {
+            "type": "boolean",
+            "description": "A gateway is set: a payer may pay"
+          }
+        },
+        "required": [
+          "pending",
+          "paid",
+          "online"
+        ]
+      },
+      "PaymentGatewayFieldDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "secret"
+            ]
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "value": {
+            "type": "string",
+            "nullable": true,
+            "description": "What is kept; the end of it only, for a secret"
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "required",
+          "value"
+        ]
+      },
+      "PaymentGatewayProviderDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "moyasar",
+              "tap",
+              "paytabs",
+              "test"
+            ]
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentGatewayFieldDto"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "fields"
+        ]
+      },
+      "PaymentGatewaySettingsDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "moyasar",
+              "tap",
+              "paytabs",
+              "test"
+            ],
+            "nullable": true
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentGatewayProviderDto"
+            }
+          },
+          "webhookUrl": {
+            "type": "string",
+            "description": "Where the gateway tells of a payment: written in its dashboard"
+          }
+        },
+        "required": [
+          "provider",
+          "providers",
+          "webhookUrl"
+        ]
+      },
+      "SavePaymentGatewayDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "moyasar",
+              "tap",
+              "paytabs",
+              "test"
+            ]
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "By field; a secret left out or empty stays as it was"
+          }
+        },
+        "required": [
+          "provider"
+        ]
+      },
+      "PaymentGatewayTestDto": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "warn",
+              "fail"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "OFF",
+              "EMAIL_SENT",
+              "SMS_SENT",
+              "SEND_FAILED",
+              "PRETEND",
+              "MOBILE_MISSING",
+              "GATEWAY_OK",
+              "GATEWAY_TEST_KEYS",
+              "WEBHOOK_SECRET_MISSING",
+              "GATEWAY_KEYS_REFUSED",
+              "GATEWAY_UNREACHABLE"
+            ]
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "result",
+          "code",
+          "meta"
+        ]
+      },
+      "CreatePaymentLinkDto": {
+        "type": "object",
+        "properties": {
+          "payerName": {
+            "type": "string",
+            "example": "سارة العتيبي"
+          },
+          "payerPhone": {
+            "type": "string",
+            "nullable": true,
+            "example": "0551234567"
+          },
+          "payerEmail": {
+            "type": "string",
+            "nullable": true,
+            "example": "sara@example.com"
+          },
+          "description": {
+            "type": "string",
+            "example": "دفعة أولى من تصميم الموقع",
+            "description": "As the payer reads it"
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 100000000,
+            "example": 150000,
+            "description": "Halalas, VAT included (150000 is 1,500.00 riyals)"
+          },
+          "payBy": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "example": "2027-01-31",
+            "description": "The last day it may be paid on; any day when left out"
+          }
+        },
+        "required": [
+          "payerName",
+          "description",
+          "amount"
+        ]
+      },
+      "PaymentPersonDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "PaymentRefundDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "integer"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "unsent",
+              "sending",
+              "unknown",
+              "done",
+              "failed",
+              "refused"
+            ]
+          },
+          "problem": {
+            "type": "string",
+            "nullable": true,
+            "description": "What the gateway said against it"
+          },
+          "requestedBy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentPersonDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "settledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "amount",
+          "reason",
+          "status",
+          "problem",
+          "requestedBy",
+          "createdAt",
+          "settledAt"
+        ]
+      },
+      "ExtraPaymentDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string"
+          },
+          "providerPaymentId": {
+            "type": "string",
+            "description": "The gateway’s own id, to find it in its dashboard"
+          }
+        },
+        "required": [
+          "provider",
+          "providerPaymentId"
+        ]
+      },
+      "PaymentRecordDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "In the caller’s language"
+          },
+          "page": {
+            "type": "string",
+            "description": "Its page in the web app"
+          }
+        },
+        "required": [
+          "label",
+          "page"
+        ]
+      },
+      "PaymentLinkDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string",
+            "example": "PL-7K2M9QX"
+          },
+          "url": {
+            "type": "string",
+            "description": "What is sent to the payer"
+          },
+          "payerName": {
+            "type": "string"
+          },
+          "payerPhone": {
+            "type": "string",
+            "nullable": true
+          },
+          "payerEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Halalas, VAT included"
+          },
+          "refundedAmount": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "paid",
+              "refunded",
+              "cancelled"
+            ]
+          },
+          "payBy": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "expired": {
+            "type": "boolean",
+            "description": "It waits, and its last day has gone by"
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "paidVia": {
+            "type": "string",
+            "enum": [
+              "gateway",
+              "manual"
+            ],
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "paidNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "provider": {
+            "type": "string",
+            "nullable": true,
+            "description": "The gateway that took it"
+          },
+          "providerPaymentId": {
+            "type": "string",
+            "nullable": true
+          },
+          "refundable": {
+            "type": "integer",
+            "description": "What may still be given back"
+          },
+          "refunds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentRefundDto"
+            }
+          },
+          "extra": {
+            "description": "Paid again after it was paid: to be given back in the gateway’s dashboard",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExtraPaymentDto"
+            }
+          },
+          "record": {
+            "nullable": true,
+            "description": "The record it is for",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentRecordDto"
+              }
+            ]
+          },
+          "createdBy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentPersonDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "url",
+          "payerName",
+          "payerPhone",
+          "payerEmail",
+          "description",
+          "amount",
+          "refundedAmount",
+          "status",
+          "payBy",
+          "expired",
+          "paidAt",
+          "paidVia",
+          "createdAt",
+          "paidNote",
+          "provider",
+          "providerPaymentId",
+          "refundable",
+          "refunds",
+          "extra",
+          "record",
+          "createdBy"
+        ]
+      },
+      "AskForRecordDto": {
+        "type": "object",
+        "properties": {
+          "subjectType": {
+            "type": "string",
+            "example": "bookings",
+            "description": "The kind of record"
+          },
+          "subjectId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "subjectType",
+          "subjectId"
+        ]
+      },
+      "SendPaymentLinkDto": {
+        "type": "object",
+        "properties": {
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "email",
+                "sms"
+              ]
+            }
+          }
+        },
+        "required": [
+          "channels"
+        ]
+      },
+      "MarkPaidDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "example": "حوالة بنكية، 22 ديسمبر",
+            "description": "How it was paid, for the books"
+          }
+        },
+        "required": [
+          "note"
+        ]
+      },
+      "RefundPaymentLinkDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 50000,
+            "description": "Halalas; all that is left when left out"
+          },
+          "reason": {
+            "type": "string",
+            "example": "أُلغي الموعد"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "SettleRefundDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "done",
+              "failed"
+            ],
+            "description": "What the gateway’s dashboard says of it"
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
+      "ApproverDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "user",
+              "role"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The person’s account, or the role"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null when it is not there any more"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "name"
+        ]
+      },
+      "ApprovalStepDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "المدير المباشر"
+          },
+          "required": {
+            "type": "number",
+            "default": 1,
+            "description": "How many of them must agree"
+          },
+          "approvers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApproverDto"
+            }
+          },
+          "above": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name",
+          "approvers",
+          "above"
+        ]
+      },
+      "ApprovalTypeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "nullable": true
+          },
+          "asksAmount": {
+            "type": "boolean"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApprovalStepDto"
+            }
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "kind",
+          "asksAmount",
+          "steps",
+          "isActive",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "ApprovalKindDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "example": "payment-refunds"
+          },
+          "label": {
+            "type": "string",
+            "description": "In the caller’s language"
+          },
+          "hasAmount": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "hasAmount"
+        ]
+      },
+      "ApproverOptionDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "user",
+              "role"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The person’s account, or the role"
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "description": "A person’s role"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "name",
+          "note"
+        ]
+      },
+      "ApproverRefDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "user",
+              "role"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The person’s account, or the role"
+          }
+        },
+        "required": [
+          "type",
+          "id"
+        ]
+      },
+      "SaveApprovalStepDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "المدير المباشر"
+          },
+          "approvers": {
+            "minItems": 1,
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApproverRefDto"
+            }
+          },
+          "required": {
+            "type": "number",
+            "default": 1,
+            "description": "How many of them must agree"
+          },
+          "above": {
+            "type": "number",
+            "nullable": true,
+            "description": "Only for requests over this amount (halalas); null for every one"
+          }
+        },
+        "required": [
+          "name",
+          "approvers"
+        ]
+      },
+      "CreateApprovalTypeDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "طلب شراء"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "description": "What to write in it"
+          },
+          "kind": {
+            "type": "string",
+            "nullable": true,
+            "description": "A kind of record of the app’s own that needs it; null for one people ask for"
+          },
+          "asksAmount": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whoever asks writes an amount"
+          },
+          "steps": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaveApprovalStepDto"
+            }
+          },
+          "isActive": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "name",
+          "steps"
+        ]
+      },
+      "UpdateApprovalTypeDto": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "description": "What to write in it"
+          },
+          "asksAmount": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whoever asks writes an amount"
+          },
+          "isActive": {
+            "type": "boolean",
+            "default": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "steps": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaveApprovalStepDto"
+            }
+          }
+        }
+      },
+      "ApprovalPersonDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "ApprovalRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "typeName": {
+            "type": "string",
+            "description": "What is asked for",
+            "example": "طلب شراء"
+          },
+          "title": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "nullable": true,
+            "description": "Halalas"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "cancelled"
+            ]
+          },
+          "requester": {
+            "nullable": true,
+            "description": "Null: the account is gone",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalPersonDto"
+              }
+            ]
+          },
+          "stepName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The step it waits at"
+          },
+          "step": {
+            "type": "number",
+            "description": "The step it is at, from 1"
+          },
+          "stepsCount": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "typeName",
+          "title",
+          "amount",
+          "status",
+          "requester",
+          "stepName",
+          "step",
+          "stepsCount",
+          "createdAt",
+          "closedAt"
+        ]
+      },
+      "ApprovalCountsDto": {
+        "type": "object",
+        "properties": {
+          "waiting": {
+            "type": "number",
+            "description": "Waiting for me"
+          },
+          "mine": {
+            "type": "number",
+            "description": "Mine that wait for others"
+          }
+        },
+        "required": [
+          "waiting",
+          "mine"
+        ]
+      },
+      "ApprovalDelegationDto": {
+        "type": "object",
+        "properties": {
+          "delegate": {
+            "$ref": "#/components/schemas/ApprovalPersonDto"
+          },
+          "startsOn": {
+            "type": "string",
+            "example": "2027-01-10"
+          },
+          "endsOn": {
+            "type": "string",
+            "example": "2027-01-20"
+          },
+          "isOn": {
+            "type": "boolean",
+            "description": "Whether they stand in for me today"
+          }
+        },
+        "required": [
+          "delegate",
+          "startsOn",
+          "endsOn",
+          "isOn"
+        ]
+      },
+      "MyApprovalDelegationDto": {
+        "type": "object",
+        "properties": {
+          "delegation": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalDelegationDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "delegation"
+        ]
+      },
+      "SetApprovalDelegationDto": {
+        "type": "object",
+        "properties": {
+          "delegateId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Who decides in my place"
+          },
+          "startsOn": {
+            "type": "string",
+            "example": "2027-01-10"
+          },
+          "endsOn": {
+            "type": "string",
+            "example": "2027-01-20",
+            "description": "The last day"
+          }
+        },
+        "required": [
+          "delegateId",
+          "startsOn",
+          "endsOn"
+        ]
+      },
+      "CreateApprovalRequestDto": {
+        "type": "object",
+        "properties": {
+          "typeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "example": "طابعة لمكتب المبيعات"
+          },
+          "details": {
+            "type": "string",
+            "nullable": true
+          },
+          "amount": {
+            "type": "number",
+            "nullable": true,
+            "description": "Halalas; asked for by some kinds of requests"
+          }
+        },
+        "required": [
+          "typeId",
+          "title"
+        ]
+      },
+      "ApprovalDecisionDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalPersonDto"
+              }
+            ]
+          },
+          "onBehalfOf": {
+            "nullable": true,
+            "description": "Whose place they decided in, while that person was away",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalPersonDto"
+              }
+            ]
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject"
+            ]
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "by",
+          "onBehalfOf",
+          "decision",
+          "comment",
+          "at"
+        ]
+      },
+      "ApprovalRequestStepDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "done",
+              "current",
+              "waiting",
+              "rejected",
+              "skipped"
+            ]
+          },
+          "required": {
+            "type": "number"
+          },
+          "approvers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApproverDto"
+            }
+          },
+          "decisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApprovalDecisionDto"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "state",
+          "required",
+          "approvers",
+          "decisions"
+        ]
+      },
+      "ApprovalRequestDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "typeName": {
+            "type": "string",
+            "description": "What is asked for",
+            "example": "طلب شراء"
+          },
+          "title": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "nullable": true,
+            "description": "Halalas"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "cancelled"
+            ]
+          },
+          "requester": {
+            "nullable": true,
+            "description": "Null: the account is gone",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalPersonDto"
+              }
+            ]
+          },
+          "stepName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The step it waits at"
+          },
+          "step": {
+            "type": "number",
+            "description": "The step it is at, from 1"
+          },
+          "stepsCount": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "details": {
+            "type": "string",
+            "nullable": true
+          },
+          "page": {
+            "type": "string",
+            "nullable": true,
+            "description": "The page of the record it is about, for one the app asked for itself"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApprovalRequestStepDto"
+            }
+          },
+          "canDecide": {
+            "type": "boolean",
+            "description": "Whether it waits for me"
+          },
+          "canCancel": {
+            "type": "boolean",
+            "description": "Whether I may withdraw it"
+          }
+        },
+        "required": [
+          "id",
+          "typeName",
+          "title",
+          "amount",
+          "status",
+          "requester",
+          "stepName",
+          "step",
+          "stepsCount",
+          "createdAt",
+          "closedAt",
+          "details",
+          "page",
+          "steps",
+          "canDecide",
+          "canCancel"
+        ]
+      },
+      "DecideApprovalDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject"
+            ]
+          },
+          "comment": {
+            "type": "string",
+            "description": "Why: needed to refuse"
+          }
+        },
+        "required": [
+          "decision"
         ]
       },
       "AuditChangeDto": {

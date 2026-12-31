@@ -42,6 +42,12 @@ export const ar = {
     marketingPages: 'صفحات الحملات',
     marketingSpends: 'الإنفاق الإعلاني',
     // rawasi:end marketing
+    // rawasi:feature payment-links
+    paymentLinks: 'روابط الدفع',
+    // rawasi:end payment-links
+    // rawasi:feature approvals
+    approvals: 'الموافقات',
+    // rawasi:end approvals
     // rawasi:feature follow-ups
     followUps: 'المتابعات',
     // rawasi:end follow-ups
@@ -219,9 +225,9 @@ export const ar = {
     title: 'الإعدادات',
     subtitle: 'كل ما يُضبط مرة ويُترك، في مكان واحد.',
     groups: {
-      // rawasi:feature organizations|invoicing|connections
+      // rawasi:feature organizations|payment-links|approvals|invoicing|connections
       workspace: 'العمل',
-      // rawasi:end organizations|invoicing|connections
+      // rawasi:end organizations|payment-links|approvals|invoicing|connections
       // rawasi:feature cms
       site: 'الموقع',
       // rawasi:end cms
@@ -240,6 +246,18 @@ export const ar = {
       // rawasi:feature billing
       subscription: { name: 'الاشتراك', about: 'باقة المنشأة وفواتيرها وطريقة دفعها.' },
       // rawasi:end billing
+      // rawasi:feature payment-links
+      paymentLinks: {
+        name: 'بوابة الدفع لعملائك',
+        about: 'البوابة التي يصلك عن طريقها ما يدفعه عملاؤك من روابط الدفع، ومفاتيحها.',
+      },
+      // rawasi:end payment-links
+      // rawasi:feature approvals
+      approvals: {
+        name: 'أنواع الطلبات والموافقات',
+        about: 'ما يطلبه الفريق (شراء، إجازة، سلفة)، ومن يوافق على كل نوع خطوة بخطوة.',
+      },
+      // rawasi:end approvals
       // rawasi:feature invoicing
       invoicing: {
         name: 'إعدادات الفواتير',
@@ -509,6 +527,15 @@ export const ar = {
       followUps_other: '{{count}} متابعة لك حان يومها',
       answer: 'ابدأ بها',
       // rawasi:end follow-ups
+      // rawasi:feature approvals
+      approvals_zero: 'لا طلبات تنتظر موافقتك',
+      approvals_one: 'طلب ينتظر موافقتك',
+      approvals_two: 'طلبان ينتظران موافقتك',
+      approvals_few: '{{count}} طلبات تنتظر موافقتك',
+      approvals_many: '{{count}} طلبًا ينتظر موافقتك',
+      approvals_other: '{{count}} طلب ينتظر موافقتك',
+      decide: 'راجعها',
+      // rawasi:end approvals
       // rawasi:feature cms
       messages_zero: 'لا رسائل جديدة من الموقع',
       messages_one: 'رسالة جديدة من الموقع',
@@ -570,9 +597,9 @@ export const ar = {
     // rawasi:feature audit
     activity: 'آخر النشاطات',
     // rawasi:end audit
-    // rawasi:feature cms|audit|follow-ups
+    // rawasi:feature cms|audit|follow-ups|approvals
     all: 'الكل',
-    // rawasi:end cms|audit|follow-ups
+    // rawasi:end cms|audit|follow-ups|approvals
     // rawasi:feature cms
     checklist: {
       title: 'أكمل موقعك',
@@ -609,6 +636,9 @@ export const ar = {
       attention: 'ينتظرك',
       figures: 'الأرقام',
       quick: 'إجراءات سريعة',
+      // rawasi:feature approvals
+      approvals: 'ينتظر موافقتي',
+      // rawasi:end approvals
       // rawasi:feature follow-ups
       followUps: 'متابعاتي',
       // rawasi:end follow-ups
@@ -899,6 +929,12 @@ export const ar = {
         update: 'تعديل',
         delete: 'حذف',
         publish: 'نشر',
+        // rawasi:feature payment-links
+        refund: 'إعادة المبالغ',
+        // rawasi:end payment-links
+        // rawasi:feature approvals
+        'view-all': 'عرض طلبات الجميع',
+        // rawasi:end approvals
         manage: 'إدارة الكل',
         // rawasi:feature spreadsheets
         import: 'استيراد',
@@ -1242,6 +1278,24 @@ export const ar = {
     TRASH_TAKEN: 'أخذ اسمَه أو عنوانَه سجل آخر. غيّره هناك أولًا، ثم استرجعه.',
     TRASH_PARENT_GONE: 'السجل الذي يتبعه محذوف أيضًا. استرجع ذاك أولًا.',
     // rawasi:end accounts
+    // rawasi:feature payment-links
+    PAYMENT_LINK_NOT_PENDING: 'هذا الرابط لا ينتظر الدفع: دُفع أو أُلغي.',
+    PAYMENT_LINK_EXPIRED: 'انتهت مدة هذا الرابط.',
+    PAYMENT_LINK_PAID: 'دُفع هذا من قبل.',
+    PAYMENT_LINK_NOTHING: 'لا يوجد مبلغ يُدفع هنا.',
+    PAYMENT_GATEWAY_OFF: 'الدفع الإلكتروني غير متاح الآن. تواصل مع من أرسل لك الرابط.',
+    PAYMENT_GATEWAY_FAILED: 'لم تستجب بوابة الدفع. جرّب بعد قليل.',
+    PAYMENT_NOT_REFUNDABLE: 'لا يُعاد أكثر مما بقي من المبلغ المدفوع.',
+    PAYMENT_REFUND_SETTLED: 'عُرفت نتيجة هذه الإعادة من قبل. حدّث الصفحة.',
+    // rawasi:end payment-links
+    // rawasi:feature approvals
+    APPROVAL_STEP_EMPTY:
+      'خطوة «{{step}}» لا يوجد فيها من يكفي للموافقة. راجع مسار هذا النوع من الإعدادات.',
+    APPROVAL_NOT_PENDING: 'انتهى هذا الطلب، ولا قرار عليه بعد الآن.',
+    APPROVAL_NOT_ALLOWED: 'هذا الطلب لا ينتظر قرارك.',
+    APPROVAL_SELF: 'لا يوافق أحد على طلب قدّمه بنفسه.',
+    APPROVAL_ALREADY_DECIDED: 'سجّلت قرارك في هذه الخطوة من قبل.',
+    // rawasi:end approvals
     NETWORK_ERROR: 'لا اتصال بالخادم. تأكد من الإنترنت ثم أعد المحاولة.',
     TIMEOUT: 'استغرق الطلب وقتًا طويلًا. أعد المحاولة.',
     UNEXPECTED_RESPONSE: 'وصل رد غير متوقع من الخادم. أعد المحاولة بعد قليل.',
@@ -2825,6 +2879,279 @@ export const ar = {
     },
   },
   // rawasi:end marketing
+  // rawasi:feature payment-links
+  paymentLinks: {
+    title: 'روابط الدفع',
+    subtitle: 'اطلب من عميلك مبلغًا برابط يفتحه ويدفع منه، وتابع ما دُفع وما ينتظر.',
+    add: 'رابط جديد',
+    empty: 'لا روابط دفع هنا.',
+    searchPlaceholder: 'ابحث بالاسم أو الجوال أو الرقم المرجعي',
+    statusLabel: 'الحالة',
+    statuses: {
+      pending: 'ينتظر الدفع',
+      paid: 'مدفوع',
+      refunded: 'أُعيد كاملًا',
+      cancelled: 'ملغى',
+    },
+    expired: 'انتهت مدته',
+    partly: 'أُعيد جزء منه',
+    payer: 'العميل',
+    description: 'مقابل',
+    amount: 'المبلغ',
+    asked: 'أُنشئ',
+    reference: 'الرقم المرجعي',
+    summary: { pending: 'ينتظر الدفع', paid: 'وصل هذا الشهر' },
+    offline: 'لم تُربط بوابة دفع بعد، فلن يستطيع عملاؤك الدفع من الروابط.',
+    offlineLink: 'اربطها الآن',
+    form: {
+      payerName: 'اسم العميل',
+      payerPhone: 'جواله',
+      payerEmail: 'بريده',
+      payerEmailHint: 'يصله عليه الإيصال بعد الدفع.',
+      description: 'مقابل ماذا',
+      descriptionHint: 'كما يقرؤه العميل في صفحة الدفع.',
+      amountHint: 'شامل الضريبة.',
+      payBy: 'آخر يوم للدفع',
+      payByHint: 'اتركه فارغًا ليبقى الرابط مفتوحًا.',
+      pastDay: 'اختر اليوم أو يومًا بعده.',
+      submit: 'أنشئ الرابط',
+      made: 'الرابط جاهز. أرسله إلى عميلك.',
+    },
+    share: {
+      title: 'أرسله إلى العميل',
+      link: 'رابط الدفع',
+      whatsapp: 'واتساب',
+      email: 'أرسله بالبريد',
+      sms: 'أرسله برسالة جوال',
+      sent: 'أُرسل الرابط.',
+      message: 'مرحبًا {{name}}، هذا رابط دفع {{amount}} مقابل {{description}}:\n{{url}}',
+      open: 'افتح صفحة الدفع',
+    },
+    waiting: 'لم يُدفع بعد. إن قال العميل إنه دفع فاسأل البوابة.',
+    check: 'اسأل البوابة',
+    checked: 'لا دفعة بعد عند البوابة.',
+    markPaid: 'وصل المبلغ بطريقة أخرى',
+    markPaidTitle: 'تسجيل مبلغ وصل بطريقة أخرى',
+    markPaidText: 'حوالة أو نقد: يُسجَّل الرابط مدفوعًا، ولا يستطيع العميل الدفع منه بعدها.',
+    markPaidNote: 'كيف وصل',
+    markPaidPlaceholder: 'حوالة بنكية، 22 ديسمبر',
+    markPaidSubmit: 'سجّله مدفوعًا',
+    cancel: 'ألغِ الرابط',
+    cancelTitle: 'إلغاء رابط {{name}}؟',
+    cancelText: 'لن يستطيع العميل الدفع منه بعد الإلغاء.',
+    cancelConfirm: 'نعم، ألغه',
+    cancelled: 'أُلغي الرابط.',
+    payment: {
+      title: 'الدفع',
+      at: 'دُفع',
+      via: 'الطريقة',
+      manual: 'خارج البوابة',
+      note: 'ملاحظة',
+      operation: 'رقم العملية',
+      by: 'أنشأه',
+      record: 'السجل',
+    },
+    extra: 'دفع العميل هذا الرابط مرتين. أعد له الثانية من لوحة {{provider}}، ورقمها: {{id}}',
+    refund: {
+      title: 'ما أُعيد للعميل',
+      do: 'أعد المبلغ',
+      dialog: 'إعادة مبلغ إلى {{name}}',
+      amount: 'المبلغ المُعاد',
+      left: 'بقي {{amount}} يمكن إعادته.',
+      tooMuch: 'أكثر مما بقي: {{amount}}.',
+      reason: 'السبب',
+      gatewayNote: 'يعود إلى بطاقة العميل عن طريق {{provider}}، وقد يحتاج البنك أيامًا.',
+      manualNote: 'وصل هذا المبلغ خارج البوابة: أعده بنفسك، ويُسجَّل هنا فقط.',
+      submit: 'أعد المبلغ',
+      done: 'سُجّل طلب الإعادة.',
+      statuses: {
+        waiting: 'ينتظر الموافقة',
+        unsent: 'لم يصل إلى البوابة',
+        sending: 'قيد الإرسال',
+        unknown: 'لم تؤكده البوابة',
+        done: 'أُعيد',
+        failed: 'رفضته البوابة',
+        refused: 'لم يُوافق عليه',
+      },
+      again: 'أرسله من جديد',
+      unsure: 'ابحث عن هذه الإعادة في لوحة البوابة، ثم سجّل ما وجدت:',
+      wasMade: 'أُعيد فعلًا',
+      wasNot: 'لم يُعَد',
+    },
+    settings: {
+      title: 'بوابة الدفع لعملائك',
+      subtitle: 'ما يدفعه عملاؤك يصل إلى حسابك في البوابة مباشرة. اربط حسابك وجرّبه.',
+      on: 'تستقبل الدفع',
+      off: 'لا بوابة مربوطة',
+      provider: 'البوابة',
+      providers: {
+        moyasar: 'المفتاح السري من لوحة ميسر ← الإعدادات ← مفاتيح API.',
+        tap: 'المفتاح السري من لوحة تاب ← goSell ← مفاتيح API.',
+        paytabs: 'رقم الملف ومفتاح الخادم من لوحة PayTabs ← المطورون.',
+        test: 'للتجربة أثناء التطوير: صفحة دفع لا تخصم شيئًا.',
+      },
+      testName: 'بوابة تجريبية',
+      webhookHint:
+        'في ميسر ضعه في إعدادات حسابك، ليُسجَّل الدفع حتى لو أغلق العميل الصفحة. تاب و PayTabs يصلهما وحده.',
+      try: 'جرّب المفاتيح',
+      turnOff: 'أوقف الدفع الإلكتروني',
+      turnOffText: 'لن يستطيع عملاؤك الدفع من الروابط. ما كتبته يبقى محفوظًا لإعادة ما دُفع.',
+      turnedOff: 'توقف الدفع الإلكتروني.',
+    },
+    card: {
+      title: 'الدفع',
+      none: 'لم يُطلب دفعه برابط بعد.',
+      make: 'أنشئ رابط دفع',
+      open: 'افتح الرابط',
+    },
+  },
+  pay: {
+    title: 'صفحة الدفع',
+    hello: 'مرحبًا {{name}}',
+    asks: '{{seller}} تطلب منك',
+    vat: 'شامل الضريبة',
+    for: 'مقابل',
+    reference: 'الرقم المرجعي',
+    payBy: 'آخر يوم للدفع',
+    pay: 'ادفع الآن',
+    safe: 'تدفع في صفحة البوابة الآمنة، ولا تصلنا بيانات بطاقتك.',
+    offline: 'الدفع الإلكتروني غير متاح الآن. تواصل مع {{seller}}.',
+    checking: 'نتأكد من الدفع…',
+    notYet: 'لم يصلنا تأكيد الدفع. إن خُصم المبلغ فانتظر دقائق ثم حدّث الصفحة، ولا تدفع مرة أخرى.',
+    refresh: 'تحقق من جديد',
+    paid: 'وصل المبلغ، شكرًا لك',
+    paidAt: 'دُفع',
+    refunded: 'أُعيد لك المبلغ',
+    refundedPart: 'أُعيد لك منه {{amount}}',
+    cancelled: 'أُلغي هذا الرابط',
+    expired: 'انتهت مدة هذا الرابط',
+    ask: 'تواصل مع {{seller}} إن احتجت رابطًا جديدًا.',
+    notFound: 'هذا الرابط غير صحيح',
+    notFoundText: 'تأكد من نسخه كاملًا كما وصلك.',
+    print: 'اطبع الإيصال',
+  },
+  // rawasi:end payment-links
+  // rawasi:feature approvals
+  approvals: {
+    title: 'الموافقات',
+    subtitle: 'اطلب ما يحتاج موافقة، ووافق على ما ينتظرك. كل طلب يمر على من يقرر فيه بالترتيب.',
+    scope: 'أي الطلبات',
+    scopes: { waiting: 'تنتظر موافقتي', mine: 'طلباتي', all: 'كل الطلبات' },
+    add: 'طلب جديد',
+    empty: 'لا طلبات هنا.',
+    searchPlaceholder: 'ابحث بعنوان الطلب أو اسم صاحبه',
+    statusLabel: 'الحالة',
+    allStatuses: 'كل الحالات',
+    statuses: {
+      pending: 'ينتظر',
+      approved: 'وُوفق عليه',
+      rejected: 'رُفض',
+      cancelled: 'سحبه صاحبه',
+    },
+    request: 'الطلب',
+    requester: 'صاحب الطلب',
+    gone: 'حساب محذوف',
+    amount: 'المبلغ',
+    at: 'عند',
+    stepOf: '{{name}} ({{step}} من {{count}})',
+    asked: 'قُدّم',
+    closed: 'انتهى',
+    form: {
+      type: 'نوع الطلب',
+      noTypes: 'لا يوجد نوع طلب بعد. يضيفها المسؤول من «أنواع الطلبات والموافقات» في الإعدادات.',
+      title: 'ماذا تطلب',
+      titleHint: 'سطر واحد يفهمه من يوافق.',
+      details: 'التفاصيل',
+      submit: 'أرسل الطلب',
+      sent: 'أُرسل طلبك إلى من يوافق عليه.',
+      path: 'يمر على',
+    },
+    path: 'مسار الموافقة',
+    states: {
+      done: 'تمت',
+      current: 'ينتظر الآن',
+      waiting: 'بعدها',
+      rejected: 'رُفض هنا',
+      skipped: 'لم يصل إليها',
+    },
+    required_one: 'يكفي واحد منهم',
+    required_two: 'يلزم اثنان منهم',
+    required_few: 'يلزم {{count}} منهم',
+    required_many: 'يلزم {{count}} منهم',
+    required_other: 'يلزم {{count}} منهم',
+    said: { approve: 'وافق', reject: 'رفض' },
+    inPlaceOf: 'نيابة عن {{name}}',
+    record: 'افتح السجل',
+    decide: {
+      title: 'قرارك',
+      comment: 'ملاحظة',
+      commentHint: 'تصل إلى صاحب الطلب. لازمة عند الرفض.',
+      approve: 'أوافق',
+      reject: 'أرفض',
+      why: 'اكتب سبب الرفض.',
+      done: 'سُجّل قرارك.',
+    },
+    cancel: 'اسحب الطلب',
+    cancelTitle: 'سحب «{{name}}»؟',
+    cancelText: 'يتوقف الطلب، ولا يُطلب من أحد أن يوافق عليه.',
+    cancelConfirm: 'نعم، اسحبه',
+    cancelled: 'سُحب الطلب.',
+    away: {
+      link: 'من ينوب عني',
+      title: 'من ينوب عني',
+      subtitle: 'في إجازتك يقرر شخص تختاره فيما ينتظر موافقتك. يظهر في الطلب أنه قرر نيابة عنك.',
+      delegate: 'النائب',
+      from: 'من يوم',
+      to: 'إلى يوم',
+      save: 'فوّضه',
+      saved: 'حُفظ التفويض.',
+      now: 'ينوب عنك الآن {{name}}، حتى {{date}}.',
+      later: 'ينوب عنك {{name}} من {{from}} حتى {{date}}.',
+      end: 'أنهِ التفويض',
+      ended: 'انتهى التفويض، وترجع الطلبات إليك.',
+      endsBefore: 'يوم النهاية قبل يوم البداية، أو مضى.',
+    },
+    types: {
+      title: 'أنواع الطلبات',
+      subtitle: 'ما يقدر الفريق أن يطلبه، ومن يوافق على كل نوع خطوة بخطوة.',
+      add: 'نوع جديد',
+      empty: 'أضف أول نوع، مثل «طلب شراء» أو «إجازة»، وحدد من يوافق عليه.',
+      searchPlaceholder: 'ابحث بالاسم',
+      name: 'الاسم',
+      namePlaceholder: 'طلب شراء',
+      description: 'ماذا يكتب صاحب الطلب',
+      descriptionHint: 'يظهر له وهو يقدّم الطلب.',
+      kind: 'متى يلزم',
+      byPeople: 'حين يطلبه أحد الفريق',
+      asksAmount: 'له مبلغ',
+      asksAmountHint: 'يكتب صاحب الطلب المبلغ، وتقدر أن تجعل خطوة للمبالغ الكبيرة فقط.',
+      active: 'يعمل',
+      activeHint: 'إن أوقفته لا يُطلب من جديد، وما طُلب قبل ذلك يكمل طريقه.',
+      on: 'يعمل',
+      off: 'متوقف',
+      stepsColumn: 'الخطوات',
+      steps: 'خطوات الموافقة',
+      stepsHint: 'يمر الطلب عليها بالترتيب. إن رفضه أحد توقف.',
+      step: 'الخطوة {{n}}',
+      stepName: 'اسم الخطوة',
+      stepNamePlaceholder: 'المدير المباشر',
+      approvers: 'من يوافق',
+      addApprover: 'أضف دورًا أو شخصًا',
+      removeApprover: 'أزل {{name}}',
+      role: 'دور',
+      unknown: 'لم يعد موجودًا',
+      required: 'كم منهم يلزم',
+      above: 'فقط إذا زاد المبلغ عن',
+      aboveHint: 'اتركه فارغًا لتشمل كل الطلبات.',
+      addStep: 'أضف خطوة',
+      removeStep: 'احذف الخطوة',
+      noApprovers: 'اختر من يوافق.',
+      tooMany: 'أكثر من عدد من اخترتهم.',
+      always: 'خطوة واحدة على الأقل تلزم كل الطلبات، بلا حد للمبلغ.',
+      removeText: 'يبقى في «المحذوفات» 30 يومًا. ما طُلب من قبل يكمل طريقه.',
+    },
+  },
+  // rawasi:end approvals
   // rawasi:feature follow-ups
   // Whom the team goes back to, on which day, and what was said: the list, the card beside a record
   // and its story.

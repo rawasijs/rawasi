@@ -47,6 +47,29 @@ export const ERROR_CODES = {
   /** Signing up is closed (`SIGN_UP=closed`): people are added, they do not sign up. */
   SIGN_UP_CLOSED: 'SIGN_UP_CLOSED',
   // rawasi:end accounts
+  // rawasi:feature payment-links
+  /** It was paid, or cancelled. */
+  PAYMENT_LINK_NOT_PENDING: 'PAYMENT_LINK_NOT_PENDING',
+  PAYMENT_LINK_EXPIRED: 'PAYMENT_LINK_EXPIRED',
+  /** The record was paid for already. */
+  PAYMENT_LINK_PAID: 'PAYMENT_LINK_PAID',
+  /** The record has nothing to pay. */
+  PAYMENT_LINK_NOTHING: 'PAYMENT_LINK_NOTHING',
+  /** No gateway is set: nobody can pay online. */
+  PAYMENT_GATEWAY_OFF: 'PAYMENT_GATEWAY_OFF',
+  PAYMENT_GATEWAY_FAILED: 'PAYMENT_GATEWAY_FAILED',
+  PAYMENT_NOT_REFUNDABLE: 'PAYMENT_NOT_REFUNDABLE',
+  /** What became of the refund is known already. */
+  PAYMENT_REFUND_SETTLED: 'PAYMENT_REFUND_SETTLED',
+  // rawasi:end payment-links
+  // rawasi:feature approvals
+  /** Fewer people than a step asks for may agree to it (`meta.step`). */
+  APPROVAL_STEP_EMPTY: 'APPROVAL_STEP_EMPTY',
+  APPROVAL_NOT_PENDING: 'APPROVAL_NOT_PENDING',
+  APPROVAL_NOT_ALLOWED: 'APPROVAL_NOT_ALLOWED',
+  APPROVAL_SELF: 'APPROVAL_SELF',
+  APPROVAL_ALREADY_DECIDED: 'APPROVAL_ALREADY_DECIDED',
+  // rawasi:end approvals
   // rawasi:feature organizations
   /** An invitation link that is wrong, used or expired. */
   INVITATION_INVALID: 'INVITATION_INVALID',

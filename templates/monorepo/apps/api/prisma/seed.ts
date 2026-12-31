@@ -22,7 +22,7 @@ import { PERMISSION_KEYS } from '../src/common/permissions';
 // rawasi:end accounts
 // rawasi:feature organizations
 import { defaultOrganizationRoles, ORGANIZATION_ROLE_NAMES } from '@rawasi/nest-organizations';
-import { ORGANIZATION_KEYS } from '../src/common/permissions';
+import { forMember, ORGANIZATION_KEYS } from '../src/common/permissions';
 // rawasi:end organizations
 // rawasi:feature cms
 import {
@@ -99,6 +99,7 @@ async function seedOrganization(prisma: PrismaClient, email: string) {
   const { id: ownerId } = await prisma.user.findUniqueOrThrow({ where: { email } });
   if (await prisma.membership.count({ where: { userId: ownerId } })) return;
   const roles = defaultOrganizationRoles(ORGANIZATION_KEYS, {
+    memberKeys: forMember,
     names: ORGANIZATION_ROLE_NAMES.ar,
   }).map(({ name, permissions, isOwner, isDefault }) => ({
     name,

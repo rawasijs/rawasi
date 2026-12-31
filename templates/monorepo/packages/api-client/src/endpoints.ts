@@ -246,6 +246,37 @@ import type {
   UpdateInvoicingSeller,
   ZatcaState,
   // rawasi:end invoicing
+  // rawasi:feature payment-links
+  AskForRecord,
+  CreatePaymentLink,
+  PayCheckout,
+  PaymentGatewaySettings,
+  PaymentGatewayTest,
+  PaymentLink,
+  PaymentLinkDetail,
+  PaymentLinksQuery,
+  PaymentLinksSummary,
+  PayPage,
+  RefundPaymentLink,
+  SavePaymentGateway,
+  SendPaymentLink,
+  // rawasi:end payment-links
+  // rawasi:feature approvals
+  ApprovalCounts,
+  ApprovalKind,
+  ApprovalRequest,
+  ApprovalRequestDetail,
+  ApprovalRequestsQuery,
+  ApprovalType,
+  ApprovalTypesQuery,
+  ApproverOption,
+  CreateApprovalRequest,
+  CreateApprovalType,
+  DecideApproval,
+  MyApprovalDelegation,
+  SetApprovalDelegation,
+  UpdateApprovalType,
+  // rawasi:end approvals
   // rawasi:feature notifications
   InAppNotification,
   NotificationDeliveriesQuery,
@@ -553,6 +584,12 @@ export function createApi(http: HttpClient) {
     // rawasi:feature marketing
     marketing: createMarketingApi(http),
     // rawasi:end marketing
+    // rawasi:feature payment-links
+    paymentLinks: createPaymentLinksApi(http),
+    // rawasi:end payment-links
+    // rawasi:feature approvals
+    approvals: createApprovalsApi(http),
+    // rawasi:end approvals
     // rawasi:feature follow-ups
     followUps: createFollowUpsApi(http),
     // rawasi:end follow-ups
@@ -1137,3 +1174,78 @@ export function createConnectionsApi(http: HttpClient, at: 'connections' | 'plat
   };
 }
 // rawasi:end connections
+// rawasi:feature payment-links
+
+/** What the team asks its customers for, and the page they pay it on. */
+export function createPaymentLinksApi(http: HttpClient) {
+  const at = (id: string) => `payment-links/${id}`;
+  return {
+    list: (query: PaymentLinksQuery = {}) =>
+      http.get<Page<PaymentLink>>('payment-links', { query }),
+    summary: () => http.get<PaymentLinksSummary>('payment-links/summary'),
+    get: (id: string) => http.get<PaymentLinkDetail>(at(id)),
+    create: (body: CreatePaymentLink) => http.post<PaymentLinkDetail>('payment-links', body),
+    /** A record's own link: the one that waits, or a new one. */
+    forRecord: (body: AskForRecord) => http.post<PaymentLinkDetail>('payment-links/records', body),
+    send: (id: string, body: SendPaymentLink) => http.post<void>(`${at(id)}/send`, body),
+    /** Asks the gateway now whether it was paid. */
+    check: (id: string) => http.post<PaymentLinkDetail>(`${at(id)}/check`),
+    markPaid: (id: string, note: string) =>
+      http.post<PaymentLinkDetail>(`${at(id)}/mark-paid`, { note }),
+    cancel: (id: string) => http.post<PaymentLinkDetail>(`${at(id)}/cancel`),
+    refund: (id: string, body: RefundPaymentLink) =>
+      http.post<PaymentLinkDetail>(`${at(id)}/refunds`, body),
+    sendRefund: (id: string, refundId: string) =>
+      http.post<PaymentLinkDetail>(`${at(id)}/refunds/${refundId}/send`),
+    settleRefund: (id: string, refundId: string, outcome: 'done' | 'failed') =>
+      http.post<PaymentLinkDetail>(`${at(id)}/refunds/${refundId}/settle`, { outcome }),
+    settings: () => http.get<PaymentGatewaySettings>('payment-links/settings'),
+    saveSettings: (body: SavePaymentGateway) =>
+      http.put<PaymentGatewaySettings>('payment-links/settings', body),
+    testSettings: (body: SavePaymentGateway) =>
+      http.post<PaymentGatewayTest>('payment-links/settings/test', body),
+    turnOff: () => http.delete<PaymentGatewaySettings>('payment-links/settings'),
+    /** For whoever has the link. */
+    pay: {
+      view: (token: string) => http.get<PayPage>(`payment-links/pay/${token}`),
+      checkout: (token: string) => http.post<PayCheckout>(`payment-links/pay/${token}/checkout`),
+      confirm: (token: string) => http.post<PayPage>(`payment-links/pay/${token}/confirm`),
+    },
+  };
+}
+// rawasi:end payment-links
+// rawasi:feature approvals
+
+/** What people ask for and others agree to, and the path of each kind of request. */
+export function createApprovalsApi(http: HttpClient) {
+  return {
+    list: (query: ApprovalRequestsQuery = {}) =>
+      http.get<Page<ApprovalRequest>>('approvals/requests', { query }),
+    counts: () => http.get<ApprovalCounts>('approvals/counts'),
+    get: (id: string) => http.get<ApprovalRequestDetail>(`approvals/requests/${id}`),
+    create: (body: CreateApprovalRequest) =>
+      http.post<ApprovalRequestDetail>('approvals/requests', body),
+    decide: (id: string, body: DecideApproval) =>
+      http.post<ApprovalRequestDetail>(`approvals/requests/${id}/decision`, body),
+    cancel: (id: string) => http.post<ApprovalRequestDetail>(`approvals/requests/${id}/cancel`),
+    /** Who decides in my place while I am away. */
+    delegation: () => http.get<MyApprovalDelegation>('approvals/delegation'),
+    setDelegation: (body: SetApprovalDelegation) =>
+      http.put<MyApprovalDelegation>('approvals/delegation', body),
+    endDelegation: () => http.delete<void>('approvals/delegation'),
+    /** Roles and people a step may be given to. */
+    approvers: (query: SearchQuery = {}) =>
+      http.get<Page<ApproverOption>>('approvals/approvers', { query }),
+    kinds: () => http.get<ApprovalKind[]>('approvals/kinds'),
+    types: {
+      list: (query: ApprovalTypesQuery = {}) =>
+        http.get<Page<ApprovalType>>('approvals/types', { query }),
+      get: (id: string) => http.get<ApprovalType>(`approvals/types/${id}`),
+      create: (body: CreateApprovalType) => http.post<ApprovalType>('approvals/types', body),
+      update: (id: string, body: UpdateApprovalType) =>
+        http.patch<ApprovalType>(`approvals/types/${id}`, body),
+      remove: (id: string) => http.delete<void>(`approvals/types/${id}`),
+    },
+  };
+}
+// rawasi:end approvals

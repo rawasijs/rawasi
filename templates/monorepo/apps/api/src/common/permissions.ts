@@ -107,6 +107,37 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     peopleOnly: ['update'],
   },
   // rawasi:end invoicing
+  // rawasi:feature payment-links
+  // Amounts asked of customers (modules/payment-links): `update` writes down a transfer or cancels,
+  // `refund` gives money back. Both, and the gateway's keys, are a person's to do.
+  {
+    resource: 'payment-links',
+    label: { ar: 'روابط الدفع', en: 'Payment links' },
+    actions: ['view', 'create', 'update', 'refund'],
+    peopleOnly: ['update', 'refund'],
+  },
+  {
+    resource: 'payment-link-settings',
+    label: { ar: 'بوابة روابط الدفع', en: 'The payment links’ gateway' },
+    actions: ['view', 'update'],
+    peopleOnly: ['update'],
+  },
+  // rawasi:end payment-links
+  // rawasi:feature approvals
+  // Requests that need others to agree (modules/approvals): `view` is one's own and those that wait
+  // for them, `view-all` everyone's. Whoever a step names decides on it, by that alone.
+  {
+    resource: 'approvals',
+    label: { ar: 'الموافقات', en: 'Approvals' },
+    actions: ['view', 'create', 'view-all'],
+  },
+  {
+    resource: 'approval-types',
+    label: { ar: 'أنواع الطلبات ومسار الموافقة', en: 'Kinds of requests and their approvals' },
+    actions: CRUD_ACTIONS,
+    peopleOnly: ['create', 'update', 'delete'],
+  },
+  // rawasi:end approvals
   // rawasi:feature assistant
   // The assistant: it reads and proposes through the routes the person may call, as them.
   {
@@ -537,6 +568,14 @@ export const PEOPLE_ONLY: readonly string[] = peopleOnlyKeys(PERMISSION_CATALOG)
 /** What a role inside an organization may hold. */
 export const ORGANIZATION_KEYS: readonly string[] = organizationKeys(PERMISSION_CATALOG);
 // rawasi:end organizations
+// rawasi:feature organizations
+/** What a new organization's members start with: to look, and to ask for what others approve. */
+export const forMember = (key: string): boolean =>
+  // rawasi:feature approvals
+  key === 'approvals:create' ||
+  // rawasi:end approvals
+  key.endsWith(':view');
+// rawasi:end organizations
 /** What only the app's staff hold. */
 export const PLATFORM_KEYS: readonly string[] = platformKeys(PERMISSION_CATALOG);
 
@@ -583,6 +622,31 @@ export const PERMISSIONS = {
   // rawasi:feature spreadsheets
   spreadsheets: { import: 'spreadsheets:import', export: 'spreadsheets:export' },
   // rawasi:end spreadsheets
+  // rawasi:feature payment-links
+  paymentLinks: {
+    view: 'payment-links:view',
+    create: 'payment-links:create',
+    update: 'payment-links:update',
+    refund: 'payment-links:refund',
+  },
+  paymentLinkSettings: {
+    view: 'payment-link-settings:view',
+    update: 'payment-link-settings:update',
+  },
+  // rawasi:end payment-links
+  // rawasi:feature approvals
+  approvals: {
+    view: 'approvals:view',
+    create: 'approvals:create',
+    viewAll: 'approvals:view-all',
+  },
+  approvalTypes: {
+    view: 'approval-types:view',
+    create: 'approval-types:create',
+    update: 'approval-types:update',
+    delete: 'approval-types:delete',
+  },
+  // rawasi:end approvals
   // rawasi:feature connections
   connections: {
     view: 'connections:view',

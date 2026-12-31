@@ -41,6 +41,13 @@ const STARTER: Readonly<Record<string, string>> = {
   OrganizationRole: 'description:300',
   Team: 'description:300',
   User: 'name passwordHash',
+  ApprovalType: 'name description:500',
+  ApprovalRequest: 'typeName title details:5000',
+  PaymentLink:
+    'payerName payerPhone payerEmail description status paidVia paidNote:500 provider providerPaymentId',
+  PaymentLinkAttempt: 'provider providerPaymentId status',
+  PaymentLinkRefund: 'reason:500 status problem:500',
+  PaymentLinkGateway: 'provider',
   Problem: 'place name message:500',
   TrashItem: 'type title:300',
   Session: 'device',

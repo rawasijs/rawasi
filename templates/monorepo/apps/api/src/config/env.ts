@@ -233,13 +233,16 @@ export class Env {
   @MinLength(1)
   PAYMENT_PROFILE_ID?: string;
   // rawasi:end billing
-  // rawasi:feature billing|connections
+  // rawasi:feature billing|connections|payment-links
 
   /**
    * This API's public address.
    * rawasi:feature billing
    * Tap and PayTabs send their webhooks to `/api/v1/subscriptions/webhook` there.
    * rawasi:end billing
+   * rawasi:feature payment-links
+   * The payment links' gateways send theirs to `/api/v1/payment-links/webhook/…`.
+   * rawasi:end payment-links
    * rawasi:feature connections
    * Outside programs (Claude, ChatGPT…) connect to it; unset, to the web app's domain, which sends
    * `/api` here.
@@ -248,7 +251,7 @@ export class Env {
   @IsOptional()
   @IsUrl({ require_tld: false, protocols: ['http', 'https'] })
   API_URL?: string;
-  // rawasi:end billing|connections
+  // rawasi:end billing|connections|payment-links
   // rawasi:feature cms
 
   /** The public site's address (apps/site): previews and "view on the site" links open there. */

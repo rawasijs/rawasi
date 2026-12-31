@@ -190,6 +190,15 @@ model User {
   recoveryCodes          RecoveryCode[]
   problemsResolved       Problem[]
   trashed                TrashItem[]
+  // rawasi:feature payment-links
+  paymentLinksMade       PaymentLink[]
+  paymentRefundsAsked    PaymentLinkRefund[]
+  // rawasi:end payment-links
+  // rawasi:feature approvals
+  approvalsAsked         ApprovalRequest[]
+  approvalsHandedOver    ApprovalDelegation[]    @relation("ApprovalDelegationOf")
+  approvalsHandedTo      ApprovalDelegation[]    @relation("ApprovalDelegationTo")
+  // rawasi:end approvals
   // rawasi:end accounts
   // rawasi:feature organizations
   memberships            Membership[]
@@ -1959,3 +1968,203 @@ model CmsArticle {
 }
 
 // rawasi:end articles
+
+// rawasi:feature approvals
+/// A kind of request people ask for, and the path it goes through (modules/approvals).
+model ApprovalType {
+  id          String            @id @default(uuid()) @db.Uuid
+  /// The organization, or `default` in an app without them.
+  scopeId     String            @map("scope_id")
+  /// A kind of record of the app's own that needs it; null for one people ask for themselves.
+  kind        String?
+  name        String
+  description String?
+  asksAmount  Boolean           @default(false) @map("asks_amount")
+  /// `PathStep[]`: who agrees, how many of them, and over which amount.
+  steps       Json
+  isActive    Boolean           @default(true) @map("is_active")
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  requests    ApprovalRequest[]
+
+  @@unique([scopeId, name])
+  @@index([scopeId, kind])
+  @@map("approval_types")
+}
+
+/// One request, with its path as it was the day it was asked for.
+model ApprovalRequest {
+  id          String         @id @default(uuid()) @db.Uuid
+  scopeId     String         @map("scope_id")
+  typeId      String?        @map("type_id") @db.Uuid
+  type        ApprovalType?  @relation(fields: [typeId], references: [id], onDelete: SetNull)
+  typeName    String         @map("type_name")
+  /// The record it is about, for one a module asked for.
+  subjectType String?        @map("subject_type")
+  subjectId   String?        @map("subject_id")
+  title       String
+  details     String?
+  /// Halalas.
+  amount      BigInt?
+  requesterId String?        @map("requester_id") @db.Uuid
+  requester   User?          @relation(fields: [requesterId], references: [id], onDelete: SetNull)
+  steps       Json
+  currentStep Int            @map("current_step")
+  /// `pending`, `approved`, `rejected` or `cancelled`.
+  status      String
+  decisions   Json           @default("[]")
+  /// Two people deciding at once: the second reads again.
+  version     Int            @default(0)
+  createdAt   DateTime       @map("created_at") @db.Timestamptz(3)
+  closedAt    DateTime?      @map("closed_at") @db.Timestamptz(3)
+  turns       ApprovalTurn[]
+
+  @@index([scopeId, status, createdAt])
+  @@index([requesterId, createdAt])
+  @@index([scopeId, subjectType, subjectId])
+  @@index([typeId])
+  @@map("approval_requests")
+}
+
+/// Whom a pending request waits for: `user:<id>`, `role:<id>`; `not:<id>` for who may not decide.
+model ApprovalTurn {
+  requestId String          @map("request_id") @db.Uuid
+  request   ApprovalRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  key       String
+
+  @@id([requestId, key])
+  @@index([key])
+  @@map("approval_turns")
+}
+
+/// Who decides in someone's place while they are away.
+model ApprovalDelegation {
+  scopeId    String   @map("scope_id")
+  userId     String   @map("user_id") @db.Uuid
+  user       User     @relation("ApprovalDelegationOf", fields: [userId], references: [id], onDelete: Cascade)
+  delegateId String   @map("delegate_id") @db.Uuid
+  delegate   User     @relation("ApprovalDelegationTo", fields: [delegateId], references: [id], onDelete: Cascade)
+  startsOn   DateTime @map("starts_on") @db.Date
+  endsOn     DateTime @map("ends_on") @db.Date
+
+  @@id([scopeId, userId])
+  @@index([scopeId, delegateId])
+  @@map("approval_delegations")
+}
+
+// rawasi:end approvals
+
+// rawasi:feature payment-links
+/// An amount asked of a customer, paid from its link (modules/payment-links). Kept for good: money
+/// records are cancelled, never deleted.
+model PaymentLink {
+  /// Kept by the database (as `searchKey` writes it): search with `contains: searchKey(q)`; never written.
+  searchText        String?              @default(dbgenerated("rawasi_search_key(((((((payer_name || ' '::text) || reference) || ' '::text) || COALESCE(payer_phone, ''::text)) || ' '::text) || description))")) @map("search_text")
+  /// The payer's name as it sounds, kept by the database too: found in either language (`nameSearch`).
+  soundText         String?              @default(dbgenerated("rawasi_sound_key(payer_name)")) @map("sound_text")
+  id                String               @id @default(uuid()) @db.Uuid
+  /// The organization, or `default` in an app without them.
+  scopeId           String               @map("scope_id")
+  /// What people call it: `PL-7K2M9Q`.
+  reference         String               @unique
+  /// What its link ends with (`/pay/<token>`): whoever has it may pay, so it is long and random.
+  token             String               @unique
+  /// The record it is for, where a module of the app asks for its money.
+  subjectType       String?              @map("subject_type")
+  subjectId         String?              @map("subject_id")
+  /// That record, while this link of it waits or is paid: one at a time.
+  openOf            String?              @unique @map("open_of")
+  payerName         String               @map("payer_name")
+  payerPhone        String?              @map("payer_phone")
+  payerEmail        String?              @map("payer_email")
+  description       String
+  /// Halalas, VAT included.
+  amount            Int
+  /// `pending`, `paid`, `refunded` (all of it) or `cancelled`.
+  status            String               @default("pending")
+  /// The last day it may be paid on; null for any.
+  payBy             DateTime?            @map("pay_by") @db.Date
+  paidAt            DateTime?            @map("paid_at") @db.Timestamptz(3)
+  /// `gateway`, or `manual` for a transfer or cash someone recorded.
+  paidVia           String?              @map("paid_via")
+  paidNote          String?              @map("paid_note")
+  /// The gateway that took it, and its own ids for it (a refund needs them).
+  provider          String?
+  providerPaymentId String?              @map("provider_payment_id")
+  providerReference Json?                @map("provider_reference")
+  /// Halalas given back.
+  refundedAmount    Int                  @default(0) @map("refunded_amount")
+  createdById       String?              @map("created_by_id") @db.Uuid
+  createdBy         User?                @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  attempts          PaymentLinkAttempt[]
+  refunds           PaymentLinkRefund[]
+
+  @@index([scopeId, status, createdAt])
+  @@index([scopeId, createdAt])
+  @@index([scopeId, subjectType, subjectId])
+  @@index([createdById])
+  @@map("payment_links")
+}
+
+/// A page of the gateway opened to pay a link: its payer may open several.
+model PaymentLinkAttempt {
+  id                String      @id @default(uuid()) @db.Uuid
+  linkId            String      @map("link_id") @db.Uuid
+  link              PaymentLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  provider          String
+  providerPaymentId String      @map("provider_payment_id")
+  /// The gateway's ids for it, as `lookup` and a refund need them.
+  reference         Json
+  /// `open`, `paid`, or `extra`: paid too, after the link was: to be given back.
+  status            String      @default("open")
+  createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([provider, providerPaymentId])
+  @@index([linkId, createdAt])
+  @@map("payment_link_attempts")
+}
+
+/// Money given back from a paid link, all of it or part.
+model PaymentLinkRefund {
+  id            String      @id @default(uuid()) @db.Uuid
+  linkId        String      @map("link_id") @db.Uuid
+  link          PaymentLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  /// Halalas.
+  amount        Int
+  reason        String
+  /// `waiting` (for an approval), `sending`, `unknown` (sent, and no answer), `done`, `failed` or `refused`.
+  status        String
+  /// The gateway's own words when it failed, for the staff.
+  problem       String?
+  requestedById String?     @map("requested_by_id") @db.Uuid
+  requestedBy   User?       @relation(fields: [requestedById], references: [id], onDelete: SetNull)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  settledAt     DateTime?   @map("settled_at") @db.Timestamptz(3)
+
+  @@index([linkId, createdAt])
+  @@index([requestedById])
+  @@map("payment_link_refunds")
+}
+
+/// The gateway a scope takes its money through, its keys sealed. One used before is kept: what it
+/// took is refunded there.
+model PaymentLinkGateway {
+  id        String   @id @default(uuid()) @db.Uuid
+  scopeId   String   @map("scope_id")
+  provider  String
+  /// What is not a secret, by field.
+  values    Json
+  /// The keys, sealed (SecretBox).
+  secret    String?
+  /// The scope's id while it is the one in use: one at a time.
+  activeOf  String?  @unique @map("active_of")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([scopeId, provider])
+  @@map("payment_link_gateways")
+}
+
+// rawasi:end payment-links

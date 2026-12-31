@@ -62,6 +62,7 @@ packages/       what the apps share:
 
 The site's content (pages, posts, media, menus) is managed from the admin: see
 [The CMS and the site](../cms/). Campaigns' pages and what they bring are in [Marketing](../marketing/),
-and who answers each message, and when, in [Follow-ups](../follow-ups/).
+who answers each message, and when, in [Follow-ups](../follow-ups/), and who agrees to each request in
+[Approvals](../approvals/).
 
 Each app has a `CLAUDE.md` with its rules in detail, for you and for coding assistants alike.

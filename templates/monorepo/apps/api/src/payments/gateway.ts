@@ -1,14 +1,12 @@
 import {
-  Moyasar,
   PaymentError,
-  PayTabs,
-  Tap,
   type PaymentEvent,
   type PaymentProvider,
   type PaymentSession,
   type RefundResult,
 } from '@rawasi/payments';
 import type { Env } from '../config/env';
+import { gatewayWith } from '../modules/integrations/common/gateway';
 
 const notSet = () =>
   new PaymentError(
@@ -28,18 +26,12 @@ export const NO_GATEWAY: PaymentProvider = {
 
 /** The gateway some settings name, with its keys (@rawasi/payments). */
 export function gatewayFor(env: Env): PaymentProvider {
-  const key = env.PAYMENT_SECRET_KEY ?? '';
-  switch (env.PAYMENT_DRIVER) {
-    case 'moyasar':
-      return new Moyasar({
-        secretKey: key,
-        ...(env.PAYMENT_WEBHOOK_SECRET ? { webhookSecret: env.PAYMENT_WEBHOOK_SECRET } : {}),
-      });
-    case 'tap':
-      return new Tap({ secretKey: key });
-    case 'paytabs':
-      return new PayTabs({ profileId: env.PAYMENT_PROFILE_ID ?? '', serverKey: key });
-    case 'none':
-      return NO_GATEWAY;
-  }
+  if (env.PAYMENT_DRIVER === 'none') return NO_GATEWAY;
+  return gatewayWith(env.PAYMENT_DRIVER, gatewayKeys(env));
 }
+
+export const gatewayKeys = (env: Env) => ({
+  secretKey: env.PAYMENT_SECRET_KEY,
+  webhookSecret: env.PAYMENT_WEBHOOK_SECRET,
+  profileId: env.PAYMENT_PROFILE_ID,
+});

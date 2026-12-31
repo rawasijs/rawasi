@@ -14,6 +14,8 @@ export type FeatureName =
   | 'cms'
   | 'marketing'
   | 'follow-ups'
+  | 'approvals'
+  | 'payment-links'
   | 'places'
   | 'audit'
   | 'attachments'
@@ -32,6 +34,8 @@ export const FEATURE_NAMES: readonly FeatureName[] = [
   'cms',
   'marketing',
   'follow-ups',
+  'approvals',
+  'payment-links',
   'places',
   'audit',
   'attachments',
@@ -245,6 +249,7 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
     paths: [
       'apps/api/src/modules/billing',
       'apps/api/src/payments',
+      'apps/api/src/modules/integrations/common/gateway.ts',
       'apps/api/test/e2e/subscriptions.e2e-spec.ts',
       'apps/api/prisma/migrations/*_subscription',
       'apps/web/src/features/subscription',
@@ -353,6 +358,37 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
     routes: ['/api/v1/follow-ups'],
     needs: ['accounts'],
     document: { properties: { CmsMessageDto: ['followUp'] } },
+  },
+  // What needs others to agree first: kinds of requests with who decides step by step, set by the
+  // team, asked for by people or by a module for a record of its own.
+  approvals: {
+    paths: [
+      'apps/api/src/modules/approvals',
+      'apps/api/prisma/demo/approvals.ts',
+      'apps/api/test/e2e/approvals.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_approvals',
+      'apps/web/src/features/approvals',
+    ],
+    dependencies: { 'apps/api/package.json': ['@rawasi/approvals'] },
+    routes: ['/api/v1/approvals'],
+    needs: ['accounts'],
+  },
+  // Amounts asked of customers, each paid from a link through the gateway of whoever asks (their own
+  // keys), written down when it came another way, and given back. A module's record joins them.
+  'payment-links': {
+    paths: [
+      'apps/api/src/modules/payment-links',
+      'apps/api/src/modules/integrations/common/gateway.ts',
+      'apps/api/src/modules/invoicing/invoice-payments.ts',
+      'apps/api/prisma/demo/payment-links.ts',
+      'apps/api/test/e2e/payment-links.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_payment_links',
+      'apps/web/src/features/payment-links',
+      'apps/web/src/components/CopyField.tsx',
+    ],
+    dependencies: { 'apps/api/package.json': ['@rawasi/payments'] },
+    routes: ['/api/v1/payment-links'],
+    needs: ['accounts'],
   },
   // What an address is made of, in Arabic and in English: the countries, and the Kingdom's regions,
   // governorates and cities, added by the seed (from @rawasi/seed) and picked from by any form.

@@ -448,3 +448,39 @@ export interface FollowedRecord {
 // rawasi:end follow-ups
 
 // rawasi:types — `pnpm rawasi make:page` adds each page's types above this line
+// rawasi:feature payment-links
+
+// Amounts asked of customers, each paid from its link.
+export type PaymentLink = Schemas['PaymentLinkDto'];
+export type PaymentLinkDetail = Schemas['PaymentLinkDetailDto'];
+export type PaymentLinksQuery = QueryOf<'/api/v1/payment-links'>;
+export type PaymentLinksSummary = Schemas['PaymentLinksSummaryDto'];
+export type CreatePaymentLink = Schemas['CreatePaymentLinkDto'];
+export type AskForRecord = Schemas['AskForRecordDto'];
+export type SendPaymentLink = Schemas['SendPaymentLinkDto'];
+export type RefundPaymentLink = Schemas['RefundPaymentLinkDto'];
+export type PaymentRefund = Schemas['PaymentRefundDto'];
+export type PaymentGatewaySettings = Schemas['PaymentGatewaySettingsDto'];
+export type SavePaymentGateway = Schemas['SavePaymentGatewayDto'];
+export type PaymentGatewayTest = Schemas['PaymentGatewayTestDto'];
+export type PayPage = Schemas['PayPageDto'];
+export type PayCheckout = Schemas['PayCheckoutDto'];
+// rawasi:end payment-links
+// rawasi:feature approvals
+
+// Requests that need others to agree.
+export type ApprovalRequest = Schemas['ApprovalRequestDto'];
+export type ApprovalRequestDetail = Schemas['ApprovalRequestDetailDto'];
+export type ApprovalRequestsQuery = QueryOf<'/api/v1/approvals/requests'>;
+export type CreateApprovalRequest = Schemas['CreateApprovalRequestDto'];
+export type DecideApproval = Schemas['DecideApprovalDto'];
+export type ApprovalCounts = Schemas['ApprovalCountsDto'];
+export type MyApprovalDelegation = Schemas['MyApprovalDelegationDto'];
+export type SetApprovalDelegation = Schemas['SetApprovalDelegationDto'];
+export type ApprovalType = Schemas['ApprovalTypeDto'];
+export type ApprovalTypesQuery = QueryOf<'/api/v1/approvals/types'>;
+export type CreateApprovalType = Schemas['CreateApprovalTypeDto'];
+export type UpdateApprovalType = Schemas['UpdateApprovalTypeDto'];
+export type ApprovalKind = Schemas['ApprovalKindDto'];
+export type ApproverOption = Schemas['ApproverOptionDto'];
+// rawasi:end approvals

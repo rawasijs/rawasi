@@ -169,6 +169,21 @@ and `FollowUpStory` as its `story` (the notes, what was decided); `FollowUpCell`
 carry `followUp`. What a kind of record is called, its icon and its list are a line in `kinds.ts`.
 
 <!-- rawasi:end follow-ups -->
+<!-- rawasi:feature approvals -->
+
+**Approvals** are `features/approvals`: the requests (`/approvals`), each with its path and who said what,
+the kinds and their steps (`/approvals/types`, a setting), and who decides in one's place
+(`/approvals/delegation`). A module's record that asked for one needs no screen here: its request opens its page.
+
+<!-- rawasi:end approvals -->
+<!-- rawasi:feature payment-links -->
+
+**Payment links** are `features/payment-links`: the links (`/payment-links`), each with sending it, how it was
+paid and its refunds; the gateway (`/payment-links/settings`); and `PayPage`, the payer's own page
+(`/pay/:token`), outside the frame and the sign-in. On the page of any record people pay for,
+`<PaymentCard record={{ subjectType: 'bookings', subjectId }} />` shows its link or makes one.
+
+<!-- rawasi:end payment-links -->
 
 <!-- rawasi:feature connections -->
 

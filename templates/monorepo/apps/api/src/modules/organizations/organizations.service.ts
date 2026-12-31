@@ -8,7 +8,7 @@ import {
 import type { PaymentCustomer } from '@rawasi/payments';
 // rawasi:end billing
 import { AppError, ERROR_CODES } from '../../common/error-codes';
-import { ORGANIZATION_KEYS } from '../../common/permissions';
+import { forMember, ORGANIZATION_KEYS } from '../../common/permissions';
 import { ENV, type Env } from '../../config/env';
 import { PrismaService, type Db } from '../../database/prisma.service';
 import type {
@@ -52,6 +52,7 @@ export class OrganizationsService implements IOrganizationsService {
   create(dto: CreateOrganizationDto, ownerId: string | null, db?: Db) {
     const locale = dto.locale ?? 'ar';
     const roles = defaultOrganizationRoles(ORGANIZATION_KEYS, {
+      memberKeys: forMember,
       names: ORGANIZATION_ROLE_NAMES[locale],
     }).map(({ name, permissions, isOwner, isDefault }) => ({
       name,

@@ -79,6 +79,14 @@ export function startApproval(
   return { ...input, currentStep: 0, status: 'pending', decisions: [] };
 }
 
+/** Who had their say on the current step: whoever pressed, and whoever they stood in for. */
+const decidedOn = (request: ApprovalRequest): Set<string> =>
+  new Set(
+    request.decisions
+      .filter((d) => d.step === request.currentStep)
+      .flatMap((d) => [d.actorId, ...(d.onBehalfOf ? [d.onBehalfOf] : [])]),
+  );
+
 /**
  * The identity the actor may decide as on the current step: themselves, or someone who
  * delegated to them. Null when they may not decide.
@@ -91,11 +99,10 @@ export function eligibleAs(
   if (request.status !== 'pending') return null;
   const step = request.steps[request.currentStep];
   if (!step) return null;
-  const decided = new Set(
-    request.decisions
-      .filter((d) => d.step === request.currentStep)
-      .map((d) => d.onBehalfOf ?? d.actorId),
-  );
+  // Standing in for someone else gives nobody their own request, nor a second say on a step.
+  if (!options.allowSelfApproval && actor.id === request.requesterId) return null;
+  const decided = decidedOn(request);
+  if (decided.has(actor.id)) return null;
   const candidates: { who: Actor; delegated: boolean }[] = [
     { who: actor, delegated: false },
     ...(actor.actingFor ?? []).map((who) => ({ who, delegated: true })),
@@ -112,17 +119,13 @@ export function eligibleAs(
 function why(request: ApprovalRequest, actor: Actor, options: ApprovalOptions): ApprovalErrorCode {
   if (request.status !== 'pending') return 'NOT_PENDING';
   const step = request.steps[request.currentStep]!;
-  const ids = [actor.id, ...(actor.actingFor ?? []).map((a) => a.id)];
-  if (
-    request.decisions.some(
-      (d) => d.step === request.currentStep && ids.includes(d.onBehalfOf ?? d.actorId),
-    )
-  )
-    return 'ALREADY_DECIDED';
+  const identities = [actor, ...(actor.actingFor ?? [])];
+  const decided = decidedOn(request);
+  if (identities.some((a) => decided.has(a.id))) return 'ALREADY_DECIDED';
   if (
     !options.allowSelfApproval &&
     actor.id === request.requesterId &&
-    step.approvers.some((r) => matches(r, actor))
+    step.approvers.some((r) => identities.some((a) => matches(r, a)))
   )
     return 'SELF_APPROVAL';
   return 'NOT_AN_APPROVER';

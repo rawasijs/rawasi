@@ -225,9 +225,9 @@ export const ar = {
     title: 'الإعدادات',
     subtitle: 'كل ما يُضبط مرة ويُترك، في مكان واحد.',
     groups: {
-      // rawasi:feature organizations|payment-links|approvals|invoicing|connections
+      // rawasi:feature organizations|payment-links|webhooks|approvals|invoicing|connections
       workspace: 'العمل',
-      // rawasi:end organizations|payment-links|approvals|invoicing|connections
+      // rawasi:end organizations|payment-links|webhooks|approvals|invoicing|connections
       // rawasi:feature cms
       site: 'الموقع',
       // rawasi:end cms
@@ -252,6 +252,12 @@ export const ar = {
         about: 'البوابة التي يصلك عن طريقها ما يدفعه عملاؤك من روابط الدفع، ومفاتيحها.',
       },
       // rawasi:end payment-links
+      // rawasi:feature webhooks
+      webhooks: {
+        name: 'إشعارات الأنظمة الأخرى',
+        about: 'أبلغ نظامًا آخر عندك فورًا بما يحدث هنا، مثل رابط دُفع أو سجل أُضيف.',
+      },
+      // rawasi:end webhooks
       // rawasi:feature approvals
       approvals: {
         name: 'أنواع الطلبات والموافقات',
@@ -1285,9 +1291,14 @@ export const ar = {
     PAYMENT_LINK_NOTHING: 'لا يوجد مبلغ يُدفع هنا.',
     PAYMENT_GATEWAY_OFF: 'الدفع الإلكتروني غير متاح الآن. تواصل مع من أرسل لك الرابط.',
     PAYMENT_GATEWAY_FAILED: 'لم تستجب بوابة الدفع. جرّب بعد قليل.',
+    PAYMENT_WAY_DECLINED: 'لم تُقبل هذه الطريقة لهذا المبلغ. اختر طريقة دفع أخرى.',
     PAYMENT_NOT_REFUNDABLE: 'لا يُعاد أكثر مما بقي من المبلغ المدفوع.',
     PAYMENT_REFUND_SETTLED: 'عُرفت نتيجة هذه الإعادة من قبل. حدّث الصفحة.',
     // rawasi:end payment-links
+    // rawasi:feature webhooks
+    WEBHOOK_URL_REFUSED:
+      'تعذّر الوصول إلى هذا العنوان أو لا يُسمح به. تأكد منه، ويجب أن يبدأ بـ https.',
+    // rawasi:end webhooks
     // rawasi:feature approvals
     APPROVAL_STEP_EMPTY:
       'خطوة «{{step}}» لا يوجد فيها من يكفي للموافقة. راجع مسار هذا النوع من الإعدادات.',
@@ -2892,9 +2903,9 @@ export const ar = {
       paid: 'مدفوع',
       refunded: 'أُعيد كاملًا',
       cancelled: 'ملغى',
+      expired: 'انتهت مدته',
+      partly: 'أُعيد جزء منه',
     },
-    expired: 'انتهت مدته',
-    partly: 'أُعيد جزء منه',
     payer: 'العميل',
     description: 'مقابل',
     amount: 'المبلغ',
@@ -2988,15 +2999,50 @@ export const ar = {
         moyasar: 'المفتاح السري من لوحة ميسر ← الإعدادات ← مفاتيح API.',
         tap: 'المفتاح السري من لوحة تاب ← goSell ← مفاتيح API.',
         paytabs: 'رقم الملف ومفتاح الخادم من لوحة PayTabs ← المطورون.',
+        hyperpay: 'رمز الوصول ورقم الكيان (Entity ID) لمدى وللبطاقات، من لوحة HyperPay.',
+        tabby: 'المفتاح السري ورمز المتجر من تابي.',
+        tamara: 'رمز API من بوابة شركاء تمارا.',
         test: 'للتجربة أثناء التطوير: صفحة دفع لا تخصم شيئًا.',
       },
-      testName: 'بوابة تجريبية',
+      names: {
+        moyasar: 'ميسر',
+        tap: 'تاب (Tap)',
+        paytabs: 'PayTabs',
+        hyperpay: 'HyperPay',
+        tabby: 'تابي (Tabby)',
+        tamara: 'تمارا (Tamara)',
+        test: 'بوابة تجريبية',
+      },
+      fields: {
+        secretKey: 'المفتاح السري',
+        webhookSecret: 'مفتاح الإشعارات (Webhook secret)',
+        profileId: 'رقم الملف (Profile ID)',
+        serverKey: 'مفتاح الخادم (Server key)',
+        accessToken: 'رمز الوصول (Access token)',
+        madaEntity: 'رقم كيان مدى (Entity ID)',
+        cardEntity: 'رقم كيان فيزا وماستركارد (Entity ID)',
+        webhookKey: 'مفتاح تشفير الإشعارات',
+        merchantCode: 'رمز المتجر (Merchant code)',
+        category: 'تصنيف ما تبيعه',
+        apiToken: 'رمز API',
+        notificationToken: 'رمز الإشعارات (Notification token)',
+        mode: 'البيئة',
+      },
+      choices: { live: 'حقيقية', test: 'تجريبية' },
+      split: 'التقسيط',
+      splitHint: 'يظهر للعميل بجانب بوابتك، ولكل منهما حسابه.',
+      inUse: 'مفعّلة',
       webhookHint:
         'في ميسر ضعه في إعدادات حسابك، ليُسجَّل الدفع حتى لو أغلق العميل الصفحة. تاب و PayTabs يصلهما وحده.',
+      webhookHints: {
+        hyperpay: 'ضعه في إعدادات Webhooks في لوحة HyperPay، واختر الغلاف JSON.',
+        tabby: 'أرسله إلى تابي مع مفتاح الإشعارات ليسجلاه لمتجرك.',
+        tamara: 'ضعه في بوابة شركاء تمارا ← الإشعارات.',
+      },
       try: 'جرّب المفاتيح',
-      turnOff: 'أوقف الدفع الإلكتروني',
-      turnOffText: 'لن يستطيع عملاؤك الدفع من الروابط. ما كتبته يبقى محفوظًا لإعادة ما دُفع.',
-      turnedOff: 'توقف الدفع الإلكتروني.',
+      turnOff: 'أوقف {{provider}}',
+      turnOffText: 'لن يدفع عملاؤك عن طريقها. ما كتبته يبقى محفوظًا لإعادة ما دُفع.',
+      turnedOff: 'توقفت.',
     },
     card: {
       title: 'الدفع',
@@ -3014,6 +3060,21 @@ export const ar = {
     reference: 'الرقم المرجعي',
     payBy: 'آخر يوم للدفع',
     pay: 'ادفع الآن',
+    how: 'كيف تدفع؟',
+    ways: {
+      online: 'ببطاقتك',
+      mada: 'بطاقة مدى',
+      card: 'فيزا أو ماستركارد',
+      tabby: 'قسّمها على 4 مع تابي',
+      tamara: 'قسّمها مع تمارا',
+    },
+    details: {
+      email: 'بريدك الإلكتروني',
+      phone: 'رقم جوالك',
+      city: 'المدينة',
+      street: 'الشارع والحي',
+      postcode: 'الرمز البريدي',
+    },
     safe: 'تدفع في صفحة البوابة الآمنة، ولا تصلنا بيانات بطاقتك.',
     offline: 'الدفع الإلكتروني غير متاح الآن. تواصل مع {{seller}}.',
     checking: 'نتأكد من الدفع…',
@@ -3031,6 +3092,64 @@ export const ar = {
     print: 'اطبع الإيصال',
   },
   // rawasi:end payment-links
+  // rawasi:feature webhooks
+  webhooks: {
+    title: 'إشعارات الأنظمة الأخرى',
+    subtitle: 'حين يحدث شيء هنا يُرسل فورًا إلى نظام آخر عندك، مثل المحاسبة أو Zapier.',
+    add: 'أضف نظامًا',
+    empty: 'لا نظام يُبلَّغ بعد. أضف عنوان نظامك واختر ما يهمه.',
+    searchPlaceholder: 'ابحث باسم النظام',
+    system: 'النظام',
+    events: 'يُبلَّغ بـ',
+    count: '{{count}} من الأحداث',
+    active: 'يُرسل إليه',
+    activeHint: 'أوقفه متى شئت: ما يحدث وهو متوقف لا يُرسل إليه بعدها.',
+    off: 'متوقف',
+    paused: 'أوقفه التطبيق',
+    pausedText:
+      'لم يستقبل هذا النظام ما أُرسل إليه مرات كثيرة متتالية، فتوقف الإرسال. بعد إصلاحه جرّبه ثم شغّله.',
+    name: 'اسم النظام',
+    namePlaceholder: 'مثل: نظام المحاسبة',
+    url: 'العنوان الذي يستقبل',
+    urlHint: 'يبدأ بـ https، ويعطيك إياه النظام الآخر.',
+    badUrl: 'اكتب عنوانًا يبدأ بـ https://',
+    noEvents: 'اختر حدثًا واحدًا على الأقل.',
+    noKinds: 'لا يوجد ما يُبلَّغ عنه بعد.',
+    eventsHint: 'يصله رقم السجل ونوع الحدث، بلا أسماء ولا جوالات. ويقرأ الباقي بمفتاحه.',
+    removeText: 'لن يُبلَّغ بشيء بعدها، ويُحذف ما أُرسل إليه من السجل.',
+    created: 'أُضيف النظام',
+    secret: 'مفتاح التوقيع',
+    secretText:
+      'انسخه الآن إلى النظام الآخر، فلن يظهر مرة أخرى. به يتأكد أن الإشعار من تطبيقك: كل إشعار موقّع في x-webhook-signature.',
+    newSecret: 'مفتاح جديد',
+    newSecretTitle: 'مفتاح توقيع جديد؟',
+    newSecretText: 'يتوقف المفتاح الحالي فورًا، ويرفض النظام الآخر الإشعارات حتى تضع فيه الجديد.',
+    newSecretConfirm: 'نعم، أنشئ جديدًا',
+    test: 'أرسل تجربة',
+    testOk: 'وصلت التجربة، ورد النظام بأنه استلمها.',
+    testFailed: 'لم تصل: {{problem}}',
+    problems: {
+      timeout: 'لم يرد خلال 10 ثوانٍ',
+      network: 'تعذّر الوصول إلى العنوان',
+      redirect: 'العنوان يحوّل إلى عنوان آخر، اكتب الأخير',
+      http: 'رد بخطأ {{status}}',
+      address: 'العنوان غير مسموح',
+      off: 'كان متوقفًا',
+    },
+    deliveries: {
+      title: 'ما أُرسل',
+      subtitle: 'كل ما أُرسل إلى {{name}} خلال 30 يومًا، وكيف رد.',
+      empty: 'لم يُرسل إليه شيء بعد.',
+      event: 'الحدث',
+      status: 'الحالة',
+      statuses: { waiting: 'يُعاد إرساله', delivered: 'وصل', failed: 'لم يصل' },
+      attempts: 'المحاولات',
+      when: 'متى',
+      again: 'أعد إرساله',
+      sent: 'أُعيد إرساله.',
+    },
+  },
+  // rawasi:end webhooks
   // rawasi:feature approvals
   approvals: {
     title: 'الموافقات',
@@ -4188,6 +4307,18 @@ export const ar = {
       preferences: 'ما يصلني من الإشعارات',
     },
     // rawasi:end notifications
+    // rawasi:feature payment-links
+    paymentLinks: {
+      share: 'أرسله بتطبيق آخر',
+      refundOnWeb: 'تُعاد المبالغ من تطبيق الويب.',
+    },
+    // rawasi:end payment-links
+    // rawasi:feature whatsapp
+    whatsapp: {
+      templateOnWeb:
+        'مرت 24 ساعة على آخر رسالة من العميل، فلا يُرسل إلا قالب معتمد من Meta. أرسله من تطبيق الويب.',
+    },
+    // rawasi:end whatsapp
     // rawasi:feature invoicing
     invoicing: {
       issueConfirm: 'إصدار هذه الفاتورة؟ تأخذ رقمها ولا تتغيّر بعد ذلك.',

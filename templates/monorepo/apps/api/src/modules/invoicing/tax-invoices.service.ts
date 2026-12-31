@@ -26,6 +26,9 @@ import { Prisma } from '../../generated/prisma';
 // rawasi:feature audit
 import { AUDIT, type IAuditTrail } from '../audit/interfaces/audit-trail.interface';
 // rawasi:end audit
+// rawasi:feature webhooks
+import { WEBHOOKS, type IWebhooks } from '../webhooks/interfaces/webhooks.interface';
+// rawasi:end webhooks
 import { TRASH, type ITrash } from '../trash/interfaces/trash.interface';
 import type {
   ExemptionReasonDto,
@@ -190,8 +193,20 @@ export class TaxInvoicesService implements ITaxInvoicesService {
     // rawasi:feature audit
     @Inject(AUDIT) private readonly audit: IAuditTrail,
     // rawasi:end audit
+    // rawasi:feature webhooks
+    @Inject(WEBHOOKS) private readonly webhooks: IWebhooks,
+    // rawasi:end webhooks
     @Inject(TRASH) private readonly trash: ITrash,
   ) {}
+  // rawasi:feature webhooks
+
+  onModuleInit(): void {
+    this.webhooks.kind(TAX_INVOICES_RESOURCE, {
+      issued: { ar: 'صدرت فاتورة', en: 'Invoice issued' },
+      credited: { ar: 'صدر إشعار دائن', en: 'Credit note issued' },
+    });
+  }
+  // rawasi:end webhooks
 
   async list(sellerId: string, q: ListTaxInvoicesDto): Promise<Paginated<TaxInvoiceSummaryDto>> {
     const { rows, total } = await this.repo.list(sellerId, q);
@@ -578,6 +593,22 @@ export class TaxInvoicesService implements ITaxInvoicesService {
       // rawasi:end organizations
     });
     // rawasi:end audit
+    // rawasi:feature webhooks
+    await this.webhooks.happened(
+      TAX_INVOICES_RESOURCE,
+      row.kind === 'credit-note' ? 'credited' : 'issued',
+      {
+        // rawasi:feature organizations
+        scopeId: sellerId,
+        // rawasi:end organizations
+        once: row.id,
+        data: {
+          ...{ id: row.id, number: row.number, correctsId: row.correctsId },
+          ...{ net: row.net, vatTotal: row.vatTotal, grandTotal: row.grandTotal },
+        },
+      },
+    );
+    // rawasi:end webhooks
     return dto(row);
   }
 

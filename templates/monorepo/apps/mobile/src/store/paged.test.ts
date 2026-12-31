@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { createPagedSlice } from './paged';
+import { createPagedSlice, forgetLists } from './paged';
 
 const page = (ids: string[], n: number, totalPages: number) => ({
   data: ids.map((id) => ({ id })),
@@ -29,5 +29,20 @@ describe('createPagedSlice', () => {
     expect(store.getState().stale).toBe(true);
     store.getState().setPage(page(['a'], 1, 1), false);
     expect(store.getState().stale).toBe(false);
+  });
+
+  it('forgets every list at once, whoever made it: what they held was somewhere else’s', () => {
+    const [people, bookings] = [
+      createPagedSlice<{ id: string }, { search: string }>({ search: '' }),
+      createPagedSlice<{ id: string }, { status: string }>({ status: '' }),
+    ];
+    people.getState().setPage(page(['a', 'b'], 1, 2), false);
+    bookings.getState().setFilters({ status: 'paid' });
+    bookings.getState().setPage(page(['c'], 1, 1), false);
+    forgetLists();
+    expect(people.getState()).toMatchObject({ items: [], status: 'idle', filters: { search: '' } });
+    expect(bookings.getState()).toMatchObject({
+      ...{ items: [], status: 'idle', filters: { status: '' } },
+    });
   });
 });

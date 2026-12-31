@@ -123,6 +123,15 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     peopleOnly: ['update'],
   },
   // rawasi:end payment-links
+  // rawasi:feature webhooks
+  // Other systems told of what happens (modules/webhooks): where to, and of what, is a person's to say.
+  {
+    resource: 'webhooks',
+    label: { ar: 'إشعارات الأنظمة الأخرى', en: 'Webhooks' },
+    actions: ['view', 'create', 'update', 'delete'],
+    peopleOnly: ['create', 'update', 'delete'],
+  },
+  // rawasi:end webhooks
   // rawasi:feature approvals
   // Requests that need others to agree (modules/approvals): `view` is one's own and those that wait
   // for them, `view-all` everyone's. Whoever a step names decides on it, by that alone.
@@ -634,6 +643,14 @@ export const PERMISSIONS = {
     update: 'payment-link-settings:update',
   },
   // rawasi:end payment-links
+  // rawasi:feature webhooks
+  webhooks: {
+    view: 'webhooks:view',
+    create: 'webhooks:create',
+    update: 'webhooks:update',
+    delete: 'webhooks:delete',
+  },
+  // rawasi:end webhooks
   // rawasi:feature approvals
   approvals: {
     view: 'approvals:view',

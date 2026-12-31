@@ -17,18 +17,36 @@ their phone and pay, with no account and no app.
 Money that came by transfer or in cash is written down with «وصل المبلغ بطريقة أخرى» (it came another way), so
 it is not paid twice.
 
+From the phone app you make a link while you are with the customer, send it by WhatsApp or any other app, and see
+whether it was paid. Giving money back is on the web alone.
+
 ## Connect your gateway
 
-Under **Settings → «بوابة الدفع لعملائك»** (your customers' payment gateway): Moyasar, Tap or PayTabs. Write the
-key, try it from the page, then save it. Keys are kept encrypted and never shown again.
+Under **Settings → «بوابة الدفع لعملائك»** (your customers' payment gateway): Moyasar, Tap, PayTabs or HyperPay. Write
+the key, try it from the page, then save it. Keys are kept encrypted and never shown again.
 
 - **The money goes to the account the keys belong to.** With [organizations](../organizations/) each has its
   own gateway, so its money reaches it directly. The [subscriptions](../subscriptions/) gateway is another
   thing: that is where organizations pay you.
 - **In Moyasar** copy the webhook address from the page into your account's settings there. Tap and PayTabs are
   given it by themselves, when the app is on `https`.
+- **In HyperPay** write the entity id of mada, of Visa and Mastercard, or both: the customer picks theirs, and
+  types the card in HyperPay's own form on a page of your API's. Put the webhook address in its dashboard with
+  the JSON wrapper, and copy its encryption key.
 - **While developing** pick «بوابة تجريبية» (a pretend gateway): a page that takes no money, with a button to
   pay and one to decline. It is not there in production.
+
+## Splitting it with Tabby and Tamara
+
+On the same page, beside your gateway or without one. Each is turned on and off by itself with your own account
+there, and the customer picks: by card, or split.
+
+- **They ask for more about the customer:** Tamara for a mobile; Tabby for a mobile, an email and an address.
+  What the link does not say, the customer writes on the pay page, for that payment alone: it is not kept.
+- **Tabby and Tamara decide for each customer.** Whoever is declined is told so, and pays another way.
+- **Their webhooks:** give Tabby the address with a secret of yours, and put it in Tamara's partners portal with
+  its notification token. Without them the app still asks, when the customer returns and later.
+- **Refunds** go through whichever took the money, like any other.
 
 ## When a link counts as paid
 
@@ -112,7 +130,7 @@ POST   /api/v1/payment-links/:id/check            ask the gateway now
 POST   /api/v1/payment-links/:id/mark-paid        it came another way
 POST   /api/v1/payment-links/:id/cancel           cancel it
 POST   /api/v1/payment-links/:id/refunds          give all of it back, or part
-GET    /api/v1/payment-links/settings             the gateway (PUT to set, DELETE to turn off)
+GET    /api/v1/payment-links/settings             the gateways (PUT to set one, DELETE to turn off one or all)
 GET    /api/v1/payment-links/pay/:token           what the customer sees (no sign-in)
 POST   /api/v1/payment-links/pay/:token/checkout  the gateway's page
 POST   /api/v1/payment-links/webhook/:scope       the gateway's webhook

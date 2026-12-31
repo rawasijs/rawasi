@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { ApprovalRequestDetail, CreateApprovalRequest } from '@starter/api-types';
-import { instantDate, parseSar } from '@starter/shared';
+import { checkApprovalRequest, instantDate, type ApprovalRequestValues } from '@starter/shared';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
 // rawasi:feature attachments
@@ -18,7 +18,7 @@ import {
   RecordPage,
   type ListLink,
 } from '@/components/records/RecordPage';
-import { useRecord, type Checked } from '@/components/records/useRecord';
+import { useRecord } from '@/components/records/useRecord';
 import { EmptyState, ErrorState, Skeleton } from '@/components/States';
 import { CancelRequest } from './CancelRequest';
 import { DecideCard } from './DecideCard';
@@ -91,13 +91,6 @@ function RequestRecord({ request: r, back }: { request: ApprovalRequestDetail; b
   );
 }
 
-interface Values {
-  typeId: string;
-  title: string;
-  details: string;
-  amount: string;
-}
-
 function NewRequest({ back }: { back: ListLink }) {
   const { t } = useTranslation();
   const types = useQuery({
@@ -105,28 +98,10 @@ function NewRequest({ back }: { back: ListLink }) {
     queryFn: () => api.approvals.types.list({ active: true, limit: 100 }),
   });
   const all = types.data?.data ?? [];
-  const form = useRecord<Values, CreateApprovalRequest, ApprovalRequestDetail>({
+  const form = useRecord<ApprovalRequestValues, CreateApprovalRequest, ApprovalRequestDetail>({
     row: undefined,
     start: () => ({ typeId: '', title: '', details: '', amount: '' }),
-    check: (v) => {
-      const errors: Checked<Values, never>['errors'] = {};
-      const asksAmount = all.find((x) => x.id === v.typeId)?.asksAmount ?? false;
-      const amount = asksAmount ? parseSar(v.amount) : null;
-      if (!v.typeId) errors.typeId = 'common.required';
-      if (!v.title.trim()) errors.title = 'common.required';
-      if (asksAmount && !amount)
-        errors.amount = v.amount.trim() ? 'common.invalidAmount' : 'common.required';
-      if (Object.keys(errors).length > 0) return { body: null, errors };
-      return {
-        body: {
-          typeId: v.typeId,
-          title: v.title.trim(),
-          details: v.details.trim() || null,
-          amount,
-        },
-        errors,
-      };
-    },
+    check: (v) => checkApprovalRequest(v, all.find((x) => x.id === v.typeId)?.asksAmount ?? false),
     create: api.approvals.create,
     queryKey: keys.approvals,
     saved: () => t('approvals.form.sent'),

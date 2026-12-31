@@ -16,6 +16,7 @@ export type FeatureName =
   | 'follow-ups'
   | 'approvals'
   | 'payment-links'
+  | 'webhooks'
   | 'places'
   | 'audit'
   | 'attachments'
@@ -36,6 +37,7 @@ export const FEATURE_NAMES: readonly FeatureName[] = [
   'follow-ups',
   'approvals',
   'payment-links',
+  'webhooks',
   'places',
   'audit',
   'attachments',
@@ -295,6 +297,10 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'packages/shared/src/words.ts',
       'packages/shared/src/words.test.ts',
       'packages/strings/src/site.ts',
+      'apps/mobile/src/app/site-messages',
+      'apps/mobile/src/components/features/site-messages',
+      'apps/mobile/src/hooks/useSiteMessagesData*',
+      'apps/mobile/src/store/slices/site-messages.slice.ts',
     ],
     dependencies: {
       'apps/api/package.json': [
@@ -368,6 +374,11 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/api/test/e2e/approvals.e2e-spec.ts',
       'apps/api/prisma/migrations/*_approvals',
       'apps/web/src/features/approvals',
+      'packages/shared/src/approvals*',
+      'apps/mobile/src/app/approvals',
+      'apps/mobile/src/components/features/approvals',
+      'apps/mobile/src/hooks/useApprovalsData*',
+      'apps/mobile/src/store/slices/approvals.slice.ts',
     ],
     dependencies: { 'apps/api/package.json': ['@rawasi/approvals'] },
     routes: ['/api/v1/approvals'],
@@ -385,9 +396,28 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/api/prisma/migrations/*_payment_links',
       'apps/web/src/features/payment-links',
       'apps/web/src/components/CopyField.tsx',
+      'packages/shared/src/payment-links*',
+      'apps/mobile/src/app/payment-links',
+      'apps/mobile/src/components/features/payment-links',
+      'apps/mobile/src/hooks/usePaymentLinksData*',
+      'apps/mobile/src/store/slices/payment-links.slice.ts',
     ],
     dependencies: { 'apps/api/package.json': ['@rawasi/payments'] },
     routes: ['/api/v1/payment-links'],
+    needs: ['accounts'],
+  },
+  // Other systems told of what happens (a link paid, an invoice issued, a generated module's records):
+  // where to and of what is the team's to say, each delivery signed and tried again.
+  webhooks: {
+    paths: [
+      'apps/api/src/modules/webhooks',
+      'apps/api/test/e2e/webhooks.e2e-spec.ts',
+      'apps/api/prisma/migrations/*_webhooks',
+      'apps/web/src/features/webhooks',
+      'apps/web/src/components/CopyField.tsx',
+    ],
+    dependencies: { 'apps/api/package.json': ['@rawasi/webhooks'] },
+    routes: ['/api/v1/webhooks'],
     needs: ['accounts'],
   },
   // What an address is made of, in Arabic and in English: the countries, and the Kingdom's regions,
@@ -582,6 +612,10 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
       'apps/api/test/e2e/whatsapp.e2e-spec.ts',
       'apps/api/prisma/migrations/*_whatsapp',
       'apps/web/src/features/whatsapp',
+      'apps/mobile/src/app/whatsapp',
+      'apps/mobile/src/components/features/whatsapp',
+      'apps/mobile/src/hooks/useWhatsAppData*',
+      'apps/mobile/src/store/slices/whatsapp.slice.ts',
     ],
     dependencies: { 'apps/api/package.json': ['@rawasi/nest-whatsapp', '@rawasi/whatsapp'] },
     routes: ['/api/v1/whatsapp'],

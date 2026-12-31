@@ -465,7 +465,18 @@ export type SavePaymentGateway = Schemas['SavePaymentGatewayDto'];
 export type PaymentGatewayTest = Schemas['PaymentGatewayTestDto'];
 export type PayPage = Schemas['PayPageDto'];
 export type PayCheckout = Schemas['PayCheckoutDto'];
+export type PayWay = Schemas['PayWayDto'];
+export type StartCheckout = Schemas['StartCheckoutDto'];
 // rawasi:end payment-links
+// rawasi:feature webhooks
+export type Webhook = Schemas['WebhookDto'];
+export type WebhookWithSecret = Schemas['WebhookWithSecretDto'];
+export type WebhookKind = Schemas['WebhookKindDto'];
+export type CreateWebhook = Schemas['CreateWebhookDto'];
+export type UpdateWebhook = Schemas['UpdateWebhookDto'];
+export type WebhookTest = Schemas['WebhookTestDto'];
+export type WebhookDelivery = Schemas['WebhookDeliveryDto'];
+// rawasi:end webhooks
 // rawasi:feature approvals
 
 // Requests that need others to agree.

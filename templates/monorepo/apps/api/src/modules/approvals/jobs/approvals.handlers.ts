@@ -7,6 +7,9 @@ import { ENV, type Env } from '../../../config/env';
 import { TEMPLATES } from '../../../notify/templates';
 import { ApprovalsRegistry } from '../approvals.registry';
 import { approverOf, isApprover, type Person } from '../common/path';
+// rawasi:feature webhooks
+import { WEBHOOKS, type IWebhooks } from '../../webhooks/interfaces/webhooks.interface';
+// rawasi:end webhooks
 import {
   APPROVALS_REPOSITORY,
   type IApprovalsRepository,
@@ -105,7 +108,19 @@ export class ApprovalClosedHandler implements JobHandler<ApprovalClosedData> {
     private readonly registry: ApprovalsRegistry,
     private readonly notifier: Notifier,
     @Inject(ENV) private readonly env: Env,
+    // rawasi:feature webhooks
+    @Inject(WEBHOOKS) private readonly webhooks: IWebhooks,
+    // rawasi:end webhooks
   ) {}
+  // rawasi:feature webhooks
+
+  onModuleInit(): void {
+    this.webhooks.kind('approvals', {
+      approved: { ar: 'وُوفق على طلب', en: 'Request approved' },
+      rejected: { ar: 'رُفض طلب', en: 'Request refused' },
+    });
+  }
+  // rawasi:end webhooks
 
   async handle({ requestId }: ApprovalClosedData): Promise<void> {
     const r = await this.repo.request(requestId);
@@ -120,6 +135,15 @@ export class ApprovalClosedHandler implements JobHandler<ApprovalClosedData> {
     }
     // Whoever withdrew it knows.
     if (r.status === 'cancelled') return;
+    // rawasi:feature webhooks
+    await this.webhooks.happened('approvals', r.status, {
+      ...{ scopeId: r.scopeId, once: requestId },
+      data: {
+        ...{ id: requestId, type: r.typeName, amount: r.amount },
+        ...{ subjectType: r.subjectType, subjectId: r.subjectId },
+      },
+    });
+    // rawasi:end webhooks
     const [person] = r.requesterId
       ? await this.repo.people(r.scopeId, { ids: [r.requesterId] })
       : [];

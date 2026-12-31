@@ -2168,3 +2168,57 @@ model PaymentLinkGateway {
 }
 
 // rawasi:end payment-links
+// rawasi:feature webhooks
+/// Another system told of what happens here (modules/webhooks), at an address of its own.
+model WebhookEndpoint {
+  id          String            @id @default(uuid()) @db.Char(36)
+  /// The organization, or `default` in an app without them.
+  scopeId     String            @map("scope_id") @db.VarChar(255)
+  name        String            @db.VarChar(255)
+  url         String            @db.VarChar(1000)
+  /// What its deliveries are signed with, sealed (SecretBox).
+  secret      String            @db.LongText
+  /// The events it is told of: `string[]`.
+  events      Json
+  isActive    Boolean           @default(true) @map("is_active")
+  /// Turned off by the app itself, after too many tries in a row it did not take.
+  pausedAt    DateTime?         @map("paused_at") @db.DateTime(3)
+  /// Tries in a row it did not take.
+  failures    Int               @default(0)
+  /// Whoever added it, told when it is turned off.
+  createdById String?           @map("created_by_id") @db.Char(36)
+  createdAt   DateTime          @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt   DateTime          @updatedAt @map("updated_at") @db.DateTime(3)
+  deliveries  WebhookDelivery[]
+
+  @@index([scopeId, createdAt])
+  @@map("webhook_endpoints")
+}
+
+/// One thing that happened, for one of them.
+model WebhookDelivery {
+  id            String          @id @default(uuid()) @db.Char(36)
+  endpointId    String          @map("endpoint_id") @db.Char(36)
+  endpoint      WebhookEndpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  event         String          @db.VarChar(255)
+  /// What makes it one: the same thing said twice is delivered once.
+  onceKey       String          @map("once_key") @db.VarChar(250)
+  data          Json
+  /// `waiting` (for its next try), `delivered` or `failed`.
+  status        String          @default("waiting") @db.VarChar(255)
+  attempts      Int             @default(0)
+  nextAttemptAt DateTime?       @map("next_attempt_at") @db.DateTime(3)
+  /// What the last try was answered with; null when nothing answered.
+  statusCode    Int?            @map("status_code")
+  problem       String?         @db.VarChar(500)
+  durationMs    Int?            @map("duration_ms")
+  createdAt     DateTime        @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@unique([endpointId, onceKey])
+  @@index([endpointId, createdAt])
+  @@index([status, nextAttemptAt])
+  @@index([createdAt])
+  @@map("webhook_deliveries")
+}
+
+// rawasi:end webhooks

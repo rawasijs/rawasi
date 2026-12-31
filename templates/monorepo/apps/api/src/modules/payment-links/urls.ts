@@ -13,6 +13,13 @@ export const apiUrl = (env: Pick<Env, 'APP_URL' | 'API_URL'>, route: string) =>
 /** Where a payer opens it. */
 export const payUrl = (env: Pick<Env, 'APP_URL'>, token: string) => appUrl(env, `pay/${token}`);
 
+/** The page of this API with the gateway's card form on it. */
+export const cardPageUrl = (
+  env: Pick<Env, 'APP_URL' | 'API_URL'>,
+  token: string,
+  attemptId: string,
+) => apiUrl(env, `payment-links/pay/${token}/card/${attemptId}`);
+
 /** Where a scope's gateway tells of its payments. */
 export const webhookUrl = (env: Pick<Env, 'APP_URL' | 'API_URL'>, scopeId: string) =>
   apiUrl(env, `payment-links/webhook/${scopeId}`);

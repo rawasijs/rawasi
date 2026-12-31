@@ -169,6 +169,13 @@ and `FollowUpStory` as its `story` (the notes, what was decided); `FollowUpCell`
 carry `followUp`. What a kind of record is called, its icon and its list are a line in `kinds.ts`.
 
 <!-- rawasi:end follow-ups -->
+<!-- rawasi:feature webhooks -->
+
+**Webhooks** are `features/webhooks`: the systems told (`/webhooks`, a setting), each with its address, its
+events and a try, and what each was sent (`/webhooks/:id/deliveries`). The events come from the API: a new
+kind needs no screen here.
+
+<!-- rawasi:end webhooks -->
 <!-- rawasi:feature approvals -->
 
 **Approvals** are `features/approvals`: the requests (`/approvals`), each with its path and who said what,

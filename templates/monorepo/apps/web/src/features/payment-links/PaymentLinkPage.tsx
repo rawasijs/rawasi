@@ -1,8 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import type { CreatePaymentLink, PaymentLinkDetail } from '@starter/api-types';
-import { isSaudiMobile } from '@rawasi/shared';
 import { useCan } from '@rawasi/react-hooks';
-import { civilDate, instantDate, mobile, parseSar, today } from '@starter/shared';
+import {
+  checkPaymentLink,
+  civilDate,
+  instantDate,
+  mobile,
+  type PaymentLinkValues,
+} from '@starter/shared';
 import { Link } from 'react-router';
 import { api } from '@/api/client';
 import { keys } from '@/api/keys';
@@ -15,7 +20,7 @@ import {
   RecordPage,
   type ListLink,
 } from '@/components/records/RecordPage';
-import { useRecord, type Checked } from '@/components/records/useRecord';
+import { useRecord } from '@/components/records/useRecord';
 import { CancelLink } from './CancelLink';
 import { RefundsCard } from './RefundsCard';
 import { ShareCard } from './ShareCard';
@@ -104,47 +109,15 @@ function LinkRecord({ link: l, back }: { link: PaymentLinkDetail; back: ListLink
   );
 }
 
-interface Values {
-  payerName: string;
-  payerPhone: string;
-  payerEmail: string;
-  description: string;
-  amount: string;
-  payBy: string;
-}
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 function NewLink({ back }: { back: ListLink }) {
   const { t } = useTranslation();
-  const form = useRecord<Values, CreatePaymentLink, PaymentLinkDetail>({
+  const form = useRecord<PaymentLinkValues, CreatePaymentLink, PaymentLinkDetail>({
     row: undefined,
     start: () => ({
       ...{ payerName: '', payerPhone: '', payerEmail: '' },
       ...{ description: '', amount: '', payBy: '' },
     }),
-    check: (v) => {
-      const errors: Checked<Values, never>['errors'] = {};
-      const amount = parseSar(v.amount);
-      const [phone, email] = [v.payerPhone.trim(), v.payerEmail.trim()];
-      if (!v.payerName.trim()) errors.payerName = 'common.required';
-      if (!v.description.trim()) errors.description = 'common.required';
-      if (!amount) errors.amount = v.amount.trim() ? 'common.invalidAmount' : 'common.required';
-      if (phone && !isSaudiMobile(phone)) errors.payerPhone = 'users.form.invalidMobile';
-      if (email && !EMAIL.test(email)) errors.payerEmail = 'auth.invalidEmail';
-      if (v.payBy && v.payBy < today()) errors.payBy = 'paymentLinks.form.pastDay';
-      if (Object.keys(errors).length > 0) return { body: null, errors };
-      return {
-        body: {
-          payerName: v.payerName.trim(),
-          payerPhone: phone || null,
-          payerEmail: email || null,
-          description: v.description.trim(),
-          amount: amount!,
-          payBy: v.payBy || null,
-        },
-        errors,
-      };
-    },
+    check: (v) => checkPaymentLink(v),
     create: api.paymentLinks.create,
     queryKey: keys.paymentLinks,
     saved: () => t('paymentLinks.form.made'),

@@ -59,6 +59,9 @@ import { InvoicingModule } from './modules/invoicing/invoicing.module';
 // rawasi:feature payment-links
 import { PaymentLinksModule } from './modules/payment-links/payment-links.module';
 // rawasi:end payment-links
+// rawasi:feature webhooks
+import { WebhooksModule } from './modules/webhooks/webhooks.module';
+// rawasi:end webhooks
 // rawasi:feature approvals
 import { ApprovalsModule } from './modules/approvals/approvals.module';
 // rawasi:end approvals
@@ -159,6 +162,10 @@ import { TeamsModule } from './modules/teams/teams.module';
     // Amounts asked of customers, each paid from a link; a module's record by @Inject(PAYMENT_LINKS).
     PaymentLinksModule,
     // rawasi:end payment-links
+    // rawasi:feature webhooks
+    // Other systems told of what happens; a module says so with @Inject(WEBHOOKS).
+    WebhooksModule,
+    // rawasi:end webhooks
     // rawasi:feature approvals
     // What needs others to agree: asked for by people, or by a module with @Inject(APPROVALS).
     ApprovalsModule,

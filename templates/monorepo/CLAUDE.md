@@ -78,6 +78,16 @@ booking, a quotation) joins with `followUps.opened(…)`: never an "assigned to"
 field on its own table (`apps/api/CLAUDE.md`, `apps/web/CLAUDE.md`).
 
 <!-- rawasi:end follow-ups -->
+<!-- rawasi:feature webhooks -->
+
+## Other systems told of what happens
+
+The team adds a system's address in the settings and picks what it is told of; each delivery is signed, tried
+again, and kept a month. Kept in `apps/api/src/modules/webhooks`. A generated module's records are offered by
+themselves; something else that happens joins with `webhooks.happened(…)`: never a `fetch` to another system
+from a module (`apps/api/CLAUDE.md`).
+
+<!-- rawasi:end webhooks -->
 <!-- rawasi:feature approvals -->
 
 ## Approvals

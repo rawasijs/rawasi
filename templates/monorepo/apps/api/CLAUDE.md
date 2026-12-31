@@ -262,6 +262,10 @@ production. What holds whatever is changed:
 - **A refund holds its amount from the moment it is asked for**, and one whose answer was lost is never sent
   again by itself: a person says what the gateway's dashboard shows.
 
+- **One gateway is in use, and Tabby and Tamara beside it** (`common/providers.ts`: the fields of each, the
+  ways it opens to the payer, what each way needs of them). HyperPay's card form is on a page of the API's
+  (`card-page.ts`), under a policy that lets in the gateway's script alone.
+
 **A record of the project's own that a customer pays for** is a kind, told once as its module starts:
 
 ```ts
@@ -286,6 +290,25 @@ record has one link that waits or is paid at a time; when what it comes to chang
 one.
 
 <!-- rawasi:end payment-links -->
+<!-- rawasi:feature webhooks -->
+
+`webhooks` tells other systems of what happens (@rawasi/webhooks signs and sends): where to and of what
+(`webhook_endpoints`, the secret sealed) and each delivery with how it was answered (`webhook_deliveries`, kept
+a month). A module names what happens to its records once, and says it after the change is saved:
+
+```ts
+onModuleInit() {
+  this.webhooks.kind('bookings', { confirmed: { ar: 'تأكد حجز', en: 'Booking confirmed' } });
+}
+await this.webhooks.happened('bookings', 'confirmed', { scopeId, once: id, data: { id, number } });
+```
+
+`@Inject(WEBHOOKS) webhooks: IWebhooks`; it never throws. `once` where it may be said twice (a job). `data` is
+ids, numbers and statuses, never a person's name, mobile or email. `make:module` writes `created`, `updated`
+and `deleted` for each new module; rows brought in from a file say nothing. A system may be told only of
+records its person may view, and one that fails 20 times in a row is turned off, its maker told.
+
+<!-- rawasi:end webhooks -->
 <!-- rawasi:feature places -->
 
 `places` is what an address is made of: the world's countries (with their nationality and calling

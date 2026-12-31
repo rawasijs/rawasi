@@ -30,6 +30,9 @@ import { PRUNE_VISITOR_CHATS } from '../modules/visitor-chat/jobs/prune-visitor-
 // rawasi:feature articles
 import { PLAN_ARTICLES } from '../modules/articles/jobs/articles.jobs';
 // rawasi:end articles
+// rawasi:feature webhooks
+import { TIDY_WEBHOOKS } from '../modules/webhooks/jobs/webhooks.jobs';
+// rawasi:end webhooks
 // rawasi:feature connections
 import { TIDY_CONNECTIONS } from '../modules/connections/jobs/tidy-connections.job';
 // rawasi:end connections
@@ -82,6 +85,10 @@ export const SCHEDULES: JobSchedule[] = [
   // Every hour: the articles due today are written, and those left halfway taken up again.
   { job: PLAN_ARTICLES, cron: '4 * * * *' },
   // rawasi:end articles
+  // rawasi:feature webhooks
+  // Every hour: what other systems were to be told and nobody sent, sent; a month ago, forgotten.
+  { job: TIDY_WEBHOOKS, cron: '26 * * * *' },
+  // rawasi:end webhooks
   // rawasi:feature connections
   // Every night: programs' spent tokens, apps nobody let in, and what was asked 90 days ago, forgotten.
   { job: TIDY_CONNECTIONS, cron: '5 4 * * *' },

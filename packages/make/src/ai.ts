@@ -30,6 +30,7 @@ export const AI_SKILLS: Readonly<Record<string, readonly string[]>> = {
   'rawasi-follow-up': ['follow-ups'],
   'rawasi-approval': ['approvals'],
   'rawasi-payment-link': ['payment-links'],
+  'rawasi-webhook': ['webhooks'],
 };
 
 /** How each tool starts `rawasi mcp`, the project's own MCP server. */

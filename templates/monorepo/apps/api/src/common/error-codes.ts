@@ -58,10 +58,16 @@ export const ERROR_CODES = {
   /** No gateway is set: nobody can pay online. */
   PAYMENT_GATEWAY_OFF: 'PAYMENT_GATEWAY_OFF',
   PAYMENT_GATEWAY_FAILED: 'PAYMENT_GATEWAY_FAILED',
+  /** Tabby or Tamara will not split it for this payer: the other ways are open. */
+  PAYMENT_WAY_DECLINED: 'PAYMENT_WAY_DECLINED',
   PAYMENT_NOT_REFUNDABLE: 'PAYMENT_NOT_REFUNDABLE',
   /** What became of the refund is known already. */
   PAYMENT_REFUND_SETTLED: 'PAYMENT_REFUND_SETTLED',
   // rawasi:end payment-links
+  // rawasi:feature webhooks
+  /** Not https, or an address that is not there or is inside the server's own network (`meta.reason`). */
+  WEBHOOK_URL_REFUSED: 'WEBHOOK_URL_REFUSED',
+  // rawasi:end webhooks
   // rawasi:feature approvals
   /** Fewer people than a step asks for may agree to it (`meta.step`). */
   APPROVAL_STEP_EMPTY: 'APPROVAL_STEP_EMPTY',

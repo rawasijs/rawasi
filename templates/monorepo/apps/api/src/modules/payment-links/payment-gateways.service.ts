@@ -6,16 +6,20 @@ import { ENV, type Env } from '../../config/env';
 // rawasi:feature audit
 import { AUDIT, type IAuditTrail } from '../audit/interfaces/audit-trail.interface';
 // rawasi:end audit
-import { check } from '../integrations/common/checks';
+import { check, type Check } from '../integrations/common/checks';
 import { tryGateway } from '../integrations/common/gateway';
 import {
   isProvider,
-  keysOf,
+  isSplit,
   problemsOf,
   PROVIDER_NAMES,
+  providerHints,
   PROVIDERS,
   providerWith,
   TEST_PROVIDER,
+  triedWith,
+  waysOf,
+  type PayWay,
   type ProviderName,
   type ProviderValues,
 } from './common/providers';
@@ -56,10 +60,24 @@ export class PaymentGatewaysService {
     // rawasi:end audit
   ) {}
 
-  /** The one in use; null when none is. */
-  async current(scopeId: string): Promise<PaymentProvider | null> {
-    const row = (await this.kept(scopeId)).find((r) => r.active);
-    return row ? this.built(scopeId, row) : null;
+  /** How its links may be paid now, the gateway's own ways first; none when nothing is set. */
+  async ways(scopeId: string): Promise<PayWay[]> {
+    return (await this.inUse(scopeId)).flatMap((r) =>
+      waysOf(r.provider, this.valuesOf(scopeId, r)),
+    );
+  }
+
+  /** The gateway one of those ways goes through, with what is written of it. */
+  async forWay(
+    scopeId: string,
+    way: PayWay,
+  ): Promise<{ gateway: PaymentProvider; values: Readonly<ProviderValues> } | null> {
+    for (const row of await this.inUse(scopeId)) {
+      const values = this.valuesOf(scopeId, row);
+      if (waysOf(row.provider, values).includes(way))
+        return { gateway: this.from(row.provider, values), values };
+    }
+    return null;
   }
 
   /** The one of a name, in use or used before. */
@@ -76,18 +94,26 @@ export class PaymentGatewaysService {
     );
   }
 
+  /** Those in use: the gateway, then those that split. */
+  private async inUse(scopeId: string) {
+    return (await this.kept(scopeId))
+      .filter((r) => r.active)
+      .sort((a, b) => PROVIDER_NAMES.indexOf(a.provider) - PROVIDER_NAMES.indexOf(b.provider))
+      .sort((a, b) => Number(isSplit(a.provider)) - Number(isSplit(b.provider)));
+  }
+
   async settings(scopeId: string): Promise<PaymentGatewaySettingsDto> {
     const rows = await this.kept(scopeId);
     return {
-      provider: rows.find((r) => r.active)?.provider ?? null,
+      provider: rows.find((r) => r.active && !isSplit(r.provider))?.provider ?? null,
       providers: PROVIDER_NAMES.filter((n) => n !== TEST_PROVIDER || this.test.offered).map(
         (name) => {
           const row = rows.find((r) => r.provider === name);
           const values = row ? this.valuesOf(scopeId, row) : {};
           return {
-            name,
-            fields: PROVIDERS[name].map(({ key, kind, required }) => ({
-              ...{ key, kind, required },
+            ...{ name, splits: isSplit(name), on: row?.active ?? false },
+            fields: PROVIDERS[name].map(({ key, kind, required, choices }) => ({
+              ...{ key, kind, required, choices: [...(choices ?? [])] },
               value: values[key] ? (kind === 'secret' ? preview(values[key]) : values[key]) : null,
             })),
           };
@@ -100,7 +126,7 @@ export class PaymentGatewaysService {
   async save(scopeId: string, dto: SavePaymentGatewayDto): Promise<PaymentGatewaySettingsDto> {
     const values = await this.checked(scopeId, dto);
     // rawasi:feature audit
-    const before = (await this.settings(scopeId)).provider;
+    const before = await this.namesInUse(scopeId);
     // rawasi:end audit
     const secrets = new Set(
       PROVIDERS[dto.provider].filter((f) => f.kind === 'secret').map((f) => f.key),
@@ -108,26 +134,31 @@ export class PaymentGatewaysService {
     const part = (secret: boolean) =>
       Object.fromEntries(Object.entries(values).filter(([k]) => secrets.has(k) === secret));
     const keys = part(true);
-    await this.repo.saveGateway(scopeId, {
-      provider: dto.provider,
-      values: part(false),
-      secret: Object.keys(keys).length
-        ? this.box.seal(JSON.stringify(keys), contextOf(scopeId, dto.provider))
-        : null,
-    });
+    await this.repo.saveGateway(
+      scopeId,
+      {
+        provider: dto.provider,
+        values: part(false),
+        secret: Object.keys(keys).length
+          ? this.box.seal(JSON.stringify(keys), contextOf(scopeId, dto.provider))
+          : null,
+      },
+      isSplit(dto.provider),
+    );
     // rawasi:feature audit
-    await this.record(scopeId, before, dto.provider);
+    await this.record(scopeId, before);
     // rawasi:end audit
     return this.settings(scopeId);
   }
 
-  async turnOff(scopeId: string): Promise<PaymentGatewaySettingsDto> {
+  /** One of them, or all: nothing is paid online then. */
+  async turnOff(scopeId: string, provider?: ProviderName): Promise<PaymentGatewaySettingsDto> {
     // rawasi:feature audit
-    const before = (await this.settings(scopeId)).provider;
+    const before = await this.namesInUse(scopeId);
     // rawasi:end audit
-    await this.repo.turnOff(scopeId);
+    await this.repo.turnOff(scopeId, provider);
     // rawasi:feature audit
-    await this.record(scopeId, before, null);
+    await this.record(scopeId, before);
     // rawasi:end audit
     return this.settings(scopeId);
   }
@@ -135,14 +166,19 @@ export class PaymentGatewaysService {
   /** Tries what is written, saved or not: the gateway is asked whether it takes the keys. */
   async tried(scopeId: string, dto: SavePaymentGatewayDto): Promise<PaymentGatewayTestDto> {
     const values = await this.checked(scopeId, dto);
-    const {
-      result,
-      code,
-      meta = {},
-    } = dto.provider === TEST_PROVIDER
-      ? check('warn', 'PRETEND')
-      : await tryGateway(this.from(dto.provider, values), dto.provider, keysOf(values));
+    const { result, code, meta = {} } = await this.asked(dto.provider, values);
     return { result, code, meta };
+  }
+
+  private async asked(name: ProviderName, values: ProviderValues): Promise<Check> {
+    if (name === TEST_PROVIDER) return check('warn', 'PRETEND');
+    const gateway = this.from(name, values);
+    let said: Check = check('ok', 'GATEWAY_OK');
+    for (const reference of triedWith(name, values)) {
+      said = await tryGateway(gateway, providerHints(name, values), reference);
+      if (said.result === 'fail') break;
+    }
+    return said;
   }
 
   /** What was sent over what is kept: a secret left empty stays. */
@@ -155,7 +191,8 @@ export class PaymentGatewaysService {
     for (const f of PROVIDERS[dto.provider]) {
       const given: unknown = dto.values?.[f.key];
       const typed = typeof given === 'string' ? given.trim() : undefined;
-      const value = typed || (f.kind === 'secret' || typed === undefined ? kept[f.key] : '');
+      const value =
+        typed || (f.kind === 'secret' || typed === undefined ? kept[f.key] : '') || f.choices?.[0];
       if (value) values[f.key] = value;
     }
     const problems = problemsOf(dto.provider, values);
@@ -181,7 +218,12 @@ export class PaymentGatewaysService {
   }
   // rawasi:feature audit
 
-  private record(scopeId: string, before: string | null, after: string | null) {
+  private async namesInUse(scopeId: string): Promise<string | null> {
+    return (await this.inUse(scopeId)).map((r) => r.provider).join(', ') || null;
+  }
+
+  private async record(scopeId: string, before: string | null) {
+    const after = await this.namesInUse(scopeId);
     return this.audit.record({
       ...{ entityType: 'payment-link-settings', entityId: scopeId, action: 'updated' },
       ...{ before: { provider: before }, after: { provider: after } },

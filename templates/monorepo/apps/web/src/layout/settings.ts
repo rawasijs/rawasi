@@ -22,7 +22,7 @@ export const SETTINGS_LINK: NavItem = { to: '/settings', key: 'settings', icon: 
 
 /** Everything that is set once, in one place (`/settings`) and in the search (⌘K). */
 export const SETTINGS: SettingsGroup[] = [
-  // rawasi:feature organizations|payment-links|approvals|invoicing|connections
+  // rawasi:feature organizations|payment-links|webhooks|approvals|invoicing|connections
   {
     key: 'workspace',
     items: [
@@ -72,12 +72,15 @@ export const SETTINGS: SettingsGroup[] = [
         permission: 'whatsapp-settings:view',
       },
       // rawasi:end whatsapp
+      // rawasi:feature webhooks
+      { to: '/webhooks', key: 'webhooks', icon: 'external', permission: 'webhooks:view' },
+      // rawasi:end webhooks
       // rawasi:feature connections
       { to: '/connections', key: 'programs', icon: 'plug', permission: 'connections:view' },
       // rawasi:end connections
     ],
   },
-  // rawasi:end organizations|payment-links|approvals|invoicing|connections
+  // rawasi:end organizations|payment-links|webhooks|approvals|invoicing|connections
   // rawasi:feature cms
   {
     key: 'site',

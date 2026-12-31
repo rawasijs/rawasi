@@ -9,6 +9,7 @@ import { REFUND_HOLDS, type LinkStatus, type RefundStatus } from './common/link'
 import type {
   AttemptRow,
   GatewayRow,
+  PayerHistory,
   IPaymentLinksRepository,
   LinkFilter,
   LinkRow,
@@ -297,10 +298,15 @@ export class PaymentLinksRepository implements IPaymentLinksRepository {
     }));
   }
 
-  async saveGateway(scopeId: string, { provider, ...g }: Omit<GatewayRow, 'active'>) {
+  async saveGateway(
+    scopeId: string,
+    { provider, ...g }: Omit<GatewayRow, 'active'>,
+    beside: boolean,
+  ) {
     await this.prisma.$transaction(async (tx) => {
-      await off(tx, scopeId);
-      const data = { values: g.values, secret: g.secret, activeOf: scopeId };
+      const activeOf = beside ? `${scopeId}:${provider}` : scopeId;
+      await tx.paymentLinkGateway.updateMany({ where: { activeOf }, data: { activeOf: null } });
+      const data = { values: g.values, secret: g.secret, activeOf };
       const { count } = await tx.paymentLinkGateway.updateMany({
         where: { scopeId, provider },
         data,
@@ -309,8 +315,32 @@ export class PaymentLinksRepository implements IPaymentLinksRepository {
     });
   }
 
-  async turnOff(scopeId: string) {
-    await off(this.prisma, scopeId);
+  async turnOff(scopeId: string, provider?: string) {
+    await this.prisma.paymentLinkGateway.updateMany({
+      where: { scopeId, ...(provider ? { provider } : {}) },
+      data: { activeOf: null },
+    });
+  }
+
+  async payerHistory(link: LinkRow): Promise<PayerHistory> {
+    const by = [
+      ...(link.payerPhone ? [{ payerPhone: link.payerPhone }] : []),
+      ...(link.payerEmail ? [{ payerEmail: link.payerEmail }] : []),
+    ];
+    const where = { scopeId: link.scopeId, OR: by.length ? by : [{ id: link.id }] };
+    const [all, paid] = await Promise.all([
+      this.prisma.paymentLink.aggregate({ where, _min: { createdAt: true } }),
+      this.prisma.paymentLink.aggregate({
+        where: { ...where, status: 'paid' },
+        _count: true,
+        _min: { paidAt: true },
+        _max: { paidAt: true },
+      }),
+    ]);
+    return {
+      ...{ since: all._min.createdAt ?? link.createdAt, paid: paid._count },
+      ...{ firstPaidAt: paid._min.paidAt, lastPaidAt: paid._max.paidAt },
+    };
   }
 
   async scopeName(_scopeId: string): Promise<string | null> {
@@ -350,6 +380,3 @@ async function cancelled(db: Db, id: string): Promise<boolean> {
   });
   return count === 1;
 }
-
-const off = (db: Db, scopeId: string) =>
-  db.paymentLinkGateway.updateMany({ where: { activeOf: scopeId }, data: { activeOf: null } });

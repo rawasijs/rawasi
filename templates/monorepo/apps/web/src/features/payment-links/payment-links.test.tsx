@@ -44,7 +44,7 @@ const paid: PaymentLinkDetail = {
 const asked: Asked = {
   ...{ reference: 'PL-7K2M9QX', seller: 'شركة الأفق', payerName: 'سارة', online: true },
   ...{ description: 'دفعة أولى', amount: 150_000, refundedAmount: 0, status: 'pending' },
-  ...{ payBy: null, expired: false, paidAt: null },
+  ...{ payBy: null, expired: false, paidAt: null, ways: [{ way: 'online', needs: [] }] },
 };
 const mocked = async () =>
   vi.mocked((await import('@/api/client')).api.paymentLinks, { deep: true });
@@ -178,10 +178,21 @@ describe('payment links', () => {
       ...{ provider: 'tap', webhookUrl: 'https://api.test/hook' },
       providers: [
         {
-          name: 'tap',
-          fields: [{ key: 'secretKey', kind: 'secret', required: true, value: '…1234' }],
+          ...{ name: 'tap', splits: false, on: true },
+          fields: [
+            { key: 'secretKey', kind: 'secret', required: true, choices: [], value: '…1234' },
+          ],
         },
-        { name: 'test', fields: [] },
+        {
+          ...{ name: 'tamara', splits: true, on: false },
+          fields: [
+            { key: 'apiToken', kind: 'secret', required: true, choices: [], value: null },
+            {
+              ...{ key: 'mode', kind: 'choice', required: true, value: null },
+              choices: ['live', 'test'],
+            },
+          ],
+        },
       ],
     };
     api.settings.mockResolvedValue(settings);
@@ -196,6 +207,17 @@ describe('payment links', () => {
     await userEvent.click(screen.getByRole('button', { name: 'احفظ واستخدمه' }));
     expect(api.saveSettings).toHaveBeenCalledWith({
       ...{ provider: 'tap', values: { secretKey: 'sk_live_9' } },
+    });
+    // One that splits is set beside it, and only what is on is turned off.
+    await userEvent.click(
+      within(screen.getByRole('radiogroup', { name: 'التقسيط' })).getByRole('radio'),
+    );
+    expect(screen.queryByRole('button', { name: /^أوقف/ })).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('رمز API'), 'tok');
+    await userEvent.selectOptions(screen.getByLabelText('البيئة'), 'تجريبية');
+    await userEvent.click(screen.getByRole('button', { name: 'احفظ واستخدمه' }));
+    expect(api.saveSettings).toHaveBeenLastCalledWith({
+      ...{ provider: 'tamara', values: { apiToken: 'tok', mode: 'test' } },
     });
   });
 });
@@ -212,7 +234,36 @@ describe('the page a payer opens', () => {
     expect(await screen.findByText('شركة الأفق تطلب منك')).toBeInTheDocument();
     expect(screen.getByText(/1,500/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'ادفع الآن' }));
-    expect(api.pay.checkout).toHaveBeenCalledWith('abc');
+    expect(api.pay.checkout).toHaveBeenCalledWith('abc', { way: 'online' });
+  });
+
+  it('offers to split it, and asks for what that needs alone', async () => {
+    const api = await mocked();
+    api.pay.view.mockResolvedValue({
+      ...asked,
+      ways: [
+        { way: 'mada', needs: [] },
+        { way: 'tabby', needs: ['email', 'city'] },
+      ],
+    });
+    api.pay.checkout.mockRejectedValueOnce(new Error('declined'));
+    open();
+    expect(await screen.findByRole('radio', { name: 'بطاقة مدى' })).toBeChecked();
+    expect(screen.queryByLabelText('المدينة')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('radio', { name: /تابي/ }));
+    // Nothing is asked of the gateway before it is all written.
+    await userEvent.click(screen.getByRole('button', { name: 'ادفع الآن' }));
+    expect(screen.getByLabelText('المدينة')).toBeInvalid();
+    expect(api.pay.checkout).not.toHaveBeenCalled();
+    await userEvent.type(screen.getByLabelText('بريدك الإلكتروني'), 'a@example.com');
+    await userEvent.type(screen.getByLabelText('المدينة'), 'الرياض');
+    await userEvent.click(screen.getByRole('button', { name: 'ادفع الآن' }));
+    expect(api.pay.checkout).toHaveBeenCalledWith('abc', {
+      ...{ way: 'tabby', email: 'a@example.com', city: 'الرياض' },
+    });
+    // Declined: another way is still open to them.
+    await userEvent.click(screen.getByRole('radio', { name: 'بطاقة مدى' }));
+    expect(screen.getByRole('button', { name: 'ادفع الآن' })).toBeEnabled();
   });
 
   it('asks the gateway when the payer is back, and never believes the address', async () => {

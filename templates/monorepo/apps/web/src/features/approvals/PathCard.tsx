@@ -1,19 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import type { ApprovalRequestDetail } from '@starter/api-types';
-import type { Tone } from '@starter/shared';
-import { ago } from '@starter/shared';
+import { ago, approvalStepTone } from '@starter/shared';
 import { Chip } from '@/components/Chip';
 import { Icon } from '@/components/Icon';
 import { Card, CardHeader } from '@/components/Layout';
 
 type Step = ApprovalRequestDetail['steps'][number];
-const TONES: Record<Step['state'], Tone> = {
-  done: 'brand',
-  current: 'amber',
-  waiting: 'plain',
-  rejected: 'danger',
-  skipped: 'stone',
-};
 
 /** The steps a request goes through: who decides on each, and what they said. */
 export function PathCard({ steps }: { steps: Step[] }) {
@@ -33,7 +25,7 @@ export function PathCard({ steps }: { steps: Step[] }) {
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                 <h3 className="font-semibold">{s.name}</h3>
-                <Chip tone={TONES[s.state]}>{t(`approvals.states.${s.state}`)}</Chip>
+                <Chip tone={approvalStepTone[s.state]}>{t(`approvals.states.${s.state}`)}</Chip>
               </div>
               <p className="text-sm text-muted">
                 {s.approvers.map((a) => a.name ?? t('approvals.types.unknown')).join('، ')}

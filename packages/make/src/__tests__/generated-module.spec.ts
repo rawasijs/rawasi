@@ -240,8 +240,8 @@ describe('a generated module', () => {
   it('passes its own service spec', () => {
     const out = run('vitest', ['run', '--project', 'unit', 'src/modules/invoice-items']);
     // The list, the picker, the export, create, update, 404s, delete, foreign keys, a missing ref
-    // and the activity log (the starter has it: each change is recorded).
-    expect(out).toMatch(/13 passed/);
+    // the activity log (the starter has it: each change is recorded) and the webhooks.
+    expect(out).toMatch(/14 passed/);
   });
 
   it('keeps every record in its organization: the column, its key, its index, every query', () => {

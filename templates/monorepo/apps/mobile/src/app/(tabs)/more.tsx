@@ -29,6 +29,38 @@ export default function MoreScreen() {
   const unread = useUnreadNotifications();
   // rawasi:end notifications
   const links: { href: Href; label: string; icon: IconName; permission: string }[] = [
+    // rawasi:feature approvals
+    {
+      href: '/approvals',
+      label: t('approvals.title'),
+      icon: 'check',
+      permission: 'approvals:view',
+    },
+    // rawasi:end approvals
+    // rawasi:feature cms
+    {
+      href: '/site-messages',
+      label: t('cms.messages.title'),
+      icon: 'mail',
+      permission: 'cms-messages:view',
+    },
+    // rawasi:end cms
+    // rawasi:feature whatsapp
+    {
+      href: '/whatsapp',
+      label: t('whatsapp.title'),
+      icon: 'whatsapp',
+      permission: 'whatsapp:view',
+    },
+    // rawasi:end whatsapp
+    // rawasi:feature payment-links
+    {
+      href: '/payment-links',
+      label: t('paymentLinks.title'),
+      icon: 'card',
+      permission: 'payment-links:view',
+    },
+    // rawasi:end payment-links
     // rawasi:feature invoicing
     {
       href: '/invoicing',

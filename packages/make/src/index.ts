@@ -165,6 +165,8 @@ export async function makeModule(o: MakeModuleOptions): Promise<string[]> {
   const audited = existsSync(join(o.root, 'src/modules/audit/audit.module.ts'));
   // The trash: what the new module deletes waits there 30 days, to be brought back.
   const trashed = existsSync(join(o.root, 'src/modules/trash/trash.module.ts'));
+  // Webhooks: other systems may be told of what happens to the new module's records.
+  const told = existsSync(join(o.root, 'src/modules/webhooks/webhooks.module.ts'));
   // CSV and Excel files: the new module's list goes out as one, and takes one in.
   const sheets = existsSync(join(o.root, 'src/modules/spreadsheets/spreadsheets.module.ts'));
   // Made-up data in Arabic (`pnpm db:demo`): the new module gets its own.
@@ -251,6 +253,7 @@ export async function makeModule(o: MakeModuleOptions): Promise<string[]> {
       audited,
       sheets,
       trashed,
+      told,
     ),
     [`src/modules/${n.kebab}/${n.kebab}.repository.ts`]: r.repository(
       n,
@@ -290,6 +293,7 @@ export async function makeModule(o: MakeModuleOptions): Promise<string[]> {
       audited,
       sheets,
       trashed,
+      told,
     ),
     [`test/e2e/${n.kebab}.e2e-spec.ts`]: r.e2eSpec(n, fields, refs, setup, scoped, sheets),
     ...(demo ? { [demoPath(n)]: made.file } : {}),

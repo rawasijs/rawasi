@@ -122,6 +122,24 @@ export default function RootLayout() {
               <Stack.Screen name="notifications" options={{ title: '' }} />
               <Stack.Screen name="account/notifications" options={{ title: '' }} />
               {/* rawasi:end notifications */}
+              {/* rawasi:feature approvals */}
+              <Stack.Screen name="approvals/index" options={{ title: '' }} />
+              <Stack.Screen name="approvals/[id]" options={{ title: '' }} />
+              <Stack.Screen name="approvals/new" options={{ title: '' }} />
+              {/* rawasi:end approvals */}
+              {/* rawasi:feature cms */}
+              <Stack.Screen name="site-messages/index" options={{ title: '' }} />
+              <Stack.Screen name="site-messages/[id]" options={{ title: '' }} />
+              {/* rawasi:end cms */}
+              {/* rawasi:feature whatsapp */}
+              <Stack.Screen name="whatsapp/index" options={{ title: '' }} />
+              <Stack.Screen name="whatsapp/[contact]" options={{ title: '' }} />
+              {/* rawasi:end whatsapp */}
+              {/* rawasi:feature payment-links */}
+              <Stack.Screen name="payment-links/index" options={{ title: '' }} />
+              <Stack.Screen name="payment-links/[id]" options={{ title: '' }} />
+              <Stack.Screen name="payment-links/new" options={{ title: '' }} />
+              {/* rawasi:end payment-links */}
               {/* rawasi:feature invoicing */}
               <Stack.Screen name="invoicing/index" options={{ title: '' }} />
               <Stack.Screen name="invoicing/[id]" options={{ title: '' }} />

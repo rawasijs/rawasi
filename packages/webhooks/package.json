@@ -21,6 +21,7 @@
     }
   },
   "files": [
+    "ai",
     "dist"
   ],
   "publishConfig": {

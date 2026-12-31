@@ -31,6 +31,9 @@ export const keys = {
   // rawasi:feature payment-links
   paymentLinks: ['payment-links'] as const,
   // rawasi:end payment-links
+  // rawasi:feature webhooks
+  webhooks: ['webhooks'] as const,
+  // rawasi:end webhooks
   // rawasi:feature approvals
   approvals: ['approvals'] as const,
   approvalTypes: ['approval-types'] as const,

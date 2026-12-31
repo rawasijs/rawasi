@@ -77,6 +77,16 @@ describe('push', () => {
       pathname: '/invoicing/[id]',
       params: { id },
     });
+    // rawasi:feature approvals
+    expect(appRouteOf(`/approvals/${id}`)).toEqual({ pathname: '/approvals/[id]', params: { id } });
+    expect(appRouteOf('/approvals?scope=waiting')).toBe('/approvals');
+    // rawasi:end approvals
+    // rawasi:feature payment-links
+    expect(appRouteOf(`/payment-links/${id}`)).toEqual({
+      pathname: '/payment-links/[id]',
+      params: { id },
+    });
+    // rawasi:end payment-links
     expect(appRouteOf('/subscription')).toBe('/account/subscription');
     expect(appRouteOf('/somewhere-else')).toBe('/notifications');
     expect(appRouteOf(undefined)).toBe('/notifications');

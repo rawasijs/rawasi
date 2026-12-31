@@ -790,6 +790,7 @@ describe('the features kept', () => {
       'follow-ups',
       'approvals',
       'payment-links',
+      'webhooks',
       'places',
       'audit',
       'attachments',

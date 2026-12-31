@@ -1,5 +1,16 @@
 # @rawasi/nest-approvals
 
+## 0.36.0
+
+### Patch Changes
+
+- Updated dependencies [3030723]
+- Updated dependencies [da5b713]
+  - @rawasi/nest-common@0.36.0
+  - @rawasi/approvals@0.36.0
+  - @rawasi/nest-auth@0.36.0
+  - @rawasi/shared@0.36.0
+
 ## 0.35.0
 
 ### Patch Changes

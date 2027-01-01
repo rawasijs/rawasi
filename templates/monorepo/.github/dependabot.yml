@@ -21,6 +21,7 @@ updates:
       - dependency-name: react-dom
       - dependency-name: react-native
       - dependency-name: react-native-*
+      - dependency-name: '@react-native/*'
       # A new major of these is a migration, made on its own.
       - dependency-name: prisma
         update-types: ['version-update:semver-major']

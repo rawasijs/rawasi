@@ -21,12 +21,15 @@ updates:
       - dependency-name: react-dom
       - dependency-name: react-native
       - dependency-name: react-native-*
+      - dependency-name: '@react-native/*'
       # A new major of these is a migration, made on its own.
       - dependency-name: prisma
         update-types: ['version-update:semver-major']
       - dependency-name: '@prisma/*'
         update-types: ['version-update:semver-major']
       - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      - dependency-name: typeorm
         update-types: ['version-update:semver-major']
       # The Node the project runs on, not the newest.
       - dependency-name: '@types/node'

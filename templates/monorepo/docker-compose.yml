@@ -1,5 +1,6 @@
 # The database for the API (development and tests), and Mailpit: every email the API sends in
-# development lands at http://localhost:8025 (EMAIL_DRIVER=smtp, SMTP_HOST=localhost, SMTP_PORT=1025)
+# development lands at http://localhost:8025 (EMAIL_DRIVER=smtp, SMTP_HOST=localhost, SMTP_PORT=1025).
+# On this computer alone (127.0.0.1): their passwords are no secret.
 services:
   # rawasi:engine postgresql
   postgres:
@@ -8,7 +9,7 @@ services:
       POSTGRES_USER: app
       POSTGRES_PASSWORD: app
       POSTGRES_DB: app
-    ports: ['5432:5432']
+    ports: ['127.0.0.1:5432:5432']
     volumes: [pgdata:/var/lib/postgresql/data]
     # `docker compose up --wait` (pnpm db:setup, pnpm dev) returns once it takes connections.
     healthcheck:
@@ -25,7 +26,7 @@ services:
   #   environment:
   #     MYSQL_ROOT_PASSWORD: app
   #     MYSQL_DATABASE: app
-  #   ports: ['3306:3306']
+  #   ports: ['127.0.0.1:3306:3306']
   #   volumes: [mysqldata:/var/lib/mysql]
   #   # `docker compose up --wait` (pnpm db:setup, pnpm dev) returns once it takes connections.
   #   healthcheck:
@@ -42,7 +43,7 @@ services:
   #   environment:
   #     MARIADB_ROOT_PASSWORD: app
   #     MARIADB_DATABASE: app
-  #   ports: ['3306:3306']
+  #   ports: ['127.0.0.1:3306:3306']
   #   volumes: [mariadbdata:/var/lib/mysql]
   #   # `docker compose up --wait` (pnpm db:setup, pnpm dev) returns once it takes connections.
   #   healthcheck:
@@ -53,7 +54,7 @@ services:
   # rawasi:engine-end mariadb
   mailpit:
     image: axllent/mailpit
-    ports: ['1025:1025', '8025:8025']
+    ports: ['127.0.0.1:1025:1025', '127.0.0.1:8025:8025']
 volumes:
   # rawasi:engine postgresql
   pgdata:

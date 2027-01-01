@@ -21,5 +21,5 @@ message, meta? }], timestamp, path, requestId }`. Never throw Nest's exceptions 
 - **Settings:** `createEnvValidator(Env)`: every setting declared and checked at start; features
   read the validated `Env`, never `process.env`.
 - `buildOpenApi(app)` is the apps' contract; `IdempotencyInterceptor` for a payment-like POST;
-  `RedisThrottlerStorage` behind several instances; `currentContext()`/`currentActor()` for who and
+  `RedisThrottlerStorage` behind several instances (`fallback`: what counts while Redis is down); `currentContext()`/`currentActor()` for who and
   which request, outside the request.

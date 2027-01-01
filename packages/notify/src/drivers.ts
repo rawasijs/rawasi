@@ -396,7 +396,11 @@ export class SmtpEmail implements EmailSender {
       });
       return { providerMessageId: info.messageId ?? null };
     } catch (e) {
-      const code = (e as { responseCode?: number }).responseCode;
+      const { responseCode: code, code: reason } = e as { responseCode?: number; code?: string };
+      // An address nodemailer itself refuses (from v11 on) never left: the same again next time.
+      if (!code && reason === 'EENVELOPE') {
+        throw new NotifyError(this.provider, 'invalid address', false);
+      }
       // SMTP 4xx is temporary, 5xx permanent; no answer at all is worth another try.
       throw new NotifyError(
         this.provider,

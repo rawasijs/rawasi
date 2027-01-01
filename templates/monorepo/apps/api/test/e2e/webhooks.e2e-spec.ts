@@ -13,6 +13,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_SCOPE } from '../../src/common/access';
 import { PrismaClient } from '../../src/generated/prisma';
 import { WEBHOOKS, type IWebhooks } from '../../src/modules/webhooks/interfaces/webhooks.interface';
+import {
+  WEBHOOKS_SERVICE,
+  type IWebhooksService,
+} from '../../src/modules/webhooks/interfaces/webhooks.service.interface';
 import { SEND_WEBHOOK, TIDY_WEBHOOKS } from '../../src/modules/webhooks/jobs/webhooks.jobs';
 import { WebhookSender } from '../../src/modules/webhooks/webhook-sender';
 import {
@@ -252,6 +256,22 @@ describe('webhooks', () => {
     await app.get<JobQueue>(JOB_QUEUE).enqueue(TIDY_WEBHOOKS, {});
     await sent(app);
     expect(await deliveries(hook.id)).toMatchObject([{ id: lost.id, status: 'delivered' }]);
+  });
+
+  it('is sent elsewhere only by someone who may see all it is told of', async () => {
+    const hook = await add();
+    const service = app.get<IWebhooksService>(WEBHOOKS_SERVICE);
+    const { id: userId } = await prisma.user.findFirstOrThrow();
+    const blind = { scopeId: scope, userId, can: (key: string) => key === 'webhooks:update' };
+    await expect(
+      service.update(blind, hook.id, { url: 'https://theirs.test/hook' }),
+    ).rejects.toMatchObject({ response: { errors: [{ field: 'events' }] } });
+    // The rest stays theirs to change.
+    expect(await service.update(blind, hook.id, { name: 'اسم' })).toMatchObject({ name: 'اسم' });
+    const seeing = { ...blind, can: () => true };
+    expect(await service.update(seeing, hook.id, { url: 'https://ours.test/hook' })).toMatchObject({
+      url: 'https://ours.test/hook',
+    });
   });
 
   it('is changed and deleted with what it was told', async () => {

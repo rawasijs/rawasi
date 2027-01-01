@@ -43,9 +43,9 @@ jobs:
       # # A write waits for the one before it instead of failing, as docker-compose.yml has it.
       # - run: docker exec ${{ job.services.mariadb.id }} mariadb -uroot -papp -e 'SET GLOBAL TRANSACTION ISOLATION LEVEL READ COMMITTED'
       # rawasi:engine-end mariadb
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       # Formatting, then every app and package: the API (typecheck, lint, unit and e2e tests on
@@ -104,9 +104,9 @@ jobs:
       # # A write waits for the one before it instead of failing, as docker-compose.yml has it.
       # - run: docker exec ${{ job.services.mariadb.id }} mariadb -uroot -papp -e 'SET GLOBAL TRANSACTION ISOLATION LEVEL READ COMMITTED'
       # rawasi:engine-end mariadb
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - name: Build the API, its database and the first administrator
@@ -126,7 +126,7 @@ jobs:
       - run: pnpm --filter @starter/web exec playwright install --with-deps chromium
       - run: pnpm --filter @starter/web e2e
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: web-e2e
           path: |

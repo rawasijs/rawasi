@@ -219,4 +219,41 @@ describe('readSheet, Excel', () => {
     expect(read).toBeLessThanOrEqual(100_000);
     await zip.close();
   });
+
+  it('refuses a small file made to swell, before it takes the memory or the time', async () => {
+    const swollen = await zipOf({
+      'xl/workbook.xml':
+        '<workbook xmlns:r="r"><sheets><sheet name="a" sheetId="1" r:id="s"/></sheets></workbook>',
+      'xl/_rels/workbook.xml.rels':
+        '<Relationships><Relationship Id="s" Type="x/worksheet" Target="sheet.xml"/><Relationship Id="t" Type="x/sharedStrings" Target="texts.xml"/></Relationships>',
+      'xl/texts.xml': `<sst>${`<si><t>${'ab'.repeat(500)}</t></si>`.repeat(70_000)}</sst>`,
+      'xl/sheet.xml': '<worksheet/>',
+    });
+    expect(swollen.length).toBeLessThan(500_000);
+    expect(await code(sheetHead(file(swollen)))).toBe('SHEET_TOO_LARGE');
+  });
+
+  it('keeps no cell for each empty column before a far one', async () => {
+    const far = '<row><c r="XFD1"/></row>'.repeat(80_000);
+    const wide = await book(`<worksheet><sheetData>${far}</sheetData></worksheet>`);
+    const started = process.memoryUsage().arrayBuffers;
+    expect(await code(read(file(wide)))).toBe('SHEET_EMPTY');
+    expect(process.memoryUsage().arrayBuffers - started).toBeLessThan(200_000_000);
+    const header = (cell: string) =>
+      `<worksheet><sheetData><row><c r="A1" t="str"><v>name</v></c>${cell}</row><row><c r="A2" t="str"><v>x</v></c><c r="XFD2"><v>5</v></c></row></sheetData></worksheet>`;
+    // Written or not, what is past the last column allowed is told apart.
+    expect(await code(read(file(await book(header('<c r="XFD1"><v>1</v></c>')))))).toBe(
+      'SHEET_TOO_MANY_COLUMNS',
+    );
+    expect(await read(file(await book(header('<c r="XFD1"/>'))))).toMatchObject({
+      headers: ['name'],
+      rows: [{ line: 2, cells: ['x'] }],
+    });
+    expect(
+      await code(read(file(await book(header('<c r="C1"><v>1</v></c>'))), { maxColumns: 2 })),
+    ).toBe('SHEET_TOO_MANY_COLUMNS');
+    expect(
+      (await read(file(await book(header('<c r="B1"><v>1</v></c>'))), { maxColumns: 2 })).headers,
+    ).toEqual(['name', '1']);
+  });
 });

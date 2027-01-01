@@ -43,7 +43,7 @@ for await (const { headers, rows, progress } of readSheet(path, { maxRows: 1_000
 
 `readSheet` throws a `SheetFileError` with a code when the whole file is wrong
 (`SHEET_TYPE_NOT_SUPPORTED`, `SHEET_LOCKED`, `SHEET_EMPTY`, `SHEET_TOO_MANY_ROWS`…). A file made to
-swell when unpacked is stopped at a limit.
+swell when unpacked is stopped at a limit (`SHEET_TOO_LARGE`: 200 times its size, past 64 MB).
 
 ## Small files
 

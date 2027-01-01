@@ -5,6 +5,7 @@ import {
   LogSender,
   MsegatSms,
   ResendEmail,
+  SmtpEmail,
   TaqnyatSms,
   UnifonicSms,
   WhatsAppCloud,
@@ -549,5 +550,19 @@ describe('Notifier', () => {
       (await n.notify({ templateKey: 'order.ready', recipient, vars: {}, channels: ['sms'] }))[0],
     ).toMatchObject({ status: 'failed', retriable: false });
     await expect(n.notify({ templateKey: 'nope', recipient, vars: {} })).rejects.toThrow(/Unknown/);
+  });
+});
+
+describe('SmtpEmail', () => {
+  // Port 1: nothing listens there.
+  const smtp = new SmtpEmail({ host: '127.0.0.1', port: 1, from: 'App <no-reply@example.com>' });
+  const message = { subject: 's', html: '<p>h</p>', text: 't' };
+
+  it('tries again when nothing answers, never an address that is not one', async () => {
+    const failed = (to: string) => smtp.send({ ...message, to }).catch((e: unknown) => e);
+    expect(await failed('sara@example.com')).toMatchObject({ retriable: true });
+    const refused = await failed('sara@example.com extra words');
+    expect(refused).toBeInstanceOf(NotifyError);
+    expect(refused).toMatchObject({ retriable: false });
   });
 });

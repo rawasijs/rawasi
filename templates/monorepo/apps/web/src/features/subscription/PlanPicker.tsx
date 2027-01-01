@@ -86,7 +86,7 @@ export function PlanPicker({
                 </p>
               )}
               <ul className="flex flex-col gap-1 text-sm text-muted">
-                {plan.trialDays > 0 && !current && (
+                {plan.trialDays > 0 && !mine.subscription && (
                   <li>{t('subscription.trialDays', { count: plan.trialDays })}</li>
                 )}
                 {limits(plan).map((line) => (

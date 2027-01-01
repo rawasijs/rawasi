@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { DEFAULT_SECTION_STYLE } from '@rawasi/cms';
 import { LocalDiskDriver, MemoryStorageDriver } from '@rawasi/storage';
 import { S3StorageDriver } from '@rawasi/storage/s3';
 import type { AppError } from '@rawasi/nest-common';
@@ -92,6 +93,21 @@ describe('content rules', () => {
     ]);
     expect(linked.links).toEqual(['/about', '/contact']);
     expect(derivedOf('t', ' ملخص ', []).excerpt).toBe('ملخص');
+  });
+
+  it('keeps the words of a section shown between dates out of the search and the summary', () => {
+    const offer = (style: object) =>
+      derivedOf('الصفحة', null, [
+        {
+          ...{ type: 'section', section: 'film', data: { title: 'خصم الربيع' } },
+          style: { ...DEFAULT_SECTION_STYLE, ...style },
+        },
+      ]);
+    expect(offer({}).searchText).toContain('الربيع');
+    for (const style of [{ from: '2099-01-01T00:00:00Z' }, { to: '2099-01-01T00:00:00Z' }]) {
+      expect(offer(style).searchText).not.toContain('الربيع');
+      expect(offer(style).excerpt).not.toContain('الربيع');
+    }
     expect(searchKey('الإطلاق')).toBe('الاطلاق');
   });
 

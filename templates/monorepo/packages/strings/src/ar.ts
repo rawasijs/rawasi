@@ -1394,7 +1394,7 @@ export const ar = {
     PLAN_PRICE_NOT_FOUND: 'هذه الباقة لا تُباع بهذه المدة.',
     SUBSCRIPTION_QUANTITY_INVALID: 'العدد غير صحيح.',
     SUBSCRIPTION_ENDED: 'انتهى هذا الاشتراك؛ ابدأ اشتراكًا جديدًا.',
-    SUBSCRIPTION_NOT_CHANGEABLE: 'ادفع الفاتورة الأولى قبل تغيير الباقة.',
+    SUBSCRIPTION_NOT_CHANGEABLE: 'ادفع الفاتورة المفتوحة قبل تغيير الباقة.',
     PAYMENT_DETAILS_MISSING: 'بوابة الدفع تحتاج بيانات ناقصة في حسابك.',
     PAYMENT_DECLINED: 'رفضت بوابة الدفع العملية. جرّب وسيلة أخرى.',
     // rawasi:end billing

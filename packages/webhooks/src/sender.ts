@@ -1,4 +1,4 @@
-import { assertSafeUrl, UrlNotAllowedError, type SafeUrlOptions } from '@rawasi/server';
+import { assertSafeUrl, safeFetch, UrlNotAllowedError, type SafeUrlOptions } from '@rawasi/server';
 import { DELIVERY_TIMEOUT_MS } from './schedule';
 
 export interface SendInput {
@@ -23,8 +23,8 @@ export interface SenderOptions extends SafeUrlOptions {
 }
 
 /**
- * POSTs one delivery. The address is checked again right before sending (DNS can change since
- * it was saved), redirects are not followed, and the receiver has `timeoutMs` to answer.
+ * POSTs one delivery. The address is checked again as the connection is opened (DNS can change
+ * since it was saved), redirects are not followed, and the receiver has `timeoutMs` to answer.
  * Only a 2xx counts as delivered.
  */
 export async function sendWebhook(
@@ -40,13 +40,15 @@ export async function sendWebhook(
     return { ok: false, status: null, durationMs: 0, error: `url_not_allowed:${reason}` };
   }
   try {
-    const res = await (options.fetch ?? fetch)(input.url, {
+    const request = {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'user-agent': 'webhooks/1', ...input.headers },
       body: input.body,
-      redirect: 'manual',
       signal: AbortSignal.timeout(options.timeoutMs ?? DELIVERY_TIMEOUT_MS),
-    });
+    };
+    const res = await (options.fetch
+      ? options.fetch(input.url, { ...request, redirect: 'manual' })
+      : safeFetch(input.url, request, options));
     await res.body?.cancel().catch(() => undefined);
     const ok = res.status >= 200 && res.status < 300;
     return {
@@ -58,6 +60,8 @@ export async function sendWebhook(
         : { error: res.status >= 300 && res.status < 400 ? 'redirect' : `http_${res.status}` }),
     };
   } catch (e) {
+    if (e instanceof UrlNotAllowedError)
+      return { ok: false, status: null, durationMs: 0, error: `url_not_allowed:${e.reason}` };
     const timeout = e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError');
     return {
       ok: false,

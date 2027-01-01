@@ -1410,7 +1410,7 @@ export const en: English = {
     PLAN_PRICE_NOT_FOUND: 'This plan isn’t sold for this period.',
     SUBSCRIPTION_QUANTITY_INVALID: 'The quantity is wrong.',
     SUBSCRIPTION_ENDED: 'This subscription has ended; start a new one.',
-    SUBSCRIPTION_NOT_CHANGEABLE: 'Pay the first invoice before changing the plan.',
+    SUBSCRIPTION_NOT_CHANGEABLE: 'Pay the open invoice before changing the plan.',
     PAYMENT_DETAILS_MISSING:
       'The payment gateway needs details that are missing from your account.',
     PAYMENT_DECLINED: 'The payment gateway declined the transaction. Try another method.',

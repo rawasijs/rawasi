@@ -170,7 +170,6 @@ export const FEATURES: Readonly<Record<FeatureName, Feature>> = {
         '@rawasi/arabic',
         '@rawasi/nest-auth',
         '@rawasi/seed',
-        '@rawasi/server',
         'jose',
         '@simplewebauthn/server',
         'qrcode',

@@ -2,9 +2,6 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { JobsModule } from '@rawasi/nest-jobs';
-// rawasi:feature cms
-import { visitorOf, type IncomingRequest } from '@rawasi/server';
-// rawasi:end cms
 // rawasi:feature organizations
 import { OrganizationAccessModule } from '@rawasi/nest-organizations';
 import { ORGANIZATION_KEYS } from './common/permissions';
@@ -16,6 +13,7 @@ import { NotifyModule } from './notify/notify.module';
 import { PaymentsModule } from './payments/payments.module';
 // rawasi:end billing
 import { ENV, type Env } from './config/env';
+import { RateLimits } from './common/rate-limits';
 import { SCHEDULES } from './jobs/schedules';
 // rawasi:feature assistant|visitor-chat|articles
 import { AiModule } from './modules/ai/ai.module';
@@ -107,19 +105,8 @@ import { TeamsModule } from './modules/teams/teams.module';
     // The payment gateway (PAYMENT_DRIVER), for subscriptions.
     PaymentsModule,
     // rawasi:end billing
-    // Requests per address a minute, on any route (one may set its own: `@Throttle`). In memory:
-    // fine for one instance. Behind several, pass `storage: new RedisThrottlerStorage(redis)`.
-    ThrottlerModule.forRootAsync({
-      inject: [ENV],
-      useFactory: (env: Env) => ({
-        throttlers: [{ limit: env.RATE_LIMIT, ttl: 60_000 }],
-        // rawasi:feature cms
-        // A call the site's server makes for a visitor counts against that visitor.
-        getTracker: (req) =>
-          visitorOf(req as unknown as IncomingRequest, env.SITE_API_KEY).ip ?? '',
-        // rawasi:end cms
-      }),
-    }),
+    // Requests per address a minute, on any route: common/rate-limits.ts.
+    ThrottlerModule.forRootAsync({ useClass: RateLimits }),
     // rawasi:feature accounts
     // What breaks while nobody looks, kept once each, and the staff told of it.
     ProblemsModule,

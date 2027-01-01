@@ -177,9 +177,20 @@ ALTER TABLE \`units\` ADD CONSTRAINT \`units_property_id_fkey\` FOREIGN KEY (\`p
       const query = prismaReadOnly(root);
       expect(await query(url!, "SELECT 'read' AS answer")).toEqual([{ answer: 'read' }]);
       await expect(query(url!, 'CREATE TABLE mcp_should_not_exist (id INT)')).rejects.toThrow(
-        /READ ONLY/,
+        /READ ONLY|command denied/,
       );
-      await expect(query(url!, "UPDATE roles SET name = 'x'")).rejects.toThrow(/READ ONLY/);
+      await expect(query(url!, "UPDATE roles SET name = 'x'")).rejects.toThrow(
+        /READ ONLY|command denied/,
+      );
+      // The server's root may read and write its files; what an AI tool asks for may not.
+      expect(await query(url!, "SELECT LOAD_FILE('/etc/hostname') AS file")).toEqual([
+        { file: null },
+      ]);
+      await expect(
+        query(url!, "SELECT 1 INTO OUTFILE '/tmp/mcp_should_not_exist'"),
+      ).rejects.toThrow(/denied/i);
+      await expect(query(url!, 'SELECT user FROM mysql.user')).rejects.toThrow(/denied/i);
+      expect(await query(url!, 'SELECT CURRENT_USER() AS me')).toEqual([{ me: 'rawasi_reader@%' }]);
     });
 
   it('takes a module out: its table, with the enum on it, and its keys off every role', async () => {

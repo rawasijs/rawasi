@@ -127,6 +127,9 @@ services:
   api:
     <<: *api
     restart: unless-stopped
+    # Nothing in the container can gain more rights than it started with.
+    security_opt: ['no-new-privileges:true']
+    cap_drop: [ALL]
     volumes:
       - storage:/app/storage
       # What the backup service writes about itself: BACKUP_STATUS_FILE.
@@ -186,6 +189,8 @@ services:
       args: { SITE_URL: 'https://${SITE_DOMAIN}' }
     image: ${PROJECT_NAME:-app}-site
     restart: unless-stopped
+    security_opt: ['no-new-privileges:true']
+    cap_drop: [ALL]
     environment:
       API_URL: http://api:3000/api/v1
       SITE_URL: https://${SITE_DOMAIN}

@@ -1,5 +1,5 @@
 import { AiProviderError } from '@rawasi/ai';
-import { assertSafeUrl } from '@rawasi/server';
+import { safeFetch } from '@rawasi/server';
 import type { AiProvider } from './ai-model';
 
 const TIMEOUT_MS = 20_000;
@@ -14,15 +14,21 @@ export interface ListOptions {
   apiKey: string;
 }
 
+/** Asks an address a person gave: public ones only, no redirect followed. A test answers itself. */
+export type ModelsGet = (
+  url: string,
+  init: { headers: Record<string, string>; signal: AbortSignal },
+) => Promise<Response>;
+
 /** The models this key opens, as the provider names them, the newest first where it says. */
 export async function listModels(
   { provider, baseUrl, apiKey }: ListOptions,
-  check: (url: string) => Promise<unknown> = assertSafeUrl,
+  get: ModelsGet = safeFetch,
 ): Promise<string[]> {
   const claude = provider === 'anthropic';
   const base = (baseUrl ?? CLAUDE).replace(/\/+$/, '');
   const url = claude ? `${base}/v1/models?limit=100` : `${base}/models`;
-  const body = await ask(url, check, {
+  const body = await ask(url, get, {
     ...(claude
       ? { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' }
       : { authorization: `Bearer ${apiKey}` }),
@@ -43,17 +49,12 @@ export async function listModels(
 
 async function ask(
   url: string,
-  check: (url: string) => Promise<unknown>,
+  get: ModelsGet,
   headers: Record<string, string>,
 ): Promise<{ data?: unknown } | null> {
   let answer: Response;
   try {
-    await check(url);
-    answer = await fetch(url, {
-      headers,
-      redirect: 'manual',
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
+    answer = await get(url, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) });
   } catch {
     throw new AiProviderError(null, 'could not be reached');
   }

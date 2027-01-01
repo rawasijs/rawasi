@@ -8,6 +8,8 @@
 
 {$SITE_DOMAIN} {
 	encode zstd gzip
+	# Browsers come back over HTTPS alone, for a year.
+	header >Strict-Transport-Security max-age=31536000
 	handle /api/* {
 		reverse_proxy api:3000
 	}
@@ -19,16 +21,20 @@
 	# rawasi:end connections
 	redir {$APP_PATH} {$APP_PATH}/ 308
 	handle_path {$APP_PATH}/* {
-		# rawasi:feature connections
-		# No other site may show the app inside its own page: a press on «allow» is meant here.
+		# No other site may show the app inside its own page: a press on a button is meant here.
 		header Content-Security-Policy "frame-ancestors 'none'"
 		header X-Frame-Options DENY
-		# rawasi:end connections
+		header X-Content-Type-Options nosniff
+		header Referrer-Policy strict-origin-when-cross-origin
 		root * /srv/web
 		try_files {path} /index.html
 		file_server
 	}
 	handle {
+		header X-Content-Type-Options nosniff
+		header ?Referrer-Policy strict-origin-when-cross-origin
+		# Shown in a frame by no other site.
+		header ?Content-Security-Policy "frame-ancestors 'self'"
 		reverse_proxy site:3000
 	}
 }

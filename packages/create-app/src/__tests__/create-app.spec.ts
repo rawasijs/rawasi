@@ -397,7 +397,11 @@ describe('the starter', () => {
   it('carries the dependency fixes this repo pins (a new project passes `pnpm audit` too)', () => {
     const root = readPkg(resolve(__dirname, '../../../../package.json'));
     const starter = readPkg(join(STARTER, '_package.json'));
-    expect(starter.pnpm?.overrides).toEqual(root.pnpm?.overrides);
+    // `exceljs` only checks this repo's own spreadsheets in tests: no project installs it.
+    const shared = Object.entries(root.pnpm?.overrides ?? {}).filter(
+      ([name]) => !name.startsWith('exceljs>'),
+    );
+    expect(starter.pnpm?.overrides).toEqual(Object.fromEntries(shared));
   });
 });
 
@@ -710,7 +714,7 @@ describe('the features kept', () => {
       /^model /m,
     );
     const api = readPkg(join(target, 'apps/api/package.json'));
-    for (const d of ['@rawasi/nest-auth', '@rawasi/server', 'jose', 'qrcode'])
+    for (const d of ['@rawasi/nest-auth', 'jose', 'qrcode'])
       expect(api.dependencies?.[d], d).toBeUndefined();
     expect(api.dependencies?.['@rawasi/nest-common']).toBeDefined();
     // Nor anyone to make up: `pnpm db:demo` is the accounts'.
@@ -882,7 +886,7 @@ describe('where the database runs', () => {
     expect(line('EMAIL_DRIVER')).toBe('smtp');
     expect(line('SMTP_PORT')).toBe('1025');
     expect(readFileSync(join(target, 'docker-compose.yml'), 'utf8')).toContain(
-      "ports: ['5432:5432']",
+      "ports: ['127.0.0.1:5432:5432']",
     );
   });
 
@@ -892,8 +896,8 @@ describe('where the database runs', () => {
       ports: { postgres: 5433, smtp: 1026, mailpit: 8026 },
     });
     const compose = readFileSync(join(target, 'docker-compose.yml'), 'utf8');
-    expect(compose).toContain("ports: ['5433:5432']");
-    expect(compose).toContain("ports: ['1026:1025', '8026:8025']");
+    expect(compose).toContain("ports: ['127.0.0.1:5433:5432']");
+    expect(compose).toContain("ports: ['127.0.0.1:1026:1025', '127.0.0.1:8026:8025']");
     expect(line('DATABASE_URL')).toBe('postgresql://app:app@127.0.0.1:5433/app');
     expect(line('SMTP_PORT')).toBe('1026');
   });
@@ -991,7 +995,7 @@ describe('which database', () => {
     );
     expect(compose).toContain("\n    command: ['--transaction-isolation=READ-COMMITTED']\n");
     expect(compose).toContain(`\n      ${o.password}\n`);
-    expect(compose).toContain("\n    ports: ['3306:3306']\n");
+    expect(compose).toContain("\n    ports: ['127.0.0.1:3306:3306']\n");
     expect(compose).toMatch(new RegExp(`\\nvolumes:\\n  ${o.engine}data:\\n$`));
     expect(read('apps/api/.env.example')).toMatch(
       /^DATABASE_URL=mysql:\/\/root:app@127\.0\.0\.1:3306\/app$/m,
@@ -1032,7 +1036,7 @@ describe('which database', () => {
 
   it('on the port given, and at the address of a server of its own', () => {
     const docker = make({ engine: 'mariadb', ports: { mysql: 3307 } });
-    expect(docker.read('docker-compose.yml')).toContain("ports: ['3307:3306']");
+    expect(docker.read('docker-compose.yml')).toContain("ports: ['127.0.0.1:3307:3306']");
     expect(docker.read('apps/api/.env.example')).toMatch(
       /^DATABASE_URL=mysql:\/\/root:app@127\.0\.0\.1:3307\/app$/m,
     );

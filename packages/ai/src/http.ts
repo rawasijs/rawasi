@@ -1,4 +1,4 @@
-import { assertSafeUrl } from '@rawasi/server';
+import { assertSafeUrl, safeFetch, UrlNotAllowedError } from '@rawasi/server';
 import { AiProviderError } from './types';
 
 export interface ProviderHttpOptions {
@@ -19,17 +19,21 @@ export async function postJson(
 ): Promise<unknown> {
   const url = `${options.baseUrl.replace(/\/$/, '')}${path}`;
   const allowPrivate = options.allowPrivateBaseUrl ?? false;
-  await assertSafeUrl(url, { allowPrivate, allowHttp: allowPrivate });
+  const where = { allowPrivate, allowHttp: allowPrivate };
+  await assertSafeUrl(url, where);
   let res: Response;
   try {
-    res = await (options.fetch ?? fetch)(url, {
+    const request = {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...headers },
       body: JSON.stringify(body),
-      redirect: 'manual',
       signal: AbortSignal.timeout(options.timeoutMs ?? 120_000),
-    });
+    };
+    res = await (options.fetch
+      ? options.fetch(url, { ...request, redirect: 'manual' })
+      : safeFetch(url, request, where));
   } catch (e) {
+    if (e instanceof UrlNotAllowedError) throw e;
     throw new AiProviderError(null, e instanceof Error ? e.message : 'network error');
   }
   const text = await res.text();

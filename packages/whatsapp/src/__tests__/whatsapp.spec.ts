@@ -119,6 +119,9 @@ describe('inbound', () => {
     expect(verifyWebhookSignature(raw, sig, 'app-secret')).toBe(true);
     expect(verifyWebhookSignature(`${raw} `, sig, 'app-secret')).toBe(false);
     expect(verifyWebhookSignature(raw, undefined, 'app-secret')).toBe(false);
+    // No secret set: a signature made with none is not Meta's.
+    const none = `sha256=${createHmac('sha256', '').update(raw).digest('hex')}`;
+    expect(verifyWebhookSignature(raw, none, '')).toBe(false);
   });
   it('flattens messages of every kind and statuses', () => {
     const body = {

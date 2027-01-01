@@ -32,6 +32,8 @@ export interface IAssistantRepository {
     proposal: Prisma.InputJsonValue | null,
     at: Date,
   ): Promise<void>;
+  /** Takes the proposal out of a conversation read as `row`; false when something changed it since. */
+  takeProposal(row: ConversationRow): Promise<boolean>;
   delete(userId: string, scopeId: string, id: string): Promise<void>;
   used(scopeId: string, month: string): Promise<number>;
   spend(scopeId: string, month: string, input: number, output: number): Promise<void>;

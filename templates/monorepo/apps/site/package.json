@@ -22,22 +22,22 @@
     "@rawasi/marketing": "workspace:^",
     "@rawasi/server": "workspace:^",
     "@rawasi/shared": "workspace:^",
-    "@react-router/node": "^8.5.4",
-    "@react-router/serve": "^8.5.4",
+    "@react-router/node": "^8.5.5",
+    "@react-router/serve": "^8.5.5",
     "@starter/api-client": "workspace:*",
     "@starter/api-types": "workspace:*",
     "@starter/shared": "workspace:*",
     "@starter/strings": "workspace:*",
     "@starter/tokens": "workspace:*",
-    "isbot": "^5.2.6",
+    "isbot": "^5.2.11",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router": "^8.5.4"
+    "react-router": "^8.5.5"
   },
   "devDependencies": {
     "@rawasi/eslint-config": "workspace:*",
     "@rawasi/tsconfig": "workspace:*",
-    "@react-router/dev": "^8.5.4",
+    "@react-router/dev": "^8.5.5",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
@@ -48,7 +48,7 @@
     "jsdom": "^31.3.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",
-    "vite": "^8.4.3",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }
 }

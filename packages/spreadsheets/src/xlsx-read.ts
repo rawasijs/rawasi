@@ -1,4 +1,4 @@
-import { SaxesParser, type SaxesAttributePlain } from 'saxes';
+import { SaxesParser } from 'saxes';
 import { SheetFileError } from './errors';
 import type { SheetCell, SheetLine } from './read';
 import { ZipFile, type ZipEntry } from './zip';
@@ -6,9 +6,19 @@ import { ZipFile, type ZipEntry } from './zip';
 /** The small parts (the workbook, its styles) are read whole: more than this is not one. */
 const MAX_PART = 32 * 1024 * 1024;
 /** Every distinct text of the workbook, kept in memory while its sheet is read. */
-const MAX_SHARED = 512 * 1024 * 1024;
+const MAX_SHARED = 128 * 1024 * 1024;
 const MAX_SHEET = 8 * 1024 * 1024 * 1024;
+/**
+ * A sheet packs ten to fifty times smaller; one that unpacks to more than this many times its size
+ * (past what is small either way) was made to swell, not to be read.
+ */
+const MAX_RATIO = 200;
+const SMALL = 64 * 1024 * 1024;
+const limitOf = (entry: ZipEntry, max: number) =>
+  Math.min(max, Math.max(SMALL, entry.compressedSize * MAX_RATIO));
 const MAX_CELL = 1_000_000;
+/** Excel's last column is XFD. */
+const LAST_COLUMN = 16_384;
 
 /** `x:row` → `row`: some programs write every element with a prefix. */
 const local = (name: string) => {
@@ -32,10 +42,7 @@ async function* parse(
   const parser = new SaxesParser({ xmlns: false, position: false });
   let broken: Error | undefined;
   parser.on('error', (e) => (broken ??= e));
-  if (on.open)
-    parser.on('opentag', (t) =>
-      on.open!(local(t.name), t.attributes as Record<string, SaxesAttributePlain & string>),
-    );
+  if (on.open) parser.on('opentag', (t) => on.open!(local(t.name), t.attributes));
   if (on.text) parser.on('text', on.text);
   if (on.close) parser.on('closetag', (t) => on.close!(local(t.name)));
   const decoder = new TextDecoder('utf-8');
@@ -181,7 +188,7 @@ async function sharedTexts(zip: ZipFile, entry: ZipEntry | undefined): Promise<s
   let reading = 0;
   if (entry)
     await readAll(
-      parse(zip, entry, MAX_SHARED, {
+      parse(zip, entry, limitOf(entry, MAX_SHARED), {
         open: (name) => {
           if (name === 'si') text = '';
           // `rPh`: how a word is pronounced, not part of it.
@@ -203,12 +210,16 @@ async function sharedTexts(zip: ZipFile, entry: ZipEntry | undefined): Promise<s
 
 /**
  * The rows of a workbook's first visible sheet, in pieces, each with its number as Excel shows it.
- * Formulas give their last result, dates the day and time they show (as UTC).
+ * Formulas give their last result, dates the day and time they show (as UTC). A row keeps no more
+ * than `maxColumns` cells and one: anything written past them is put in that one, so a row that is
+ * too wide is known as one without a cell for each empty column before it.
  */
 export async function* xlsxLines(
   path: string,
   onRead: (done: number) => void,
+  maxColumns = LAST_COLUMN,
 ): AsyncGenerator<SheetLine[]> {
+  const spare = Math.min(maxColumns, LAST_COLUMN - 1);
   const zip = await ZipFile.open(path);
   try {
     const book = await openWorkbook(zip);
@@ -248,7 +259,7 @@ export async function* xlsxLines(
     const steps = parse(
       zip,
       book.sheet,
-      MAX_SHEET,
+      limitOf(book.sheet, MAX_SHEET),
       {
         open: (name, a) => {
           if (name === 'row') {
@@ -274,10 +285,12 @@ export async function* xlsxLines(
           else if (name === 'c' && row) {
             inCell = false;
             // Past the last column Excel has (XFD): nothing is kept there.
-            if (column >= 0 && column < 16_384) {
-              while (row.cells.length < column) row.cells.push(null);
-              row.cells[column] = cellValue();
-            }
+            if (column < 0 || column >= LAST_COLUMN) return;
+            const cell = cellValue();
+            if (column >= spare && (cell === null || cell === '')) return;
+            const at = Math.min(column, spare);
+            while (row.cells.length < at) row.cells.push(null);
+            row.cells[at] = cell;
           } else if (name === 'row' && row) {
             lines.push(row);
             row = undefined;

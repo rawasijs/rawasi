@@ -9,5 +9,5 @@ done inside the request.
   reads the record, and does nothing when it changed meanwhile.
 - Throw to retry (backoff); throw `PermanentJobError` when trying again cannot help.
 - Schedules live in one list (`JobSchedule[]`, cron in Asia/Riyadh) and run once across instances.
-- Production: the `bullmq` driver with Redis; development and tests: `inline`
+- Production: the `bullmq` driver with Redis (`bullmq` 5, or 6 with `ioredis` installed beside it); development and tests: `inline`
   (`InlineJobQueue.drain()` waits for them in a test).

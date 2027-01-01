@@ -72,6 +72,18 @@ export class AssistantRepository implements IAssistantRepository {
     ]);
   }
 
+  async takeProposal(row: ConversationRow): Promise<boolean> {
+    const { count } = await this.prisma.assistantConversation.updateMany({
+      where: { id: row.id, updatedAt: row.updatedAt },
+      // Later than it was, even within the same millisecond: a second Yes no longer finds it.
+      data: {
+        proposal: Prisma.DbNull,
+        updatedAt: new Date(Math.max(Date.now(), row.updatedAt.getTime() + 1)),
+      },
+    });
+    return count === 1;
+  }
+
   async delete(userId: string, scopeId: string, id: string): Promise<void> {
     await this.prisma.assistantConversation.deleteMany({ where: { id, userId, scopeId } });
   }

@@ -26,7 +26,8 @@ export function verifyWebhookSignature(
   header: string | null | undefined,
   appSecret: string,
 ): boolean {
-  if (!header?.startsWith('sha256=')) return false;
+  // With no secret anyone could sign: nothing is Meta's until it is set.
+  if (!appSecret || !header?.startsWith('sha256=')) return false;
   const expected = `sha256=${createHmac('sha256', appSecret).update(rawBody).digest('hex')}`;
   return safeEqual(expected, header);
 }

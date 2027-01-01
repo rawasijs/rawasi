@@ -713,6 +713,61 @@ describe('trials, changes and cancelling', () => {
     expect(gateway.charges.at(-1)).toMatchObject({ amount: 9_678 });
   });
 
+  it('gives one trial: subscribing again after it is paid for', async () => {
+    now = new Date('2027-03-01T09:00:00Z');
+    const pro = { plan: 'pro', interval: 'month', quantity: 1 } as const;
+    expect((await service.subscribe('again', pro)).subscription.status).toBe('trialing');
+    for (let i = 0; i < 2; i++) {
+      await service.cancel('again', { immediately: true });
+      const next = await service.subscribe('again', pro);
+      expect(next).toMatchObject({
+        subscription: { status: 'incomplete' },
+        invoice: { total: 29_900 },
+      });
+    }
+    await service.cancel('again', { immediately: true });
+    // Unless the project says so.
+    expect((await service.subscribe('again', pro, { trial: true })).subscription.status).toBe(
+      'trialing',
+    );
+  });
+
+  it('keeps a larger invoice due when a smaller one asked for beside it is paid', async () => {
+    now = new Date('2027-01-10T09:00:00Z');
+    const basic = (quantity: number) => ({ plan: 'basic', interval: 'month', quantity }) as const;
+    const pay = async (id: string, total: number) => {
+      const session = await service.checkout('twice', id);
+      gateway.lookupAnswers.set(session.id, { outcome: 'succeeded', amount: total });
+      return service.confirm('twice', id);
+    };
+    const first = (await service.subscribe('twice', basic(1))).invoice!;
+    await pay(first.id, first.total);
+
+    const [a, b] = await Promise.all([
+      service.changePlan('twice', basic(100)),
+      service.changePlan('twice', basic(101)),
+    ]);
+    const [large, small] = [a.invoice!, b.invoice!].sort((x, y) => y.total - x.total);
+    expect(large!.total).toBeGreaterThan(small!.total * 50);
+    expect((await pay(small!.id, small!.total)).status).toBe('paid');
+    expect(await subscriptionOf('twice')).toMatchObject({ status: 'past_due' });
+    expect((await subscriptionOf('twice')).retryOn).not.toBeNull();
+    expect((await openInvoiceOf('twice')).id).toBe(large!.id);
+    await pay(large!.id, large!.total);
+    expect(await subscriptionOf('twice')).toMatchObject({ status: 'active', retryOn: null });
+  });
+
+  it('changes nothing while an invoice waits', async () => {
+    const { subscription } = (await store.findBySubscriber('twice'))!;
+    const open = { ...[...store.invs.values()].find((i) => i.subscriberId === 'twice')! };
+    await store.createInvoice({ ...open, id: 'waiting', status: 'open' });
+    await expect(
+      service.changePlan('twice', { plan: 'pro', interval: 'month', quantity: 1 }),
+    ).rejects.toMatchObject({ response: { errors: [{ code: 'SUBSCRIPTION_NOT_CHANGEABLE' }] } });
+    expect((await subscriptionOf('twice')).plan).toBe(subscription.plan);
+    store.invs.delete('waiting');
+  });
+
   it('cancels at the period’s end, takes it back, and forgets the card', async () => {
     const leaving = await request(server())
       .post('/api/subscriptions/mine/cancel')

@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import { JOB_QUEUE, type InlineJobQueue } from '@rawasi/nest-jobs';
 import { PRUNE_MISSING_PATHS } from '../../src/modules/cms/missing/jobs/prune-missing-paths.job';
 import { PrismaClient } from '../../src/generated/prisma';
+import { FILE_PIECE } from '../../src/modules/cms/site/site.service';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -14,6 +15,14 @@ import {
   tokenFor,
   type ErrorBody,
 } from './harness';
+
+/** An answer's bytes, whatever its type. */
+const binary = (res: request.Response, done: (e: Error | null, body: Buffer) => void) => {
+  const chunks: Buffer[] = [];
+  const stream = res as unknown as NodeJS.ReadableStream;
+  stream.on('data', (c: Buffer) => chunks.push(c));
+  stream.on('end', () => done(null, Buffer.concat(chunks)));
+};
 
 describe('cms site: settings, menus, home, redirects and contact messages', () => {
   const prisma = new PrismaClient();
@@ -469,6 +478,17 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
     await http().get('/api/v1/cms/visits?days=8').set(bearer(viewer)).expect(400);
   });
 
+  it('limits what one address may count in a minute', async () => {
+    for (const [path, body] of [
+      ['missing', { path: '/nowhere-at-all' }],
+      ['visits', { isNew: false }],
+    ] as const) {
+      const counted = await http().post(`/api/v1/site/${path}`).send(body).expect(204);
+      expect(counted.headers['x-ratelimit-limit']).toBe('300');
+    }
+    await prisma.cmsMissingPath.deleteMany();
+  });
+
   describe('sections, films, the identity and search', () => {
     /** A film of `size` bytes, as its first bytes say. */
     const film = (size: number) => {
@@ -508,6 +528,23 @@ describe('cms site: settings, menus, home, redirects and contact messages', () =
       expect(last.headers['content-range']).toBe('bytes 4990-4999/5000');
       const whole = await http().get(filmUrl).expect(200);
       expect(whole.headers['accept-ranges']).toBe('bytes');
+
+      // A large one goes out a piece at a time, whole and from any byte to the end.
+      const bytes = film(3 * FILE_PIECE + 7);
+      bytes.forEach((_, i) => i > 64 && (bytes[i] = i % 251));
+      const large = (await upload(bytes, 'long.mp4').expect(201)).body as {
+        id: string;
+        url: string;
+      };
+      const at = new URL(large.url).pathname;
+      const all = await http().get(at).buffer(true).parse(binary).expect(200);
+      expect(all.headers['content-length']).toBe(String(bytes.length));
+      expect(bytes.equals(all.body as Buffer)).toBe(true);
+      const rest = await http().get(at).set('range', 'bytes=100-').buffer(true).parse(binary);
+      expect(rest.status).toBe(206);
+      expect(rest.headers['content-range']).toBe(`bytes 100-${bytes.length - 1}/${bytes.length}`);
+      expect(bytes.subarray(100).equals(rest.body as Buffer)).toBe(true);
+      await http().delete(`/api/v1/cms/media/${large.id}`).set(bearer(admin)).expect(204);
     });
 
     it('builds a page from sections, and shows visitors only the live ones', async () => {

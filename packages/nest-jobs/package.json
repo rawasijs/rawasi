@@ -43,17 +43,19 @@
   "peerDependencies": {
     "@nestjs/common": "^11.0.0 || ^12.0.0",
     "@nestjs/core": "^11.0.0 || ^12.0.0",
-    "bullmq": "^5.0.0",
+    "bullmq": "^5.0.0 || ^6.0.0",
+    "ioredis": "^5.0.0 || ^6.0.0",
     "reflect-metadata": "^0.2.0"
   },
   "devDependencies": {
     "@rawasi/tsconfig": "workspace:*",
-    "@nestjs/common": "^12.6.3",
-    "@nestjs/core": "^12.6.3",
-    "@nestjs/testing": "^12.6.3",
-    "@swc/core": "^1.16.30",
+    "@nestjs/common": "^12.8.0",
+    "@nestjs/core": "^12.8.0",
+    "@nestjs/testing": "^12.8.0",
+    "@swc/core": "^1.16.32",
     "@types/node": "^24.0.0",
-    "bullmq": "^5.81.6",
+    "bullmq": "^6.9.13",
+    "ioredis": "^6.2.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "tsup": "^9.0.0",
@@ -63,6 +65,9 @@
   },
   "peerDependenciesMeta": {
     "bullmq": {
+      "optional": true
+    },
+    "ioredis": {
       "optional": true
     }
   }

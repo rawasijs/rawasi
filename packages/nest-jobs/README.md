@@ -3,7 +3,7 @@
 Background jobs and cron schedules (BullMQ), retries, run once across instances.
 
 ```bash
-pnpm add @rawasi/nest-jobs
+pnpm add @rawasi/nest-jobs bullmq ioredis
 ```
 
 ```ts

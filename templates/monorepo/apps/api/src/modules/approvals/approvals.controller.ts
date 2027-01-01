@@ -120,6 +120,7 @@ export class ApprovalsController {
     @CurrentPrincipal() me: Principal,
     @Req() request: unknown,
   ) {
+    assertPerson(me);
     return this.approvals.endDelegation(callerOf(scope, me, request));
   }
 

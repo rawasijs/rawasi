@@ -81,6 +81,15 @@ describe('RedisThrottlerStorage', () => {
     expect((await store.increment('ip', 1000, 1, 0, 'x')).isBlocked).toBe(false);
   });
 
+  it('counts with its fallback while Redis is down', async () => {
+    const redis = new FakeRedis();
+    redis.failing = true;
+    const fallback = new RedisThrottlerStorage(new FakeRedis());
+    const store = new RedisThrottlerStorage(redis, { fallback });
+    expect((await store.increment('ip', 1000, 1, 0, 'x')).isBlocked).toBe(false);
+    expect((await store.increment('ip', 1000, 1, 0, 'x')).isBlocked).toBe(true);
+  });
+
   it('can fail closed for sensitive routes', async () => {
     const redis = new FakeRedis();
     redis.failing = true;

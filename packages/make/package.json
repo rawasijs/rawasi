@@ -62,8 +62,8 @@
     }
   },
   "dependencies": {
-    "@clack/prompts": "^1.9.0",
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@clack/prompts": "^1.9.1",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@rawasi/arabic": "workspace:^",
     "@rawasi/shared": "workspace:^"
   }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assertSafeUrl, isPrivateAddress, UrlNotAllowedError } from '../safe-url';
 import { SecretBox } from '../secret-box';
+import { addressKey } from '../visitor';
 import { generateToken, hashToken, randomDigits, safeEqual, tokenPreview } from '../tokens';
 import {
   base32Decode,
@@ -36,6 +37,9 @@ describe('isPrivateAddress', () => {
     '::ffff:127.0.0.1',
     '::ffff:7f00:1',
     '64:ff9b::a9fe:a9fe',
+    '2002:7f00:1::1',
+    '2001:0:4136:e378:8000:63bf:3fff:fdd2',
+    'fec0::1',
     'not-an-ip',
   ])('blocks %s', (ip) => {
     expect(isPrivateAddress(ip)).toBe(true);
@@ -103,6 +107,13 @@ describe('SecretBox', () => {
     expect(box.open(old)).toBe('x');
     expect(box.needsReseal(old)).toBe(true);
     expect(box.needsReseal(box.seal('x'))).toBe(false);
+  });
+  it('takes a whole tag only, never one cut short enough to guess', () => {
+    const box = new SecretBox({ keys: { k1 }, currentKeyId: 'k1' });
+    const parts = box.seal('hello').split('.');
+    const tag = parts.findIndex((p) => Buffer.from(p, 'base64url').length === 16);
+    parts[tag] = Buffer.from(parts[tag]!, 'base64url').subarray(0, 4).toString('base64url');
+    expect(() => box.open(parts.join('.'))).toThrow();
   });
   it('detects tampering', () => {
     const box = new SecretBox({ keys: { k1 }, currentKeyId: 'k1' });
@@ -271,5 +282,16 @@ describe('imageSize', () => {
     expect(imageSize(img([0xff, 0xd8, 0x00, 0x00, 0, 0, 0, 0, 0, 0, 0, 0]))).toBeNull();
     expect(imageSize(img(text('GIF89a'), le16(0), le16(0), [0, 0]))).toBeNull();
     expect(imageSize(new Uint8Array())).toBeNull();
+  });
+});
+
+describe('addressKey', () => {
+  it('counts an IPv4 as itself and an IPv6 by the /64 one customer has', () => {
+    expect(addressKey('203.0.113.7')).toBe('203.0.113.7');
+    expect(addressKey('::ffff:203.0.113.7')).toBe('203.0.113.7');
+    expect(addressKey('2a02:cb80:1:2::1')).toBe('2a02:cb80:1:2::/64');
+    expect(addressKey('2a02:cb80:1:2:ffff::9')).toBe(addressKey('2a02:cb80:1:2::1'));
+    expect(addressKey('2a02:cb80:1:3::1')).not.toBe(addressKey('2a02:cb80:1:2::1'));
+    expect(addressKey(undefined)).toBe('');
   });
 });

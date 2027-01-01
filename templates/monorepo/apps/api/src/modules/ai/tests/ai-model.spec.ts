@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { modelFrom } from '../ai-model';
-import { listModels } from '../model-list';
+import { listModels, type ModelsGet } from '../model-list';
 
 describe('modelFrom', () => {
   it('reaches no model while anything it needs is missing', () => {
@@ -26,15 +26,9 @@ describe('modelFrom', () => {
 });
 
 describe('listModels', () => {
-  afterEach(() => vi.unstubAllGlobals());
   const answer = (body: unknown, status = 200) => {
-    const asked = vi.fn((_url: string, _init: RequestInit) =>
-      Promise.resolve(new Response(JSON.stringify(body), { status })),
-    );
-    vi.stubGlobal('fetch', asked);
-    return asked;
+    return vi.fn<ModelsGet>(() => Promise.resolve(new Response(JSON.stringify(body), { status })));
   };
-  const allowed = () => Promise.resolve();
 
   it('names those that write, the newest first', async () => {
     const asked = answer({
@@ -45,18 +39,15 @@ describe('listModels', () => {
       ],
     });
     const list = { provider: 'openai' as const, baseUrl: 'https://api.example.com/v1/' };
-    expect(await listModels({ ...list, apiKey: 'k' }, allowed)).toEqual(['new-chat', 'old-chat']);
+    expect(await listModels({ ...list, apiKey: 'k' }, asked)).toEqual(['new-chat', 'old-chat']);
     expect(asked.mock.calls[0]![0]).toBe('https://api.example.com/v1/models');
   });
 
   it('says what the provider refused with, and that a private address was not called', async () => {
-    const asked = answer({}, 401);
     const claude = { provider: 'anthropic' as const, apiKey: 'k' };
-    await expect(listModels(claude, allowed)).rejects.toMatchObject({ status: 401 });
-    asked.mockClear();
+    await expect(listModels(claude, answer({}, 401))).rejects.toMatchObject({ status: 401 });
     await expect(
       listModels({ provider: 'openai', baseUrl: 'https://127.0.0.1/v1', apiKey: 'k' }),
     ).rejects.toMatchObject({ status: null });
-    expect(asked).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,4 @@
-import { assertSafeUrl, UrlNotAllowedError, type SafeUrlOptions } from '@rawasi/server';
+import { assertSafeUrl, safeFetch, UrlNotAllowedError, type SafeUrlOptions } from '@rawasi/server';
 import type {
   Conversion,
   ConversionProvider,
@@ -44,17 +44,15 @@ export function mayTell(
 /** How the platforms are reached: injected, so tests answer for them. */
 export type ConversionHttp = (request: HttpRequest) => Promise<HttpAnswer>;
 
-/** Never follows a redirect: a webhook's could lead somewhere private. */
-export const conversionHttp: ConversionHttp = async ({ url, headers, body }) => {
-  const res = await fetch(url, {
-    method: 'POST',
-    headers,
-    body,
-    redirect: 'manual',
-    signal: AbortSignal.timeout(10_000),
-  });
-  return { status: res.status, body: (await res.text()).slice(0, 4000) };
-};
+/** Never follows a redirect, nor opens a connection to a private address. */
+const httpWith =
+  (safe: SafeUrlOptions): ConversionHttp =>
+  async ({ url, headers, body }) => {
+    const signal = AbortSignal.timeout(10_000);
+    const res = await safeFetch(url, { method: 'POST', headers, body, signal }, safe);
+    return { status: res.status, body: (await res.text()).slice(0, 4000) };
+  };
+export const conversionHttp: ConversionHttp = httpWith({});
 
 export type ConversionResult =
   | { sent: true }
@@ -67,20 +65,21 @@ export interface SendConversionOptions extends SafeUrlOptions {
 
 /**
  * Tells one platform of one conversion, once: call it from a job, and try again only where the
- * result says so. A webhook's address is checked right before it is called (`assertSafeUrl`).
+ * result says so. A webhook's address is checked right before it is called, and as its connection is
+ * opened (`safeFetch`).
  */
 export async function sendConversion(
   provider: ConversionProviderName,
   conversion: Conversion,
   settings: ConversionSettings,
-  { http = conversionHttp, ...safe }: SendConversionOptions = {},
+  { http, ...safe }: SendConversionOptions = {},
 ): Promise<ConversionResult> {
   const platform = PROVIDERS[provider];
   let answer: HttpAnswer;
   try {
     const asked = platform.request(conversion, settings);
     if (provider === 'webhook') await assertSafeUrl(asked.url, safe);
-    answer = await http(asked);
+    answer = await (http ?? httpWith(safe))(asked);
   } catch (e) {
     if (e instanceof UrlNotAllowedError)
       return { sent: false, again: false, problem: `url_not_allowed: ${e.reason}` };

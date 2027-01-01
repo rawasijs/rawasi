@@ -78,7 +78,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # Pending changesets → the "Version packages" PR, also when npm refused a package above.
-      - uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1
+      - uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v1
         if: ${{ !cancelled() }}
         with:
           version: pnpm changeset version

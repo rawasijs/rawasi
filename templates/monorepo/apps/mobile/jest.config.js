@@ -27,5 +27,5 @@ module.exports = {
   transformIgnorePatterns: [`node_modules/(?!(${transformed.join('|')}))`],
   // A screen's first render loads much of React Native: on a busy CI runner that alone can pass
   // jest's 5 s default, though the same test takes a fraction of it on a laptop.
-  testTimeout: 20_000,
+  testTimeout: 60_000,
 };
